@@ -294,15 +294,12 @@ api:
         states: string[]
       then:
         - lambda: |-
-            static std::string logged;
             std::string list;
             for (size_t i = 0; i < switches.size(); i++) {
-              list += (i ? ", " : "") + (switches[i].empty() ? std::string("(none)") : switches[i]);
+              list += (i ? ", " : "") + (switches[i].empty() ? std::string("(none)") : switches[i]) + " " +
+                      (i < states.size() ? states[i] : std::string("?"));
             }
-            if (list != logged) {
-              ESP_LOGI("plugs", "Plug switches: %s", list.c_str());
-              logged = list;
-            }
+            ESP_LOGI("plugs", "Plug switches: %s", list.c_str());
             for (size_t i = 0; i < id(plug_states).size(); i++) {
               id(plug_states)[i] = i < states.size() ? states[i] : std::string("unknown");
             }

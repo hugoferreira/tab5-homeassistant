@@ -1,0 +1,34 @@
+# Debug only: a switch that serves the current screen as a BMP at http://<tab5>:8765/.
+# Remove this package from tab5.yaml to drop it from the firmware.
+esphome:
+  includes: [screenshot-server.h]
+
+switch:
+  - platform: template
+    id: screenshot_server
+    name: Screenshot server
+    icon: mdi:monitor-screenshot
+    entity_category: diagnostic
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - lambda: tab5_screenshot::start();
+    turn_off_action:
+      - lambda: tab5_screenshot::stop();
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: tab5_screenshot::service(id(home_panel).get_disp());
+
+# Lets a capture script step through the panes: 0 Home … 5 Doors & Alerts.
+api:
+  actions:
+    - action: debug_show_page
+      variables:
+        page: int
+      then:
+        - lambda: |-
+            lv_obj_add_flag(id(tab5_details), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(plug_confirm), LV_OBJ_FLAG_HIDDEN);
+            id(home_panel).show_page(page, LV_SCREEN_LOAD_ANIM_NONE, 0);

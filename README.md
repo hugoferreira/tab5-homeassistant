@@ -4,6 +4,82 @@ ESPHome firmware for the M5Stack Tab5 with a Home Assistant touchscreen panel. I
 
 See [the design language](docs/design-language.md) for the landscape layout, colour roles, typography, and touch controls.
 
+## Panes
+
+The panel has six panes in a loop. Swipe left for the next pane and right for the previous one; the dots at the bottom show the position. Every pane has a light and a dark theme. **Theme** in the Status dialog sets Light, Dark or Auto, which follows sunset and sunrise. The screenshots below were captured from the Tab5 itself with live data (see [Screenshots](#screenshots)).
+
+### 1. Home
+
+<table>
+<tr><th>Light</th><th>Dark</th></tr>
+<tr>
+<td><img src="docs/screens/1-home-light.png" alt="home pane, light theme" width="420"></td>
+<td><img src="docs/screens/1-home-dark.png" alt="home pane, dark theme" width="420"></td>
+</tr>
+</table>
+
+The hero card shows the time, the outside temperature, the current condition and today's high, low and rain outlook. Its drawing changes with the sun, not with the theme: by day the house sits in a green valley with the golden retriever sitting by the door; after sunset the sky fills with stars, the current moon phase appears and the dog sleeps. The cards on the right show the living-room temperature and humidity, the TV lights and the purifier; tap a card to switch it. The strip at the bottom shows the most urgent alert. **Status** opens the tablet readings (Wi-Fi, battery, charging), the three screen brightness levels (in use, idle by day, at night) and the theme choice. **Online** shows the Home Assistant connection.
+
+### 2. Forecast
+
+<table>
+<tr><th>Light</th><th>Dark</th></tr>
+<tr>
+<td><img src="docs/screens/2-forecast-light.png" alt="forecast pane, light theme" width="420"></td>
+<td><img src="docs/screens/2-forecast-dark.png" alt="forecast pane, dark theme" width="420"></td>
+</tr>
+</table>
+
+The left card shows the current temperature and condition, today's high and low, and tiles for rain, wind, humidity and daylight. The top right card shows the next 12 hours with an icon, temperature and rain amount per hour. The bottom card shows the coming days with rain totals and a temperature range bar; today's bar marks the current temperature. **Updated** shows when Home Assistant last sent the forecast.
+
+### 3. Lights & TV
+
+<table>
+<tr><th>Light</th><th>Dark</th></tr>
+<tr>
+<td><img src="docs/screens/3-lights-light.png" alt="lights pane, light theme" width="420"></td>
+<td><img src="docs/screens/3-lights-dark.png" alt="lights pane, dark theme" width="420"></td>
+</tr>
+</table>
+
+The TV lights card switches the group and sets the brightness (25–100 %) and white tone (warm, neutral, cool). Buttons are disabled while a light is unavailable. **Other lights** switches the TV and office shelves. The Family Room TV card shows the TV state and plays or pauses it.
+
+### 4. Air & Comfort
+
+<table>
+<tr><th>Light</th><th>Dark</th></tr>
+<tr>
+<td><img src="docs/screens/4-air-light.png" alt="air pane, light theme" width="420"></td>
+<td><img src="docs/screens/4-air-dark.png" alt="air pane, dark theme" width="420"></td>
+</tr>
+</table>
+
+One card per room shows the temperature and humidity, with PM2.5 for the living room and CO₂ for the office. The chips grade the air quality: PM2.5 uses the EPA 2024 bands (Clean up to 9 µg/m³, Moderate up to 35.4, then Poor) and CO₂ uses Good below 800 ppm, Fair below 1000, Stuffy below 1500, then Poor. The purifier card sets the fan to Off, Low, Medium or High.
+
+### 5. Power
+
+<table>
+<tr><th>Light</th><th>Dark</th></tr>
+<tr>
+<td><img src="docs/screens/5-power-light.png" alt="power pane, light theme" width="420"></td>
+<td><img src="docs/screens/5-power-dark.png" alt="power pane, dark theme" width="420"></td>
+</tr>
+</table>
+
+The left card shows today's grid energy and its cost. The right card lists each smart plug with its live power and a bar relative to the largest load. Tap a device icon to switch its plug on or off; a plug that is off shows **Off**. The **Server** plug is locked, shown by the lock badge: a single tap shows a hint, and a double tap opens a confirmation dialog in which **Cancel** is the default.
+
+### 6. Doors & Alerts
+
+<table>
+<tr><th>Light</th><th>Dark</th></tr>
+<tr>
+<td><img src="docs/screens/6-alerts-light.png" alt="alerts pane, light theme" width="420"></td>
+<td><img src="docs/screens/6-alerts-dark.png" alt="alerts pane, dark theme" width="420"></td>
+</tr>
+</table>
+
+A floor plan of the flat shows door and window sensors as bars on the walls (green closed, orange open, with a swing arc for an open door), leak sensors as drops, and presence sensors as a pulse in the occupied room. The list on the right gives each sensor's state and the time of its last change; the chip next to the title counts what needs attention. A leak and an offline leak sensor are shown differently.
+
 ## Build
 
 Use ESPHome 2026.11.2 or later. This configuration targets the connected Tab5’s ESP32-P4 revision 1.0 and 16 MB flash. On a fresh checkout, copy `secrets.example.yaml` to `secrets.yaml`, generate the API key and setup access point password, then set `wifi_ssid` and `wifi_password` for your 2.4 GHz network. The API key also authenticates and encrypts over-the-air updates.
@@ -43,3 +119,13 @@ On the connected ILI9881C Tab5, the synchronized LVGL animation presented three 
 Adjust the [entity mappings](packages/dashboard-entities.yaml) for your instance. After pairing the Tab5, add the [Tab5 Dashboard automation](home-assistant/tab5-dashboard.yaml) using Home Assistant’s automation YAML editor. If you change the node name or entity mappings, check the automation’s event entity ID, actions, and targets as well. The automation routes a fixed list of panel commands and sends back the hourly and daily forecast, contact timestamps, presence times and plug states. It finds each plug's switch from the device of its power sensor, so only the power sensors need mapping. Update it whenever the firmware's `panel_forecast`, `panel_contacts` or `panel_plugs` actions change. The [panel package](packages/home-assistant.yaml) rotates the display and touch coordinates together.
 
 [ESPHome command-line guide](https://esphome.io/guides/cli/) · [Wi-Fi setup portal](https://esphome.io/components/captive_portal/) · [M5Stack factory firmware restore](https://docs.m5stack.com/en/guide/tab5/restore_factory)
+
+## Screenshots
+
+The firmware includes a debug screenshot server in [`packages/debug-screenshot.yaml`](packages/debug-screenshot.yaml). Turn on the **Screenshot server** switch (diagnostic, off after every restart), then fetch the current screen as a 1280 × 720 BMP:
+
+```sh
+curl -o screen.bmp http://m5stack-tab5.local:8765/
+```
+
+The `debug_show_page` API action (0 = Home … 5 = Doors & Alerts) shows a pane without a swipe, so a script can step through the panes and themes. Remove the package from `tab5.yaml` to drop both from the firmware.

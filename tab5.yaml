@@ -19,6 +19,8 @@ packages:
   dashboard_state: !include packages/dashboard-state.yaml
   audio: !include packages/audio.yaml
   backlight: !include packages/backlight.yaml
+  # Debug only: screen captures over HTTP (off until the Screenshot server switch is on).
+  debug_screenshot: !include packages/debug-screenshot.yaml
 
 external_components:
   - source:

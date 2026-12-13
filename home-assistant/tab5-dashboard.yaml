@@ -60,7 +60,7 @@ actions:
       command: >-
         {{ trigger.to_state.attributes.event_type if origin == 'panel'
            else 'plug_states' if origin == 'plugs' else 'refresh_info' }}
-      # Each plug's switch is found from the device of its power sensor, in Power-pane order.
+      # Each plug's on/off switch is found from the device of its power sensor, in Power-pane order.
       plug_sensors:
         tv: sensor.power_plug_4_power
         server: sensor.tz3000_okaz9tjs_ts011f_power
@@ -72,7 +72,16 @@ actions:
         {% for key in ['tv', 'server', 'hugo', 'mafalda', 'printer'] %}
           {% set device = device_id(plug_sensors[key]) %}
           {% set switches = (device_entities(device) | select('match', 'switch\\.') | list) if device else [] %}
-          {% set found.entries = found.entries + [(key, switches[0] if switches else '')] %}
+          {# Plugs also expose config switches (child lock, indicator): prefer the one named like the
+             power sensor without "_power", otherwise the shortest entity ID. #}
+          {% set named = 'switch.' ~ (plug_sensors[key] | replace('sensor.', '') | regex_replace('_power$', '')) %}
+          {% set pick = namespace(entity='') %}
+          {% for entity in switches %}
+            {% if pick.entity != named and (entity == named or pick.entity == '' or entity | length < pick.entity | length) %}
+              {% set pick.entity = entity %}
+            {% endif %}
+          {% endfor %}
+          {% set found.entries = found.entries + [(key, pick.entity)] %}
         {% endfor %}
         {{ dict(found.entries) }}
   - choose:
