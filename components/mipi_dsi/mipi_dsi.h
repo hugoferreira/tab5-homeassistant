@@ -76,7 +76,7 @@ class MipiDsi final : public display::Display {
   void attach_lvgl(lv_display_t *display);
   bool start_slide(bool left, uint32_t duration_ms);
   bool is_sliding() const { return this->slide_state_ != SlideState::IDLE; }
-  // Night-stand colours: every pixel keeps its brightness as a shade of red (CPU rotation while on).
+  // Night-stand colours: every pixel keeps its brightness as a shade of red.
   void set_red_filter(bool on);
   bool red_filter() const { return this->red_filter_; }
 #endif
@@ -105,6 +105,7 @@ class MipiDsi final : public display::Display {
   static void flush_lvgl(lv_display_t *display, const lv_area_t *area, uint8_t *pixels);
   void render_lvgl_frame_(const uint8_t *pixels, const lv_area_t &dirty);
   void rotate_area_(const uint8_t *pixels, const lv_area_t &area, void *destination);
+  void apply_red_(const lv_area_t &area, void *destination, bool written_by_dma);
   void mark_stale_(const lv_area_t &area);
   void mark_all_stale_except_(uint8_t index);
   lv_area_t full_area_() const;

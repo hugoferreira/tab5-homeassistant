@@ -4,16 +4,21 @@
   pad_all: 0
   clickable: true
   scrollable: false
+  # A drag inside a dialog (a brightness slider) is not a swipe.
   on_swipe_left:
-    - lambda: lv_indev_wait_release(lv_indev_active());
-    - lvgl.widget.hide: tab5_details
-    - lvgl.widget.hide: plug_confirm
-    - script.execute: {id: slide_pane, forward: true}
+    - if:
+        condition:
+          lambda: return lv_obj_has_flag(id(tab5_details), LV_OBJ_FLAG_HIDDEN) && lv_obj_has_flag(id(plug_confirm), LV_OBJ_FLAG_HIDDEN);
+        then:
+          - lambda: lv_indev_wait_release(lv_indev_active());
+          - script.execute: {id: slide_pane, forward: true}
   on_swipe_right:
-    - lambda: lv_indev_wait_release(lv_indev_active());
-    - lvgl.widget.hide: tab5_details
-    - lvgl.widget.hide: plug_confirm
-    - script.execute: {id: slide_pane, forward: false}
+    - if:
+        condition:
+          lambda: return lv_obj_has_flag(id(tab5_details), LV_OBJ_FLAG_HIDDEN) && lv_obj_has_flag(id(plug_confirm), LV_OBJ_FLAG_HIDDEN);
+        then:
+          - lambda: lv_indev_wait_release(lv_indev_active());
+          - script.execute: {id: slide_pane, forward: false}
   id: home_page
   on_load:
     - logger.log: "Pane loaded: Home"

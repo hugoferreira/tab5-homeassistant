@@ -95,6 +95,45 @@ pi4ioe5v6408:
     address: 0x44
     i2c_id: board_i2c
 
+globals:
+  - id: battery_present
+    type: bool
+    initial_value: 'true'
+  - id: battery_missing_since
+    type: uint32_t
+    initial_value: '0'
+
+script:
+  # No battery: switch the charger off and stop battery reports.
+  - id: battery_missing
+    then:
+      - globals.set: {id: battery_present, value: 'false'}
+      - lambda: id(battery_missing_since) = millis();
+      - switch.turn_off: charge_enable
+      - logger.log: {level: WARN, format: "No battery: charging off, battery reports paused"}
+      - lambda: |-
+          lv_label_set_text(id(battery_value), "No battery");
+          lv_label_set_text(id(power_value), "No battery");
+          // Home Assistant shows the battery readings as unknown instead of the last values.
+          id(battery_voltage).publish_state(NAN);
+          id(battery_current).publish_state(NAN);
+          id(tab5_charging).invalidate_state();
+  # With the charger off and no battery the INA226 is unpowered and reads fail. A battery powers it
+  # again, so a reading above 6 V a minute or more after the charger went off means one was fitted.
+  - id: check_battery_inserted
+    parameters:
+      volts: float
+    then:
+      - lambda: |-
+          if (id(battery_present) || !std::isfinite(volts)) return;
+          if (volts > 6.0f && millis() - id(battery_missing_since) > 60000) {
+            ESP_LOGI("battery", "Battery fitted (%.2f V): charging on", volts);
+            id(battery_present) = true;
+            id(charge_enable).turn_on();
+          } else {
+            ESP_LOGD("battery", "No battery; bus at %.2f V with the charger off", volts);
+          }
+
 switch:
   - platform: gpio
     id: radio_power
@@ -161,10 +200,19 @@ sensor:
     max_current: 8.192A
     adc_averaging: 16
     update_interval: 30s
+    # Nothing is reported while no battery is fitted.
     bus_voltage:
+      id: battery_voltage
       name: Battery Voltage
+      filters:
+        - lambda: if (!id(battery_present) && !std::isnan(x)) return {}; return x;
+      on_raw_value:
+        - script.execute: {id: check_battery_inserted, volts: !lambda return x;}
     current:
+      id: battery_current
       name: Battery Current
+      filters:
+        - lambda: if (!id(battery_present) && !std::isnan(x)) return {}; return x;
   - platform: wifi_signal
     id: tab5_wifi_rssi
     name: Wi-Fi Signal
@@ -173,10 +221,32 @@ sensor:
 binary_sensor:
   - platform: status
     name: Status
+  # IP2326 status output. Without a battery the charger blinks it about twice a second, so it is
+  # read here and reported (debounced) only while a battery is fitted.
   - platform: gpio
-    id: tab5_charging
-    name: Charging
+    id: charge_status_pin
+    internal: true
     pin:
       pi4ioe5v6408: power_io
       number: 6
       mode: INPUT_PULLDOWN
+    on_state:
+      - lambda: |-
+          static uint32_t window_start = 0;
+          static int changes = 0;
+          const uint32_t now = millis();
+          if (now - window_start > 10000) {
+            window_start = now;
+            changes = 0;
+          }
+          if (++changes >= 6 && id(battery_present)) {
+            id(battery_missing)->execute();
+          }
+  - platform: template
+    id: tab5_charging
+    name: Charging
+    lambda: |-
+      if (!id(battery_present)) return {};
+      return id(charge_status_pin).state;
+    filters:
+      - delayed_on_off: 5s

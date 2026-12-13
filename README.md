@@ -131,6 +131,8 @@ Use `esphome -s panel st7123 compile tab5.yaml` to build another profile without
 
 The landscape display opens on **Home**. Swipe forward for **Forecast**, **Lights & TV**, **Air & Comfort**, **Power**, and **Doors & Alerts**, then back to **Home**. Swipe the other way to reverse the order. Tap **Status** on **Home** for the tablet readings, screen brightness and theme. Ten minutes after the last touch the panel shows **Home**, then alternates **Home** and **Forecast** every five minutes until it is touched again.
 
+Without a battery the charger blinks its status output; the panel then switches charging off, reports the battery voltage, current and charging state as unknown, and shows **No battery** in the Status dialog. Fitting a battery (bus above 6 V) turns charging back on. Changing a brightness level, in Home Assistant or the Status dialog, shows that level for four seconds even when another level is in use, then returns to the level for the moment.
+
 On **Power**, tap a device icon to switch its plug on or off. The **Server** plug is locked: a double tap opens a confirmation dialog.
 
 The slide keeps the outgoing pane in its framebuffer and renders the incoming pane once. It then copies two spans of scanlines per frame and switches the LCD to each completed frame between refreshes. Both snapshots stay fixed throughout the animation. If widgets change during the slide, LVGL redraws the active pane once the slide finishes. This uses the project’s local MIPI DSI component, based on ESPHome 2026.11.2 and tested with ESP-IDF 5.5.6. [Upstream MIPI DSI component](https://github.com/esphome/esphome/tree/2026.11.2/esphome/components/mipi_dsi)

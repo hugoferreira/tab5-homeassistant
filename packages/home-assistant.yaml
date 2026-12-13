@@ -6,7 +6,11 @@ esphome:
   on_boot:
     priority: -100
     then:
-      - lambda: id(tab5_display).attach_lvgl(id(home_panel).get_disp());
+      - lambda: |-
+          id(tab5_display).attach_lvgl(id(home_panel).get_disp());
+          // Drags inside the dialogs stay there instead of reaching the pane's swipe handler.
+          lv_obj_remove_flag(id(tab5_details), LV_OBJ_FLAG_GESTURE_BUBBLE);
+          lv_obj_remove_flag(id(plug_confirm), LV_OBJ_FLAG_GESTURE_BUBBLE);
 
 script:
   - id: slide_pane
@@ -42,16 +46,16 @@ sensor:
         - lvgl.label.update:
             id: battery_value
             text: !lambda |-
-              return std::isfinite(x) ? str_sprintf("%.2f V", x) : std::string("Unavailable");
+              return !id(battery_present) ? std::string("No battery")
+                   : std::isfinite(x) ? str_sprintf("%.2f V", x) : std::string("Unavailable");
 
 binary_sensor:
   - id: !extend tab5_charging
-    publish_initial_state: true
     on_state:
       - lvgl.label.update:
           id: power_value
           text: !lambda |-
-            return std::string(x ? "Charging" : "Idle");
+            return std::string(!id(battery_present) ? "No battery" : x ? "Charging" : "Idle");
 
 lvgl:
   id: home_panel

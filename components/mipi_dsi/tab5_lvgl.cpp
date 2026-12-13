@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstring>
 #include <esp_heap_caps.h>
+#include <esp_cache.h>
 
 namespace esphome::mipi_dsi {
 
@@ -165,22 +166,11 @@ bool MipiDsi::queue_buffer_(uint8_t index) {
   return this->wait_for_swap_();
 }
 
-// Brightness of an RGB565 pixel (sRGB Rec. 709 weights) as a shade of red, with the darkest tones
-// pushed to black: red = clamp(1.2 * luma - 0.1), the same mapping as the design canvas.
-static inline uint16_t to_red(uint16_t pixel) {
-  const uint32_t r = pixel >> 11, g = (pixel >> 5) & 0x3F, b = pixel & 0x1F;
-  const int32_t luma = (447 * r + 741 * g + 152 * b) >> 8;  // 0..255
-  int32_t red = ((307 * luma) >> 8) - 26;
-  red = red < 0 ? 0 : red > 255 ? 255 : red;
-  return static_cast<uint16_t>((red >> 3) << 11);
-}
-
 void MipiDsi::rotate_area_(const uint8_t *pixels, const lv_area_t &area, void *destination) {
-  const bool use_ppa = !this->red_filter_;
   // Landscape LVGL pixel (x, y) maps to native column y, row (height - 1 - x).
   const uint16_t block_w = lv_area_get_width(&area);
   const uint16_t block_h = lv_area_get_height(&area);
-  if (use_ppa && this->ppa_client_ != nullptr && !this->ppa_failed_) {
+  if (this->ppa_client_ != nullptr && !this->ppa_failed_) {
     ppa_srm_oper_config_t rotate{};
     rotate.in.buffer = pixels;
     rotate.in.pic_w = this->height_;
@@ -203,6 +193,9 @@ void MipiDsi::rotate_area_(const uint8_t *pixels, const lv_area_t &area, void *d
     rotate.mode = PPA_TRANS_MODE_BLOCKING;
     auto error = ppa_do_scale_rotate_mirror(this->ppa_client_, &rotate);
     if (error == ESP_OK) {
+      if (this->red_filter_) {
+        this->apply_red_(area, destination, true);
+      }
       return;
     }
     ESP_LOGW(TAG, "PPA rotation failed (%s); using CPU rotation", esp_err_to_name(error));
@@ -211,19 +204,73 @@ void MipiDsi::rotate_area_(const uint8_t *pixels, const lv_area_t &area, void *d
 
   const auto *source = reinterpret_cast<const uint16_t *>(pixels);
   auto *target = static_cast<uint16_t *>(destination);
-  if (this->red_filter_) {
-    for (int32_t row = this->height_ - 1 - area.x2; row <= this->height_ - 1 - area.x1; row++) {
-      for (int32_t column = area.y1; column <= area.y2; column++) {
-        target[row * this->width_ + column] = to_red(source[column * this->height_ + (this->height_ - 1 - row)]);
-      }
-    }
-    return;
-  }
   for (int32_t row = this->height_ - 1 - area.x2; row <= this->height_ - 1 - area.x1; row++) {
     for (int32_t column = area.y1; column <= area.y2; column++) {
       target[row * this->width_ + column] = source[column * this->height_ + (this->height_ - 1 - row)];
     }
   }
+  if (this->red_filter_) {
+    this->apply_red_(area, destination, false);
+  }
+}
+
+// Brightness of each pixel (sRGB Rec. 709 weights) as a shade of red, darkest tones pushed to black:
+// red = clamp(1.2 * luma - 0.1), the same mapping as the design canvas. Runs row by row over the
+// rotated area in the destination, after the PPA has written it.
+void MipiDsi::apply_red_(const lv_area_t &area, void *destination, bool written_by_dma) {
+  static uint8_t luma_r[32], luma_g[64], luma_b[32];
+  static uint16_t red_of[256];
+  static bool tables = false;
+  if (!tables) {
+    for (int i = 0; i < 32; i++) {
+      luma_r[i] = (i * 255 / 31 * 2126 + 5000) / 10000;
+      luma_b[i] = (i * 255 / 31 * 722 + 5000) / 10000;
+    }
+    for (int i = 0; i < 64; i++) {
+      luma_g[i] = (i * 255 / 63 * 7152 + 5000) / 10000;
+    }
+    for (int l = 0; l < 256; l++) {
+      int red = (l * 12 - 255) / 10;
+      red = red < 0 ? 0 : red > 255 ? 255 : red;
+      red_of[l] = static_cast<uint16_t>((red >> 3) << 11);
+    }
+    tables = true;
+  }
+  const int32_t first_row = this->height_ - 1 - area.x2, last_row = this->height_ - 1 - area.x1;
+  auto *base = static_cast<uint16_t *>(destination);
+  // The PPA wrote memory directly; drop any cached copy before reading it (cache-line aligned).
+#ifdef CONFIG_CACHE_L2_CACHE_LINE_SIZE
+  const uintptr_t line = CONFIG_CACHE_L2_CACHE_LINE_SIZE;
+#else
+  const uintptr_t line = 128;
+#endif
+  const uintptr_t start = reinterpret_cast<uintptr_t>(base + first_row * this->width_) & ~(line - 1);
+  const uintptr_t end = (reinterpret_cast<uintptr_t>(base + (last_row + 1) * this->width_) + line - 1) & ~(line - 1);
+  if (written_by_dma) {
+    esp_cache_msync(reinterpret_cast<void *>(start), end - start, ESP_CACHE_MSYNC_FLAG_DIR_M2C | ESP_CACHE_MSYNC_FLAG_TYPE_DATA);
+  }
+  auto red = [](uint32_t v) -> uint32_t { return red_of[luma_r[(v >> 11) & 0x1F] + luma_g[(v >> 5) & 0x3F] + luma_b[v & 0x1F]]; };
+  for (int32_t row = first_row; row <= last_row; row++) {
+    uint16_t *p = base + row * this->width_ + area.y1;
+    int32_t n = area.y2 - area.y1 + 1;
+    if ((reinterpret_cast<uintptr_t>(p) & 2) != 0) {
+      *p = red(*p);
+      p++;
+      n--;
+    }
+    // Two pixels per 32-bit access.
+    auto *pair = reinterpret_cast<uint32_t *>(p);
+    for (; n >= 2; n -= 2, pair++) {
+      const uint32_t v = *pair;
+      *pair = red(v & 0xFFFF) | (red(v >> 16) << 16);
+    }
+    if (n > 0) {
+      p = reinterpret_cast<uint16_t *>(pair);
+      *p = red(*p);
+    }
+  }
+  // Write back so later DMA copies (slides) and the scanout see the red pixels.
+  esp_cache_msync(reinterpret_cast<void *>(start), end - start, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_TYPE_DATA);
 }
 
 void MipiDsi::set_red_filter(bool on) {

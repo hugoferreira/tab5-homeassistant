@@ -101,6 +101,7 @@ number:
     restore_value: true
     on_value:
       - script.execute: sync_status_controls
+      - script.execute: {id: show_backlight_level, level: !lambda return x;}
   - platform: template
     id: backlight_idle
     name: Brightness when idle
@@ -114,7 +115,7 @@ number:
     restore_value: true
     on_value:
       - script.execute: sync_status_controls
-      - script.execute: apply_backlight
+      - script.execute: {id: show_backlight_level, level: !lambda return x;}
   - platform: template
     id: backlight_night
     name: Brightness at night
@@ -128,7 +129,7 @@ number:
     restore_value: true
     on_value:
       - script.execute: sync_status_controls
-      - script.execute: apply_backlight
+      - script.execute: {id: show_backlight_level, level: !lambda return x;}
 
 # Sleep: from 02:00 until dawn the panes turn red on black and sound is muted ("do not disturb").
 # The schedule sets the switch at those two moments; Home Assistant can also switch it in between.
@@ -564,6 +565,26 @@ script:
     then:
       - lambda: id(theme_mode).make_call().set_option(option).perform();
 
+  # A new brightness level (from Home Assistant or the dialog) is shown for 4 s, even when it is not
+  # the level in use now (e.g. "when idle" at night); then the level for the moment applies again.
+  - id: show_backlight_level
+    mode: restart
+    parameters:
+      level: float
+    then:
+      - if:
+          condition:
+            lambda: return std::isfinite(level) && millis() > 15000 && id(display_backlight).current_values.is_on();
+          then:
+            - lambda: |-
+                id(display_backlight).turn_on().set_brightness(level / 100.0f).set_transition_length(200).set_save(false).perform();
+            - delay: 4s
+            - if:
+                condition:
+                  lambda: return !id(backlight_touch_boost);
+                then:
+                  - script.execute: apply_backlight
+
   # While a slider moves, show the level on the screen; on release, store it.
   - id: preview_backlight
     parameters:
@@ -581,7 +602,6 @@ script:
           auto *setting = key == "backlight_active" ? id(backlight_active)
                         : key == "backlight_idle" ? id(backlight_idle) : id(backlight_night);
           setting->make_call().set_value(level).perform();
-      - script.execute: apply_backlight
 
   - id: update_connection
     parameters:
