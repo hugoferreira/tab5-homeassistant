@@ -55,16 +55,6 @@ globals:
   - id: plug_confirm_index
     type: int
     initial_value: '1'
-  # Idle rotation between Home and Forecast.
-  - id: last_touch_ms
-    type: uint32_t
-    initial_value: '0'
-  - id: idle_rotating
-    type: bool
-    initial_value: 'false'
-  - id: idle_rotated_ms
-    type: uint32_t
-    initial_value: '0'
   # Sleep schedule: last decision (-1 none yet) and whether sleep muted the speaker.
   - id: sleep_scheduled
     type: int
@@ -361,7 +351,46 @@ api:
         - script.execute: refresh_presence
         - logger.log: "Received contact and presence change times"
 
+# Ten minutes after the last touch, show Home, then alternate Home and Forecast every five minutes.
+lvgl:
+  on_idle:
+    - timeout: 10min
+      then:
+        - script.execute: idle_rotation
+
 script:
+  - id: idle_rotation
+    mode: restart
+    then:
+      - lvgl.widget.hide: tab5_details
+      - lvgl.widget.hide: plug_confirm
+      - lambda: |-
+          if (id(home_panel).get_current_page() > 1) {
+            ESP_LOGI("idle", "Idle: showing Home");
+            id(home_panel).show_page(0, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          }
+      - while:
+          condition:
+            lvgl.is_idle: {timeout: 10min}
+          then:
+            - delay: 5min
+            - if:
+                condition:
+                  lvgl.is_idle: {timeout: 10min}
+                then:
+                  - wait_until:
+                      condition:
+                        lambda: return !id(slide_pane).is_running() && !id(tab5_display).is_sliding();
+                      timeout: 2s
+                  - lambda: |-
+                      const size_t page = id(home_panel).get_current_page();
+                      ESP_LOGI("idle", "Idle: showing %s", page == 0 ? "Forecast" : "Home");
+                      if (page > 1) {
+                        id(home_panel).show_page(0, LV_SCREEN_LOAD_ANIM_NONE, 0);
+                      } else {
+                        id(slide_pane)->execute(page == 0);
+                      }
+
   # A tap on a device chip on the Power pane. The server plug is locked: a single tap shows a hint,
   # a double tap opens the confirm dialog. Other plugs switch on a single tap.
   - id: plug_tap
@@ -859,30 +888,6 @@ script:
 
 # Until a forecast arrives, keep asking Home Assistant (the automation answers refresh_info).
 interval:
-  # Ten minutes after the last touch, show Home, then alternate Home and Forecast every five minutes.
-  - interval: 15s
-    then:
-      - lambda: |-
-          const uint32_t now = millis();
-          if (now - id(last_touch_ms) < 10 * 60 * 1000) {
-            id(idle_rotating) = false;
-            return;
-          }
-          if (id(slide_pane).is_running() || id(tab5_display).is_sliding()) return;
-          const size_t page = id(home_panel).get_current_page();
-          const bool start = !id(idle_rotating);
-          if (!start && now - id(idle_rotated_ms) < 5 * 60 * 1000) return;
-          id(idle_rotating) = true;
-          id(idle_rotated_ms) = now;
-          lv_obj_add_flag(id(tab5_details), LV_OBJ_FLAG_HIDDEN);
-          lv_obj_add_flag(id(plug_confirm), LV_OBJ_FLAG_HIDDEN);
-          if (page > 1) {
-            ESP_LOGI("idle", "Idle: showing Home");
-            id(home_panel).show_page(0, LV_SCREEN_LOAD_ANIM_NONE, 0);
-          } else if (!start) {
-            ESP_LOGI("idle", "Idle: showing %s", page == 0 ? "Forecast" : "Home");
-            id(slide_pane)->execute(page == 0);
-          }
   - interval: 2min
     then:
       - if:

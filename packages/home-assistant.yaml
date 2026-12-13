@@ -6,11 +6,7 @@ esphome:
   on_boot:
     priority: -100
     then:
-      - lambda: |-
-          id(tab5_display).attach_lvgl(id(home_panel).get_disp());
-          // Drags inside the dialogs stay there instead of reaching the pane's swipe handler.
-          lv_obj_remove_flag(id(tab5_details), LV_OBJ_FLAG_GESTURE_BUBBLE);
-          lv_obj_remove_flag(id(plug_confirm), LV_OBJ_FLAG_GESTURE_BUBBLE);
+      - lambda: id(tab5_display).attach_lvgl(id(home_panel).get_disp());
 
 script:
   - id: slide_pane

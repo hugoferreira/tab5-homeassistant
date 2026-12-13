@@ -46,6 +46,11 @@ text_sensor:
     on_value:
       - script.execute: update_daylight
       - script.execute: apply_theme_mode
+      - if:
+          condition:
+            lambda: return !id(backlight_touch_boost);
+          then:
+            - script.execute: apply_backlight
 
   - platform: homeassistant
     id: outside_condition_source
