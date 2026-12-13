@@ -1,0 +1,78 @@
+substitutions:
+  ui:
+    canvas: 0xF1EFE6
+    surface: 0xFFFEFA
+    ink: 0x1C2B25
+    muted: 0x4D6157
+    line: 0xD2D9CC
+    sage: 0xE3ECE0
+    sage_border: 0xC9D7C7
+    accent: 0x22523D
+    accent_pressed: 0x163C2B
+    neutral_pressed: 0xD9E1D4
+    track: 0xD9DED3
+    disabled_ink: 0x52645B
+    alert: 0xF2E0CC
+    alert_ink: 0x683511
+
+lvgl:
+  id: home_panel
+  displays: [tab5_display]
+  default_font: montserrat_24
+  buffer_size: 100%
+  full_refresh: true
+  page_wrap: true
+  style_definitions:
+    - id: pane_background
+      bg_color: ${ui.canvas}
+      bg_opa: COVER
+    - id: pane_title
+      text_font: montserrat_48
+      text_color: ${ui.ink}
+    - id: panel_surface
+      pad_all: 0
+      radius: 24
+      border_width: 1
+      border_color: ${ui.line}
+      bg_opa: COVER
+      bg_color: ${ui.surface}
+      shadow_width: 0
+    - id: card_title
+      text_font: montserrat_32
+      text_color: ${ui.ink}
+    - id: metric_caption
+      text_font: montserrat_24
+      text_color: ${ui.muted}
+    - id: metric_reading
+      text_font: montserrat_28
+      text_color: ${ui.ink}
+    - id: action_button
+      radius: 16
+      border_width: 1
+      bg_opa: COVER
+      shadow_width: 0
+      text_font: montserrat_30
+    - id: primary_action
+      bg_color: ${ui.accent}
+      border_color: ${ui.accent}
+      text_color: ${ui.surface}
+    - id: secondary_action
+      bg_color: ${ui.surface}
+      border_color: ${ui.sage_border}
+      text_color: ${ui.ink}
+    - id: divider
+      height: 1
+      radius: 0
+      border_width: 0
+      bg_opa: COVER
+      bg_color: ${ui.line}
+
+    - id: alert_surface
+      radius: 16
+      pad_all: 0
+      border_width: 0
+      bg_opa: COVER
+      bg_color: ${ui.alert}
+      text_color: ${ui.alert_ink}
+
+  pages: !include panes/definitions.yaml

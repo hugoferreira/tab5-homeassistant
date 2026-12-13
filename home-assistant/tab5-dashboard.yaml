@@ -1,0 +1,132 @@
+alias: Tab5 Dashboard
+description: Route Tab5 controls to specific devices and supply forecast and contact metadata.
+triggers:
+  - trigger: state
+    entity_id: event.m5stack_tab5_panel_command
+    not_to:
+      - unavailable
+      - unknown
+    id: panel
+  - trigger: state
+    entity_id:
+      - binary_sensor.door_window_sensor_3eb3_opening
+      - binary_sensor.door_window_sensor_6866_opening
+      - binary_sensor.office_window_opening
+      - binary_sensor.kitchen_window_opening_2
+    to: null
+    id: contacts
+  - trigger: time_pattern
+    minutes: "/30"
+    id: refresh
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.id | default('manual') != 'panel' or
+         (trigger.to_state is not none and
+          0 <= as_timestamp(now()) - as_timestamp(trigger.to_state.state, 0) < 10) }}
+actions:
+  - variables:
+      origin: "{{ trigger.id | default('manual') }}"
+      command: "{{ trigger.to_state.attributes.event_type if origin == 'panel' else 'refresh_info' }}"
+  - choose:
+      - conditions: "{{ command == 'refresh_info' }}"
+        sequence:
+          - variables:
+              contact_entities:
+                entrance: binary_sensor.door_window_sensor_3eb3_opening
+                office_door: binary_sensor.door_window_sensor_6866_opening
+                office_window: binary_sensor.office_window_opening
+                kitchen_window: binary_sensor.kitchen_window_opening_2
+              contact_times: >-
+                {% set result = namespace(entries=[]) %}
+                {% for key, entity in contact_entities.items() %}
+                  {% set ts = as_local(states[entity].last_changed) if has_value(entity) else none %}
+                  {% set reading = ts.strftime('Today %H:%M') if ts and ts.date() == now().date()
+                      else ts.strftime('%d %b %H:%M') if ts else '--' %}
+                  {% set result.entries = result.entries + [(key, reading)] %}
+                {% endfor %}
+                {{ dict(result.entries) }}
+          - action: esphome.m5stack_tab5_panel_contacts
+            continue_on_error: true
+            data:
+              entrance: "{{ contact_times.entrance }}"
+              office_door: "{{ contact_times.office_door }}"
+              office_window: "{{ contact_times.office_window }}"
+              kitchen_window: "{{ contact_times.kitchen_window }}"
+          - if: "{{ origin != 'contacts' }}"
+            then:
+              - action: weather.get_forecasts
+                target:
+                  entity_id: weather.forecast_home
+                data:
+                  type: daily
+                response_variable: daily
+                continue_on_error: true
+              - variables:
+                  today: >-
+                    {% set match = namespace(day={}) %}
+                    {% for day in (daily | default({})).get('weather.forecast_home', {}).get('forecast', []) %}
+                      {% if as_local(as_datetime(day.datetime)).date() == now().date() %}
+                        {% set match.day = day %}
+                      {% endif %}
+                    {% endfor %}
+                    {{ match.day }}
+              - action: esphome.m5stack_tab5_panel_forecast
+                continue_on_error: true
+                data:
+                  forecast: >-
+                    {% if today.temperature is defined and today.templow is defined %}
+                      High {{ today.temperature | round(0) | int }}°   Low {{ today.templow | round(0) | int }}°
+                    {% else %}
+                      Forecast unavailable
+                    {% endif %}
+      - conditions: "{{ command in ['tv_lights_toggle', 'tv_lights_25', 'tv_lights_50', 'tv_lights_75', 'tv_lights_100', 'tv_lights_warm', 'tv_lights_neutral', 'tv_lights_cool', 'tv_shelf_toggle', 'office_shelf_toggle', 'tv_play_pause', 'fan_toggle', 'fan_off', 'fan_low', 'fan_medium', 'fan_high'] }}"
+        sequence:
+          - variables:
+              light_group: light.texas_instruments_cc2531_z_stack_home_1_2_build_20211115_tv_lights_zha_group_0x0002
+              brightness: {tv_lights_25: 25, tv_lights_50: 50, tv_lights_75: 75, tv_lights_100: 100}
+              tone: {tv_lights_warm: 2300, tv_lights_neutral: 3100, tv_lights_cool: 4000}
+              speed: {fan_low: 33, fan_medium: 67, fan_high: 100}
+              toggles:
+                tv_lights_toggle: "{{ light_group }}"
+                tv_shelf_toggle: light.wled
+                office_shelf_toggle: light.shelf_light_3
+          - choose:
+              - conditions: "{{ command in toggles and has_value(toggles[command]) }}"
+                sequence:
+                  - action: light.toggle
+                    target:
+                      entity_id: "{{ toggles[command] }}"
+              - conditions: "{{ command in brightness and has_value(light_group) }}"
+                sequence:
+                  - action: light.turn_on
+                    target:
+                      entity_id: "{{ light_group }}"
+                    data:
+                      brightness_pct: "{{ brightness[command] }}"
+              - conditions: "{{ command in tone and has_value(light_group) }}"
+                sequence:
+                  - action: light.turn_on
+                    target:
+                      entity_id: "{{ light_group }}"
+                    data:
+                      color_temp_kelvin: "{{ tone[command] }}"
+              - conditions: "{{ command == 'tv_play_pause' and states('media_player.family_room_tv') in ['playing', 'paused'] }}"
+                sequence:
+                  - action: media_player.media_play_pause
+                    target:
+                      entity_id: media_player.family_room_tv
+              - conditions: "{{ command in ['fan_toggle', 'fan_off'] and has_value('fan.purifier') }}"
+                sequence:
+                  - action: "{{ 'fan.toggle' if command == 'fan_toggle' else 'fan.turn_off' }}"
+                    target:
+                      entity_id: fan.purifier
+              - conditions: "{{ command in speed and has_value('fan.purifier') }}"
+                sequence:
+                  - action: fan.turn_on
+                    target:
+                      entity_id: fan.purifier
+                    data:
+                      percentage: "{{ speed[command] }}"
+mode: queued
+max: 12

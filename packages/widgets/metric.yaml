@@ -1,0 +1,7 @@
+label:
+  id: ${widget}
+  align: ${alignment}
+  x: ${x}
+  y: ${y}
+  styles: ${style}
+  text: "Waiting"

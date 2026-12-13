@@ -1,0 +1,105 @@
+- !include {file: ../widgets/heading.yaml, vars: {title: "Lights & TV"}}
+
+- !include {file: ../widgets/link.yaml, vars: {widget: "link_lights"}}
+
+- !include ../widgets/rule.yaml
+
+- container:
+    x: 48
+    y: 156
+    width: 670
+    height: 478
+    styles: panel_surface
+    clickable: false
+    scrollable: false
+    bg_color: ${ui.sage}
+    border_color: ${ui.sage_border}
+    widgets:
+      - label:
+          x: 29
+          y: 22
+          styles: card_title
+          text: "TV Lights"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "tv_group_state", x: 29, y: 79, alignment: "TOP_LEFT", style: "metric_reading"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "tv_group_toggle", caption: "Toggle", command: "tv_lights_toggle", x: 466, y: 68, width: 172, action_style: "primary_action"}}
+      - obj:
+          y: 160
+          width: 609
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 29
+          y: 182
+          styles: metric_caption
+          text: "Brightness"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "tv_brightness_value", x: -29, y: 178, alignment: "TOP_RIGHT", style: "metric_reading"}}
+      - label:
+          x: 29
+          y: 328
+          styles: metric_caption
+          text: "White tone"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "tv_tone_value", x: -29, y: 324, alignment: "TOP_RIGHT", style: "metric_reading"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "light_level_25", caption: "25%", command: "tv_lights_25", x: 29, y: 226, width: 140, action_style: "secondary_action"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "light_level_50", caption: "50%", command: "tv_lights_50", x: 185, y: 226, width: 140, action_style: "secondary_action"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "light_level_75", caption: "75%", command: "tv_lights_75", x: 341, y: 226, width: 140, action_style: "secondary_action"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "light_level_100", caption: "100%", command: "tv_lights_100", x: 497, y: 226, width: 140, action_style: "secondary_action"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "light_tone_warm", caption: "Warm", command: "tv_lights_warm", x: 29, y: 372, width: 194, action_style: "secondary_action"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "light_tone_neutral", caption: "Neutral", command: "tv_lights_neutral", x: 237, y: 372, width: 194, action_style: "secondary_action"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "light_tone_cool", caption: "Cool", command: "tv_lights_cool", x: 445, y: 372, width: 194, action_style: "secondary_action"}}
+
+- container:
+    x: 742
+    y: 156
+    width: 490
+    height: 254
+    styles: panel_surface
+    clickable: false
+    scrollable: false
+    widgets:
+      - label:
+          x: 29
+          y: 22
+          styles: card_title
+          text: "Other lights"
+      - label:
+          x: 29
+          y: 82
+          styles: metric_caption
+          text: "TV Shelf"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "tv_shelf_state", x: 29, y: 112, alignment: "TOP_LEFT", style: "metric_reading"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "tv_shelf_button", caption: "Toggle", command: "tv_shelf_toggle", x: 304, y: 72, width: 156, action_style: "secondary_action"}}
+      - obj:
+          y: 158
+          width: 432
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 29
+          y: 176
+          styles: metric_caption
+          text: "Office Shelf"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "office_shelf_state", x: 29, y: 206, alignment: "TOP_LEFT", style: "metric_reading"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "office_shelf_button", caption: "Toggle", command: "office_shelf_toggle", x: 304, y: 164, width: 156, action_style: "secondary_action"}}
+
+- container:
+    x: 742
+    y: 434
+    width: 490
+    height: 200
+    styles: panel_surface
+    clickable: false
+    scrollable: false
+    widgets:
+      - label:
+          x: 29
+          y: 22
+          styles: card_title
+          text: "Family Room TV"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "tv_media_state", x: 29, y: 87, alignment: "TOP_LEFT", style: "metric_reading"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "tv_play_button", caption: "Play / Pause", command: "tv_play_pause", x: 263, y: 90, width: 197, action_style: "secondary_action"}}
+
+- !include {file: ../pane-position.yaml, vars: {pane: 2}}

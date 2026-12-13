@@ -1,8 +1,8 @@
 substitutions:
-  control_entity: input_boolean.tab5_control_test
   pane_slide_ms: "260"
 
 esphome:
+  includes: [dashboard-format.h]
   on_boot:
     priority: -100
     then:
@@ -29,218 +29,31 @@ script:
             lambda: return !id(tab5_display).is_sliding();
           timeout: 1s
 
-event:
-  - platform: template
-    id: home_control
-    name: Home Control
-    event_types:
-      - turn_on
-      - turn_off
-
-api:
-  on_client_disconnected:
-    - if:
-        condition:
-          not:
-            api.connected:
-              state_subscription_only: true
-        then:
-          - lvgl.widget.disable: [control_on, control_off]
-          - lvgl.label.update:
-              id: control_state
-              text: Waiting for Home Assistant
-
-text_sensor:
-  - platform: homeassistant
-    id: home_control_state
-    entity_id: ${control_entity}
-    internal: true
+sensor:
+  - id: !extend tab5_wifi_rssi
     on_value:
-      - if:
-          condition:
-            lambda: return x == "on" || x == "off";
-          then:
-            - lvgl.label.update:
-                id: control_state
-                text: !lambda |-
-                  return std::string(x == "on" ? "On" : "Off");
-            - lvgl.widget.enable: [control_on, control_off]
-          else:
-            - lvgl.label.update:
-                id: control_state
-                text: Unavailable
-            - lvgl.widget.disable: [control_on, control_off]
+      - lvgl.label.update:
+          id: wifi_value
+          text: !lambda |-
+            return std::isfinite(x) ? str_sprintf("%.0f dBm", x) : std::string("Unavailable");
+  - id: !extend tab5_battery_monitor
+    bus_voltage:
+      on_value:
+        - lvgl.label.update:
+            id: battery_value
+            text: !lambda |-
+              return std::isfinite(x) ? str_sprintf("%.2f V", x) : std::string("Unavailable");
+
+binary_sensor:
+  - id: !extend tab5_charging
+    publish_initial_state: true
+    on_state:
+      - lvgl.label.update:
+          id: power_value
+          text: !lambda |-
+            return std::string(x ? "Charging" : "Idle");
 
 lvgl:
   id: home_panel
-  displays: [tab5_display]
   touchscreens: [tab5_touch]
   rotation: 270
-  default_font: montserrat_28
-  buffer_size: 100%
-  full_refresh: true
-  page_wrap: true
-  style_definitions:
-    - id: control_button
-      radius: 22
-      border_width: 0
-      shadow_width: 0
-      text_font: montserrat_34
-  pages:
-    - <<: &pane_navigation
-        clickable: true
-        scrollable: false
-        on_swipe_left:
-          # A swipe that starts on a button consumes the press.
-          - lambda: lv_indev_wait_release(lv_indev_active());
-          - script.execute:
-              id: slide_pane
-              forward: true
-        on_swipe_right:
-          - lambda: lv_indev_wait_release(lv_indev_active());
-          - script.execute:
-              id: slide_pane
-              forward: false
-      id: home_page
-      bg_color: 0x101722
-      on_load:
-        - logger.log: Pane 1 loaded
-      widgets:
-        - label:
-            align: TOP_LEFT
-            x: 76
-            y: 88
-            text: "1"
-            text_font: montserrat_46
-            text_color: 0x80E3BB
-        - label:
-            align: TOP_MID
-            y: 88
-            text: Home Assistant
-            text_font: montserrat_46
-            text_color: 0xF4F8FC
-        - container:
-            align: TOP_MID
-            y: 192
-            width: 616
-            height: 288
-            pad_all: 0
-            radius: 28
-            border_width: 1
-            border_color: 0x35465C
-            bg_color: 0x192637
-            scrollable: false
-            widgets:
-              - label:
-                  align: TOP_LEFT
-                  x: 32
-                  y: 32
-                  text: Control test
-                  text_font: montserrat_34
-                  text_color: 0xF4F8FC
-              - label:
-                  id: control_state
-                  align: TOP_LEFT
-                  x: 32
-                  y: 87
-                  text: Waiting for Home Assistant
-                  text_color: 0xB3C9DE
-              - button:
-                  id: control_on
-                  align: BOTTOM_LEFT
-                  x: 32
-                  y: -30
-                  width: 263
-                  height: 98
-                  text: Turn on
-                  styles: control_button
-                  bg_color: 0x80E3BB
-                  text_color: 0x12271F
-                  pressed:
-                    bg_color: 0x4FB18A
-                  state:
-                    disabled: true
-                  disabled:
-                    bg_color: 0x37485A
-                    text_color: 0xC4D0DC
-                  on_short_click:
-                    - if:
-                        condition:
-                          not:
-                            script.is_running: slide_pane
-                        then:
-                          - event.trigger:
-                              id: home_control
-                              event_type: turn_on
-              - button:
-                  id: control_off
-                  align: BOTTOM_RIGHT
-                  x: -32
-                  y: -30
-                  width: 263
-                  height: 98
-                  text: Turn off
-                  styles: control_button
-                  bg_color: 0xD6E5F8
-                  text_color: 0x17283E
-                  pressed:
-                    bg_color: 0xA3BCD6
-                  state:
-                    disabled: true
-                  disabled:
-                    bg_color: 0x37485A
-                    text_color: 0xC4D0DC
-                  on_short_click:
-                    - if:
-                        condition:
-                          not:
-                            script.is_running: slide_pane
-                        then:
-                          - event.trigger:
-                              id: home_control
-                              event_type: turn_off
-        - &swipe_hint
-          label:
-            align: BOTTOM_MID
-            y: -68
-            text: Swipe left or right
-            text_color: 0xC4D0DC
-    - <<: *pane_navigation
-      id: pane_two
-      bg_color: 0x191A37
-      on_load:
-        - logger.log: Pane 2 loaded
-      widgets:
-        - label:
-            align: CENTER
-            y: -24
-            text: "2"
-            text_font: montserrat_48
-            text_color: 0xC9C2FF
-        - *swipe_hint
-    - <<: *pane_navigation
-      id: pane_three
-      bg_color: 0x132D2C
-      on_load:
-        - logger.log: Pane 3 loaded
-      widgets:
-        - label:
-            align: CENTER
-            y: -24
-            text: "3"
-            text_font: montserrat_48
-            text_color: 0xA4E9D1
-        - *swipe_hint
-    - <<: *pane_navigation
-      id: pane_four
-      bg_color: 0x35202D
-      on_load:
-        - logger.log: Pane 4 loaded
-      widgets:
-        - label:
-            align: CENTER
-            y: -24
-            text: "4"
-            text_font: montserrat_48
-            text_color: 0xFFD5A7
-        - *swipe_hint

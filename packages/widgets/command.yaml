@@ -1,0 +1,26 @@
+button:
+  id: ${widget}
+  x: ${x}
+  y: ${y}
+  width: ${width}
+  height: 70
+  styles: [action_button, "${action_style}"]
+  checked:
+    bg_color: ${ui.accent}
+    border_color: ${ui.accent}
+    text_color: ${ui.surface}
+  state:
+    disabled: true
+  disabled:
+    bg_color: ${ui.track}
+    border_color: ${ui.sage_border}
+    text_color: ${ui.disabled_ink}
+  widgets:
+    - label:
+        align: CENTER
+        text_font: montserrat_24
+        text: ${caption}
+  on_short_click:
+    - script.execute:
+        id: send_panel_command
+        command: ${command}

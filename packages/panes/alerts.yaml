@@ -1,0 +1,88 @@
+- !include {file: ../widgets/heading.yaml, vars: {title: "Doors & Alerts"}}
+
+- !include {file: ../widgets/link.yaml, vars: {widget: "link_alerts"}}
+
+- !include ../widgets/rule.yaml
+
+- container:
+    x: 48
+    y: 156
+    width: 578
+    height: 478
+    styles: panel_surface
+    clickable: false
+    scrollable: false
+    widgets:
+      - label:
+          x: 29
+          y: 22
+          styles: card_title
+          text: "Contacts"
+      - !include {file: ../widgets/contact.yaml, vars: {y: 84, caption: "Entrance Door", state_widget: "entrance_door_state", time_widget: "entrance_door_time"}}
+      - !include {file: ../widgets/contact.yaml, vars: {y: 171, caption: "Office Door", state_widget: "office_door_state", time_widget: "office_door_time"}}
+      - !include {file: ../widgets/contact.yaml, vars: {y: 258, caption: "Office Window", state_widget: "office_window_state", time_widget: "office_window_time"}}
+      - !include {file: ../widgets/contact.yaml, vars: {y: 345, caption: "Kitchen Window", state_widget: "kitchen_window_state", time_widget: "kitchen_window_time"}}
+
+- container:
+    x: 650
+    y: 156
+    width: 582
+    height: 478
+    styles: panel_surface
+    clickable: false
+    scrollable: false
+    widgets:
+      - label:
+          x: 29
+          y: 22
+          styles: card_title
+          text: "Leaks & batteries"
+      - label:
+          x: 30
+          y: 94
+          styles: metric_caption
+          text: "Kitchen sink"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "kitchen_leak_state", x: -30, y: 92, alignment: "TOP_RIGHT", style: "metric_reading"}}
+      - obj:
+          y: 129
+          width: 522
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 30
+          y: 165
+          styles: metric_caption
+          text: "Storage cabinet"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "storage_leak_state", x: -30, y: 163, alignment: "TOP_RIGHT", style: "metric_reading"}}
+      - obj:
+          y: 200
+          width: 522
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 30
+          y: 236
+          styles: metric_caption
+          text: "Office Door battery"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "office_door_battery", x: -30, y: 234, alignment: "TOP_RIGHT", style: "metric_reading"}}
+      - obj:
+          y: 271
+          width: 522
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 29
+          y: 347
+          styles: metric_caption
+          text: "Waiting for sensor states"
+          id: alert_summary
+          width: 522
+          long_mode: DOT
+
+- !include {file: ../pane-position.yaml, vars: {pane: 5}}

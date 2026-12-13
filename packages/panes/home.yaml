@@ -1,0 +1,203 @@
+- !include {file: ../widgets/heading.yaml, vars: {title: "Home"}}
+
+- !include {file: ../widgets/link.yaml, vars: {widget: "link_home"}}
+
+- !include ../widgets/rule.yaml
+
+- button:
+    x: 914
+    y: 47
+    width: 318
+    height: 62
+    styles: [action_button, secondary_action]
+    bg_opa: TRANSP
+    border_opa: TRANSP
+    on_short_click:
+      - lvgl.widget.show: tab5_details
+    widgets:
+      - label:
+          align: CENTER
+          text_font: montserrat_24
+          text: ""
+
+- container:
+    x: 48
+    y: 156
+    width: 624
+    height: 402
+    styles: panel_surface
+    clickable: false
+    scrollable: false
+    bg_color: ${ui.sage}
+    border_color: ${ui.sage_border}
+    widgets:
+      - label:
+          x: 32
+          y: 28
+          styles: pane_title
+          text: "--:--"
+          id: clock_time
+      - label:
+          x: 32
+          y: 94
+          styles: metric_caption
+          text: "Waiting for time"
+          id: clock_date
+      - obj:
+          y: 148
+          width: 558
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 32
+          y: 179
+          styles: metric_caption
+          text: "Outdoors"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "outside_temperature", x: 32, y: 212, alignment: "TOP_LEFT", style: "pane_title"}}
+      - label:
+          x: 32
+          y: 273
+          styles: metric_caption
+          text: "Waiting for weather"
+          id: outside_condition
+          width: 285
+          long_mode: DOT
+      - label:
+          x: 32
+          y: 326
+          styles: metric_caption
+          text: "Forecast unavailable"
+          id: today_forecast
+          width: 300
+          long_mode: DOT
+      - label:
+          x: 356
+          y: 179
+          styles: metric_caption
+          text: "Living Room"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "home_temperature", x: 356, y: 212, alignment: "TOP_LEFT", style: "pane_title"}}
+
+- container:
+    x: 696
+    y: 156
+    width: 536
+    height: 189
+    styles: panel_surface
+    clickable: false
+    scrollable: false
+    widgets:
+      - label:
+          x: 29
+          y: 22
+          styles: card_title
+          text: "TV Lights"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "home_lights_state", x: 29, y: 81, alignment: "TOP_LEFT", style: "metric_reading"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "home_lights_button", caption: "Toggle", command: "tv_lights_toggle", x: 310, y: 88, width: 194, action_style: "primary_action"}}
+
+- container:
+    x: 696
+    y: 369
+    width: 536
+    height: 189
+    styles: panel_surface
+    clickable: false
+    scrollable: false
+    widgets:
+      - label:
+          x: 29
+          y: 22
+          styles: card_title
+          text: "Living Room Purifier"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "home_fan_state", x: 29, y: 81, alignment: "TOP_LEFT", style: "metric_reading"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "home_fan_button", caption: "Toggle", command: "fan_toggle", x: 310, y: 88, width: 194, action_style: "secondary_action"}}
+
+- container:
+    id: home_alert_bar
+    x: 48
+    y: 584
+    width: 1184
+    height: 58
+    styles: alert_surface
+    clickable: false
+    scrollable: false
+    hidden: true
+    widgets:
+      - label:
+          id: home_alert
+          x: 22
+          align: LEFT_MID
+          width: 1140
+          long_mode: DOT
+          text: "Waiting"
+          text_color: ${ui.alert_ink}
+
+- !include {file: ../pane-position.yaml, vars: {pane: 1}}
+
+- container:
+    x: 638
+    y: 119
+    width: 594
+    height: 369
+    styles: panel_surface
+    clickable: true
+    scrollable: false
+    id: tab5_details
+    hidden: true
+    border_width: 2
+    shadow_width: 24
+    shadow_opa: 30%
+    widgets:
+      - label:
+          x: 29
+          y: 22
+          styles: card_title
+          text: "Tab5 status"
+      - label:
+          x: 30
+          y: 107
+          styles: metric_caption
+          text: "Wi-Fi signal"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "wifi_value", x: -30, y: 105, alignment: "TOP_RIGHT", style: "metric_reading"}}
+      - obj:
+          y: 142
+          width: 525
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 30
+          y: 183
+          styles: metric_caption
+          text: "Battery voltage"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "battery_value", x: -30, y: 181, alignment: "TOP_RIGHT", style: "metric_reading"}}
+      - obj:
+          y: 218
+          width: 525
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 30
+          y: 259
+          styles: metric_caption
+          text: "Power"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "power_value", x: -30, y: 257, alignment: "TOP_RIGHT", style: "metric_reading"}}
+      - button:
+          x: 421
+          y: 15
+          width: 144
+          height: 60
+          styles: [action_button, secondary_action]
+          bg_opa: COVER
+          border_opa: COVER
+          on_short_click:
+            - lvgl.widget.hide: tab5_details
+          widgets:
+            - label:
+                align: CENTER
+                text_font: montserrat_24
+                text: "Close"

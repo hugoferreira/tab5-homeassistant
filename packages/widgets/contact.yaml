@@ -1,0 +1,33 @@
+container:
+  x: 29
+  y: ${y}
+  width: 519
+  height: 71
+  pad_all: 0
+  border_width: 0
+  bg_opa: TRANSP
+  clickable: false
+  scrollable: false
+  widgets:
+    - label:
+        x: 0
+        y: 2
+        styles: metric_caption
+        text: ${caption}
+    - label:
+        id: ${state_widget}
+        align: TOP_RIGHT
+        y: 0
+        styles: metric_reading
+        text: Waiting
+    - label:
+        id: ${time_widget}
+        y: 32
+        styles: metric_caption
+        text: "--"
+    - obj:
+        styles: divider
+        align: BOTTOM_MID
+        width: 519
+        clickable: false
+        scrollable: false

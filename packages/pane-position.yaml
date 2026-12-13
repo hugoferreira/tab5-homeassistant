@@ -1,0 +1,36 @@
+container:
+  align: BOTTOM_MID
+  y: -30
+  width: 183
+  height: 10
+  pad_all: 0
+  border_width: 0
+  bg_opa: TRANSP
+  clickable: false
+  scrollable: false
+  widgets:
+    - obj:
+        <<: &marker
+          width: 27
+          height: 8
+          radius: 4
+          border_width: 0
+          clickable: false
+          scrollable: false
+        bg_color: ${ui.accent if pane == 1 else ui.track}
+    - obj:
+        <<: *marker
+        x: 39
+        bg_color: ${ui.accent if pane == 2 else ui.track}
+    - obj:
+        <<: *marker
+        x: 78
+        bg_color: ${ui.accent if pane == 3 else ui.track}
+    - obj:
+        <<: *marker
+        x: 117
+        bg_color: ${ui.accent if pane == 4 else ui.track}
+    - obj:
+        <<: *marker
+        x: 156
+        bg_color: ${ui.accent if pane == 5 else ui.track}

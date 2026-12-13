@@ -1,0 +1,126 @@
+- !include {file: ../widgets/heading.yaml, vars: {title: "Air & Comfort"}}
+
+- !include {file: ../widgets/link.yaml, vars: {widget: "link_air"}}
+
+- !include ../widgets/rule.yaml
+
+- container:
+    x: 48
+    y: 156
+    width: 380
+    height: 278
+    styles: panel_surface
+    clickable: false
+    scrollable: false
+    widgets:
+      - label:
+          x: 29
+          y: 22
+          styles: card_title
+          text: "Living Room"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "living_temperature", x: 29, y: 82, alignment: "TOP_LEFT", style: "pane_title"}}
+      - label:
+          x: 30
+          y: 165
+          styles: metric_caption
+          text: "Humidity"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "living_humidity", x: -30, y: 163, alignment: "TOP_RIGHT", style: "metric_reading"}}
+      - obj:
+          y: 200
+          width: 317
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 30
+          y: 220
+          styles: metric_caption
+          text: "PM2.5"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "living_pm", x: -30, y: 218, alignment: "TOP_RIGHT", style: "metric_reading"}}
+
+- container:
+    x: 450
+    y: 156
+    width: 380
+    height: 278
+    styles: panel_surface
+    clickable: false
+    scrollable: false
+    widgets:
+      - label:
+          x: 29
+          y: 22
+          styles: card_title
+          text: "Office"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "office_temperature", x: 29, y: 82, alignment: "TOP_LEFT", style: "pane_title"}}
+      - label:
+          x: 30
+          y: 165
+          styles: metric_caption
+          text: "Humidity"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "office_humidity", x: -30, y: 163, alignment: "TOP_RIGHT", style: "metric_reading"}}
+      - obj:
+          y: 200
+          width: 317
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 30
+          y: 220
+          styles: metric_caption
+          text: "CO2"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "office_co2", x: -30, y: 218, alignment: "TOP_RIGHT", style: "metric_reading"}}
+
+- container:
+    x: 852
+    y: 156
+    width: 380
+    height: 278
+    styles: panel_surface
+    clickable: false
+    scrollable: false
+    widgets:
+      - label:
+          x: 29
+          y: 22
+          styles: card_title
+          text: "Bedroom"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "bedroom_temperature", x: 29, y: 82, alignment: "TOP_LEFT", style: "pane_title"}}
+      - label:
+          x: 30
+          y: 165
+          styles: metric_caption
+          text: "Humidity"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "bedroom_humidity", x: -30, y: 163, alignment: "TOP_RIGHT", style: "metric_reading"}}
+
+- container:
+    x: 48
+    y: 458
+    width: 1184
+    height: 176
+    styles: panel_surface
+    clickable: false
+    scrollable: false
+    bg_color: ${ui.sage}
+    border_color: ${ui.sage_border}
+    widgets:
+      - label:
+          x: 29
+          y: 22
+          styles: card_title
+          text: "Living Room Purifier"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "air_fan_state", x: 29, y: 94, alignment: "TOP_LEFT", style: "metric_reading"}}
+      - label:
+          x: 29
+          y: 61
+          styles: metric_caption
+          text: "Core 200S"
+      - !include {file: ../widgets/command.yaml, vars: {widget: "fan_off_button", caption: "Off", command: "fan_off", x: 477, y: 55, width: 154, action_style: "secondary_action"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "fan_low_button", caption: "Low", command: "fan_low", x: 647, y: 55, width: 154, action_style: "secondary_action"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "fan_medium_button", caption: "Medium", command: "fan_medium", x: 817, y: 55, width: 154, action_style: "secondary_action"}}
+      - !include {file: ../widgets/command.yaml, vars: {widget: "fan_high_button", caption: "High", command: "fan_high", x: 987, y: 55, width: 154, action_style: "secondary_action"}}
+
+- !include {file: ../pane-position.yaml, vars: {pane: 3}}

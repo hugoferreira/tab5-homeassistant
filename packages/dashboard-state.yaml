@@ -1,0 +1,167 @@
+event:
+  - platform: template
+    id: panel_command
+    name: Panel Command
+    event_types:
+      - refresh_info
+      - tv_lights_toggle
+      - tv_lights_25
+      - tv_lights_50
+      - tv_lights_75
+      - tv_lights_100
+      - tv_lights_warm
+      - tv_lights_neutral
+      - tv_lights_cool
+      - tv_shelf_toggle
+      - office_shelf_toggle
+      - tv_play_pause
+      - fan_toggle
+      - fan_off
+      - fan_low
+      - fan_medium
+      - fan_high
+
+time:
+  - platform: homeassistant
+    id: panel_time
+    timezone: Europe/London
+    on_time_sync:
+      - script.execute: update_clock
+    on_time:
+      - seconds: 0
+        then:
+          - script.execute: update_clock
+
+api:
+  on_client_connected:
+    - delay: 3s
+    - if:
+        condition:
+          api.connected:
+            state_subscription_only: true
+        then:
+          - event.trigger: {id: panel_command, event_type: refresh_info}
+
+  on_client_disconnected:
+    - if:
+        condition:
+          not:
+            api.connected:
+              state_subscription_only: true
+        then:
+          - script.execute: {id: update_connection, online: false}
+
+  actions:
+    - action: panel_forecast
+      variables:
+        forecast: string
+      then:
+        - lvgl.label.update:
+            id: today_forecast
+            text: !lambda return forecast;
+        - logger.log: "Received the daily forecast"
+
+    - action: panel_contacts
+      variables:
+        entrance: string
+        office_door: string
+        office_window: string
+        kitchen_window: string
+      then:
+        - lambda: |-
+            lv_label_set_text(id(entrance_door_time), entrance.c_str());
+            lv_label_set_text(id(office_door_time), office_door.c_str());
+            lv_label_set_text(id(office_window_time), office_window.c_str());
+            lv_label_set_text(id(kitchen_window_time), kitchen_window.c_str());
+        - logger.log: "Received contact change times"
+
+script:
+  - id: send_panel_command
+    parameters:
+      command: string
+    then:
+      - if:
+          condition:
+            and:
+              - api.connected: {state_subscription_only: true}
+              - not:
+                  script.is_running: slide_pane
+          then:
+            - event.trigger:
+                id: panel_command
+                event_type: !lambda return command;
+
+  - id: update_clock
+    then:
+      - lambda: |-
+          auto now = id(panel_time).now();
+          if (now.is_valid()) {
+            lv_label_set_text(id(clock_time), now.strftime("%H:%M").c_str());
+            lv_label_set_text(id(clock_date), now.strftime("%A, %d %B").c_str());
+          }
+
+  - id: update_connection
+    parameters:
+      online: bool
+    then:
+      - lambda: |-
+          auto labels = {id(link_home), id(link_lights), id(link_air), id(link_power), id(link_alerts)};
+          for (auto *label : labels) {
+            lv_label_set_text(label, online ? "Home Assistant online" : "Home Assistant offline");
+            lv_obj_set_style_bg_color(label, lv_color_hex(online ? ${ui.sage} : ${ui.track}), LV_PART_MAIN);
+            lv_obj_set_style_text_color(label, lv_color_hex(online ? ${ui.accent} : ${ui.muted}), LV_PART_MAIN);
+          }
+          if (!online) {
+            tab5_dashboard::enable({id(home_lights_button), id(tv_group_toggle), id(light_level_25),
+                id(light_level_50), id(light_level_75), id(light_level_100), id(light_tone_warm),
+                id(light_tone_neutral), id(light_tone_cool), id(tv_shelf_button), id(office_shelf_button),
+                id(tv_play_button), id(home_fan_button), id(fan_off_button), id(fan_low_button),
+                id(fan_medium_button), id(fan_high_button)}, false);
+            lv_obj_set_hidden(id(home_alert_bar), true);
+          }
+
+  - id: update_fan
+    then:
+      - lambda: |-
+          const auto &state = id(purifier_source).state;
+          const auto speed = id(purifier_speed).state;
+          if (state.empty()) {
+            return;
+          }
+          const auto text = state == "on" && std::isfinite(speed)
+              ? str_sprintf("On · %.0f%%", speed) : tab5_dashboard::display_state(state);
+          tab5_dashboard::set_text({id(home_fan_state), id(air_fan_state)}, text.c_str());
+          lv_obj_set_state(id(fan_off_button), LV_STATE_CHECKED, state == "off");
+          lv_obj_set_state(id(fan_low_button), LV_STATE_CHECKED, state == "on" && speed <= 34);
+          lv_obj_set_state(id(fan_medium_button), LV_STATE_CHECKED, state == "on" && speed > 34 && speed <= 67);
+          lv_obj_set_state(id(fan_high_button), LV_STATE_CHECKED, state == "on" && speed > 67);
+
+  - id: refresh_alert
+    then:
+      - lambda: |-
+          const auto &sink = id(kitchen_leak_source).state;
+          const auto &storage = id(storage_leak_source).state;
+          const auto &entrance = id(entrance_source).state;
+          const float battery = id(office_battery_source).state;
+          const char *alert = nullptr;
+          if (sink == "on") {
+            alert = "Water detected at the kitchen sink";
+          } else if (storage == "on") {
+            alert = "Water detected in the storage cabinet";
+          } else if (entrance == "on") {
+            alert = "Entrance Door open";
+          } else if (std::isfinite(battery) && battery <= 20) {
+            alert = "Office Door battery low";
+          } else if (!sink.empty() && !tab5_dashboard::available(sink)) {
+            alert = "Kitchen sink leak detector offline";
+          } else if (!storage.empty() && !tab5_dashboard::available(storage)) {
+            alert = "Storage leak detector offline";
+          }
+          if (alert != nullptr) {
+            tab5_dashboard::set_text({id(home_alert), id(alert_summary)}, alert);
+            lv_obj_set_hidden(id(home_alert_bar), false);
+          } else {
+            lv_obj_set_hidden(id(home_alert_bar), true);
+            lv_label_set_text(id(alert_summary), sink == "off" && storage == "off"
+                ? "No active leak alerts" : "Waiting for sensors");
+          }

@@ -14,6 +14,9 @@ substitutions:
 
 packages:
   home_assistant_panel: !include packages/home-assistant.yaml
+  dashboard: !include packages/dashboard-ui.yaml
+  dashboard_entities: !include packages/dashboard-entities.yaml
+  dashboard_state: !include packages/dashboard-state.yaml
 
 external_components:
   - source:
@@ -142,6 +145,7 @@ light:
 
 sensor:
   - platform: ina226
+    id: tab5_battery_monitor
     i2c_id: board_i2c
     address: 0x41
     shunt_resistance: 0.005ohm
@@ -153,6 +157,7 @@ sensor:
     current:
       name: Battery Current
   - platform: wifi_signal
+    id: tab5_wifi_rssi
     name: Wi-Fi Signal
     update_interval: 60s
 
@@ -160,6 +165,7 @@ binary_sensor:
   - platform: status
     name: Status
   - platform: gpio
+    id: tab5_charging
     name: Charging
     pin:
       pi4ioe5v6408: power_io

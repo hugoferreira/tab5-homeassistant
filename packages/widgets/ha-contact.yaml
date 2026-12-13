@@ -1,0 +1,10 @@
+platform: homeassistant
+id: ${source}
+entity_id: ${entity}
+internal: true
+on_value:
+  - lvgl.label.update:
+      id: ${widget}
+      text: !lambda |-
+        return std::string(tab5_dashboard::contact(x, "${active}", "${inactive}"));
+  - script.execute: refresh_alert

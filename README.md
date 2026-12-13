@@ -1,6 +1,8 @@
 # Tab5 ESPHome
 
-ESPHome firmware for the M5Stack Tab5 with a Home Assistant touchscreen panel. It receives the state of a Home Assistant test switch and sends on and off events back to Home Assistant. It also exposes the display backlight, battery voltage and current, charging status, and Wi-Fi signal through the encrypted ESPHome API. See [the Tab5 hardware inventory](docs/tab5.md) for the rest of the board.
+ESPHome firmware for the M5Stack Tab5 with a Home Assistant touchscreen panel. It shows live weather, room conditions, power readings, and alerts, and controls lights, the purifier, and TV playback. It also exposes the display backlight, battery voltage and current, charging status, and Wi-Fi signal through the encrypted ESPHome API. See [the Tab5 hardware inventory](docs/tab5.md) for the rest of the board.
+
+See [the design language](docs/design-language.md) for the landscape layout, colour roles, typography, and touch controls.
 
 ## Build
 
@@ -30,12 +32,12 @@ Use `esphome -s panel st7123 compile tab5.yaml` to build another profile without
 
 ## Home Assistant control
 
-The landscape display opens on pane **1**, which contains the Home Assistant controls. Swipe left or right to slide between the four numbered panes. The last pane wraps to the first and vice versa.
+The landscape display opens on **Home**. Swipe forward for **Lights & TV**, **Air & Comfort**, **Power**, and **Doors & Alerts**, then back to **Home**. Swipe the other way to reverse the order. Tap the connection indicator on **Home** to see the tablet readings.
 
 The slide keeps the outgoing pane in its framebuffer and renders the incoming pane once. It then copies two spans of scanlines per frame and switches the LCD to each completed frame between refreshes. Both snapshots stay fixed throughout the animation. If widgets change during the slide, LVGL redraws the active pane once the slide finishes. This uses the project’s local MIPI DSI component, based on ESPHome 2026.11.2 and tested with ESP-IDF 5.5.6. [Upstream MIPI DSI component](https://github.com/esphome/esphome/tree/2026.11.2/esphome/components/mipi_dsi)
 
 On the connected ILI9881C Tab5, the synchronized LVGL animation presented three frames per swipe before pane caching. The cached compositor presented 12–14 frames per swipe across 14 on-device slides, with a median of about 46 fps during the animation. The configured 60 MHz pixel clock and 940 × 1324 total timing give a panel refresh rate of about 48.2 Hz. [ILI9881C panel timings](components/mipi_dsi/models/m5stack.py)
 
-The panel reads `input_boolean.tab5_control_test`. Create it as a **Toggle** helper named **Tab5 Control Test**. Add the [Tab5 Control Test automation](home-assistant/tab5-control-test.yaml) using Home Assistant’s automation YAML editor. Check the event entity ID on the Tab5 device page if Home Assistant assigns a different one. The automation routes the panel’s **Turn on** and **Turn off** events to the helper, and the panel renders the actual state reported back by Home Assistant. The landscape orientation is set in the [panel package](packages/home-assistant.yaml), where LVGL rotates the display and touch coordinates together.
+Adjust the [entity mappings](packages/dashboard-entities.yaml) for your instance. After pairing the Tab5, add the [Tab5 Dashboard automation](home-assistant/tab5-dashboard.yaml) using Home Assistant’s automation YAML editor. If you change the node name or entity mappings, check the automation’s event entity ID, actions, and targets as well. The automation routes a fixed list of panel commands and sends back the daily forecast and contact timestamps. The [panel package](packages/home-assistant.yaml) rotates the display and touch coordinates together.
 
 [ESPHome command-line guide](https://esphome.io/guides/cli/) · [Wi-Fi setup portal](https://esphome.io/components/captive_portal/) · [M5Stack factory firmware restore](https://docs.m5stack.com/en/guide/tab5/restore_factory)

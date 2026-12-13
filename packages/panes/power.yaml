@@ -1,0 +1,116 @@
+- !include {file: ../widgets/heading.yaml, vars: {title: "Power"}}
+
+- !include {file: ../widgets/link.yaml, vars: {widget: "link_power"}}
+
+- !include ../widgets/rule.yaml
+
+- container:
+    x: 48
+    y: 156
+    width: 440
+    height: 478
+    styles: panel_surface
+    clickable: false
+    scrollable: false
+    bg_color: ${ui.sage}
+    border_color: ${ui.sage_border}
+    widgets:
+      - label:
+          x: 29
+          y: 22
+          styles: card_title
+          text: "Grid today"
+      - label:
+          x: 29
+          y: 108
+          styles: metric_caption
+          text: "Electricity used"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "grid_energy", x: 29, y: 146, alignment: "TOP_LEFT", style: "pane_title"}}
+      - obj:
+          y: 236
+          width: 379
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 29
+          y: 266
+          styles: metric_caption
+          text: "Electricity cost"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "grid_cost", x: 29, y: 304, alignment: "TOP_LEFT", style: "pane_title"}}
+
+- container:
+    x: 512
+    y: 156
+    width: 720
+    height: 478
+    styles: panel_surface
+    clickable: false
+    scrollable: false
+    widgets:
+      - label:
+          x: 29
+          y: 22
+          styles: card_title
+          text: "Live device power"
+      - label:
+          x: 30
+          y: 87
+          styles: metric_caption
+          text: "TV"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "watts_tv", x: -30, y: 85, alignment: "TOP_RIGHT", style: "metric_reading"}}
+      - obj:
+          y: 122
+          width: 660
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 30
+          y: 155
+          styles: metric_caption
+          text: "Server"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "watts_server", x: -30, y: 153, alignment: "TOP_RIGHT", style: "metric_reading"}}
+      - obj:
+          y: 190
+          width: 660
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 30
+          y: 223
+          styles: metric_caption
+          text: "Hugo's desk"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "watts_hugo", x: -30, y: 221, alignment: "TOP_RIGHT", style: "metric_reading"}}
+      - obj:
+          y: 258
+          width: 660
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 30
+          y: 291
+          styles: metric_caption
+          text: "Mafalda's desk"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "watts_mafalda", x: -30, y: 289, alignment: "TOP_RIGHT", style: "metric_reading"}}
+      - obj:
+          y: 326
+          width: 660
+          align: TOP_MID
+          styles: divider
+          clickable: false
+          scrollable: false
+      - label:
+          x: 30
+          y: 359
+          styles: metric_caption
+          text: "3D printer"
+      - !include {file: ../widgets/metric.yaml, vars: {widget: "watts_printer", x: -30, y: 357, alignment: "TOP_RIGHT", style: "metric_reading"}}
+
+- !include {file: ../pane-position.yaml, vars: {pane: 4}}
