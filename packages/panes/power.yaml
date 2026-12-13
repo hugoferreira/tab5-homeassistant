@@ -1,116 +1,420 @@
-- !include {file: ../widgets/heading.yaml, vars: {title: "Power"}}
-
-- !include {file: ../widgets/link.yaml, vars: {widget: "link_power"}}
-
-- !include ../widgets/rule.yaml
-
-- container:
+- label:
     x: 48
-    y: 156
-    width: 440
-    height: 478
-    styles: panel_surface
+    y: 30
+    text: Power
+    text_font: f36
+    text_color: ${ui.ink}
+- label:
+    id: link_power
+    align: TOP_RIGHT
+    x: -48
+    y: 32
+    height: 44
+    text: Connecting
+    text_font: f20m
+    text_color: ${ui.muted}
+    bg_color: ${ui.track}
+    bg_opa: COVER
+    radius: 22
+    pad_left: 38
+    pad_right: 18
+    pad_top: 10
+    widgets:
+    - obj:
+        x: -22
+        y: 0
+        width: 12
+        height: 12
+        bg_color: ${ui.muted}
+        bg_opa: COVER
+        radius: 6
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        align: LEFT_MID
+- image:
+    x: 48
+    y: 100
+    src: img_power_hero
+- label:
+    x: 84
+    y: 134
+    text: Grid today
+    text_font: f24
+    text_color: ${ui.ink_soft}
+- label:
+    x: 82
+    y: 226
+    text: --
+    text_font: f96
+    text_color: ${ui.cream}
+    id: grid_energy
+- label:
+    x: 84
+    y: 336
+    text: kWh used
+    text_font: f26
+    text_color: ${ui.ink_soft}
+- label:
+    x: 82
+    y: 382
+    text: --
+    text_font: f64
+    text_color: ${ui.gold}
+    id: grid_cost
+- label:
+    x: 84
+    y: 460
+    text: so far today
+    text_font: f22
+    text_color: ${ui.ink_soft}
+- obj:
+    x: 532
+    y: 100
+    width: 700
+    height: 520
+    bg_color: ${ui.surface}
+    bg_opa: COVER
+    radius: 32
+    border_width: 1
+    pad_all: 0
     clickable: false
     scrollable: false
-    bg_color: ${ui.sage}
-    border_color: ${ui.sage_border}
+    border_color: ${ui.line}
     widgets:
-      - label:
-          x: 29
-          y: 22
-          styles: card_title
-          text: "Grid today"
-      - label:
-          x: 29
-          y: 108
-          styles: metric_caption
-          text: "Electricity used"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "grid_energy", x: 29, y: 146, alignment: "TOP_LEFT", style: "pane_title"}}
-      - obj:
-          y: 236
-          width: 379
-          align: TOP_MID
-          styles: divider
-          clickable: false
-          scrollable: false
-      - label:
-          x: 29
-          y: 266
-          styles: metric_caption
-          text: "Electricity cost"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "grid_cost", x: 29, y: 304, alignment: "TOP_LEFT", style: "pane_title"}}
-
-- container:
-    x: 512
-    y: 156
-    width: 720
-    height: 478
-    styles: panel_surface
+    - label:
+        x: 32
+        y: 32
+        text: Live device power
+        text_font: f24
+        text_color: ${ui.muted}
+    - label:
+        x: -32
+        y: 18
+        text: --
+        text_font: f48
+        text_color: ${ui.ink}
+        id: watts_total
+        align: TOP_RIGHT
+    - obj:
+        x: 32
+        y: 100
+        width: 52
+        height: 52
+        bg_color: ${ui.warm_chip}
+        bg_opa: COVER
+        radius: 16
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        id: watts_tv_chip
+        widgets:
+        - image:
+            x: 0
+            y: 0
+            src: img_dev_tv
+            align: CENTER
+            id: watts_tv_icon
+    - label:
+        x: 100
+        y: 111
+        text: TV
+        text_font: f24
+        text_color: ${ui.ink}
+        id: watts_tv_name
+    - bar:
+        id: watts_tv_bar
+        x: 300
+        y: 117
+        width: 240
+        height: 18
+        min_value: 0
+        max_value: 100
+        value: 0
+        bg_color: ${ui.neutral_fill}
+        bg_opa: COVER
+        radius: 9
+        indicator:
+          bg_color: ${ui.mustard}
+          radius: 9
+    - label:
+        x: -32
+        y: 109
+        text: --
+        text_font: f26m
+        text_color: ${ui.ink}
+        id: watts_tv
+        align: TOP_RIGHT
+    - obj:
+        x: 32
+        y: 176
+        width: 52
+        height: 52
+        bg_color: ${ui.warm_chip}
+        bg_opa: COVER
+        radius: 16
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        id: watts_server_chip
+        widgets:
+        - image:
+            x: 0
+            y: 0
+            src: img_dev_server
+            align: CENTER
+            id: watts_server_icon
+    - label:
+        x: 100
+        y: 187
+        text: Server
+        text_font: f24
+        text_color: ${ui.ink}
+        id: watts_server_name
+    - bar:
+        id: watts_server_bar
+        x: 300
+        y: 193
+        width: 240
+        height: 18
+        min_value: 0
+        max_value: 100
+        value: 0
+        bg_color: ${ui.neutral_fill}
+        bg_opa: COVER
+        radius: 9
+        indicator:
+          bg_color: ${ui.mustard}
+          radius: 9
+    - label:
+        x: -32
+        y: 185
+        text: --
+        text_font: f26m
+        text_color: ${ui.ink}
+        id: watts_server
+        align: TOP_RIGHT
+    - obj:
+        x: 32
+        y: 252
+        width: 52
+        height: 52
+        bg_color: ${ui.warm_chip}
+        bg_opa: COVER
+        radius: 16
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        id: watts_hugo_chip
+        widgets:
+        - image:
+            x: 0
+            y: 0
+            src: img_dev_bolt
+            align: CENTER
+            id: watts_hugo_icon
+    - label:
+        x: 100
+        y: 263
+        text: Hugo’s desk
+        text_font: f24
+        text_color: ${ui.ink}
+        id: watts_hugo_name
+    - bar:
+        id: watts_hugo_bar
+        x: 300
+        y: 269
+        width: 240
+        height: 18
+        min_value: 0
+        max_value: 100
+        value: 0
+        bg_color: ${ui.neutral_fill}
+        bg_opa: COVER
+        radius: 9
+        indicator:
+          bg_color: ${ui.mustard}
+          radius: 9
+    - label:
+        x: -32
+        y: 261
+        text: --
+        text_font: f26m
+        text_color: ${ui.ink}
+        id: watts_hugo
+        align: TOP_RIGHT
+    - obj:
+        x: 32
+        y: 328
+        width: 52
+        height: 52
+        bg_color: ${ui.warm_chip}
+        bg_opa: COVER
+        radius: 16
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        id: watts_mafalda_chip
+        widgets:
+        - image:
+            x: 0
+            y: 0
+            src: img_dev_bolt
+            align: CENTER
+            id: watts_mafalda_icon
+    - label:
+        x: 100
+        y: 339
+        text: Mafalda’s desk
+        text_font: f24
+        text_color: ${ui.ink}
+        id: watts_mafalda_name
+    - bar:
+        id: watts_mafalda_bar
+        x: 300
+        y: 345
+        width: 240
+        height: 18
+        min_value: 0
+        max_value: 100
+        value: 0
+        bg_color: ${ui.neutral_fill}
+        bg_opa: COVER
+        radius: 9
+        indicator:
+          bg_color: ${ui.mustard}
+          radius: 9
+    - label:
+        x: -32
+        y: 337
+        text: --
+        text_font: f26m
+        text_color: ${ui.ink}
+        id: watts_mafalda
+        align: TOP_RIGHT
+    - obj:
+        x: 32
+        y: 404
+        width: 52
+        height: 52
+        bg_color: ${ui.warm_chip}
+        bg_opa: COVER
+        radius: 16
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        id: watts_printer_chip
+        widgets:
+        - image:
+            x: 0
+            y: 0
+            src: img_dev_printer
+            align: CENTER
+            id: watts_printer_icon
+    - label:
+        x: 100
+        y: 415
+        text: 3D printer
+        text_font: f24
+        text_color: ${ui.ink}
+        id: watts_printer_name
+    - bar:
+        id: watts_printer_bar
+        x: 300
+        y: 421
+        width: 240
+        height: 18
+        min_value: 0
+        max_value: 100
+        value: 0
+        bg_color: ${ui.neutral_fill}
+        bg_opa: COVER
+        radius: 9
+        indicator:
+          bg_color: ${ui.mustard}
+          radius: 9
+    - label:
+        x: -32
+        y: 413
+        text: --
+        text_font: f26m
+        text_color: ${ui.ink}
+        id: watts_printer
+        align: TOP_RIGHT
+- obj:
+    align: BOTTOM_MID
+    y: -34
+    width: 128
+    height: 10
+    bg_opa: TRANSP
+    border_width: 0
+    pad_all: 0
     clickable: false
     scrollable: false
     widgets:
-      - label:
-          x: 29
-          y: 22
-          styles: card_title
-          text: "Live device power"
-      - label:
-          x: 30
-          y: 87
-          styles: metric_caption
-          text: "TV"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "watts_tv", x: -30, y: 85, alignment: "TOP_RIGHT", style: "metric_reading"}}
-      - obj:
-          y: 122
-          width: 660
-          align: TOP_MID
-          styles: divider
-          clickable: false
-          scrollable: false
-      - label:
-          x: 30
-          y: 155
-          styles: metric_caption
-          text: "Server"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "watts_server", x: -30, y: 153, alignment: "TOP_RIGHT", style: "metric_reading"}}
-      - obj:
-          y: 190
-          width: 660
-          align: TOP_MID
-          styles: divider
-          clickable: false
-          scrollable: false
-      - label:
-          x: 30
-          y: 223
-          styles: metric_caption
-          text: "Hugo's desk"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "watts_hugo", x: -30, y: 221, alignment: "TOP_RIGHT", style: "metric_reading"}}
-      - obj:
-          y: 258
-          width: 660
-          align: TOP_MID
-          styles: divider
-          clickable: false
-          scrollable: false
-      - label:
-          x: 30
-          y: 291
-          styles: metric_caption
-          text: "Mafalda's desk"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "watts_mafalda", x: -30, y: 289, alignment: "TOP_RIGHT", style: "metric_reading"}}
-      - obj:
-          y: 326
-          width: 660
-          align: TOP_MID
-          styles: divider
-          clickable: false
-          scrollable: false
-      - label:
-          x: 30
-          y: 359
-          styles: metric_caption
-          text: "3D printer"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "watts_printer", x: -30, y: 357, alignment: "TOP_RIGHT", style: "metric_reading"}}
-
-- !include {file: ../pane-position.yaml, vars: {pane: 4}}
+    - obj:
+        x: 0
+        y: 0
+        width: 10
+        height: 10
+        bg_color: ${ui.dot}
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+    - obj:
+        x: 22
+        y: 0
+        width: 10
+        height: 10
+        bg_color: ${ui.dot}
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+    - obj:
+        x: 44
+        y: 0
+        width: 10
+        height: 10
+        bg_color: ${ui.dot}
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+    - obj:
+        x: 66
+        y: 0
+        width: 40
+        height: 10
+        bg_color: ${ui.accent}
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+    - obj:
+        x: 118
+        y: 0
+        width: 10
+        height: 10
+        bg_color: ${ui.dot}
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false

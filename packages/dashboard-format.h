@@ -44,6 +44,13 @@ inline void enable(std::initializer_list<lv_obj_t *> widgets, bool enabled) {
   }
 }
 
+inline void paint(lv_obj_t *widget, uint32_t background, uint32_t text) {
+  lv_obj_set_style_bg_color(widget, lv_color_hex(background), LV_PART_MAIN);
+  lv_obj_set_style_text_color(widget, lv_color_hex(text), LV_PART_MAIN);
+}
+
+inline void check(lv_obj_t *widget, bool checked) { lv_obj_set_state(widget, LV_STATE_CHECKED, checked); }
+
 inline const char *contact(std::string_view state, const char *active, const char *inactive) {
   if (state == "on") {
     return active;

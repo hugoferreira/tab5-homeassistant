@@ -107,9 +107,12 @@ script:
       - lambda: |-
           auto labels = {id(link_home), id(link_lights), id(link_air), id(link_power), id(link_alerts)};
           for (auto *label : labels) {
-            lv_label_set_text(label, online ? "Home Assistant online" : "Home Assistant offline");
-            lv_obj_set_style_bg_color(label, lv_color_hex(online ? ${ui.sage} : ${ui.track}), LV_PART_MAIN);
-            lv_obj_set_style_text_color(label, lv_color_hex(online ? ${ui.accent} : ${ui.muted}), LV_PART_MAIN);
+            const bool home = label == id(link_home);
+            lv_label_set_text(label, online ? (home ? "Online · Tab5 status" : "Online")
+                                            : (home ? "Offline · Tab5 status" : "Offline"));
+            tab5_dashboard::paint(label, online ? ${ui.sage} : ${ui.track}, online ? ${ui.accent} : ${ui.muted});
+            lv_obj_set_style_bg_color(lv_obj_get_child(label, 0),
+                                      lv_color_hex(online ? ${ui.accent} : ${ui.muted}), LV_PART_MAIN);
           }
           if (!online) {
             tab5_dashboard::enable({id(home_lights_button), id(tv_group_toggle), id(light_level_25),
@@ -135,6 +138,7 @@ script:
           lv_obj_set_state(id(fan_low_button), LV_STATE_CHECKED, state == "on" && speed <= 34);
           lv_obj_set_state(id(fan_medium_button), LV_STATE_CHECKED, state == "on" && speed > 34 && speed <= 67);
           lv_obj_set_state(id(fan_high_button), LV_STATE_CHECKED, state == "on" && speed > 67);
+          tab5_dashboard::check(id(home_fan_switch), state == "on");
 
   - id: refresh_alert
     then:
@@ -158,10 +162,98 @@ script:
             alert = "Storage leak detector offline";
           }
           if (alert != nullptr) {
-            tab5_dashboard::set_text({id(home_alert), id(alert_summary)}, alert);
-            lv_obj_set_hidden(id(home_alert_bar), false);
-          } else {
-            lv_obj_set_hidden(id(home_alert_bar), true);
-            lv_label_set_text(id(alert_summary), sink == "off" && storage == "off"
-                ? "No active leak alerts" : "Waiting for sensors");
+            lv_label_set_text(id(home_alert), alert);
           }
+          lv_obj_set_hidden(id(home_alert_bar), alert == nullptr);
+
+          // Doors & Alerts: state chips, floor-plan markers and the attention count.
+          int attention = 0;
+          auto contact = [&](const std::string &state, lv_obj_t *chip, std::initializer_list<lv_obj_t *> marks) {
+            uint32_t mark = ${ui.track};
+            if (state == "on") {
+              tab5_dashboard::paint(chip, ${ui.open_chip}, ${ui.open_ink});
+              mark = ${ui.open};
+              attention++;
+            } else if (state == "off") {
+              tab5_dashboard::paint(chip, ${ui.sage}, ${ui.accent});
+              mark = ${ui.accent};
+            } else {
+              tab5_dashboard::paint(chip, ${ui.neutral_fill}, ${ui.muted});
+            }
+            for (auto *marker : marks) {
+              lv_obj_set_style_bg_color(marker, lv_color_hex(mark), LV_PART_MAIN);
+            }
+          };
+          auto leak = [&](const std::string &state, lv_obj_t *chip, lv_obj_t *marker) {
+            uint32_t fill = ${ui.neutral_fill}, border = ${ui.dot};
+            if (state == "off") {
+              tab5_dashboard::paint(chip, ${ui.sage}, ${ui.accent});
+              fill = ${ui.sage};
+              border = ${ui.accent};
+            } else if (state == "on" || (!state.empty() && !tab5_dashboard::available(state))) {
+              tab5_dashboard::paint(chip, ${ui.alert}, ${ui.alert_ink});
+              fill = state == "on" ? ${ui.alert} : ${ui.neutral_fill};
+              border = ${ui.alert_ink};
+              attention++;
+            } else {
+              tab5_dashboard::paint(chip, ${ui.neutral_fill}, ${ui.muted});
+            }
+            lv_obj_set_style_bg_color(marker, lv_color_hex(fill), LV_PART_MAIN);
+            lv_obj_set_style_border_color(marker, lv_color_hex(border), LV_PART_MAIN);
+          };
+          contact(entrance, id(entrance_door_state), {id(entrance_door_marker)});
+          contact(id(office_door_source).state, id(office_door_state), {id(office_door_marker)});
+          contact(id(office_window_source).state, id(office_window_state),
+                  {id(office_window_marker), id(office_window_marker2)});
+          contact(id(kitchen_window_source).state, id(kitchen_window_state), {id(kitchen_window_marker)});
+          leak(sink, id(kitchen_leak_state), id(kitchen_sink_marker));
+          leak(storage, id(storage_leak_state), id(storage_marker));
+          if (std::isfinite(battery) && battery <= 20) {
+            tab5_dashboard::paint(id(office_door_battery), ${ui.alert}, ${ui.alert_ink});
+            attention++;
+          } else {
+            tab5_dashboard::paint(id(office_door_battery), ${ui.neutral_fill},
+                                  std::isfinite(battery) ? ${ui.ink} : ${ui.muted});
+          }
+          if (attention > 0) {
+            lv_label_set_text(id(alerts_count), attention == 1 ? "1 needs attention"
+                                                               : str_sprintf("%d need attention", attention).c_str());
+          }
+          lv_obj_set_hidden(id(alerts_count), attention == 0);
+
+  - id: update_power
+    then:
+      - lambda: |-
+          struct Row {
+            float watts;
+            lv_obj_t *bar, *value, *name, *chip, *icon;
+          };
+          Row rows[] = {
+              {id(watts_tv_source).state, id(watts_tv_bar), id(watts_tv), id(watts_tv_name), id(watts_tv_chip), id(watts_tv_icon)},
+              {id(watts_server_source).state, id(watts_server_bar), id(watts_server), id(watts_server_name), id(watts_server_chip), id(watts_server_icon)},
+              {id(watts_hugo_source).state, id(watts_hugo_bar), id(watts_hugo), id(watts_hugo_name), id(watts_hugo_chip), id(watts_hugo_icon)},
+              {id(watts_mafalda_source).state, id(watts_mafalda_bar), id(watts_mafalda), id(watts_mafalda_name), id(watts_mafalda_chip), id(watts_mafalda_icon)},
+              {id(watts_printer_source).state, id(watts_printer_bar), id(watts_printer), id(watts_printer_name), id(watts_printer_chip), id(watts_printer_icon)},
+          };
+          float total = 0, peak = 0;
+          bool any = false;
+          for (const auto &row : rows) {
+            if (std::isfinite(row.watts)) {
+              total += row.watts;
+              peak = std::max(peak, row.watts);
+              any = true;
+            }
+          }
+          for (const auto &row : rows) {
+            const bool known = std::isfinite(row.watts);
+            const bool active = known && row.watts >= 0.5f;
+            lv_label_set_text(row.value, known ? str_sprintf("%.0f W", row.watts).c_str() : "--");
+            lv_bar_set_value(row.bar, active && peak > 0 ? std::lround(row.watts * 100 / peak) : 0, LV_ANIM_OFF);
+            const auto ink = lv_color_hex(active ? ${ui.ink} : ${ui.muted});
+            lv_obj_set_style_text_color(row.value, ink, LV_PART_MAIN);
+            lv_obj_set_style_text_color(row.name, ink, LV_PART_MAIN);
+            lv_obj_set_style_bg_color(row.chip, lv_color_hex(active ? ${ui.warm_chip} : ${ui.neutral_fill}), LV_PART_MAIN);
+            lv_obj_set_style_image_recolor(row.icon, lv_color_hex(${ui.muted}), LV_PART_MAIN);
+            lv_obj_set_style_image_recolor_opa(row.icon, active ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
+          }
+          lv_label_set_text(id(watts_total), any ? str_sprintf("%.0f W", total).c_str() : "--");

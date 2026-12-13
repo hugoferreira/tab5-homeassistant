@@ -1,4 +1,5 @@
 substitutions:
+  images: images
   ui:
     canvas: 0xF1EFE6
     surface: 0xFFFEFA
@@ -10,15 +11,94 @@ substitutions:
     accent: 0x22523D
     accent_pressed: 0x163C2B
     neutral_pressed: 0xD9E1D4
+    neutral_fill: 0xECEFE6
     track: 0xD9DED3
+    dot: 0x9AA89F
+    switch_off: 0xC3CCC0
     disabled_ink: 0x52645B
     alert: 0xF2E0CC
     alert_ink: 0x683511
+    open: 0xB4552D
+    open_chip: 0xF6DCCF
+    open_ink: 0x7A2E12
+    on_green: 0xB9CDBE
+    warm: 0xD97A3A
+    warm_chip: 0xF6EBCB
+    warm_ink: 0x6A4A0C
+    mustard: 0xD9A42E
+    gold: 0xF0C75E
+    amber: 0xE9A23B
+    amber_soft: 0xE9C99A
+    amber_text: 0xFFF6E6
+    brown: 0x2B2219
+    brown_line: 0x5A4A36
+    brown_raised: 0x3A2E20
+    brown_disabled: 0x8C7B66
+    tone_warm: 0xF5B963
+    tone_neutral: 0xF6E7C8
+    tone_cool: 0xDCE9F2
+    navy: 0x1F2A3A
+    navy_line: 0x4A5B78
+    tv_soft: 0xAFC0D8
+    tv_text: 0xF2F5FA
+    teal: 0x2E6E73
+    teal_dark: 0x1F4F53
+    teal_line: 0x4D8A8C
+    teal_soft: 0xA9CFCD
+    teal_text: 0xF2FAF9
+    teal_disabled: 0x7FA7A8
+    teal_chip: 0xDCEBEC
+    ink_soft: 0xC9BE9E
+    cream: 0xFBF6E9
+
+font:
+  - &outfit
+    id: f18
+    file: {type: gfonts, family: Outfit, weight: 400}
+    size: 18
+    bpp: 4
+    glyphs: &text_glyphs [" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~°µ³£·’–"]
+  - {<<: *outfit, id: f20, size: 20}
+  - {<<: *outfit, id: f22, size: 22, extras: [{file: {type: gfonts, family: Noto Sans, weight: 400}, glyphs: ["₂"]}]}
+  - {<<: *outfit, id: f24, size: 24}
+  - {<<: *outfit, id: f26, size: 26}
+  - &outfit_medium
+    <<: *outfit
+    id: f18m
+    file: {type: gfonts, family: Outfit, weight: 500}
+  - {<<: *outfit_medium, id: f20m, size: 20}
+  - {<<: *outfit_medium, id: f26m, size: 26}
+  - {<<: *outfit_medium, id: f36, size: 36, file: {type: gfonts, family: Outfit, weight: 600}}
+  - {<<: *outfit_medium, id: f48, size: 48}
+  - {<<: *outfit_medium, id: f64, size: 64}
+  - {<<: *outfit_medium, id: f96, size: 96, glyphs: ["0123456789.,%-– "]}
+  - {<<: *outfit_medium, id: f128, size: 128, glyphs: ["0123456789:-"]}
+
+image:
+  - &art {id: img_home_hero, file: "${images}/home_hero.png", type: RGB565}
+  - {<<: *art, id: img_lights_hero, file: "${images}/lights_hero.png"}
+  - {<<: *art, id: img_power_hero, file: "${images}/power_hero.png"}
+  - {<<: *art, id: img_floorplan, file: "${images}/floorplan.png"}
+  - {<<: *art, id: img_tv_art, file: "${images}/tv_art.png"}
+  - {<<: *art, id: img_purifier_art, file: "${images}/purifier_art.png"}
+  - &icon {id: img_lamp, file: "${images}/icon_lamp.png", type: RGB565, transparency: alpha_channel}
+  - {<<: *icon, id: img_fan, file: "${images}/icon_fan.png"}
+  - {<<: *icon, id: img_bulb, file: "${images}/icon_bulb.png"}
+  - {<<: *icon, id: img_drop, file: "${images}/icon_drop.png"}
+  - {<<: *icon, id: img_play, file: "${images}/icon_play.png"}
+  - {<<: *icon, id: img_thermo, file: "${images}/icon_thermo.png"}
+  - {<<: *icon, id: img_room_sofa, file: "${images}/room_sofa.png"}
+  - {<<: *icon, id: img_room_desk, file: "${images}/room_desk.png"}
+  - {<<: *icon, id: img_room_bed, file: "${images}/room_bed.png"}
+  - {<<: *icon, id: img_dev_bolt, file: "${images}/dev_bolt.png"}
+  - {<<: *icon, id: img_dev_tv, file: "${images}/dev_tv.png"}
+  - {<<: *icon, id: img_dev_server, file: "${images}/dev_server.png"}
+  - {<<: *icon, id: img_dev_printer, file: "${images}/dev_printer.png"}
 
 lvgl:
   id: home_panel
   displays: [tab5_display]
-  default_font: montserrat_24
+  default_font: f22
   buffer_size: 100%
   full_refresh: true
   page_wrap: true
@@ -26,53 +106,6 @@ lvgl:
     - id: pane_background
       bg_color: ${ui.canvas}
       bg_opa: COVER
-    - id: pane_title
-      text_font: montserrat_48
-      text_color: ${ui.ink}
-    - id: panel_surface
       pad_all: 0
-      radius: 24
-      border_width: 1
-      border_color: ${ui.line}
-      bg_opa: COVER
-      bg_color: ${ui.surface}
-      shadow_width: 0
-    - id: card_title
-      text_font: montserrat_32
-      text_color: ${ui.ink}
-    - id: metric_caption
-      text_font: montserrat_24
-      text_color: ${ui.muted}
-    - id: metric_reading
-      text_font: montserrat_28
-      text_color: ${ui.ink}
-    - id: action_button
-      radius: 16
-      border_width: 1
-      bg_opa: COVER
-      shadow_width: 0
-      text_font: montserrat_30
-    - id: primary_action
-      bg_color: ${ui.accent}
-      border_color: ${ui.accent}
-      text_color: ${ui.surface}
-    - id: secondary_action
-      bg_color: ${ui.surface}
-      border_color: ${ui.sage_border}
-      text_color: ${ui.ink}
-    - id: divider
-      height: 1
-      radius: 0
-      border_width: 0
-      bg_opa: COVER
-      bg_color: ${ui.line}
-
-    - id: alert_surface
-      radius: 16
-      pad_all: 0
-      border_width: 0
-      bg_opa: COVER
-      bg_color: ${ui.alert}
-      text_color: ${ui.alert_ink}
 
   pages: !include panes/definitions.yaml

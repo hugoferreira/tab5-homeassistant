@@ -53,6 +53,8 @@ text_sensor:
                                   id(light_level_25), id(light_level_50), id(light_level_75),
                                   id(light_level_100), id(light_tone_warm), id(light_tone_neutral),
                                   id(light_tone_cool)}, x == "on" || x == "off");
+          tab5_dashboard::check(id(tv_group_toggle), x == "on");
+          tab5_dashboard::check(id(home_lights_button), x == "on");
 
   - !include {file: widgets/ha-light.yaml, vars: {entity: "${dashboard_entity.tv_shelf}", widget: tv_shelf_state, button: tv_shelf_button}}
   - !include {file: widgets/ha-light.yaml, vars: {entity: "${dashboard_entity.office_shelf}", widget: office_shelf_state, button: office_shelf_button}}
@@ -93,7 +95,7 @@ sensor:
       - lvgl.label.update:
           id: outside_temperature
           text: !lambda |-
-            return std::isfinite(x) ? str_sprintf("%.0f °C", x) : std::string("Unavailable");
+            return std::isfinite(x) ? str_sprintf("%.0f°", x) : std::string("--°");
 
   - platform: homeassistant
     id: living_temperature_source
@@ -101,8 +103,9 @@ sensor:
     internal: true
     on_value:
       - lambda: |-
-          const auto text = std::isfinite(x) ? str_sprintf("%.1f °C", x) : std::string("Unavailable");
+          const auto text = std::isfinite(x) ? str_sprintf("%.1f°", x) : std::string("--°");
           tab5_dashboard::set_text({id(home_temperature), id(living_temperature)}, text.c_str());
+          lv_arc_set_value(id(home_temp_arc), std::isfinite(x) ? std::clamp<int>(std::lround(x * 10), 150, 300) : 150);
 
   - platform: homeassistant
     id: tv_brightness_source
@@ -110,10 +113,15 @@ sensor:
     attribute: brightness
     internal: true
     on_value:
-      - lvgl.label.update:
-          id: tv_brightness_value
-          text: !lambda |-
-            return std::isfinite(x) ? str_sprintf("%.0f %%", x * 100.0f / 255.0f) : std::string("--");
+      - lambda: |-
+          const float percent = x * 100.0f / 255.0f;
+          lv_label_set_text(id(tv_brightness_value),
+                            std::isfinite(x) ? str_sprintf("%.0f%%", percent).c_str() : "--");
+          const int nearest = std::isfinite(x) ? std::clamp<int>(std::lround(percent / 25.0f), 1, 4) * 25 : 0;
+          tab5_dashboard::check(id(light_level_25), nearest == 25);
+          tab5_dashboard::check(id(light_level_50), nearest == 50);
+          tab5_dashboard::check(id(light_level_75), nearest == 75);
+          tab5_dashboard::check(id(light_level_100), nearest == 100);
 
   - platform: homeassistant
     id: tv_tone_source
@@ -121,10 +129,11 @@ sensor:
     attribute: color_temp_kelvin
     internal: true
     on_value:
-      - lvgl.label.update:
-          id: tv_tone_value
-          text: !lambda |-
-            return std::isfinite(x) ? str_sprintf("%.0f K", x) : std::string("--");
+      - lambda: |-
+          lv_label_set_text(id(tv_tone_value), std::isfinite(x) ? str_sprintf("%.0f K", x).c_str() : "--");
+          tab5_dashboard::check(id(light_tone_warm), std::isfinite(x) && x < 3400);
+          tab5_dashboard::check(id(light_tone_neutral), std::isfinite(x) && x >= 3400 && x < 4600);
+          tab5_dashboard::check(id(light_tone_cool), std::isfinite(x) && x >= 4600);
 
   - platform: homeassistant
     id: purifier_speed
@@ -134,20 +143,71 @@ sensor:
     on_value:
       - script.execute: update_fan
 
-  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.living_humidity}", widget: living_humidity, format: "%.0f %%"}}
-  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.living_pm}", widget: living_pm, format: "%.1f mcg/m3"}}
-  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.office_temperature}", widget: office_temperature, format: "%.1f °C"}}
+  - platform: homeassistant
+    id: living_humidity_source
+    entity_id: ${dashboard_entity.living_humidity}
+    internal: true
+    on_value:
+      - lambda: |-
+          lv_label_set_text(id(living_humidity), std::isfinite(x) ? str_sprintf("%.0f %%", x).c_str() : "--");
+          lv_label_set_text(id(home_humidity), std::isfinite(x) ? str_sprintf("%.0f %% humidity", x).c_str() : "");
+
+  # Levels: PM2.5 against the US EPA 2024 AQI breakpoints, CO2 against common indoor guidance.
+  - platform: homeassistant
+    id: living_pm_source
+    entity_id: ${dashboard_entity.living_pm}
+    internal: true
+    on_value:
+      - lambda: |-
+          lv_label_set_text(id(living_pm), std::isfinite(x) ? str_sprintf("%.1f µg/m³", x).c_str() : "--");
+          auto *level = id(living_pm_level);
+          if (!std::isfinite(x)) {
+            lv_label_set_text(level, "--");
+            tab5_dashboard::paint(level, ${ui.neutral_fill}, ${ui.muted});
+          } else if (x <= 9.0f) {
+            lv_label_set_text(level, "Clean");
+            tab5_dashboard::paint(level, ${ui.sage}, ${ui.accent});
+          } else if (x <= 35.4f) {
+            lv_label_set_text(level, "Moderate");
+            tab5_dashboard::paint(level, ${ui.warm_chip}, ${ui.warm_ink});
+          } else {
+            lv_label_set_text(level, "Poor");
+            tab5_dashboard::paint(level, ${ui.open_chip}, ${ui.open_ink});
+          }
+
+  - platform: homeassistant
+    id: office_co2_source
+    entity_id: ${dashboard_entity.office_co2}
+    internal: true
+    on_value:
+      - lambda: |-
+          lv_label_set_text(id(office_co2), std::isfinite(x) ? str_sprintf("%.0f ppm", x).c_str() : "--");
+          auto *level = id(office_co2_level);
+          if (!std::isfinite(x)) {
+            lv_label_set_text(level, "--");
+            tab5_dashboard::paint(level, ${ui.neutral_fill}, ${ui.muted});
+          } else if (x < 800) {
+            lv_label_set_text(level, "Good");
+            tab5_dashboard::paint(level, ${ui.sage}, ${ui.accent});
+          } else if (x < 1000) {
+            lv_label_set_text(level, "Fair");
+            tab5_dashboard::paint(level, ${ui.warm_chip}, ${ui.warm_ink});
+          } else {
+            lv_label_set_text(level, x < 1500 ? "Stuffy" : "Poor");
+            tab5_dashboard::paint(level, ${ui.open_chip}, ${ui.open_ink});
+          }
+
+  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.office_temperature}", widget: office_temperature, format: "%.1f°"}}
   - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.office_humidity}", widget: office_humidity, format: "%.0f %%"}}
-  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.office_co2}", widget: office_co2, format: "%.0f ppm"}}
-  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.bedroom_temperature}", widget: bedroom_temperature, format: "%.1f °C"}}
+  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.bedroom_temperature}", widget: bedroom_temperature, format: "%.1f°"}}
   - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.bedroom_humidity}", widget: bedroom_humidity, format: "%.0f %%"}}
-  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.grid_energy}", widget: grid_energy, format: "%.2f kWh"}}
-  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.grid_cost}", widget: grid_cost, format: "%.2f GBP"}}
-  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.watts_tv}", widget: watts_tv, format: "%.0f W"}}
-  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.watts_server}", widget: watts_server, format: "%.0f W"}}
-  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.watts_hugo}", widget: watts_hugo, format: "%.0f W"}}
-  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.watts_mafalda}", widget: watts_mafalda, format: "%.0f W"}}
-  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.watts_printer}", widget: watts_printer, format: "%.0f W"}}
+  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.grid_energy}", widget: grid_energy, format: "%.2f"}}
+  - !include {file: widgets/ha-number.yaml, vars: {entity: "${dashboard_entity.grid_cost}", widget: grid_cost, format: "£%.2f"}}
+  - !include {file: widgets/ha-watts.yaml, vars: {entity: "${dashboard_entity.watts_tv}", widget: watts_tv}}
+  - !include {file: widgets/ha-watts.yaml, vars: {entity: "${dashboard_entity.watts_server}", widget: watts_server}}
+  - !include {file: widgets/ha-watts.yaml, vars: {entity: "${dashboard_entity.watts_hugo}", widget: watts_hugo}}
+  - !include {file: widgets/ha-watts.yaml, vars: {entity: "${dashboard_entity.watts_mafalda}", widget: watts_mafalda}}
+  - !include {file: widgets/ha-watts.yaml, vars: {entity: "${dashboard_entity.watts_printer}", widget: watts_printer}}
 
   - platform: homeassistant
     id: office_battery_source

@@ -1,126 +1,497 @@
-- !include {file: ../widgets/heading.yaml, vars: {title: "Air & Comfort"}}
-
-- !include {file: ../widgets/link.yaml, vars: {widget: "link_air"}}
-
-- !include ../widgets/rule.yaml
-
-- container:
+- label:
     x: 48
-    y: 156
+    y: 30
+    text: Air & Comfort
+    text_font: f36
+    text_color: ${ui.ink}
+- label:
+    id: link_air
+    align: TOP_RIGHT
+    x: -48
+    y: 32
+    height: 44
+    text: Connecting
+    text_font: f20m
+    text_color: ${ui.muted}
+    bg_color: ${ui.track}
+    bg_opa: COVER
+    radius: 22
+    pad_left: 38
+    pad_right: 18
+    pad_top: 10
+    widgets:
+    - obj:
+        x: -22
+        y: 0
+        width: 12
+        height: 12
+        bg_color: ${ui.muted}
+        bg_opa: COVER
+        radius: 6
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        align: LEFT_MID
+- obj:
+    x: 48
+    y: 100
     width: 380
-    height: 278
-    styles: panel_surface
+    height: 300
+    bg_color: ${ui.surface}
+    bg_opa: COVER
+    radius: 32
+    border_width: 1
+    pad_all: 0
     clickable: false
     scrollable: false
+    border_color: ${ui.line}
     widgets:
-      - label:
-          x: 29
-          y: 22
-          styles: card_title
-          text: "Living Room"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "living_temperature", x: 29, y: 82, alignment: "TOP_LEFT", style: "pane_title"}}
-      - label:
-          x: 30
-          y: 165
-          styles: metric_caption
-          text: "Humidity"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "living_humidity", x: -30, y: 163, alignment: "TOP_RIGHT", style: "metric_reading"}}
-      - obj:
-          y: 200
-          width: 317
-          align: TOP_MID
-          styles: divider
-          clickable: false
-          scrollable: false
-      - label:
-          x: 30
-          y: 220
-          styles: metric_caption
-          text: "PM2.5"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "living_pm", x: -30, y: 218, alignment: "TOP_RIGHT", style: "metric_reading"}}
-
-- container:
+    - label:
+        x: 28
+        y: 24
+        text: Living Room
+        text_font: f24
+        text_color: ${ui.muted}
+    - image:
+        x: -22
+        y: 22
+        src: img_room_sofa
+        align: TOP_RIGHT
+    - label:
+        x: 26
+        y: 100
+        text: --°
+        text_font: f64
+        text_color: ${ui.ink}
+        id: living_temperature
+    - label:
+        x: 28
+        y: 196
+        text: Humidity
+        text_font: f22
+        text_color: ${ui.muted}
+    - label:
+        x: -28
+        y: 196
+        text: Waiting
+        text_font: f22
+        text_color: ${ui.ink}
+        id: living_humidity
+        align: TOP_RIGHT
+    - obj:
+        x: 28
+        y: 236
+        width: 324
+        height: 1
+        bg_color: ${ui.line}
+        bg_opa: COVER
+        radius: 0
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+    - label:
+        x: 28
+        y: 254
+        text: PM2.5
+        text_font: f22
+        text_color: ${ui.muted}
+    - label:
+        x: 112
+        y: 252
+        text: --
+        text_font: f18m
+        text_color: ${ui.accent}
+        id: living_pm_level
+        bg_color: ${ui.sage}
+        bg_opa: COVER
+        radius: 14
+        pad_left: 12
+        pad_right: 12
+        pad_top: 2
+        pad_bottom: 2
+    - label:
+        x: -28
+        y: 254
+        text: Waiting
+        text_font: f22
+        text_color: ${ui.ink}
+        id: living_pm
+        align: TOP_RIGHT
+- obj:
     x: 450
-    y: 156
+    y: 100
     width: 380
-    height: 278
-    styles: panel_surface
+    height: 300
+    bg_color: ${ui.surface}
+    bg_opa: COVER
+    radius: 32
+    border_width: 1
+    pad_all: 0
     clickable: false
     scrollable: false
+    border_color: ${ui.line}
     widgets:
-      - label:
-          x: 29
-          y: 22
-          styles: card_title
-          text: "Office"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "office_temperature", x: 29, y: 82, alignment: "TOP_LEFT", style: "pane_title"}}
-      - label:
-          x: 30
-          y: 165
-          styles: metric_caption
-          text: "Humidity"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "office_humidity", x: -30, y: 163, alignment: "TOP_RIGHT", style: "metric_reading"}}
-      - obj:
-          y: 200
-          width: 317
-          align: TOP_MID
-          styles: divider
-          clickable: false
-          scrollable: false
-      - label:
-          x: 30
-          y: 220
-          styles: metric_caption
-          text: "CO2"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "office_co2", x: -30, y: 218, alignment: "TOP_RIGHT", style: "metric_reading"}}
-
-- container:
+    - label:
+        x: 28
+        y: 24
+        text: Office
+        text_font: f24
+        text_color: ${ui.muted}
+    - image:
+        x: -22
+        y: 22
+        src: img_room_desk
+        align: TOP_RIGHT
+    - label:
+        x: 26
+        y: 100
+        text: --°
+        text_font: f64
+        text_color: ${ui.ink}
+        id: office_temperature
+    - label:
+        x: 28
+        y: 196
+        text: Humidity
+        text_font: f22
+        text_color: ${ui.muted}
+    - label:
+        x: -28
+        y: 196
+        text: Waiting
+        text_font: f22
+        text_color: ${ui.ink}
+        id: office_humidity
+        align: TOP_RIGHT
+    - obj:
+        x: 28
+        y: 236
+        width: 324
+        height: 1
+        bg_color: ${ui.line}
+        bg_opa: COVER
+        radius: 0
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+    - label:
+        x: 28
+        y: 254
+        text: CO₂
+        text_font: f22
+        text_color: ${ui.muted}
+    - label:
+        x: 84
+        y: 252
+        text: --
+        text_font: f18m
+        text_color: ${ui.accent}
+        id: office_co2_level
+        bg_color: ${ui.sage}
+        bg_opa: COVER
+        radius: 14
+        pad_left: 12
+        pad_right: 12
+        pad_top: 2
+        pad_bottom: 2
+    - label:
+        x: -28
+        y: 254
+        text: Waiting
+        text_font: f22
+        text_color: ${ui.ink}
+        id: office_co2
+        align: TOP_RIGHT
+- obj:
     x: 852
-    y: 156
+    y: 100
     width: 380
-    height: 278
-    styles: panel_surface
+    height: 300
+    bg_color: ${ui.surface}
+    bg_opa: COVER
+    radius: 32
+    border_width: 1
+    pad_all: 0
     clickable: false
     scrollable: false
+    border_color: ${ui.line}
     widgets:
-      - label:
-          x: 29
-          y: 22
-          styles: card_title
-          text: "Bedroom"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "bedroom_temperature", x: 29, y: 82, alignment: "TOP_LEFT", style: "pane_title"}}
-      - label:
-          x: 30
-          y: 165
-          styles: metric_caption
-          text: "Humidity"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "bedroom_humidity", x: -30, y: 163, alignment: "TOP_RIGHT", style: "metric_reading"}}
-
-- container:
+    - label:
+        x: 28
+        y: 24
+        text: Bedroom
+        text_font: f24
+        text_color: ${ui.muted}
+    - image:
+        x: -22
+        y: 22
+        src: img_room_bed
+        align: TOP_RIGHT
+    - label:
+        x: 26
+        y: 100
+        text: --°
+        text_font: f64
+        text_color: ${ui.ink}
+        id: bedroom_temperature
+    - label:
+        x: 28
+        y: 196
+        text: Humidity
+        text_font: f22
+        text_color: ${ui.muted}
+    - label:
+        x: -28
+        y: 196
+        text: Waiting
+        text_font: f22
+        text_color: ${ui.ink}
+        id: bedroom_humidity
+        align: TOP_RIGHT
+    - obj:
+        x: 28
+        y: 236
+        width: 324
+        height: 1
+        bg_color: ${ui.line}
+        bg_opa: COVER
+        radius: 0
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+    - label:
+        x: 28
+        y: 254
+        text: No air-quality sensor
+        text_font: f20
+        text_color: ${ui.muted}
+- obj:
     x: 48
-    y: 458
+    y: 424
     width: 1184
-    height: 176
-    styles: panel_surface
+    height: 196
+    bg_color: ${ui.teal_dark}
+    bg_opa: COVER
+    radius: 32
+    border_width: 0
+    pad_all: 0
     clickable: false
     scrollable: false
-    bg_color: ${ui.sage}
-    border_color: ${ui.sage_border}
     widgets:
-      - label:
-          x: 29
-          y: 22
-          styles: card_title
-          text: "Living Room Purifier"
-      - !include {file: ../widgets/metric.yaml, vars: {widget: "air_fan_state", x: 29, y: 94, alignment: "TOP_LEFT", style: "metric_reading"}}
-      - label:
-          x: 29
-          y: 61
-          styles: metric_caption
-          text: "Core 200S"
-      - !include {file: ../widgets/command.yaml, vars: {widget: "fan_off_button", caption: "Off", command: "fan_off", x: 477, y: 55, width: 154, action_style: "secondary_action"}}
-      - !include {file: ../widgets/command.yaml, vars: {widget: "fan_low_button", caption: "Low", command: "fan_low", x: 647, y: 55, width: 154, action_style: "secondary_action"}}
-      - !include {file: ../widgets/command.yaml, vars: {widget: "fan_medium_button", caption: "Medium", command: "fan_medium", x: 817, y: 55, width: 154, action_style: "secondary_action"}}
-      - !include {file: ../widgets/command.yaml, vars: {widget: "fan_high_button", caption: "High", command: "fan_high", x: 987, y: 55, width: 154, action_style: "secondary_action"}}
-
-- !include {file: ../pane-position.yaml, vars: {pane: 3}}
+    - image:
+        x: 0
+        y: 0
+        src: img_purifier_art
+    - label:
+        x: 270
+        y: 48
+        text: Living Room Purifier · Core 200S
+        text_font: f20
+        text_color: ${ui.teal_soft}
+    - label:
+        x: 270
+        y: 80
+        text: Waiting
+        text_font: f48
+        text_color: ${ui.teal_text}
+        id: air_fan_state
+    - button:
+        id: fan_off_button
+        x: 592
+        y: 58
+        width: 131
+        height: 80
+        pad_all: 0
+        radius: 22
+        border_width: 1
+        border_color: ${ui.teal_line}
+        bg_color: ${ui.teal_dark}
+        bg_opa: COVER
+        shadow_width: 0
+        text_color: ${ui.teal_text}
+        pressed: &id001
+          bg_color: ${ui.teal}
+        checked: &id002
+          bg_color: ${ui.teal_text}
+          border_color: ${ui.teal_text}
+          text_color: ${ui.teal_dark}
+        disabled: &id003
+          text_color: ${ui.teal_disabled}
+        state:
+          disabled: true
+        on_short_click:
+        - script.execute:
+            id: send_panel_command
+            command: fan_off
+        widgets:
+        - label:
+            x: 0
+            y: 0
+            text: 'Off'
+            text_font: f24
+            align: CENTER
+    - button:
+        id: fan_low_button
+        x: 735
+        y: 58
+        width: 131
+        height: 80
+        pad_all: 0
+        radius: 22
+        border_width: 1
+        border_color: ${ui.teal_line}
+        bg_color: ${ui.teal_dark}
+        bg_opa: COVER
+        shadow_width: 0
+        text_color: ${ui.teal_text}
+        pressed: *id001
+        checked: *id002
+        disabled: *id003
+        state:
+          disabled: true
+        on_short_click:
+        - script.execute:
+            id: send_panel_command
+            command: fan_low
+        widgets:
+        - label:
+            x: 0
+            y: 0
+            text: Low
+            text_font: f24
+            align: CENTER
+    - button:
+        id: fan_medium_button
+        x: 878
+        y: 58
+        width: 131
+        height: 80
+        pad_all: 0
+        radius: 22
+        border_width: 1
+        border_color: ${ui.teal_line}
+        bg_color: ${ui.teal_dark}
+        bg_opa: COVER
+        shadow_width: 0
+        text_color: ${ui.teal_text}
+        pressed: *id001
+        checked: *id002
+        disabled: *id003
+        state:
+          disabled: true
+        on_short_click:
+        - script.execute:
+            id: send_panel_command
+            command: fan_medium
+        widgets:
+        - label:
+            x: 0
+            y: 0
+            text: Medium
+            text_font: f24
+            align: CENTER
+    - button:
+        id: fan_high_button
+        x: 1021
+        y: 58
+        width: 131
+        height: 80
+        pad_all: 0
+        radius: 22
+        border_width: 1
+        border_color: ${ui.teal_line}
+        bg_color: ${ui.teal_dark}
+        bg_opa: COVER
+        shadow_width: 0
+        text_color: ${ui.teal_text}
+        pressed: *id001
+        checked: *id002
+        disabled: *id003
+        state:
+          disabled: true
+        on_short_click:
+        - script.execute:
+            id: send_panel_command
+            command: fan_high
+        widgets:
+        - label:
+            x: 0
+            y: 0
+            text: High
+            text_font: f24
+            align: CENTER
+- obj:
+    align: BOTTOM_MID
+    y: -34
+    width: 128
+    height: 10
+    bg_opa: TRANSP
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    widgets:
+    - obj:
+        x: 0
+        y: 0
+        width: 10
+        height: 10
+        bg_color: ${ui.dot}
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+    - obj:
+        x: 22
+        y: 0
+        width: 10
+        height: 10
+        bg_color: ${ui.dot}
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+    - obj:
+        x: 44
+        y: 0
+        width: 40
+        height: 10
+        bg_color: ${ui.accent}
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+    - obj:
+        x: 96
+        y: 0
+        width: 10
+        height: 10
+        bg_color: ${ui.dot}
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+    - obj:
+        x: 118
+        y: 0
+        width: 10
+        height: 10
+        bg_color: ${ui.dot}
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false

@@ -1,0 +1,6 @@
+platform: homeassistant
+id: ${widget}_source
+entity_id: ${entity}
+internal: true
+on_value:
+  - script.execute: update_power
