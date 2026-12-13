@@ -1,0 +1,60 @@
+globals:
+  - id: backlight_touch_boost
+    type: bool
+    initial_value: 'false'
+
+text_sensor:
+  - platform: homeassistant
+    id: backlight_sun
+    entity_id: sun.sun
+    internal: true
+    on_value:
+      - if:
+          condition:
+            and:
+              - lambda: return x == "above_horizon" && !id(backlight_touch_boost);
+              - not:
+                  script.is_running: backlight_idle_timer
+          then:
+            - script.execute: restore_idle_backlight
+
+script:
+  - id: boost_backlight_on_touch
+    then:
+      - if:
+          condition:
+            and:
+              - api.connected: {state_subscription_only: true}
+              - text_sensor.state: {id: backlight_sun, state: above_horizon}
+              - light.is_on: display_backlight
+          then:
+            - script.stop: backlight_idle_timer
+            - globals.set: {id: backlight_touch_boost, value: 'true'}
+            - lambda: |-
+                id(display_backlight).turn_on()
+                    .set_brightness(0.9f).set_transition_length(300).set_save(false).perform();
+
+  - id: start_backlight_idle_timer
+    then:
+      - if:
+          condition:
+            lambda: return id(backlight_touch_boost);
+          then:
+            - globals.set: {id: backlight_touch_boost, value: 'false'}
+            - script.execute: backlight_idle_timer
+
+  - id: backlight_idle_timer
+    then:
+      - delay: 30s
+      - script.execute: restore_idle_backlight
+
+  - id: restore_idle_backlight
+    then:
+      - if:
+          condition:
+            light.is_on: display_backlight
+          then:
+            - lambda: |-
+                // Keep automatic fades out of the saved manual brightness setting.
+                id(display_backlight).turn_on()
+                    .set_brightness(0.5f).set_transition_length(700).set_save(false).perform();

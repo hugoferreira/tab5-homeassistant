@@ -18,6 +18,7 @@ packages:
   dashboard_entities: !include packages/dashboard-entities.yaml
   dashboard_state: !include packages/dashboard-state.yaml
   audio: !include packages/audio.yaml
+  backlight: !include packages/backlight.yaml
 
 external_components:
   - source:
@@ -131,6 +132,9 @@ touchscreen:
       - logger.log:
           format: "Touch at (%d, %d)"
           args: [touch.x, touch.y]
+      - script.execute: boost_backlight_on_touch
+    on_release:
+      - script.execute: start_backlight_idle_timer
 
 output:
   - platform: ledc
@@ -140,6 +144,7 @@ output:
 
 light:
   - platform: monochromatic
+    id: display_backlight
     name: Display Backlight
     output: backlight_pwm
     restore_mode: RESTORE_DEFAULT_ON
