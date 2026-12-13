@@ -20,6 +20,108 @@ event:
       - fan_low
       - fan_medium
       - fan_high
+      - plug_tv_on
+      - plug_tv_off
+      - plug_server_on
+      - plug_server_off
+      - plug_hugo_on
+      - plug_hugo_off
+      - plug_mafalda_on
+      - plug_mafalda_off
+      - plug_printer_on
+      - plug_printer_off
+
+globals:
+  - id: panel_online
+    type: bool
+    initial_value: 'false'
+  - id: forecast_received
+    type: bool
+    initial_value: 'false'
+  - id: shown_night
+    type: int
+    initial_value: '-1'
+  - id: shown_moon
+    type: int
+    initial_value: '-1'
+  - id: bedroom_presence_since
+    type: std::string
+  - id: living_presence_since
+    type: std::string
+  # Plug switch states from Home Assistant, in Power-pane order: TV, Server, Hugo, Mafalda, 3D printer.
+  - id: plug_states
+    type: std::vector<std::string>
+    initial_value: '{"unknown", "unknown", "unknown", "unknown", "unknown"}'
+  - id: plug_confirm_index
+    type: int
+    initial_value: '1'
+  # Idle rotation between Home and Forecast.
+  - id: last_touch_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: idle_rotating
+    type: bool
+    initial_value: 'false'
+  - id: idle_rotated_ms
+    type: uint32_t
+    initial_value: '0'
+
+select:
+  - platform: template
+    id: theme_mode
+    name: Theme
+    icon: mdi:theme-light-dark
+    options: [Auto, Light, Dark]
+    initial_option: Auto
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: apply_theme_mode
+      - script.execute: sync_status_controls
+
+number:
+  # Screen brightness, set from the Status dialog or Home Assistant; kept across restarts.
+  - platform: template
+    id: backlight_active
+    name: Brightness while in use
+    icon: mdi:brightness-7
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    initial_value: 90
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: sync_status_controls
+  - platform: template
+    id: backlight_idle
+    name: Brightness when idle
+    icon: mdi:brightness-5
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    initial_value: 50
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: sync_status_controls
+      - script.execute: apply_backlight
+  - platform: template
+    id: backlight_night
+    name: Brightness at night
+    icon: mdi:brightness-3
+    unit_of_measurement: "%"
+    min_value: 5
+    max_value: 100
+    step: 5
+    initial_value: 15
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: sync_status_controls
+      - script.execute: apply_backlight
 
 time:
   - platform: homeassistant
@@ -27,10 +129,17 @@ time:
     timezone: Europe/London
     on_time_sync:
       - script.execute: update_clock
+      - script.execute: update_daylight
+      - script.execute: apply_theme_mode
     on_time:
       - seconds: 0
         then:
           - script.execute: update_clock
+          - script.execute: refresh_presence
+      - seconds: 30
+        minutes: 0
+        then:
+          - script.execute: update_daylight
 
 api:
   on_client_connected:
@@ -41,6 +150,14 @@ api:
             state_subscription_only: true
         then:
           - event.trigger: {id: panel_command, event_type: refresh_info}
+    - delay: 30s
+    - if:
+        condition:
+          lambda: return !id(forecast_received);
+        then:
+          - lvgl.label.update:
+              id: fc_updated
+              text: "No forecast yet: update the Tab5 automation in Home Assistant"
 
   on_client_disconnected:
     - if:
@@ -52,14 +169,144 @@ api:
           - script.execute: {id: update_connection, online: false}
 
   actions:
+    # Sent by the Tab5 Dashboard automation: today's summary, the next 12 hours and the next 7 days.
     - action: panel_forecast
       variables:
-        forecast: string
+        summary: string
+        rain_note: string
+        rain_chip: string
+        daylight: string
+        rain_unit: string
+        hours: string[]
+        hour_icons: string[]
+        hour_temps: float[]
+        hour_rain: float[]
+        days: string[]
+        day_icons: string[]
+        day_lows: float[]
+        day_highs: float[]
+        day_rain: float[]
       then:
-        - lvgl.label.update:
-            id: today_forecast
-            text: !lambda return forecast;
-        - logger.log: "Received the daily forecast"
+        - lambda: |-
+            using namespace tab5_dashboard;
+            const std::string home_line = rain_note.empty() ? std::string(summary.c_str())
+                : std::string(summary.c_str()) + " · " + rain_note.c_str();
+            lv_label_set_text(id(today_forecast), home_line.c_str());
+            lv_label_set_text(id(fc_summary), summary.c_str());
+            lv_label_set_text(id(fc_rain), rain_chip.c_str());
+            lv_label_set_text(id(fc_daylight), daylight.c_str());
+            const bool percent = rain_unit == "%";
+            lv_label_set_text(id(fc_rain_caption), percent ? "Rain chance" : "Rain, mm");
+            auto now = id(panel_time).now();
+            lv_label_set_text(id(fc_updated), now.is_valid() ? now.strftime("Updated %H:%M").c_str() : "Updated");
+
+            auto icon = [&](const std::string &name) -> lv_image_dsc_t * {
+              if (name == "sun") return id(img_wx_sun)->get_lv_image_dsc();
+              if (name == "part") return id(img_wx_part)->get_lv_image_dsc();
+              if (name == "rain") return id(img_wx_rain)->get_lv_image_dsc();
+              if (name == "moon") return id(img_wx_moon)->get_lv_image_dsc();
+              if (name == "mooncloud") return id(img_wx_mooncloud)->get_lv_image_dsc();
+              if (name == "snow") return id(img_wx_snow)->get_lv_image_dsc();
+              if (name == "fog") return id(img_wx_fog)->get_lv_image_dsc();
+              if (name == "storm") return id(img_wx_storm)->get_lv_image_dsc();
+              return id(img_wx_cloud)->get_lv_image_dsc();
+            };
+            auto rain_text = [&](float value) -> std::string {
+              if (!std::isfinite(value)) return "";
+              if (percent) return str_sprintf("%.0f%%", value);
+              return value >= 0.05f ? str_sprintf("%.1f", value) : std::string("0");
+            };
+            auto rain_level = [&](float value) -> int {
+              if (!std::isfinite(value)) return 0;
+              return std::clamp<int>(std::lround(percent ? value : value * 25.0f), 0, 100);
+            };
+
+            struct Hour { lv_obj_t *time, *icon, *temp, *bar, *rain; };
+            const Hour hour_widgets[] = {
+                {id(fc_h0_time), id(fc_h0_icon), id(fc_h0_temp), id(fc_h0_bar), id(fc_h0_rain)},
+                {id(fc_h1_time), id(fc_h1_icon), id(fc_h1_temp), id(fc_h1_bar), id(fc_h1_rain)},
+                {id(fc_h2_time), id(fc_h2_icon), id(fc_h2_temp), id(fc_h2_bar), id(fc_h2_rain)},
+                {id(fc_h3_time), id(fc_h3_icon), id(fc_h3_temp), id(fc_h3_bar), id(fc_h3_rain)},
+                {id(fc_h4_time), id(fc_h4_icon), id(fc_h4_temp), id(fc_h4_bar), id(fc_h4_rain)},
+                {id(fc_h5_time), id(fc_h5_icon), id(fc_h5_temp), id(fc_h5_bar), id(fc_h5_rain)},
+                {id(fc_h6_time), id(fc_h6_icon), id(fc_h6_temp), id(fc_h6_bar), id(fc_h6_rain)},
+                {id(fc_h7_time), id(fc_h7_icon), id(fc_h7_temp), id(fc_h7_bar), id(fc_h7_rain)},
+                {id(fc_h8_time), id(fc_h8_icon), id(fc_h8_temp), id(fc_h8_bar), id(fc_h8_rain)},
+                {id(fc_h9_time), id(fc_h9_icon), id(fc_h9_temp), id(fc_h9_bar), id(fc_h9_rain)},
+                {id(fc_h10_time), id(fc_h10_icon), id(fc_h10_temp), id(fc_h10_bar), id(fc_h10_rain)},
+                {id(fc_h11_time), id(fc_h11_icon), id(fc_h11_temp), id(fc_h11_bar), id(fc_h11_rain)},
+            };
+            for (size_t i = 0; i < 12; i++) {
+              const auto &w = hour_widgets[i];
+              const bool known = i < hours.size() && i < hour_icons.size() && i < hour_temps.size() && i < hour_rain.size();
+              lv_label_set_text(w.time, known ? hours[i].c_str() : "--");
+              lv_image_set_src(w.icon, icon(known ? hour_icons[i] : std::string("cloud")));
+              lv_label_set_text(w.temp, known && std::isfinite(hour_temps[i]) ? str_sprintf("%.0f°", hour_temps[i]).c_str() : "--");
+              lv_bar_set_value(w.bar, known ? rain_level(hour_rain[i]) : 0, LV_ANIM_OFF);
+              lv_label_set_text(w.rain, known ? rain_text(hour_rain[i]).c_str() : "");
+            }
+
+            struct Day { lv_obj_t *day, *icon, *rain, *low, *range, *high; };
+            const Day day_widgets[] = {
+                {id(fc_d0_day), id(fc_d0_icon), id(fc_d0_rain), id(fc_d0_low), id(fc_d0_range), id(fc_d0_high)},
+                {id(fc_d1_day), id(fc_d1_icon), id(fc_d1_rain), id(fc_d1_low), id(fc_d1_range), id(fc_d1_high)},
+                {id(fc_d2_day), id(fc_d2_icon), id(fc_d2_rain), id(fc_d2_low), id(fc_d2_range), id(fc_d2_high)},
+                {id(fc_d3_day), id(fc_d3_icon), id(fc_d3_rain), id(fc_d3_low), id(fc_d3_range), id(fc_d3_high)},
+                {id(fc_d4_day), id(fc_d4_icon), id(fc_d4_rain), id(fc_d4_low), id(fc_d4_range), id(fc_d4_high)},
+                {id(fc_d5_day), id(fc_d5_icon), id(fc_d5_rain), id(fc_d5_low), id(fc_d5_range), id(fc_d5_high)},
+                {id(fc_d6_day), id(fc_d6_icon), id(fc_d6_rain), id(fc_d6_low), id(fc_d6_range), id(fc_d6_high)},
+            };
+            const size_t day_count = std::min({days.size(), day_icons.size(), day_lows.size(), day_highs.size(),
+                                               day_rain.size(), static_cast<size_t>(7)});
+            float lowest = NAN, highest = NAN;
+            for (size_t i = 0; i < day_count; i++) {
+              if (std::isfinite(day_lows[i])) lowest = std::isfinite(lowest) ? std::min(lowest, day_lows[i]) : day_lows[i];
+              if (std::isfinite(day_highs[i])) highest = std::isfinite(highest) ? std::max(highest, day_highs[i]) : day_highs[i];
+            }
+            const float span = std::isfinite(lowest) && std::isfinite(highest) && highest > lowest ? highest - lowest : 1.0f;
+            constexpr int32_t TRACK = 302;
+            for (size_t i = 0; i < 7; i++) {
+              const auto &w = day_widgets[i];
+              const bool known = i < day_count && std::isfinite(day_lows[i]) && std::isfinite(day_highs[i]);
+              lv_label_set_text(w.day, i < day_count ? days[i].c_str() : "--");
+              lv_image_set_src(w.icon, icon(i < day_count ? day_icons[i] : std::string("cloud")));
+              lv_label_set_text(w.rain, i < day_count ? rain_text(day_rain[i]).c_str() : "");
+              lv_label_set_text(w.low, known ? str_sprintf("%.0f°", day_lows[i]).c_str() : "");
+              lv_label_set_text(w.high, known ? str_sprintf("%.0f°", day_highs[i]).c_str() : "");
+              const int32_t x = known ? std::lround((day_lows[i] - lowest) / span * TRACK) : 0;
+              const int32_t width = known ? std::max<int32_t>(8, std::lround((day_highs[i] - day_lows[i]) / span * TRACK)) : 0;
+              lv_obj_set_pos(w.range, std::min<int32_t>(x, TRACK - width), 0);
+              lv_obj_set_width(w.range, width);
+            }
+            const float current = id(outside_temperature_source).state;
+            const bool marker = day_count > 0 && std::isfinite(current) && std::isfinite(lowest);
+            if (marker) {
+              lv_obj_set_x(id(fc_now_marker), std::clamp<int32_t>(std::lround((current - lowest) / span * TRACK) - 6, -6, TRACK - 6));
+            }
+            lv_obj_set_hidden(id(fc_now_marker), !marker);
+        - globals.set: {id: forecast_received, value: 'true'}
+        - logger.log: "Received the forecast"
+
+    # Plug switches, resolved in Home Assistant from the devices of the power sensors.
+    - action: panel_plugs
+      variables:
+        switches: string[]
+        states: string[]
+      then:
+        - lambda: |-
+            static std::string logged;
+            std::string list;
+            for (size_t i = 0; i < switches.size(); i++) {
+              list += (i ? ", " : "") + (switches[i].empty() ? std::string("(none)") : switches[i]);
+            }
+            if (list != logged) {
+              ESP_LOGI("plugs", "Plug switches: %s", list.c_str());
+              logged = list;
+            }
+            for (size_t i = 0; i < id(plug_states).size(); i++) {
+              id(plug_states)[i] = i < states.size() ? states[i] : std::string("unknown");
+            }
+        - script.execute: update_power
 
     - action: panel_contacts
       variables:
@@ -67,15 +314,77 @@ api:
         office_door: string
         office_window: string
         kitchen_window: string
+        bedroom_presence: string
+        living_presence: string
       then:
         - lambda: |-
             lv_label_set_text(id(entrance_door_time), entrance.c_str());
             lv_label_set_text(id(office_door_time), office_door.c_str());
             lv_label_set_text(id(office_window_time), office_window.c_str());
             lv_label_set_text(id(kitchen_window_time), kitchen_window.c_str());
-        - logger.log: "Received contact change times"
+            id(bedroom_presence_since) = bedroom_presence.c_str();
+            id(living_presence_since) = living_presence.c_str();
+        - script.execute: refresh_presence
+        - logger.log: "Received contact and presence change times"
 
 script:
+  # A tap on a device chip on the Power pane. The server plug is locked: a single tap shows a hint,
+  # a double tap opens the confirm dialog. Other plugs switch on a single tap.
+  - id: plug_tap
+    parameters:
+      index: int
+      double_tap: bool
+    then:
+      - lambda: |-
+          using namespace tab5_dashboard;
+          if (index != 1) {
+            if (!double_tap) id(plug_toggle)->execute(index);
+            return;
+          }
+          if (!double_tap) {
+            id(plug_locked_hint)->execute();
+            return;
+          }
+          const auto &state = id(plug_states)[index];
+          if (state != "on" && state != "off") {
+            ESP_LOGW("plugs", "Server plug state is %s; not asking to switch it", state.c_str());
+            return;
+          }
+          const bool on = state == "on";
+          id(plug_confirm_index) = index;
+          lv_label_set_text(id(plug_confirm_title), on ? "Turn off the server?" : "Turn on the server?");
+          lv_label_set_text(id(plug_confirm_body), on
+              ? "The server plug is locked. Turning it off cuts power to everything plugged into it."
+              : "The server plug is off. Turning it on powers everything plugged into it.");
+          lv_label_set_text(id(plug_confirm_ok_label), on ? "Turn off" : "Turn on");
+          lv_obj_set_style_text_color(id(plug_confirm_ok_label), lv_color_hex(c(on ? ALERT_INK : INK)), LV_PART_MAIN);
+          lv_obj_remove_flag(id(plug_confirm), LV_OBJ_FLAG_HIDDEN);
+
+  - id: plug_locked_hint
+    mode: restart
+    then:
+      - lvgl.label.update: {id: watts_server_name, text: "Double-tap"}
+      - delay: 2s
+      - lvgl.label.update: {id: watts_server_name, text: "Server"}
+
+  # Switch a plug, showing the new state at once; Home Assistant reports the real state afterwards.
+  - id: plug_toggle
+    parameters:
+      index: int
+    then:
+      - lambda: |-
+          static const char *const KEYS[] = {"tv", "server", "hugo", "mafalda", "printer"};
+          if (index < 0 || index >= 5) return;
+          auto &state = id(plug_states)[index];
+          if (state != "on" && state != "off") {
+            ESP_LOGW("plugs", "Plug %s state is %s; ignoring the tap", KEYS[index], state.c_str());
+            return;
+          }
+          const bool turn_on = state == "off";
+          state = turn_on ? "on" : "off";
+          id(update_power)->execute();
+          id(send_panel_command)->execute(std::string("plug_") + KEYS[index] + (turn_on ? "_on" : "_off"));
+
   - id: send_panel_command
     parameters:
       command: string
@@ -100,22 +409,125 @@ script:
             lv_label_set_text(id(clock_date), now.strftime("%A, %d %B").c_str());
           }
 
+  # Day or night art on Home, with tonight's moon phase.
+  - id: update_daylight
+    then:
+      - lambda: |-
+          const bool night = id(sun_state).state == "below_horizon";
+          int phase = id(shown_moon);
+          auto now = id(panel_time).now();
+          if (now.is_valid()) {
+            // Days since the new moon of 2000-01-06 18:14 UTC, over the mean synodic month.
+            constexpr double SYNODIC = 29.530588853;
+            const double days = (static_cast<double>(now.timestamp) - 947182440.0) / 86400.0;
+            const double age = std::fmod(std::fmod(days, SYNODIC) + SYNODIC, SYNODIC);
+            phase = static_cast<int>(std::floor(age / SYNODIC * 8.0 + 0.5)) % 8;
+          }
+          if (static_cast<int>(night) == id(shown_night) && phase == id(shown_moon)) {
+            return;
+          }
+          id(shown_night) = night;
+          id(shown_moon) = phase;
+          lv_image_set_src(id(home_hero_top), (night ? id(img_home_night_top) : id(img_home_hero_top))->get_lv_image_dsc());
+          lv_image_set_src(id(home_hero_mid), (night ? id(img_home_night_mid) : id(img_home_hero_mid))->get_lv_image_dsc());
+          lv_image_set_src(id(home_hero_bot), (night ? id(img_home_night_bot) : id(img_home_hero_bot))->get_lv_image_dsc());
+          image::Image *moons[] = {id(img_moon_0), id(img_moon_1), id(img_moon_2), id(img_moon_3),
+                                   id(img_moon_4), id(img_moon_5), id(img_moon_6), id(img_moon_7)};
+          if (phase >= 0) {
+            lv_image_set_src(id(home_moon), moons[phase]->get_lv_image_dsc());
+          }
+          lv_obj_set_hidden(id(home_moon), !night || phase < 0);
+
+  - id: apply_theme_mode
+    then:
+      - lambda: |-
+          if (!lv_is_initialized()) {
+            return;
+          }
+          const auto &mode = id(theme_mode).current_option();
+          const bool dark = mode == "Dark" || (mode == "Auto" && id(sun_state).state == "below_horizon");
+          static bool applied = false;
+          if (applied && dark == tab5_dashboard::dark_mode) {
+            return;
+          }
+          applied = true;
+          id(apply_theme)->execute(dark);
+
+  # Colours set from C++ follow the theme too.
+  - id: repaint_dynamic
+    then:
+      - script.execute: {id: update_connection, online: !lambda return id(panel_online);}
+      - script.execute: refresh_alert
+      - script.execute: update_power
+      - script.execute: update_levels
+      - script.execute: refresh_presence
+      - script.execute: sync_status_controls
+
+  # Status dialog: sliders, values and theme buttons follow the stored settings.
+  - id: sync_status_controls
+    then:
+      - lambda: |-
+          using namespace tab5_dashboard;
+          struct Row { number::Number *setting; lv_obj_t *slider, *value; };
+          const Row rows[] = {{id(backlight_active), id(backlight_active_slider), id(backlight_active_value)},
+                              {id(backlight_idle), id(backlight_idle_slider), id(backlight_idle_value)},
+                              {id(backlight_night), id(backlight_night_slider), id(backlight_night_value)}};
+          for (const auto &row : rows) {
+            if (!row.setting->has_state()) continue;
+            lv_slider_set_value(row.slider, std::lround(row.setting->state), LV_ANIM_OFF);
+            lv_label_set_text(row.value, str_sprintf("%.0f %%", row.setting->state).c_str());
+          }
+          const auto &mode = id(theme_mode).current_option();
+          struct Choice { const char *option; lv_obj_t *button, *icon; };
+          const Choice choices[] = {{"Auto", id(theme_auto), id(theme_auto_icon)},
+                                    {"Light", id(theme_light), id(theme_light_icon)},
+                                    {"Dark", id(theme_dark), id(theme_dark_icon)}};
+          for (const auto &choice : choices) {
+            const bool chosen = mode == choice.option;
+            check(choice.button, chosen);
+            lv_obj_set_style_image_recolor(choice.icon, lv_color_hex(chosen ? 0xFFFEFA : c(INK)), LV_PART_MAIN);
+          }
+
+  - id: choose_theme
+    parameters:
+      option: string
+    then:
+      - lambda: id(theme_mode).make_call().set_option(option).perform();
+
+  # While a slider moves, show the level on the screen; on release, store it.
+  - id: preview_backlight
+    parameters:
+      level: int
+    then:
+      - lambda: |-
+          id(display_backlight).turn_on().set_brightness(level / 100.0f).set_transition_length(0).set_save(false).perform();
+
+  - id: set_backlight_level
+    parameters:
+      key: string
+      level: int
+    then:
+      - lambda: |-
+          auto *setting = key == "backlight_active" ? id(backlight_active)
+                        : key == "backlight_idle" ? id(backlight_idle) : id(backlight_night);
+          setting->make_call().set_value(level).perform();
+      - script.execute: apply_backlight
+
   - id: update_connection
     parameters:
       online: bool
     then:
       - lambda: |-
-          auto labels = {id(link_home), id(link_lights), id(link_air), id(link_power), id(link_alerts)};
+          using namespace tab5_dashboard;
+          id(panel_online) = online;
+          auto labels = {id(link_home), id(link_forecast), id(link_lights), id(link_air), id(link_power), id(link_alerts)};
           for (auto *label : labels) {
-            const bool home = label == id(link_home);
-            lv_label_set_text(label, online ? (home ? "Online · Tab5 status" : "Online")
-                                            : (home ? "Offline · Tab5 status" : "Offline"));
-            tab5_dashboard::paint(label, online ? ${ui.sage} : ${ui.track}, online ? ${ui.accent} : ${ui.muted});
-            lv_obj_set_style_bg_color(lv_obj_get_child(label, 0),
-                                      lv_color_hex(online ? ${ui.accent} : ${ui.muted}), LV_PART_MAIN);
+            lv_label_set_text(label, online ? "Online" : "Offline");
+            paint(label, c(online ? SAGE : NEUTRAL), c(online ? ACCENT_INK : MUTED));
+            lv_obj_set_style_bg_color(lv_obj_get_child(label, 0), lv_color_hex(c(online ? ACCENT : DOT)), LV_PART_MAIN);
           }
           if (!online) {
-            tab5_dashboard::enable({id(home_lights_button), id(tv_group_toggle), id(light_level_25),
+            enable({id(home_lights_button), id(tv_group_toggle), id(light_level_25),
                 id(light_level_50), id(light_level_75), id(light_level_100), id(light_tone_warm),
                 id(light_tone_neutral), id(light_tone_cool), id(tv_shelf_button), id(office_shelf_button),
                 id(tv_play_button), id(home_fan_button), id(fan_off_button), id(fan_low_button),
@@ -139,10 +551,84 @@ script:
           lv_obj_set_state(id(fan_medium_button), LV_STATE_CHECKED, state == "on" && speed > 34 && speed <= 67);
           lv_obj_set_state(id(fan_high_button), LV_STATE_CHECKED, state == "on" && speed > 67);
           tab5_dashboard::check(id(home_fan_switch), state == "on");
+          tab5_dashboard::check(id(home_fan_button), state == "on");
+
+  # PM2.5 against the US EPA 2024 AQI breakpoints, CO2 against common indoor guidance.
+  - id: update_levels
+    then:
+      - lambda: |-
+          using namespace tab5_dashboard;
+          auto level = [](lv_obj_t *chip, const char *text, Shade background, Shade ink) {
+            lv_label_set_text(chip, text);
+            paint(chip, c(background), c(ink));
+          };
+          const float pm = id(living_pm_source).state;
+          if (!std::isfinite(pm)) level(id(living_pm_level), "--", NEUTRAL, MUTED);
+          else if (pm <= 9.0f) level(id(living_pm_level), "Clean", SAGE, ACCENT_INK);
+          else if (pm <= 35.4f) level(id(living_pm_level), "Moderate", WARM_CHIP, WARM_INK);
+          else level(id(living_pm_level), "Poor", OPEN_CHIP, OPEN_INK);
+          const float co2 = id(office_co2_source).state;
+          if (!std::isfinite(co2)) level(id(office_co2_level), "--", NEUTRAL, MUTED);
+          else if (co2 < 800) level(id(office_co2_level), "Good", SAGE, ACCENT_INK);
+          else if (co2 < 1000) level(id(office_co2_level), "Fair", WARM_CHIP, WARM_INK);
+          else level(id(office_co2_level), co2 < 1500 ? "Stuffy" : "Poor", OPEN_CHIP, OPEN_INK);
+
+  - id: refresh_presence
+    then:
+      - lambda: |-
+          using namespace tab5_dashboard;
+          auto now = id(panel_time).now();
+          struct Room {
+            binary_sensor::BinarySensor *sensor;
+            const std::string &since;
+            lv_obj_t *tile, *glow1, *glow2, *badge, *person, *label, *chip, *time;
+          };
+          const Room rooms[] = {
+              {id(bedroom_presence), id(bedroom_presence_since), id(bedroom_tile), id(bedroom_glow1), id(bedroom_glow2),
+               id(bedroom_badge), id(bedroom_person), id(bedroom_presence_label), id(bedroom_presence_state),
+               id(bedroom_presence_time)},
+              {id(living_presence), id(living_presence_since), id(living_tile), id(living_glow1), id(living_glow2),
+               id(living_badge), id(living_person), id(living_presence_label), id(living_presence_state),
+               id(living_presence_time)},
+          };
+          for (const auto &room : rooms) {
+            const bool known = room.sensor->has_state();
+            const bool occupied = known && room.sensor->state;
+            // Minutes since the last change, when Home Assistant sent it as HH:MM today.
+            std::string duration;
+            int hour = 0, minute = 0;
+            if (now.is_valid() && room.since.size() == 5 && sscanf(room.since.c_str(), "%d:%d", &hour, &minute) == 2) {
+              const int minutes = now.hour * 60 + now.minute - (hour * 60 + minute);
+              if (minutes >= 0) {
+                duration = minutes < 60 ? str_sprintf(" · %d min", minutes) : str_sprintf(" · %d h", minutes / 60);
+              }
+            }
+            const char *word = !known ? "Unavailable" : occupied ? "Occupied" : "Clear";
+            lv_label_set_text(room.label, (std::string(word) + (known ? duration : std::string())).c_str());
+            lv_obj_set_style_text_color(room.label, lv_color_hex(c(occupied ? ACCENT_INK : MUTED)), LV_PART_MAIN);
+            lv_obj_set_style_bg_color(room.tile, lv_color_hex(c(occupied ? OCCUPIED : ROOM)), LV_PART_MAIN);
+            lv_obj_set_style_border_color(room.tile, lv_color_hex(c(ACCENT)), LV_PART_MAIN);
+            lv_obj_set_style_border_width(room.tile, occupied ? 2 : 0, LV_PART_MAIN);
+            lv_obj_set_hidden(room.glow1, !occupied);
+            lv_obj_set_hidden(room.glow2, !occupied);
+            lv_obj_set_style_border_color(room.badge, lv_color_hex(c(occupied ? ACCENT : DOT)), LV_PART_MAIN);
+            lv_obj_set_style_bg_opa(room.badge, occupied ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
+            lv_obj_set_style_image_recolor(room.person, lv_color_hex(c(occupied ? ACCENT_INK : DOT)), LV_PART_MAIN);
+            lv_label_set_text(room.chip, word);
+            if (occupied) {
+              paint(room.chip, c(ACCENT), 0xFFFEFA);
+            } else {
+              paint(room.chip, c(NEUTRAL), c(MUTED));
+            }
+            const std::string when = room.since.empty() ? std::string("--")
+                : occupied ? "since " + room.since : room.since;
+            lv_label_set_text(room.time, when.c_str());
+          }
 
   - id: refresh_alert
     then:
       - lambda: |-
+          using namespace tab5_dashboard;
           const auto &sink = id(kitchen_leak_source).state;
           const auto &storage = id(storage_leak_source).state;
           const auto &entrance = id(entrance_source).state;
@@ -156,9 +642,9 @@ script:
             alert = "Entrance Door open";
           } else if (std::isfinite(battery) && battery <= 20) {
             alert = "Office Door battery low";
-          } else if (!sink.empty() && !tab5_dashboard::available(sink)) {
+          } else if (!sink.empty() && !available(sink)) {
             alert = "Kitchen sink leak detector offline";
-          } else if (!storage.empty() && !tab5_dashboard::available(storage)) {
+          } else if (!storage.empty() && !available(storage)) {
             alert = "Storage leak detector offline";
           }
           if (alert != nullptr) {
@@ -168,52 +654,72 @@ script:
 
           // Doors & Alerts: state chips, floor-plan markers and the attention count.
           int attention = 0;
-          auto contact = [&](const std::string &state, lv_obj_t *chip, std::initializer_list<lv_obj_t *> marks) {
-            uint32_t mark = ${ui.track};
-            if (state == "on") {
-              tab5_dashboard::paint(chip, ${ui.open_chip}, ${ui.open_ink});
-              mark = ${ui.open};
+          // Doors and windows: closed shows on the wall; an open door swings its leaf into the room.
+          auto contact = [&](const std::string &state, lv_obj_t *chip, std::initializer_list<lv_obj_t *> marks,
+                             lv_obj_t *leaf = nullptr, lv_obj_t *swing = nullptr) {
+            const bool open = state == "on";
+            Shade mark = DOT;
+            if (open) {
+              paint(chip, c(OPEN_CHIP), c(OPEN_INK));
+              mark = OPEN;
               attention++;
             } else if (state == "off") {
-              tab5_dashboard::paint(chip, ${ui.sage}, ${ui.accent});
-              mark = ${ui.accent};
+              paint(chip, c(SAGE), c(ACCENT_INK));
+              mark = ACCENT;
             } else {
-              tab5_dashboard::paint(chip, ${ui.neutral_fill}, ${ui.muted});
+              paint(chip, c(NEUTRAL), c(MUTED));
             }
+            const bool swung = open && leaf != nullptr;
             for (auto *marker : marks) {
-              lv_obj_set_style_bg_color(marker, lv_color_hex(mark), LV_PART_MAIN);
+              lv_obj_set_style_bg_color(marker, lv_color_hex(c(mark)), LV_PART_MAIN);
+              lv_obj_set_hidden(marker, swung);
+            }
+            if (leaf != nullptr) {
+              lv_obj_set_hidden(leaf, !swung);
+              lv_obj_set_hidden(swing, !swung);
+              lv_obj_set_style_bg_color(leaf, lv_color_hex(c(OPEN)), LV_PART_MAIN);
+              lv_obj_set_style_arc_color(swing, lv_color_hex(c(OPEN)), LV_PART_MAIN);
             }
           };
-          auto leak = [&](const std::string &state, lv_obj_t *chip, lv_obj_t *marker) {
-            uint32_t fill = ${ui.neutral_fill}, border = ${ui.dot};
+          // Leak sensors: a leak and an offline sensor are different problems, with different words and colours.
+          auto leak = [&](const std::string &state, lv_obj_t *chip, lv_obj_t *marker, lv_obj_t *drop) {
+            Shade fill = NEUTRAL, border = DOT, ink = DOT;
             if (state == "off") {
-              tab5_dashboard::paint(chip, ${ui.sage}, ${ui.accent});
-              fill = ${ui.sage};
-              border = ${ui.accent};
-            } else if (state == "on" || (!state.empty() && !tab5_dashboard::available(state))) {
-              tab5_dashboard::paint(chip, ${ui.alert}, ${ui.alert_ink});
-              fill = state == "on" ? ${ui.alert} : ${ui.neutral_fill};
-              border = ${ui.alert_ink};
+              lv_label_set_text(chip, "Dry");
+              paint(chip, c(SAGE), c(ACCENT_INK));
+              fill = SAGE;
+              border = ink = ACCENT_INK;
+            } else if (state == "on") {
+              lv_label_set_text(chip, "Leak");
+              paint(chip, c(ALERT_INK), c(SURFACE));
+              fill = ALERT;
+              border = ink = ALERT_INK;
+              attention++;
+            } else if (!state.empty()) {
+              lv_label_set_text(chip, "Offline");
+              paint(chip, c(NEUTRAL), c(MUTED));
               attention++;
             } else {
-              tab5_dashboard::paint(chip, ${ui.neutral_fill}, ${ui.muted});
+              paint(chip, c(NEUTRAL), c(MUTED));
             }
-            lv_obj_set_style_bg_color(marker, lv_color_hex(fill), LV_PART_MAIN);
-            lv_obj_set_style_border_color(marker, lv_color_hex(border), LV_PART_MAIN);
+            lv_obj_set_style_bg_color(marker, lv_color_hex(c(fill)), LV_PART_MAIN);
+            lv_obj_set_style_border_color(marker, lv_color_hex(c(border)), LV_PART_MAIN);
+            lv_obj_set_style_image_recolor(drop, lv_color_hex(c(ink)), LV_PART_MAIN);
           };
-          contact(entrance, id(entrance_door_state), {id(entrance_door_marker)});
-          contact(id(office_door_source).state, id(office_door_state), {id(office_door_marker)});
+          contact(entrance, id(entrance_door_state), {id(entrance_door_marker)}, id(entrance_door_leaf),
+                  id(entrance_door_swing));
+          contact(id(office_door_source).state, id(office_door_state), {id(office_door_marker)}, id(office_door_leaf),
+                  id(office_door_swing));
           contact(id(office_window_source).state, id(office_window_state),
                   {id(office_window_marker), id(office_window_marker2)});
           contact(id(kitchen_window_source).state, id(kitchen_window_state), {id(kitchen_window_marker)});
-          leak(sink, id(kitchen_leak_state), id(kitchen_sink_marker));
-          leak(storage, id(storage_leak_state), id(storage_marker));
+          leak(sink, id(kitchen_leak_state), id(kitchen_sink_marker), id(kitchen_sink_marker_drop));
+          leak(storage, id(storage_leak_state), id(storage_marker), id(storage_marker_drop));
           if (std::isfinite(battery) && battery <= 20) {
-            tab5_dashboard::paint(id(office_door_battery), ${ui.alert}, ${ui.alert_ink});
+            paint(id(office_door_battery), c(ALERT), c(ALERT_INK));
             attention++;
           } else {
-            tab5_dashboard::paint(id(office_door_battery), ${ui.neutral_fill},
-                                  std::isfinite(battery) ? ${ui.ink} : ${ui.muted});
+            paint(id(office_door_battery), c(NEUTRAL), c(std::isfinite(battery) ? INK : MUTED));
           }
           if (attention > 0) {
             lv_label_set_text(id(alerts_count), attention == 1 ? "1 needs attention"
@@ -224,10 +730,12 @@ script:
   - id: update_power
     then:
       - lambda: |-
+          using namespace tab5_dashboard;
           struct Row {
             float watts;
             lv_obj_t *bar, *value, *name, *chip, *icon;
           };
+          const auto &plugs = id(plug_states);
           Row rows[] = {
               {id(watts_tv_source).state, id(watts_tv_bar), id(watts_tv), id(watts_tv_name), id(watts_tv_chip), id(watts_tv_icon)},
               {id(watts_server_source).state, id(watts_server_bar), id(watts_server), id(watts_server_name), id(watts_server_chip), id(watts_server_icon)},
@@ -244,16 +752,56 @@ script:
               any = true;
             }
           }
-          for (const auto &row : rows) {
+          for (size_t i = 0; i < 5; i++) {
+            const auto &row = rows[i];
+            const bool off = plugs[i] == "off";
             const bool known = std::isfinite(row.watts);
-            const bool active = known && row.watts >= 0.5f;
-            lv_label_set_text(row.value, known ? str_sprintf("%.0f W", row.watts).c_str() : "--");
+            const bool active = !off && known && row.watts >= 0.5f;
+            lv_label_set_text(row.value, off ? "Off" : known ? str_sprintf("%.0f W", row.watts).c_str() : "--");
             lv_bar_set_value(row.bar, active && peak > 0 ? std::lround(row.watts * 100 / peak) : 0, LV_ANIM_OFF);
-            const auto ink = lv_color_hex(active ? ${ui.ink} : ${ui.muted});
+            const auto ink = lv_color_hex(c(active ? INK : MUTED));
             lv_obj_set_style_text_color(row.value, ink, LV_PART_MAIN);
             lv_obj_set_style_text_color(row.name, ink, LV_PART_MAIN);
-            lv_obj_set_style_bg_color(row.chip, lv_color_hex(active ? ${ui.warm_chip} : ${ui.neutral_fill}), LV_PART_MAIN);
-            lv_obj_set_style_image_recolor(row.icon, lv_color_hex(${ui.muted}), LV_PART_MAIN);
-            lv_obj_set_style_image_recolor_opa(row.icon, active ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
+            lv_obj_set_style_bg_color(row.chip, lv_color_hex(c(active ? WARM_CHIP : NEUTRAL)), LV_PART_MAIN);
+            lv_obj_set_style_image_recolor(row.icon, lv_color_hex(c(active ? WARM_INK : MUTED)), LV_PART_MAIN);
           }
           lv_label_set_text(id(watts_total), any ? str_sprintf("%.0f W", total).c_str() : "--");
+
+# Until a forecast arrives, keep asking Home Assistant (the automation answers refresh_info).
+interval:
+  # Ten minutes after the last touch, show Home, then alternate Home and Forecast every five minutes.
+  - interval: 15s
+    then:
+      - lambda: |-
+          const uint32_t now = millis();
+          if (now - id(last_touch_ms) < 10 * 60 * 1000) {
+            id(idle_rotating) = false;
+            return;
+          }
+          if (id(slide_pane).is_running() || id(tab5_display).is_sliding()) return;
+          const size_t page = id(home_panel).get_current_page();
+          const bool start = !id(idle_rotating);
+          if (!start && now - id(idle_rotated_ms) < 5 * 60 * 1000) return;
+          id(idle_rotating) = true;
+          id(idle_rotated_ms) = now;
+          lv_obj_add_flag(id(tab5_details), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(plug_confirm), LV_OBJ_FLAG_HIDDEN);
+          if (page > 1) {
+            ESP_LOGI("idle", "Idle: showing Home");
+            id(home_panel).show_page(0, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          } else if (!start) {
+            ESP_LOGI("idle", "Idle: showing %s", page == 0 ? "Forecast" : "Home");
+            id(slide_pane)->execute(page == 0);
+          }
+  - interval: 2min
+    then:
+      - if:
+          condition:
+            and:
+              - api.connected: {state_subscription_only: true}
+              - lambda: return !id(forecast_received);
+          then:
+            - logger.log:
+                level: WARN
+                format: "No forecast received yet; asking Home Assistant again"
+            - event.trigger: {id: panel_command, event_type: refresh_info}

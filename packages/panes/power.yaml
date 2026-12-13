@@ -3,7 +3,7 @@
     y: 30
     text: Power
     text_font: f36
-    text_color: ${ui.ink}
+    styles: t_ink
 - label:
     id: link_power
     align: TOP_RIGHT
@@ -12,8 +12,9 @@
     height: 44
     text: Connecting
     text_font: f20m
-    text_color: ${ui.muted}
-    bg_color: ${ui.track}
+    styles:
+    - b_sage
+    - t_accent
     bg_opa: COVER
     radius: 22
     pad_left: 38
@@ -25,76 +26,95 @@
         y: 0
         width: 12
         height: 12
-        bg_color: ${ui.muted}
         bg_opa: COVER
         radius: 6
         border_width: 0
         pad_all: 0
         clickable: false
         scrollable: false
+        styles: b_accent
         align: LEFT_MID
-- image:
+- obj:
     x: 48
     y: 100
-    src: img_power_hero
+    width: 460
+    height: 520
+    bg_opa: TRANSP
+    border_width: 0
+    pad_all: 0
+    radius: 0
+    clickable: false
+    scrollable: false
+    widgets:
+    - image:
+        x: 0
+        y: 0
+        src: img_power_hero_top
+    - image:
+        x: 0
+        y: 32
+        src: img_power_hero_mid
+    - image:
+        x: 0
+        y: 488
+        src: img_power_hero_bot
 - label:
     x: 84
     y: 134
     text: Grid today
     text_font: f24
-    text_color: ${ui.ink_soft}
+    text_color: '0xC9BE9E'
 - label:
     x: 82
     y: 226
     text: --
     text_font: f96
-    text_color: ${ui.cream}
+    text_color: '0xFBF6E9'
     id: grid_energy
 - label:
     x: 84
     y: 336
     text: kWh used
     text_font: f26
-    text_color: ${ui.ink_soft}
+    text_color: '0xC9BE9E'
 - label:
     x: 82
     y: 382
     text: --
     text_font: f64
-    text_color: ${ui.gold}
+    text_color: '0xF0C75E'
     id: grid_cost
 - label:
     x: 84
     y: 460
     text: so far today
     text_font: f22
-    text_color: ${ui.ink_soft}
+    text_color: '0xC9BE9E'
 - obj:
     x: 532
     y: 100
     width: 700
     height: 520
-    bg_color: ${ui.surface}
     bg_opa: COVER
     radius: 32
     border_width: 1
     pad_all: 0
     clickable: false
     scrollable: false
-    border_color: ${ui.line}
+    styles: b_card
     widgets:
     - label:
         x: 32
         y: 32
         text: Live device power
         text_font: f24
-        text_color: ${ui.muted}
+        styles: t_muted
     - label:
         x: -32
         y: 18
         text: --
         text_font: f48
-        text_color: ${ui.ink}
+        styles: t_ink
         id: watts_total
         align: TOP_RIGHT
     - obj:
@@ -102,19 +122,26 @@
         y: 100
         width: 52
         height: 52
-        bg_color: ${ui.warm_chip}
         bg_opa: COVER
         radius: 16
         border_width: 0
         pad_all: 0
-        clickable: false
+        clickable: true
         scrollable: false
+        styles: b_warm_chip
         id: watts_tv_chip
+        ext_click_area: 12
+        pressed:
+          bg_opa: 60%
+        on_click:
+        - lambda: id(plug_tap)->execute(0, false);
         widgets:
         - image:
             x: 0
             y: 0
-            src: img_dev_tv
+            src: img_mask_dev_tv
+            styles: i_warm
+            image_recolor_opa: COVER
             align: CENTER
             id: watts_tv_icon
     - label:
@@ -122,7 +149,7 @@
         y: 111
         text: TV
         text_font: f24
-        text_color: ${ui.ink}
+        styles: t_ink
         id: watts_tv_name
     - bar:
         id: watts_tv_bar
@@ -133,18 +160,17 @@
         min_value: 0
         max_value: 100
         value: 0
-        bg_color: ${ui.neutral_fill}
-        bg_opa: COVER
+        styles: b_bar
         radius: 9
         indicator:
-          bg_color: ${ui.mustard}
+          bg_color: '0xD9A42E'
           radius: 9
     - label:
         x: -32
         y: 109
         text: --
         text_font: f26m
-        text_color: ${ui.ink}
+        styles: t_ink
         id: watts_tv
         align: TOP_RIGHT
     - obj:
@@ -152,19 +178,28 @@
         y: 176
         width: 52
         height: 52
-        bg_color: ${ui.warm_chip}
         bg_opa: COVER
         radius: 16
         border_width: 0
         pad_all: 0
-        clickable: false
+        clickable: true
         scrollable: false
+        styles: b_warm_chip
         id: watts_server_chip
+        ext_click_area: 12
+        pressed:
+          bg_opa: 60%
+        on_click:
+        - lambda: id(plug_tap)->execute(1, false);
+        on_double_click:
+        - lambda: id(plug_tap)->execute(1, true);
         widgets:
         - image:
             x: 0
             y: 0
-            src: img_dev_server
+            src: img_mask_dev_server
+            styles: i_warm
+            image_recolor_opa: COVER
             align: CENTER
             id: watts_server_icon
     - label:
@@ -172,7 +207,7 @@
         y: 187
         text: Server
         text_font: f24
-        text_color: ${ui.ink}
+        styles: t_ink
         id: watts_server_name
     - bar:
         id: watts_server_bar
@@ -183,38 +218,66 @@
         min_value: 0
         max_value: 100
         value: 0
-        bg_color: ${ui.neutral_fill}
-        bg_opa: COVER
+        styles: b_bar
         radius: 9
         indicator:
-          bg_color: ${ui.mustard}
+          bg_color: '0xD9A42E'
           radius: 9
     - label:
         x: -32
         y: 185
         text: --
         text_font: f26m
-        text_color: ${ui.ink}
+        styles: t_ink
         id: watts_server
         align: TOP_RIGHT
+    - obj:
+        x: 70
+        y: 210
+        width: 24
+        height: 24
+        bg_opa: COVER
+        radius: 12
+        border_width: 2
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles:
+        - b_card
+        - border_plan
+        widgets:
+        - image:
+            x: 0
+            y: 0
+            src: img_mask_lock
+            styles: i_muted
+            image_recolor_opa: COVER
+            align: CENTER
     - obj:
         x: 32
         y: 252
         width: 52
         height: 52
-        bg_color: ${ui.warm_chip}
         bg_opa: COVER
         radius: 16
         border_width: 0
         pad_all: 0
-        clickable: false
+        clickable: true
         scrollable: false
+        styles: b_warm_chip
         id: watts_hugo_chip
+        ext_click_area: 12
+        pressed:
+          bg_opa: 60%
+        on_click:
+        - lambda: id(plug_tap)->execute(2, false);
         widgets:
         - image:
             x: 0
             y: 0
-            src: img_dev_bolt
+            src: img_mask_dev_bolt
+            styles: i_warm
+            image_recolor_opa: COVER
             align: CENTER
             id: watts_hugo_icon
     - label:
@@ -222,7 +285,7 @@
         y: 263
         text: Hugo’s desk
         text_font: f24
-        text_color: ${ui.ink}
+        styles: t_ink
         id: watts_hugo_name
     - bar:
         id: watts_hugo_bar
@@ -233,18 +296,17 @@
         min_value: 0
         max_value: 100
         value: 0
-        bg_color: ${ui.neutral_fill}
-        bg_opa: COVER
+        styles: b_bar
         radius: 9
         indicator:
-          bg_color: ${ui.mustard}
+          bg_color: '0xD9A42E'
           radius: 9
     - label:
         x: -32
         y: 261
         text: --
         text_font: f26m
-        text_color: ${ui.ink}
+        styles: t_ink
         id: watts_hugo
         align: TOP_RIGHT
     - obj:
@@ -252,19 +314,26 @@
         y: 328
         width: 52
         height: 52
-        bg_color: ${ui.warm_chip}
         bg_opa: COVER
         radius: 16
         border_width: 0
         pad_all: 0
-        clickable: false
+        clickable: true
         scrollable: false
+        styles: b_warm_chip
         id: watts_mafalda_chip
+        ext_click_area: 12
+        pressed:
+          bg_opa: 60%
+        on_click:
+        - lambda: id(plug_tap)->execute(3, false);
         widgets:
         - image:
             x: 0
             y: 0
-            src: img_dev_bolt
+            src: img_mask_dev_bolt
+            styles: i_warm
+            image_recolor_opa: COVER
             align: CENTER
             id: watts_mafalda_icon
     - label:
@@ -272,7 +341,7 @@
         y: 339
         text: Mafalda’s desk
         text_font: f24
-        text_color: ${ui.ink}
+        styles: t_ink
         id: watts_mafalda_name
     - bar:
         id: watts_mafalda_bar
@@ -283,18 +352,17 @@
         min_value: 0
         max_value: 100
         value: 0
-        bg_color: ${ui.neutral_fill}
-        bg_opa: COVER
+        styles: b_bar
         radius: 9
         indicator:
-          bg_color: ${ui.mustard}
+          bg_color: '0xD9A42E'
           radius: 9
     - label:
         x: -32
         y: 337
         text: --
         text_font: f26m
-        text_color: ${ui.ink}
+        styles: t_ink
         id: watts_mafalda
         align: TOP_RIGHT
     - obj:
@@ -302,19 +370,26 @@
         y: 404
         width: 52
         height: 52
-        bg_color: ${ui.warm_chip}
         bg_opa: COVER
         radius: 16
         border_width: 0
         pad_all: 0
-        clickable: false
+        clickable: true
         scrollable: false
+        styles: b_warm_chip
         id: watts_printer_chip
+        ext_click_area: 12
+        pressed:
+          bg_opa: 60%
+        on_click:
+        - lambda: id(plug_tap)->execute(4, false);
         widgets:
         - image:
             x: 0
             y: 0
-            src: img_dev_printer
+            src: img_mask_dev_printer
+            styles: i_warm
+            image_recolor_opa: COVER
             align: CENTER
             id: watts_printer_icon
     - label:
@@ -322,7 +397,7 @@
         y: 415
         text: 3D printer
         text_font: f24
-        text_color: ${ui.ink}
+        styles: t_ink
         id: watts_printer_name
     - bar:
         id: watts_printer_bar
@@ -333,24 +408,23 @@
         min_value: 0
         max_value: 100
         value: 0
-        bg_color: ${ui.neutral_fill}
-        bg_opa: COVER
+        styles: b_bar
         radius: 9
         indicator:
-          bg_color: ${ui.mustard}
+          bg_color: '0xD9A42E'
           radius: 9
     - label:
         x: -32
         y: 413
         text: --
         text_font: f26m
-        text_color: ${ui.ink}
+        styles: t_ink
         id: watts_printer
         align: TOP_RIGHT
 - obj:
     align: BOTTOM_MID
     y: -34
-    width: 128
+    width: 150
     height: 10
     bg_opa: TRANSP
     border_width: 0
@@ -363,58 +437,185 @@
         y: 0
         width: 10
         height: 10
-        bg_color: ${ui.dot}
         bg_opa: COVER
         radius: 5
         border_width: 0
         pad_all: 0
         clickable: false
         scrollable: false
+        styles: b_dot
     - obj:
         x: 22
         y: 0
         width: 10
         height: 10
-        bg_color: ${ui.dot}
         bg_opa: COVER
         radius: 5
         border_width: 0
         pad_all: 0
         clickable: false
         scrollable: false
+        styles: b_dot
     - obj:
         x: 44
         y: 0
         width: 10
         height: 10
-        bg_color: ${ui.dot}
         bg_opa: COVER
         radius: 5
         border_width: 0
         pad_all: 0
         clickable: false
         scrollable: false
+        styles: b_dot
     - obj:
         x: 66
         y: 0
-        width: 40
+        width: 10
         height: 10
-        bg_color: ${ui.accent}
         bg_opa: COVER
         radius: 5
         border_width: 0
         pad_all: 0
         clickable: false
         scrollable: false
+        styles: b_dot
     - obj:
-        x: 118
+        x: 88
+        y: 0
+        width: 40
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_accent
+    - obj:
+        x: 140
         y: 0
         width: 10
         height: 10
-        bg_color: ${ui.dot}
         bg_opa: COVER
         radius: 5
         border_width: 0
         pad_all: 0
         clickable: false
         scrollable: false
+        styles: b_dot
+- obj:
+    id: plug_confirm
+    x: 0
+    y: 0
+    width: 1280
+    height: 720
+    bg_color: '0x1C2B25'
+    bg_opa: 45%
+    border_width: 0
+    radius: 0
+    pad_all: 0
+    hidden: true
+    clickable: true
+    scrollable: false
+    on_click:
+    - lvgl.widget.hide: plug_confirm
+    widgets:
+    - obj:
+        x: 370
+        y: 196
+        width: 540
+        height: 328
+        bg_opa: COVER
+        radius: 32
+        border_width: 1
+        pad_all: 0
+        clickable: true
+        scrollable: false
+        styles: b_card
+        shadow_width: 48
+        shadow_opa: 25%
+        shadow_color: '0x1C2B25'
+        widgets:
+        - obj:
+            x: 36
+            y: 36
+            width: 56
+            height: 56
+            bg_opa: COVER
+            radius: 18
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            styles: b_warm_chip
+            widgets:
+            - image:
+                x: 0
+                y: 0
+                src: img_mask_dev_server
+                styles: i_warm
+                image_recolor_opa: COVER
+                align: CENTER
+        - label:
+            x: 112
+            y: 46
+            text: Turn off the server?
+            text_font: f36
+            styles: t_ink
+            id: plug_confirm_title
+        - label:
+            x: 36
+            y: 120
+            text: The server plug is locked. Turning it off cuts power to everything plugged into it.
+            text_font: f22
+            styles: t_muted
+            id: plug_confirm_body
+            width: 468
+            long_mode: WRAP
+        - button:
+            id: plug_confirm_ok
+            x: 36
+            y: -36
+            align: BOTTOM_LEFT
+            width: 222
+            height: 64
+            styles:
+            - b_tile
+            - t_ink
+            radius: 18
+            border_width: 1
+            shadow_width: 0
+            pressed:
+              styles: b_tile_pressed
+            on_click:
+            - lvgl.widget.hide: plug_confirm
+            - lambda: id(plug_toggle)->execute(id(plug_confirm_index));
+            widgets:
+            - label:
+                id: plug_confirm_ok_label
+                align: CENTER
+                text: Turn off
+                text_font: f22
+                styles: t_alert
+        - button:
+            id: plug_confirm_cancel
+            x: -36
+            y: -36
+            align: BOTTOM_RIGHT
+            width: 222
+            height: 64
+            radius: 32
+            border_width: 0
+            shadow_width: 0
+            styles: b_accent
+            pressed:
+              bg_opa: 80%
+            on_click:
+            - lvgl.widget.hide: plug_confirm
+            widgets:
+            - label:
+                align: CENTER
+                text: Cancel
+                text_font: f22
+                text_color: '0xFFFEFA'

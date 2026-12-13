@@ -9,6 +9,14 @@
 
 namespace esphome::mipi_dsi {
 
+// Grow `into` to the bounding box of both areas (LVGL keeps its own join private).
+static void join_area(lv_area_t &into, const lv_area_t &area) {
+  into.x1 = std::min(into.x1, area.x1);
+  into.y1 = std::min(into.y1, area.y1);
+  into.x2 = std::max(into.x2, area.x2);
+  into.y2 = std::max(into.y2, area.y2);
+}
+
 void MipiDsi::attach_lvgl(lv_display_t *display) {
   if (!this->synchronized_lvgl_ || this->is_failed() || display == nullptr) {
     return;
@@ -18,10 +26,21 @@ void MipiDsi::attach_lvgl(lv_display_t *display) {
       lv_display_get_vertical_resolution(display) != this->width_ ||
       lv_display_get_color_format(display) != LV_COLOR_FORMAT_RGB565 ||
       this->color_depth_ != display::COLOR_BITNESS_565 || this->big_endian_ ||
-      lv_display_get_render_mode(display) != LV_DISPLAY_RENDER_MODE_FULL ||
       lv_display_get_draw_buf_size(display) < frame_size || lv_display_get_refr_timer(display) == nullptr) {
     ESP_LOGE(TAG, "Synchronized LVGL requires landscape RGB565 and a full draw buffer");
     return;
+  }
+  // Direct mode keeps one complete frame in LVGL's buffer and redraws only invalidated areas into it.
+  // Each flush then rotates just those areas into the DPI framebuffer being prepared.
+  auto *draw_buf = lv_display_get_buf_active(display);
+  if (draw_buf == nullptr || draw_buf->header.stride != this->height_ * sizeof(uint16_t)) {
+    ESP_LOGE(TAG, "Synchronized LVGL requires an unpadded full draw buffer");
+    return;
+  }
+  lv_display_set_render_mode(display, LV_DISPLAY_RENDER_MODE_DIRECT);
+  for (uint8_t i = 0; i < SYNC_BUFFER_COUNT; i++) {
+    this->stale_[i] = this->full_area_();
+    this->stale_any_[i] = true;
   }
 
   this->incoming_frame_ = heap_caps_aligned_alloc(LV_DRAW_BUF_ALIGN, frame_size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
@@ -49,7 +68,35 @@ void MipiDsi::attach_lvgl(lv_display_t *display) {
   lv_display_set_driver_data(display, this);
   lv_display_set_flush_cb(display, flush_lvgl);
   lv_display_add_event_cb(display, defer_lvgl_refresh, LV_EVENT_REFR_REQUEST, this);
-  ESP_LOGI(TAG, "Synchronized LVGL scanout enabled");
+  ESP_LOGI(TAG, "Synchronized LVGL scanout enabled (partial redraw)");
+  lv_obj_invalidate(lv_display_get_screen_active(display));
+}
+
+lv_area_t MipiDsi::full_area_() const {
+  lv_area_t area{};
+  area.x1 = 0;
+  area.y1 = 0;
+  area.x2 = this->height_ - 1;
+  area.y2 = this->width_ - 1;
+  return area;
+}
+
+void MipiDsi::mark_stale_(const lv_area_t &area) {
+  for (uint8_t i = 0; i < SYNC_BUFFER_COUNT; i++) {
+    if (this->stale_any_[i]) {
+      join_area(this->stale_[i], area);
+    } else {
+      this->stale_[i] = area;
+      this->stale_any_[i] = true;
+    }
+  }
+}
+
+void MipiDsi::mark_all_stale_except_(uint8_t index) {
+  for (uint8_t i = 0; i < SYNC_BUFFER_COUNT; i++) {
+    this->stale_[i] = this->full_area_();
+    this->stale_any_[i] = i != index;
+  }
 }
 
 void MipiDsi::defer_lvgl_refresh(lv_event_t *event) {
@@ -69,18 +116,16 @@ void MipiDsi::flush_lvgl(lv_display_t *display, const lv_area_t *area, uint8_t *
     lv_display_flush_ready(display);
     return;
   }
-  if (area->x1 == 0 && area->y1 == 0 && lv_area_get_width(area) == self->height_ &&
-      lv_area_get_height(area) == self->width_) {
-    self->render_lvgl_frame_(pixels);
-  } else if (self->wait_for_copy_() && self->wait_for_swap_() && self->original_flush_ != nullptr) {
-    ESP_LOGW(TAG, "Unexpected partial flush; restoring the standard LVGL flush callback");
-    self->stop_slide_();
-    self->lvgl_display_ = nullptr;
-    xSemaphoreTake(self->io_lock_, 0);
-    lv_display_remove_event_cb_with_user_data(display, defer_lvgl_refresh, self);
-    lv_display_set_flush_cb(display, self->original_flush_);
-    self->original_flush_(display, area, pixels);
-    return;
+  // In direct mode LVGL flushes each redrawn area of the one full buffer; present once per refresh.
+  if (self->frame_dirty_any_) {
+    join_area(self->frame_dirty_, *area);
+  } else {
+    self->frame_dirty_ = *area;
+    self->frame_dirty_any_ = true;
+  }
+  if (lv_display_flush_is_last(display)) {
+    self->frame_dirty_any_ = false;
+    self->render_lvgl_frame_(pixels, self->frame_dirty_);
   }
   lv_display_flush_ready(display);
 }
@@ -120,19 +165,26 @@ bool MipiDsi::queue_buffer_(uint8_t index) {
   return this->wait_for_swap_();
 }
 
-void MipiDsi::rotate_frame_(const uint8_t *pixels, void *destination) {
+void MipiDsi::rotate_area_(const uint8_t *pixels, const lv_area_t &area, void *destination) {
+  // Landscape LVGL pixel (x, y) maps to native column y, row (height - 1 - x).
+  const uint16_t block_w = lv_area_get_width(&area);
+  const uint16_t block_h = lv_area_get_height(&area);
   if (this->ppa_client_ != nullptr && !this->ppa_failed_) {
     ppa_srm_oper_config_t rotate{};
     rotate.in.buffer = pixels;
     rotate.in.pic_w = this->height_;
     rotate.in.pic_h = this->width_;
-    rotate.in.block_w = this->height_;
-    rotate.in.block_h = this->width_;
+    rotate.in.block_w = block_w;
+    rotate.in.block_h = block_h;
+    rotate.in.block_offset_x = area.x1;
+    rotate.in.block_offset_y = area.y1;
     rotate.in.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
     rotate.out.buffer = destination;
     rotate.out.buffer_size = this->width_ * this->height_ * sizeof(uint16_t);
     rotate.out.pic_w = this->width_;
     rotate.out.pic_h = this->height_;
+    rotate.out.block_offset_x = area.y1;
+    rotate.out.block_offset_y = this->height_ - 1 - area.x2;
     rotate.out.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
     rotate.rotation_angle = PPA_SRM_ROTATION_ANGLE_90;
     rotate.scale_x = 1.0f;
@@ -148,24 +200,42 @@ void MipiDsi::rotate_frame_(const uint8_t *pixels, void *destination) {
 
   const auto *source = reinterpret_cast<const uint16_t *>(pixels);
   auto *target = static_cast<uint16_t *>(destination);
-  for (size_t row = 0; row < this->height_; row++) {
-    for (size_t column = 0; column < this->width_; column++) {
-      *target++ = source[column * this->height_ + (this->height_ - 1 - row)];
+  for (int32_t row = this->height_ - 1 - area.x2; row <= this->height_ - 1 - area.x1; row++) {
+    for (int32_t column = area.y1; column <= area.y2; column++) {
+      target[row * this->width_ + column] = source[column * this->height_ + (this->height_ - 1 - row)];
     }
   }
 }
 
-void MipiDsi::render_lvgl_frame_(const uint8_t *pixels) {
+void MipiDsi::render_lvgl_frame_(const uint8_t *pixels, const lv_area_t &dirty) {
   if (!this->wait_for_copy_() || !this->wait_for_swap_()) {
+    this->mark_stale_(dirty);
     return;
   }
   if (!this->is_sliding()) {
+    this->mark_stale_(dirty);
     const auto index = this->writable_buffer_();
-    this->rotate_frame_(pixels, this->frame_buffers_[index]);
+    if (this->stale_any_[index]) {
+      const uint32_t started = micros();
+      this->rotate_area_(pixels, this->stale_[index], this->frame_buffers_[index]);
+      this->repair_us_ += micros() - started;
+      this->repair_pixels_ += lv_area_get_size(&this->stale_[index]);
+      this->stale_any_[index] = false;
+    }
     this->queue_buffer_(index);
+    if (++this->repair_frames_ == 64) {
+      ESP_LOGD(TAG, "Partial redraw: %u frames, %u%% of the screen and %u us rotation per frame on average",
+               static_cast<unsigned>(this->repair_frames_),
+               static_cast<unsigned>(this->repair_pixels_ * 100 / (64ULL * this->width_ * this->height_)),
+               static_cast<unsigned>(this->repair_us_ / 64));
+      this->repair_frames_ = 0;
+      this->repair_pixels_ = 0;
+      this->repair_us_ = 0;
+    }
     return;
   }
-  this->rotate_frame_(pixels, this->incoming_frame_);
+  // A pane load invalidates the whole screen, so the buffer now holds the complete incoming pane.
+  this->rotate_area_(pixels, this->full_area_(), this->incoming_frame_);
   this->cancel_timeout("tab5_slide_render");
   this->slide_state_ = SlideState::PLAYING;
   lv_timer_pause(lv_display_get_refr_timer(this->lvgl_display_));
@@ -284,6 +354,8 @@ void MipiDsi::stop_slide_() {
   this->cancel_timeout("tab5_slide_render");
   this->cancel_interval("tab5_slide_frame");
   this->slide_state_ = SlideState::IDLE;
+  // Only the buffer on screen holds the finished pane; the others still show older frames.
+  this->mark_all_stale_except_(this->visible_buffer_);
   if (this->refresh_after_slide_) {
     this->refresh_after_slide_ = false;
     ESP_LOGD(TAG, "Refreshing pane after deferred LVGL updates");

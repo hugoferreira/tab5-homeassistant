@@ -129,6 +129,7 @@ touchscreen:
       pi4ioe5v6408: peripheral_io
       number: 5
     on_touch:
+      - lambda: id(last_touch_ms) = millis();
       - logger.log:
           format: "Touch at (%d, %d)"
           args: [touch.x, touch.y]

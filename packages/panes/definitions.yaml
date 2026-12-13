@@ -1,19 +1,28 @@
-- <<: &swipe
-    styles: pane_background
-    clickable: true
-    scrollable: false
-    on_swipe_left:
-      - lambda: lv_indev_wait_release(lv_indev_active());
-      - lvgl.widget.hide: tab5_details
-      - script.execute: {id: slide_pane, forward: true}
-    on_swipe_right:
-      - lambda: lv_indev_wait_release(lv_indev_active());
-      - lvgl.widget.hide: tab5_details
-      - script.execute: {id: slide_pane, forward: false}
+- &swipe
+  styles: b_canvas
+  bg_opa: COVER
+  pad_all: 0
+  clickable: true
+  scrollable: false
+  on_swipe_left:
+    - lambda: lv_indev_wait_release(lv_indev_active());
+    - lvgl.widget.hide: tab5_details
+    - lvgl.widget.hide: plug_confirm
+    - script.execute: {id: slide_pane, forward: true}
+  on_swipe_right:
+    - lambda: lv_indev_wait_release(lv_indev_active());
+    - lvgl.widget.hide: tab5_details
+    - lvgl.widget.hide: plug_confirm
+    - script.execute: {id: slide_pane, forward: false}
   id: home_page
   on_load:
     - logger.log: "Pane loaded: Home"
   widgets: !include home.yaml
+- <<: *swipe
+  id: forecast_page
+  on_load:
+    - logger.log: "Pane loaded: Forecast"
+  widgets: !include forecast.yaml
 - <<: *swipe
   id: lights_page
   on_load:

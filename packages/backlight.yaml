@@ -12,11 +12,11 @@ text_sensor:
       - if:
           condition:
             and:
-              - lambda: return x == "above_horizon" && !id(backlight_touch_boost);
+              - lambda: return !id(backlight_touch_boost);
               - not:
                   script.is_running: backlight_idle_timer
           then:
-            - script.execute: restore_idle_backlight
+            - script.execute: apply_backlight
 
 script:
   - id: boost_backlight_on_touch
@@ -32,7 +32,7 @@ script:
             - globals.set: {id: backlight_touch_boost, value: 'true'}
             - lambda: |-
                 id(display_backlight).turn_on()
-                    .set_brightness(0.9f).set_transition_length(300).set_save(false).perform();
+                    .set_brightness(id(backlight_active).state / 100.0f).set_transition_length(300).set_save(false).perform();
 
   - id: start_backlight_idle_timer
     then:
@@ -46,9 +46,10 @@ script:
   - id: backlight_idle_timer
     then:
       - delay: 30s
-      - script.execute: restore_idle_backlight
+      - script.execute: apply_backlight
 
-  - id: restore_idle_backlight
+  # Idle level by day, night level after sunset (set in the Status dialog).
+  - id: apply_backlight
     then:
       - if:
           condition:
@@ -56,5 +57,10 @@ script:
           then:
             - lambda: |-
                 // Keep automatic fades out of the saved manual brightness setting.
+                const bool night = id(backlight_sun).state == "below_horizon";
+                const float level = (night ? id(backlight_night) : id(backlight_idle))->state;
+                if (!std::isfinite(level)) {
+                  return;
+                }
                 id(display_backlight).turn_on()
-                    .set_brightness(0.5f).set_transition_length(700).set_save(false).perform();
+                    .set_brightness(level / 100.0f).set_transition_length(700).set_save(false).perform();

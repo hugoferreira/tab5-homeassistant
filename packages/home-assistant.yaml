@@ -2,7 +2,7 @@ substitutions:
   pane_slide_ms: "260"
 
 esphome:
-  includes: [dashboard-format.h]
+  includes: [dashboard-theme.h, dashboard-format.h]
   on_boot:
     priority: -100
     then:

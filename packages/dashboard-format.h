@@ -28,6 +28,24 @@ inline std::string display_state(std::string_view state) {
   return label;
 }
 
+inline std::string weather_text(std::string_view state) {
+  struct Name {
+    const char *state, *text;
+  };
+  static const Name NAMES[] = {
+      {"clear-night", "Clear"},       {"partlycloudy", "Partly cloudy"}, {"rainy", "Rain"},
+      {"pouring", "Heavy rain"},      {"snowy-rainy", "Sleet"},          {"snowy", "Snow"},
+      {"lightning", "Thunder"},       {"lightning-rainy", "Thunderstorms"}, {"windy-variant", "Windy"},
+      {"exceptional", "Unusual weather"},
+  };
+  for (const auto &name : NAMES) {
+    if (state == name.state) {
+      return name.text;
+    }
+  }
+  return display_state(state);
+}
+
 inline void set_text(std::initializer_list<lv_obj_t *> widgets, const char *text) {
   for (auto *widget : widgets) {
     lv_label_set_text(widget, text);

@@ -3,16 +3,47 @@
     y: 30
     text: Home
     text_font: f36
-    text_color: ${ui.ink}
+    styles: t_ink
 - label:
     x: 168
     y: 44
     text: Waiting for time
     text_font: f22
-    text_color: ${ui.muted}
+    styles: t_muted
     id: clock_date
     width: 420
     long_mode: DOT
+- button:
+    id: status_button
+    align: TOP_RIGHT
+    x: -196
+    y: 32
+    width: 132
+    height: 44
+    styles:
+    - b_tile
+    - t_ink
+    radius: 22
+    border_width: 1
+    shadow_width: 0
+    pressed:
+      styles: b_tile_pressed
+    pad_all: 0
+    on_click:
+    - lvgl.widget.show: tab5_details
+    widgets:
+    - image:
+        x: 14
+        y: 0
+        src: img_mask_sliders
+        styles: i_ink
+        image_recolor_opa: COVER
+        align: LEFT_MID
+    - label:
+        x: 46
+        align: LEFT_MID
+        text: Status
+        text_font: f20m
 - label:
     id: link_home
     align: TOP_RIGHT
@@ -21,8 +52,9 @@
     height: 44
     text: Connecting
     text_font: f20m
-    text_color: ${ui.muted}
-    bg_color: ${ui.track}
+    styles:
+    - b_sage
+    - t_accent
     bg_opa: COVER
     radius: 22
     pad_left: 38
@@ -34,41 +66,67 @@
         y: 0
         width: 12
         height: 12
-        bg_color: ${ui.muted}
         bg_opa: COVER
         radius: 6
         border_width: 0
         pad_all: 0
         clickable: false
         scrollable: false
+        styles: b_accent
         align: LEFT_MID
-    clickable: true
-    on_short_click:
-    - lvgl.widget.show: tab5_details
-- image:
+- obj:
     x: 48
     y: 100
-    src: img_home_hero
+    width: 640
+    height: 520
+    bg_opa: TRANSP
+    border_width: 0
+    pad_all: 0
+    radius: 0
+    clickable: false
+    scrollable: false
+    widgets:
+    - image:
+        x: 0
+        y: 0
+        src: img_home_hero_top
+        id: home_hero_top
+    - image:
+        x: 0
+        y: 32
+        src: img_home_hero_mid
+        id: home_hero_mid
+    - image:
+        x: 0
+        y: 488
+        src: img_home_hero_bot
+        id: home_hero_bot
+- image:
+    x: 500
+    y: 162
+    src: img_moon_0
+    id: home_moon
+    hidden: true
 - label:
     x: 84
     y: 120
     text: --:--
     text_font: f128
-    text_color: ${ui.surface}
+    text_color: '0xFFFEFA'
     id: clock_time
 - label:
     x: 88
     y: 288
     text: --°
     text_font: f64
-    text_color: ${ui.surface}
+    text_color: '0xFFFEFA'
     id: outside_temperature
 - label:
     x: 248
     y: 292
     text: Waiting for weather
     text_font: f26
-    text_color: ${ui.surface}
+    text_color: '0xFFFEFA'
     id: outside_condition
     width: 400
     long_mode: DOT
@@ -77,43 +135,42 @@
     y: 326
     text: Forecast unavailable
     text_font: f22
-    text_color: ${ui.on_green}
+    text_color: '0xB9CDBE'
     id: today_forecast
-    width: 400
+    width: 420
     long_mode: DOT
 - obj:
     x: 712
     y: 100
     width: 520
     height: 200
-    bg_color: ${ui.surface}
     bg_opa: COVER
     radius: 32
     border_width: 1
     pad_all: 0
     clickable: false
     scrollable: false
-    border_color: ${ui.line}
+    styles: b_card
     widgets:
     - label:
         x: 32
         y: 26
         text: Living Room
         text_font: f24
-        text_color: ${ui.muted}
+        styles: t_muted
     - label:
         x: 30
         y: 56
         text: --°
         text_font: f64
-        text_color: ${ui.ink}
+        styles: t_ink
         id: home_temperature
     - label:
         x: 32
         y: 140
-        text: Waiting
+        text: ''
         text_font: f22
-        text_color: ${ui.muted}
+        styles: t_muted
         id: home_humidity
     - arc:
         id: home_temp_arc
@@ -128,13 +185,14 @@
         end_angle: 45
         adjustable: false
         clickable: false
+        styles: a_track
         arc_width: 16
-        arc_color: ${ui.sage}
         arc_rounded: true
         pad_all: 0
+        bg_opa: TRANSP
         indicator:
           arc_width: 16
-          arc_color: ${ui.warm}
+          arc_color: '0xD97A3A'
           arc_rounded: true
         knob:
           bg_opa: TRANSP
@@ -150,44 +208,48 @@
     width: 248
     height: 222
     pad_all: 0
+    styles: b_tile
     radius: 32
     border_width: 1
-    border_color: ${ui.sage_border}
-    bg_color: ${ui.surface}
-    bg_opa: COVER
     shadow_width: 0
-    text_color: ${ui.ink}
-    pressed: &id001
-      bg_color: ${ui.neutral_pressed}
-    checked: &id002
-      bg_color: ${ui.warm_chip}
-      border_color: ${ui.amber}
-    disabled: &id003
-      bg_color: ${ui.neutral_fill}
-      border_color: ${ui.track}
+    pressed:
+      styles: b_tile_pressed
+    disabled:
+      styles: b_tile_disabled
+      recolor_opa: TRANSP
     state:
       disabled: true
-    on_short_click:
+    on_click:
+    - lambda: 'const bool on = !lv_obj_has_state(id(home_lights_button), LV_STATE_CHECKED);
+
+        tab5_dashboard::check(id(home_lights_button), on);
+
+        lv_label_set_text(id(home_lights_state), on ? "Turning on…" : "Turning off…");'
     - script.execute:
         id: send_panel_command
         command: tv_lights_toggle
+    checked:
+      styles: b_warm_chip
+      border_color: '0xE9A23B'
     widgets:
     - image:
         x: 22
         y: 22
-        src: img_lamp
+        src: img_mask_lamp
+        styles: i_muted
+        image_recolor_opa: COVER
     - label:
         x: 24
         y: 132
         text: TV Lights
         text_font: f26m
-        text_color: ${ui.ink}
+        styles: t_ink
     - label:
         x: 24
         y: 170
         text: Waiting
         text_font: f22
-        text_color: ${ui.muted}
+        styles: t_muted
         id: home_lights_state
         width: 200
         long_mode: DOT
@@ -198,44 +260,54 @@
     width: 248
     height: 222
     pad_all: 0
+    styles: b_tile
     radius: 32
     border_width: 1
-    border_color: ${ui.sage_border}
-    bg_color: ${ui.surface}
-    bg_opa: COVER
     shadow_width: 0
-    text_color: ${ui.ink}
-    pressed: *id001
-    checked: *id002
-    disabled: *id003
+    pressed:
+      styles: b_tile_pressed
+    disabled:
+      styles: b_tile_disabled
+      recolor_opa: TRANSP
     state:
       disabled: true
-    on_short_click:
+    on_click:
+    - lambda: 'const bool on = !lv_obj_has_state(id(home_fan_switch), LV_STATE_CHECKED);
+
+        tab5_dashboard::check(id(home_fan_switch), on);
+
+        tab5_dashboard::check(id(home_fan_button), on);
+
+        lv_label_set_text(id(home_fan_state), on ? "Turning on…" : "Turning off…");'
     - script.execute:
         id: send_panel_command
         command: fan_toggle
+    checked:
+      styles: b_fan_on
+      border_width: 2
     widgets:
     - image:
         x: 22
         y: 22
-        src: img_fan
+        src: img_mask_fan
+        styles: i_teal
+        image_recolor_opa: COVER
     - switch:
+        styles: b_switch_off
+        indicator:
+          styles: b_switch_off
+          checked:
+            styles: b_accent
+        knob:
+          bg_color: '0xFFFEFA'
+          pad_all: -5
         id: home_fan_switch
         x: -22
         y: 26
         width: 64
         height: 36
-        bg_color: ${ui.switch_off}
-        bg_opa: COVER
         disabled:
           bg_opa: 50%
-        indicator:
-          bg_color: ${ui.switch_off}
-          checked:
-            bg_color: ${ui.accent}
-        knob:
-          bg_color: ${ui.surface}
-          pad_all: -5
         align: TOP_RIGHT
         clickable: false
     - label:
@@ -243,13 +315,13 @@
         y: 132
         text: Purifier
         text_font: f26m
-        text_color: ${ui.ink}
+        styles: t_ink
     - label:
         x: 24
         y: 170
         text: Waiting
         text_font: f22
-        text_color: ${ui.muted}
+        styles: t_muted
         id: home_fan_state
         width: 200
         long_mode: DOT
@@ -258,27 +330,29 @@
     y: 570
     width: 520
     height: 50
-    bg_color: ${ui.alert}
     bg_opa: COVER
     radius: 25
     border_width: 0
     pad_all: 0
     clickable: false
     scrollable: false
+    styles: b_alert
     id: home_alert_bar
     hidden: true
     widgets:
     - image:
         x: 20
         y: 0
-        src: img_drop
+        src: img_mask_drop
+        styles: i_alert
+        image_recolor_opa: COVER
         align: LEFT_MID
     - label:
         x: 54
         y: 0
         text: Waiting
         text_font: f20
-        text_color: ${ui.alert_ink}
+        styles: t_alert
         id: home_alert
         align: LEFT_MID
         width: 446
@@ -286,7 +360,7 @@
 - obj:
     align: BOTTOM_MID
     y: -34
-    width: 128
+    width: 150
     height: 10
     bg_opa: TRANSP
     border_width: 0
@@ -299,186 +373,472 @@
         y: 0
         width: 40
         height: 10
-        bg_color: ${ui.accent}
         bg_opa: COVER
         radius: 5
         border_width: 0
         pad_all: 0
         clickable: false
         scrollable: false
+        styles: b_accent
     - obj:
         x: 52
         y: 0
         width: 10
         height: 10
-        bg_color: ${ui.dot}
         bg_opa: COVER
         radius: 5
         border_width: 0
         pad_all: 0
         clickable: false
         scrollable: false
+        styles: b_dot
     - obj:
         x: 74
         y: 0
         width: 10
         height: 10
-        bg_color: ${ui.dot}
         bg_opa: COVER
         radius: 5
         border_width: 0
         pad_all: 0
         clickable: false
         scrollable: false
+        styles: b_dot
     - obj:
         x: 96
         y: 0
         width: 10
         height: 10
-        bg_color: ${ui.dot}
         bg_opa: COVER
         radius: 5
         border_width: 0
         pad_all: 0
         clickable: false
         scrollable: false
+        styles: b_dot
     - obj:
         x: 118
         y: 0
         width: 10
         height: 10
-        bg_color: ${ui.dot}
         bg_opa: COVER
         radius: 5
         border_width: 0
         pad_all: 0
         clickable: false
         scrollable: false
+        styles: b_dot
+    - obj:
+        x: 140
+        y: 0
+        width: 10
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_dot
 - obj:
     id: tab5_details
     x: 0
     y: 0
     width: 1280
     height: 720
-    bg_color: ${ui.ink}
-    bg_opa: 40%
+    bg_color: '0x1C2B25'
+    bg_opa: 45%
     border_width: 0
     radius: 0
     pad_all: 0
     hidden: true
     clickable: true
     scrollable: false
-    on_short_click:
+    on_click:
     - lvgl.widget.hide: tab5_details
     widgets:
     - obj:
-        x: 712
-        y: 100
-        width: 520
-        height: 300
-        bg_color: ${ui.surface}
+        x: 260
+        y: 76
+        width: 760
+        height: 580
         bg_opa: COVER
         radius: 32
         border_width: 1
         pad_all: 0
         clickable: true
         scrollable: false
-        border_color: ${ui.line}
-        shadow_width: 32
+        styles: b_card
+        shadow_width: 48
         shadow_opa: 25%
-        shadow_color: ${ui.ink}
+        shadow_color: '0x1C2B25'
         widgets:
         - label:
-            x: 32
-            y: 28
-            text: Tab5 status
-            text_font: f26m
-            text_color: ${ui.ink}
-        - label:
-            x: 32
-            y: 96
-            text: Wi-Fi signal
-            text_font: f22
-            text_color: ${ui.muted}
-        - label:
-            x: -32
-            y: 94
-            text: Waiting
-            text_font: f26
-            text_color: ${ui.ink}
-            id: wifi_value
-            align: TOP_RIGHT
-        - obj:
-            x: 32
-            y: 142
-            width: 456
-            height: 1
-            bg_color: ${ui.line}
-            bg_opa: COVER
-            radius: 0
-            border_width: 0
-            pad_all: 0
-            clickable: false
-            scrollable: false
-        - label:
-            x: 32
-            y: 160
-            text: Battery voltage
-            text_font: f22
-            text_color: ${ui.muted}
-        - label:
-            x: -32
-            y: 158
-            text: Waiting
-            text_font: f26
-            text_color: ${ui.ink}
-            id: battery_value
-            align: TOP_RIGHT
-        - obj:
-            x: 32
-            y: 206
-            width: 456
-            height: 1
-            bg_color: ${ui.line}
-            bg_opa: COVER
-            radius: 0
-            border_width: 0
-            pad_all: 0
-            clickable: false
-            scrollable: false
-        - label:
-            x: 32
-            y: 224
-            text: Power
-            text_font: f22
-            text_color: ${ui.muted}
-        - label:
-            x: -32
-            y: 222
-            text: Waiting
-            text_font: f26
-            text_color: ${ui.ink}
-            id: power_value
-            align: TOP_RIGHT
+            x: 36
+            y: 24
+            text: Status
+            text_font: f36
+            styles: t_ink
         - button:
-            x: -24
-            y: 20
+            x: -36
+            y: 24
             align: TOP_RIGHT
             width: 120
             height: 52
+            styles:
+            - b_tile
+            - t_ink
             radius: 18
             border_width: 1
-            border_color: ${ui.sage_border}
-            bg_color: ${ui.surface}
-            bg_opa: COVER
             shadow_width: 0
-            text_color: ${ui.ink}
             pressed:
-              bg_color: ${ui.neutral_pressed}
-            on_short_click:
+              styles: b_tile_pressed
+            on_click:
             - lvgl.widget.hide: tab5_details
             widgets:
             - label:
                 align: CENTER
                 text: Close
                 text_font: f22
+        - obj:
+            x: 36
+            y: 96
+            width: 221
+            height: 70
+            bg_opa: COVER
+            radius: 18
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            styles: b_neutral
+            widgets:
+            - label:
+                x: 16
+                y: 9
+                text: Wi-Fi
+                text_font: f16
+                styles: t_muted
+            - label:
+                x: 16
+                y: 32
+                text: --
+                text_font: f24
+                styles: t_ink
+                id: wifi_value
+        - obj:
+            x: 269
+            y: 96
+            width: 221
+            height: 70
+            bg_opa: COVER
+            radius: 18
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            styles: b_neutral
+            widgets:
+            - label:
+                x: 16
+                y: 9
+                text: Battery
+                text_font: f16
+                styles: t_muted
+            - label:
+                x: 16
+                y: 32
+                text: --
+                text_font: f24
+                styles: t_ink
+                id: battery_value
+        - obj:
+            x: 502
+            y: 96
+            width: 221
+            height: 70
+            bg_opa: COVER
+            radius: 18
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            styles: b_neutral
+            widgets:
+            - label:
+                x: 16
+                y: 9
+                text: Power
+                text_font: f16
+                styles: t_muted
+            - label:
+                x: 16
+                y: 32
+                text: --
+                text_font: f24
+                styles: t_ink
+                id: power_value
+        - label:
+            x: 36
+            y: 192
+            text: SCREEN BRIGHTNESS
+            text_font: f16m
+            styles: t_muted
+        - label:
+            x: 36
+            y: 222
+            text: While in use
+            text_font: f22
+            styles: t_ink
+        - label:
+            x: 36
+            y: 250
+            text: for 30 s after a touch
+            text_font: f16
+            styles: t_muted
+        - slider:
+            id: backlight_active_slider
+            x: 266
+            y: 240
+            width: 366
+            height: 10
+            min_value: 5
+            max_value: 100
+            value: 50
+            styles: b_bar
+            radius: 5
+            indicator:
+              styles: b_accent
+              radius: 5
+            knob:
+              styles: border_accent
+              bg_color: '0xFFFEFA'
+              bg_opa: COVER
+              border_width: 2
+              pad_all: 11
+              radius: 16
+            on_value:
+            - lambda: 'lv_label_set_text(id(backlight_active_value), str_sprintf("%d %%", (int) x).c_str());
+
+                id(preview_backlight)->execute(x);'
+            on_release:
+            - lambda: id(set_backlight_level)->execute("backlight_active", lv_slider_get_value(id(backlight_active_slider)));
+        - label:
+            x: -36
+            y: 230
+            text: -- %
+            text_font: f22
+            styles: t_ink
+            id: backlight_active_value
+            align: TOP_RIGHT
+        - label:
+            x: 36
+            y: 284
+            text: When idle
+            text_font: f22
+            styles: t_ink
+        - label:
+            x: 36
+            y: 312
+            text: daytime
+            text_font: f16
+            styles: t_muted
+        - slider:
+            id: backlight_idle_slider
+            x: 266
+            y: 302
+            width: 366
+            height: 10
+            min_value: 5
+            max_value: 100
+            value: 50
+            styles: b_bar
+            radius: 5
+            indicator:
+              styles: b_accent
+              radius: 5
+            knob:
+              styles: border_accent
+              bg_color: '0xFFFEFA'
+              bg_opa: COVER
+              border_width: 2
+              pad_all: 11
+              radius: 16
+            on_value:
+            - lambda: 'lv_label_set_text(id(backlight_idle_value), str_sprintf("%d %%", (int) x).c_str());
+
+                id(preview_backlight)->execute(x);'
+            on_release:
+            - lambda: id(set_backlight_level)->execute("backlight_idle", lv_slider_get_value(id(backlight_idle_slider)));
+        - label:
+            x: -36
+            y: 292
+            text: -- %
+            text_font: f22
+            styles: t_ink
+            id: backlight_idle_value
+            align: TOP_RIGHT
+        - label:
+            x: 36
+            y: 346
+            text: At night
+            text_font: f22
+            styles: t_ink
+        - label:
+            x: 36
+            y: 374
+            text: after sunset
+            text_font: f16
+            styles: t_muted
+        - slider:
+            id: backlight_night_slider
+            x: 266
+            y: 364
+            width: 366
+            height: 10
+            min_value: 5
+            max_value: 100
+            value: 50
+            styles: b_bar
+            radius: 5
+            indicator:
+              styles: b_accent
+              radius: 5
+            knob:
+              styles: border_accent
+              bg_color: '0xFFFEFA'
+              bg_opa: COVER
+              border_width: 2
+              pad_all: 11
+              radius: 16
+            on_value:
+            - lambda: 'lv_label_set_text(id(backlight_night_value), str_sprintf("%d %%", (int) x).c_str());
+
+                id(preview_backlight)->execute(x);'
+            on_release:
+            - lambda: id(set_backlight_level)->execute("backlight_night", lv_slider_get_value(id(backlight_night_slider)));
+        - label:
+            x: -36
+            y: 354
+            text: -- %
+            text_font: f22
+            styles: t_ink
+            id: backlight_night_value
+            align: TOP_RIGHT
+        - label:
+            x: 36
+            y: 418
+            text: THEME
+            text_font: f16m
+            styles: t_muted
+        - button:
+            id: theme_auto
+            x: 36
+            y: 446
+            width: 221
+            height: 56
+            styles:
+            - b_tile
+            - t_ink
+            radius: 18
+            border_width: 1
+            shadow_width: 0
+            pressed:
+              styles: b_tile_pressed
+            checked:
+              styles: b_accent
+              border_color: '0xFFFEFA'
+              border_opa: TRANSP
+              text_color: '0xFFFEFA'
+            on_click:
+            - lambda: id(choose_theme)->execute("Auto");
+            widgets:
+            - image:
+                x: -36
+                y: 0
+                src: img_mask_auto
+                styles: i_ink
+                image_recolor_opa: COVER
+                align: CENTER
+                id: theme_auto_icon
+            - label:
+                x: 14
+                align: CENTER
+                text: Auto
+                text_font: f22
+        - button:
+            id: theme_light
+            x: 269
+            y: 446
+            width: 221
+            height: 56
+            styles:
+            - b_tile
+            - t_ink
+            radius: 18
+            border_width: 1
+            shadow_width: 0
+            pressed:
+              styles: b_tile_pressed
+            checked:
+              styles: b_accent
+              border_color: '0xFFFEFA'
+              border_opa: TRANSP
+              text_color: '0xFFFEFA'
+            on_click:
+            - lambda: id(choose_theme)->execute("Light");
+            widgets:
+            - image:
+                x: -36
+                y: 0
+                src: img_mask_sun
+                styles: i_ink
+                image_recolor_opa: COVER
+                align: CENTER
+                id: theme_light_icon
+            - label:
+                x: 14
+                align: CENTER
+                text: Light
+                text_font: f22
+        - button:
+            id: theme_dark
+            x: 502
+            y: 446
+            width: 221
+            height: 56
+            styles:
+            - b_tile
+            - t_ink
+            radius: 18
+            border_width: 1
+            shadow_width: 0
+            pressed:
+              styles: b_tile_pressed
+            checked:
+              styles: b_accent
+              border_color: '0xFFFEFA'
+              border_opa: TRANSP
+              text_color: '0xFFFEFA'
+            on_click:
+            - lambda: id(choose_theme)->execute("Dark");
+            widgets:
+            - image:
+                x: -36
+                y: 0
+                src: img_mask_moon
+                styles: i_ink
+                image_recolor_opa: COVER
+                align: CENTER
+                id: theme_dark_icon
+            - label:
+                x: 14
+                align: CENTER
+                text: Dark
+                text_font: f22
+        - label:
+            x: 36
+            y: 516
+            text: Auto switches to dark at sunset and back at sunrise.
+            text_font: f16
+            styles: t_muted
