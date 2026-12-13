@@ -839,6 +839,9 @@
         - label:
             x: 36
             y: 516
-            text: Auto switches to dark at sunset and back at sunrise.
+            text: Auto switches to dark at sunset and back at sunrise. From 02:00 to dawn the screen sleeps in red and sound
+              is muted.
             text_font: f16
             styles: t_muted
+            width: 688
+            long_mode: WRAP

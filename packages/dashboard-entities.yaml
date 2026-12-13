@@ -33,6 +33,13 @@ substitutions:
 
 text_sensor:
   - platform: homeassistant
+    id: sun_next_dawn
+    entity_id: sun.sun
+    attribute: next_dawn
+    internal: true
+    on_value:
+      - script.execute: update_sleep_schedule
+  - platform: homeassistant
     id: sun_state
     entity_id: sun.sun
     internal: true

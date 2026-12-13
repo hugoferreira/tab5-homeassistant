@@ -19,7 +19,7 @@ switch:
 interval:
   - interval: 50ms
     then:
-      - lambda: tab5_screenshot::service(id(home_panel).get_disp());
+      - lambda: tab5_screenshot::service(id(home_panel).get_disp(), id(tab5_display).red_filter());
 
 # Lets a capture script step through the panes: 0 Home … 5 Doors & Alerts.
 api:

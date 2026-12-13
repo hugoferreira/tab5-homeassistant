@@ -165,11 +165,22 @@ bool MipiDsi::queue_buffer_(uint8_t index) {
   return this->wait_for_swap_();
 }
 
+// Brightness of an RGB565 pixel (sRGB Rec. 709 weights) as a shade of red, with the darkest tones
+// pushed to black: red = clamp(1.2 * luma - 0.1), the same mapping as the design canvas.
+static inline uint16_t to_red(uint16_t pixel) {
+  const uint32_t r = pixel >> 11, g = (pixel >> 5) & 0x3F, b = pixel & 0x1F;
+  const int32_t luma = (447 * r + 741 * g + 152 * b) >> 8;  // 0..255
+  int32_t red = ((307 * luma) >> 8) - 26;
+  red = red < 0 ? 0 : red > 255 ? 255 : red;
+  return static_cast<uint16_t>((red >> 3) << 11);
+}
+
 void MipiDsi::rotate_area_(const uint8_t *pixels, const lv_area_t &area, void *destination) {
+  const bool use_ppa = !this->red_filter_;
   // Landscape LVGL pixel (x, y) maps to native column y, row (height - 1 - x).
   const uint16_t block_w = lv_area_get_width(&area);
   const uint16_t block_h = lv_area_get_height(&area);
-  if (this->ppa_client_ != nullptr && !this->ppa_failed_) {
+  if (use_ppa && this->ppa_client_ != nullptr && !this->ppa_failed_) {
     ppa_srm_oper_config_t rotate{};
     rotate.in.buffer = pixels;
     rotate.in.pic_w = this->height_;
@@ -200,11 +211,33 @@ void MipiDsi::rotate_area_(const uint8_t *pixels, const lv_area_t &area, void *d
 
   const auto *source = reinterpret_cast<const uint16_t *>(pixels);
   auto *target = static_cast<uint16_t *>(destination);
+  if (this->red_filter_) {
+    for (int32_t row = this->height_ - 1 - area.x2; row <= this->height_ - 1 - area.x1; row++) {
+      for (int32_t column = area.y1; column <= area.y2; column++) {
+        target[row * this->width_ + column] = to_red(source[column * this->height_ + (this->height_ - 1 - row)]);
+      }
+    }
+    return;
+  }
   for (int32_t row = this->height_ - 1 - area.x2; row <= this->height_ - 1 - area.x1; row++) {
     for (int32_t column = area.y1; column <= area.y2; column++) {
       target[row * this->width_ + column] = source[column * this->height_ + (this->height_ - 1 - row)];
     }
   }
+}
+
+void MipiDsi::set_red_filter(bool on) {
+  if (this->red_filter_ == on) {
+    return;
+  }
+  this->red_filter_ = on;
+  ESP_LOGI(TAG, "Red night-stand colours %s", on ? "on" : "off");
+  if (this->lvgl_display_ == nullptr) {
+    return;
+  }
+  // Every framebuffer still holds the old colours: repaint them all from LVGL's complete buffer.
+  this->mark_all_stale_except_(SYNC_BUFFER_COUNT);
+  lv_obj_invalidate(lv_display_get_screen_active(this->lvgl_display_));
 }
 
 void MipiDsi::render_lvgl_frame_(const uint8_t *pixels, const lv_area_t &dirty) {

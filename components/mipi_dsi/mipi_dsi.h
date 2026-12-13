@@ -76,6 +76,9 @@ class MipiDsi final : public display::Display {
   void attach_lvgl(lv_display_t *display);
   bool start_slide(bool left, uint32_t duration_ms);
   bool is_sliding() const { return this->slide_state_ != SlideState::IDLE; }
+  // Night-stand colours: every pixel keeps its brightness as a shade of red (CPU rotation while on).
+  void set_red_filter(bool on);
+  bool red_filter() const { return this->red_filter_; }
 #endif
 
   void smark_failed(const LogString *message, esp_err_t err);
@@ -114,6 +117,7 @@ class MipiDsi final : public display::Display {
   bool wait_for_swap_();
 
   bool synchronized_lvgl_{false};
+  bool red_filter_{false};
   bool swap_pending_{false};
   bool has_presented_{false};
   uint8_t visible_buffer_{0};

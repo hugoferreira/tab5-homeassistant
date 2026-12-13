@@ -24,7 +24,7 @@ inline uint32_t frame_w = 0, frame_h = 0;
 inline TaskHandle_t task = nullptr;
 
 // Call from the main loop: copies the complete LVGL draw buffer when a client asked for it.
-inline void service(lv_display_t *display) {
+inline void service(lv_display_t *display, bool red = false) {
   if (!capture_requested.load() || capture_ready.load()) return;
   capture_requested = false;
   auto *buf = display == nullptr ? nullptr : lv_display_get_buf_active(display);
@@ -40,6 +40,15 @@ inline void service(lv_display_t *display) {
   if (frame != nullptr) {
     for (uint32_t y = 0; y < frame_h; y++) {
       std::memcpy(frame + y * row, buf->data + y * buf->header.stride, row);
+    }
+    if (red) {  // Match what the panel shows in sleep mode (same mapping as the display's red filter).
+      auto *px = reinterpret_cast<uint16_t *>(frame);
+      for (size_t i = 0; i < frame_w * frame_h; i++) {
+        const uint32_t r = px[i] >> 11, g = (px[i] >> 5) & 0x3F, b = px[i] & 0x1F;
+        int32_t v = ((307 * ((447 * r + 741 * g + 152 * b) >> 8)) >> 8) - 26;
+        v = v < 0 ? 0 : v > 255 ? 255 : v;
+        px[i] = static_cast<uint16_t>((v >> 3) << 11);
+      }
     }
   } else {
     ESP_LOGW(TAG, "No memory for a %ux%u capture", (unsigned) frame_w, (unsigned) frame_h);

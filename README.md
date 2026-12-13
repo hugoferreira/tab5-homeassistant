@@ -80,6 +80,27 @@ The left card shows today's grid energy and its cost. The right card lists each 
 
 A floor plan of the flat shows door and window sensors as bars on the walls (green closed, orange open, with a swing arc for an open door), leak sensors as drops, and presence sensors as a pulse in the occupied room. The list on the right gives each sensor's state and the time of its last change; the chip next to the title counts what needs attention. A leak and an offline leak sensor are shown differently.
 
+### Sleep mode
+
+From 02:00 until dawn the panel sleeps: every pane keeps the dark layout but shows each colour as a shade of red on black, like a phone's night stand mode, and the speaker is muted (do not disturb). At dawn the panel returns to the dark theme and unmutes, and Auto then switches to light at sunrise. Dawn comes from `sun.sun`'s `next_dawn`; without it the panel wakes at sunrise. The **Sleep mode** switch in Home Assistant turns sleep on or off in between; the schedule acts again at the next 02:00 or dawn.
+
+<table>
+<tr>
+<td><img src="docs/screens/1-home-sleep.png" alt="home pane, sleep" width="420"></td>
+<td><img src="docs/screens/2-forecast-sleep.png" alt="forecast pane, sleep" width="420"></td>
+</tr>
+<tr>
+<td><img src="docs/screens/3-lights-sleep.png" alt="lights pane, sleep" width="420"></td>
+<td><img src="docs/screens/4-air-sleep.png" alt="air pane, sleep" width="420"></td>
+</tr>
+<tr>
+<td><img src="docs/screens/5-power-sleep.png" alt="power pane, sleep" width="420"></td>
+<td><img src="docs/screens/6-alerts-sleep.png" alt="alerts pane, sleep" width="420"></td>
+</tr>
+</table>
+
+The display applies the red mapping while it rotates LVGL's frame into the panel buffers (red = 1.2 × brightness − 0.1), so widgets, images and colours set in code all turn red without a separate palette. While asleep this uses CPU rotation instead of the PPA, which is slower but only affects the few redraws at night.
+
 ## Build
 
 Use ESPHome 2026.11.2 or later. This configuration targets the connected Tab5’s ESP32-P4 revision 1.0 and 16 MB flash. On a fresh checkout, copy `secrets.example.yaml` to `secrets.yaml`, generate the API key and setup access point password, then set `wifi_ssid` and `wifi_password` for your 2.4 GHz network. The API key also authenticates and encrypts over-the-air updates.
