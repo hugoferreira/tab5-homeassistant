@@ -131,13 +131,13 @@
     bg_opa: COVER
     shadow_width: 0
     text_color: '0xFFF6E6'
-    pressed:
+    pressed: &id001
       bg_color: '0x3A2E20'
-    checked:
+    checked: &id002
       bg_color: '0xF0C75E'
       border_color: '0xF0C75E'
       text_color: '0x2B2219'
-    disabled:
+    disabled: &id003
       text_color: '0x8C7B66'
       border_color: '0x3A2E20'
     state:
@@ -158,9 +158,9 @@
     widgets:
     - label:
         align: CENTER
-        x: 0
         text: 25%
         text_font: f22
+        x: 0
 - button:
     id: light_level_50
     x: 231
@@ -175,15 +175,9 @@
     bg_opa: COVER
     shadow_width: 0
     text_color: '0xFFF6E6'
-    pressed:
-      bg_color: '0x3A2E20'
-    checked:
-      bg_color: '0xF0C75E'
-      border_color: '0xF0C75E'
-      text_color: '0x2B2219'
-    disabled:
-      text_color: '0x8C7B66'
-      border_color: '0x3A2E20'
+    pressed: *id001
+    checked: *id002
+    disabled: *id003
     state:
       disabled: true
     on_click:
@@ -202,9 +196,9 @@
     widgets:
     - label:
         align: CENTER
-        x: 0
         text: 50%
         text_font: f22
+        x: 0
 - button:
     id: light_level_75
     x: 374
@@ -219,15 +213,9 @@
     bg_opa: COVER
     shadow_width: 0
     text_color: '0xFFF6E6'
-    pressed:
-      bg_color: '0x3A2E20'
-    checked:
-      bg_color: '0xF0C75E'
-      border_color: '0xF0C75E'
-      text_color: '0x2B2219'
-    disabled:
-      text_color: '0x8C7B66'
-      border_color: '0x3A2E20'
+    pressed: *id001
+    checked: *id002
+    disabled: *id003
     state:
       disabled: true
     on_click:
@@ -246,9 +234,9 @@
     widgets:
     - label:
         align: CENTER
-        x: 0
         text: 75%
         text_font: f22
+        x: 0
 - button:
     id: light_level_100
     x: 517
@@ -263,15 +251,9 @@
     bg_opa: COVER
     shadow_width: 0
     text_color: '0xFFF6E6'
-    pressed:
-      bg_color: '0x3A2E20'
-    checked:
-      bg_color: '0xF0C75E'
-      border_color: '0xF0C75E'
-      text_color: '0x2B2219'
-    disabled:
-      text_color: '0x8C7B66'
-      border_color: '0x3A2E20'
+    pressed: *id001
+    checked: *id002
+    disabled: *id003
     state:
       disabled: true
     on_click:
@@ -290,9 +272,9 @@
     widgets:
     - label:
         align: CENTER
-        x: 0
         text: 100%
         text_font: f22
+        x: 0
 - label:
     x: 88
     y: 502
@@ -313,15 +295,9 @@
     bg_opa: COVER
     shadow_width: 0
     text_color: '0xFFF6E6'
-    pressed:
-      bg_color: '0x3A2E20'
-    checked:
-      bg_color: '0xF0C75E'
-      border_color: '0xF0C75E'
-      text_color: '0x2B2219'
-    disabled:
-      text_color: '0x8C7B66'
-      border_color: '0x3A2E20'
+    pressed: *id001
+    checked: *id002
+    disabled: *id003
     state:
       disabled: true
     on_click:
@@ -350,9 +326,9 @@
         border_color: '0x5A4A36'
     - label:
         align: CENTER
-        x: 12
         text: Warm
         text_font: f22
+        x: 12
 - button:
     id: light_tone_neutral
     x: 272
@@ -367,15 +343,9 @@
     bg_opa: COVER
     shadow_width: 0
     text_color: '0xFFF6E6'
-    pressed:
-      bg_color: '0x3A2E20'
-    checked:
-      bg_color: '0xF0C75E'
-      border_color: '0xF0C75E'
-      text_color: '0x2B2219'
-    disabled:
-      text_color: '0x8C7B66'
-      border_color: '0x3A2E20'
+    pressed: *id001
+    checked: *id002
+    disabled: *id003
     state:
       disabled: true
     on_click:
@@ -404,9 +374,9 @@
         border_color: '0x5A4A36'
     - label:
         align: CENTER
-        x: 12
         text: Neutral
         text_font: f22
+        x: 12
 - button:
     id: light_tone_cool
     x: 456
@@ -421,15 +391,9 @@
     bg_opa: COVER
     shadow_width: 0
     text_color: '0xFFF6E6'
-    pressed:
-      bg_color: '0x3A2E20'
-    checked:
-      bg_color: '0xF0C75E'
-      border_color: '0xF0C75E'
-      text_color: '0x2B2219'
-    disabled:
-      text_color: '0x8C7B66'
-      border_color: '0x3A2E20'
+    pressed: *id001
+    checked: *id002
+    disabled: *id003
     state:
       disabled: true
     on_click:
@@ -458,9 +422,9 @@
         border_color: '0x5A4A36'
     - label:
         align: CENTER
-        x: 12
         text: Cool
         text_font: f22
+        x: 12
 - obj:
     x: 712
     y: 100

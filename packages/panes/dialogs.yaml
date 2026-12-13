@@ -43,13 +43,13 @@
             align: TOP_RIGHT
             width: 120
             height: 52
-            styles:
+            styles: &id001
             - b_tile
             - t_ink
             radius: 18
             border_width: 1
             shadow_width: 0
-            pressed:
+            pressed: &id002
               styles: b_tile_pressed
             on_click:
             - lvgl.widget.hide: tab5_details
@@ -295,14 +295,11 @@
             y: 446
             width: 221
             height: 56
-            styles:
-            - b_tile
-            - t_ink
+            styles: *id001
             radius: 18
             border_width: 1
             shadow_width: 0
-            pressed:
-              styles: b_tile_pressed
+            pressed: *id002
             checked:
               styles: b_accent
               border_color: '0xFFFEFA'
@@ -320,24 +317,21 @@
                 align: CENTER
                 id: theme_auto_icon
             - label:
-                x: 14
                 align: CENTER
                 text: Auto
                 text_font: f22
+                x: 14
         - button:
             id: theme_light
             x: 269
             y: 446
             width: 221
             height: 56
-            styles:
-            - b_tile
-            - t_ink
+            styles: *id001
             radius: 18
             border_width: 1
             shadow_width: 0
-            pressed:
-              styles: b_tile_pressed
+            pressed: *id002
             checked:
               styles: b_accent
               border_color: '0xFFFEFA'
@@ -355,24 +349,21 @@
                 align: CENTER
                 id: theme_light_icon
             - label:
-                x: 14
                 align: CENTER
                 text: Light
                 text_font: f22
+                x: 14
         - button:
             id: theme_dark
             x: 502
             y: 446
             width: 221
             height: 56
-            styles:
-            - b_tile
-            - t_ink
+            styles: *id001
             radius: 18
             border_width: 1
             shadow_width: 0
-            pressed:
-              styles: b_tile_pressed
+            pressed: *id002
             checked:
               styles: b_accent
               border_color: '0xFFFEFA'
@@ -390,10 +381,10 @@
                 align: CENTER
                 id: theme_dark_icon
             - label:
-                x: 14
                 align: CENTER
                 text: Dark
                 text_font: f22
+                x: 14
         - label:
             x: 36
             y: 516
@@ -479,23 +470,20 @@
             align: BOTTOM_LEFT
             width: 222
             height: 64
-            styles:
-            - b_tile
-            - t_ink
+            styles: *id001
             radius: 18
             border_width: 1
             shadow_width: 0
-            pressed:
-              styles: b_tile_pressed
+            pressed: *id002
             on_click:
             - lvgl.widget.hide: plug_confirm
             - lambda: id(plug_toggle)->execute(id(plug_confirm_index));
             widgets:
             - label:
-                id: plug_confirm_ok_label
                 align: CENTER
                 text: Turn off
                 text_font: f22
+                id: plug_confirm_ok_label
                 styles: t_alert
         - button:
             id: plug_confirm_cancel

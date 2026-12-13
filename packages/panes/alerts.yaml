@@ -13,13 +13,13 @@
     - b_alert
     - t_alert
     id: alerts_count
+    hidden: true
     bg_opa: COVER
     radius: 18
     pad_left: 16
     pad_right: 16
     pad_top: 6
     pad_bottom: 6
-    hidden: true
 - label:
     id: link_alerts
     align: TOP_RIGHT

@@ -212,9 +212,9 @@
     radius: 32
     border_width: 1
     shadow_width: 0
-    pressed:
+    pressed: &id001
       styles: b_tile_pressed
-    disabled:
+    disabled: &id002
       styles: b_tile_disabled
       recolor_opa: TRANSP
     state:
@@ -264,11 +264,8 @@
     radius: 32
     border_width: 1
     shadow_width: 0
-    pressed:
-      styles: b_tile_pressed
-    disabled:
-      styles: b_tile_disabled
-      recolor_opa: TRANSP
+    pressed: *id001
+    disabled: *id002
     state:
       disabled: true
     on_click:

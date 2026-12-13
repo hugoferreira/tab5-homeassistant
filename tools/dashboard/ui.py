@@ -1,0 +1,193 @@
+"""The screen grid and the widget builders (each returns one widget's ESPHome LVGL YAML as a dict)."""
+from collections import namedtuple
+
+from .theme import FIXED, fixed
+
+W, H = 1280, 720
+MARGIN, GAP, RADIUS = 48, 24, 32   # content edge and header title x, gap between cards, card corner
+PILL_Y, PILL_H, SUBTITLE_Y = 32, 44, 44
+Rect = namedtuple('Rect', 'x y w h')
+CONTENT = Rect(MARGIN, 100, W - 2 * MARGIN, 520)
+
+
+def columns(area, *widths, gap=GAP):
+    """Split `area` left to right; widths and gaps must fill it."""
+    assert sum(widths) + gap * (len(widths) - 1) == area.w, (widths, area)
+    xs = [area.x + sum(widths[:i]) + gap * i for i in range(len(widths))]
+    return [Rect(x, area.y, w, area.h) for x, w in zip(xs, widths)]
+
+
+def stack(area, *heights, gap=GAP):
+    """Split `area` top to bottom; heights and gaps must fill it."""
+    return [Rect(r.y, r.x, r.h, r.w) for r in columns(Rect(area.y, area.x, area.h, area.w), *heights, gap=gap)]
+
+
+def centered(w, h, y=None):
+    return Rect((W - w) // 2, (H - h) // 2 if y is None else y, w, h)
+
+
+# ------------------------------------------------------------------ primitives
+def label(text, x=0, y=0, font='f22', role='t_ink', **kw):
+    """`role`: a themed style (or list of styles), a fixed colour name or a hex literal."""
+    colour = None if isinstance(role, list) else fixed(role) if role in FIXED else role if role[:2] == '0x' else None
+    return {'label': dict(x=x, y=y, text=text, text_font=font,
+                          **({'text_color': colour} if colour else {'styles': role} if role else {}), **kw)}
+
+
+def muted(text, x=0, y=0, font='f22', **kw):
+    return label(text, x, y, font, 't_muted', **kw)
+
+
+def chip(text, x, y, font, styles, pad, radius, **kw):
+    """A label drawn as a pill; `pad` is (horizontal, vertical)."""
+    return label(text, x, y, font, styles, **kw, bg_opa='COVER', radius=radius, pad_left=pad[0], pad_right=pad[0],
+                 pad_top=pad[1], pad_bottom=pad[1])
+
+
+def box(x, y, w, h, styles=None, radius=0, children=(), **kw):
+    """A plain rectangle that ignores touches unless kw makes it clickable."""
+    return {'obj': {**dict(x=x, y=y, width=w, height=h, bg_opa='COVER', radius=radius, border_width=0, pad_all=0,
+                           clickable=False, scrollable=False), **({'styles': styles} if styles else {}), **kw,
+                    **({'widgets': list(children)} if children else {})}}
+
+
+def fixed_box(x, y, w, h, colour, radius=0, children=(), **kw):
+    return box(x, y, w, h, None, radius, children, bg_color=fixed(colour), **kw)
+
+
+def card(r, children=(), styles='b_card', **kw):
+    return box(*r, styles, RADIUS, children, **{'border_width': 1, **kw})
+
+
+def fixed_card(r, colour, children=(), **kw):
+    return fixed_box(*r, colour, RADIUS, children, **kw)
+
+
+def image(src, x=0, y=0, recolor=None, **kw):
+    """`recolor`: an i_ role, for single-colour masks."""
+    return {'image': dict(x=x, y=y, src=src, **({'styles': recolor, 'image_recolor_opa': 'COVER'} if recolor else {}),
+                          **kw)}
+
+
+def hero(name, r, id=None, strip=32):
+    """An illustration stored as alpha top and bottom strips (rounded corners) and an opaque middle."""
+    part = lambda s, y: image(f'img_{name}_{s}', 0, y, **({'id': f'{id}_{s}'} if id else {}))
+    return {'obj': dict(x=r.x, y=r.y, width=r.w, height=r.h, bg_opa='TRANSP', border_width=0, pad_all=0, radius=0,
+                        clickable=False, scrollable=False,
+                        widgets=[part('top', 0), part('mid', strip), part('bot', r.h - strip)])}
+
+
+def rule(x, y, w):
+    return box(x, y, w, 1, 'b_line')
+
+
+# ------------------------------------------------------------------ actions (C++ for optimistic updates)
+def command(cmd, optimistic=None):
+    return [*([{'lambda': optimistic}] if optimistic else []),
+            {'script.execute': {'id': 'send_panel_command', 'command': cmd}}]
+
+
+def set_text(target, text):
+    return f'lv_label_set_text(id({target}), "{text}");'
+
+
+def check_only(prefix, values, chosen, extra=''):
+    """Check one button of a group, uncheck the others."""
+    return '\n'.join([f'tab5_dashboard::check(id({prefix}{v}), {str(v == chosen).lower()});' for v in values]
+                     + ([extra] if extra else []))
+
+
+def turning(state, widget):
+    """Show "Turning on…/off…" from the state `widget` was just switched to."""
+    return (f'lv_label_set_text(id({state}), lv_obj_has_state(id({widget}), LV_STATE_CHECKED) '
+            f'? "Turning on…" : "Turning off…");')
+
+
+def toggled(button, state, also=()):
+    """Flip `button` (and `also`) and say "Turning on…/off…"."""
+    return '\n'.join([f'const bool on = !lv_obj_has_state(id({button}), LV_STATE_CHECKED);',
+                      *[f'tab5_dashboard::check(id({w}), on);' for w in (button, *also)],
+                      f'lv_label_set_text(id({state}), on ? "Turning on…" : "Turning off…");'])
+
+
+# ------------------------------------------------------------------ buttons and switches
+def _hero_look(radius, border, bg, text, pressed, checked, disabled):
+    """A fixed-colour button look for the illustrated cards."""
+    return dict(radius=radius, border_width=1, border_color=fixed(border), bg_color=fixed(bg), bg_opa='COVER',
+                shadow_width=0, text_color=fixed(text), pressed={'bg_color': fixed(pressed)},
+                checked={'bg_color': fixed(checked), 'border_color': fixed(checked), 'text_color': fixed(bg)},
+                disabled={k: fixed(v) for k, v in disabled.items()})
+
+
+LOOKS = {
+    'tile': dict(styles='b_tile', radius=RADIUS, border_width=1, shadow_width=0, pressed={'styles': 'b_tile_pressed'},
+                 disabled={'styles': 'b_tile_disabled', 'recolor_opa': 'TRANSP'}),
+    'choice_light': dict(styles=['b_tile', 't_ink'], radius=18, border_width=1, shadow_width=0,
+                         pressed={'styles': 'b_tile_pressed'}),
+    'choice_dark': _hero_look(18, 'brown_line', 'brown', 'amber_text', 'brown_raised', 'gold',
+                              dict(text_color='brown_disabled', border_color='brown_raised')),
+    'choice_teal': _hero_look(22, 'teal_line', 'teal_dark', 'teal_text', 'teal_btn', 'teal_text',
+                              dict(text_color='teal_disabled')),
+    'round_light': dict(radius=36, border_width=0, bg_color=fixed('tv_text'), bg_opa='COVER', shadow_width=0,
+                        pressed={'bg_color': fixed('tv_soft')}, disabled={'bg_color': fixed('navy_line')}),
+}
+
+
+def button(id, x, y, w, h, cmd, children=(), style='choice_light', optimistic=None, **kw):
+    """Sends `cmd`; disabled until Home Assistant reports the entity."""
+    return {'button': {**dict(id=id, x=x, y=y, width=w, height=h, pad_all=0, **LOOKS[style], state={'disabled': True},
+                              on_click=command(cmd, optimistic)), **kw,
+                       **({'widgets': list(children)} if children else {})}}
+
+
+def caption(text, font='f22', **kw):
+    return {'label': dict(align='CENTER', text=text, text_font=font, **kw)}
+
+
+def text_button(id, x, y, w, h, cmd, text, font='f22', style='choice_light', dot=None, optimistic=None):
+    """A captioned button with an optional colour dot (white-tone choices)."""
+    swatch = [fixed_box(26, 0, 18, 18, dot, 9, align='LEFT_MID', border_width=2,
+                        border_color=fixed('brown_line'))] if dot else []
+    return button(id, x, y, w, h, cmd, [*swatch, caption(text, font, x=12 if dot else 0)],
+                  style=style, optimistic=optimistic)
+
+
+def switch(id, x, y, w, h, cmd=None, dark=False, optimistic=None, **kw):
+    """`dark`: amber on brown, for the Lights hero."""
+    s = dict(bg_color=fixed('brown_line'), bg_opa='COVER',
+             indicator={'bg_color': fixed('brown_line'), 'checked': {'bg_color': fixed('amber')}},
+             knob={'bg_color': fixed('amber_text'), 'pad_all': -5}) if dark else \
+        dict(styles='b_switch_off', indicator={'styles': 'b_switch_off', 'checked': {'styles': 'b_accent'}},
+             knob={'bg_color': fixed('white'), 'pad_all': -5})
+    s.update(id=id, x=x, y=y, width=w, height=h, disabled={'bg_opa': '50%'})
+    if cmd:
+        s.update(state={'disabled': True}, on_click=command(cmd, optimistic))
+    return {'switch': {**s, **kw}}
+
+
+# ------------------------------------------------------------------ pane chrome
+def header(title, link, *extra):
+    """Title, `extra` widgets, and the connection pill on the right."""
+    pill = {'label': dict(id=link, align='TOP_RIGHT', x=-MARGIN, y=PILL_Y, height=PILL_H, text='Connecting',
+                          text_font='f20m', styles=['b_sage', 't_accent'], bg_opa='COVER', radius=PILL_H // 2,
+                          pad_left=38, pad_right=18, pad_top=10,
+                          widgets=[box(-22, 0, 12, 12, 'b_accent', 6, align='LEFT_MID')])}
+    return [label(title, MARGIN, 30, 'f36'), *extra, pill]
+
+
+def markers(active, count, dot=10, long=40, gap=12):
+    """A long pill for the active pane (1-based), dots for the others."""
+    widths = [long if i == active else dot for i in range(1, count + 1)]
+    dots = [box(sum(widths[:i]) + gap * i, 0, w, dot, 'b_accent' if w == long else 'b_dot', dot // 2)
+            for i, w in enumerate(widths)]
+    return {'obj': dict(align='BOTTOM_MID', y=-34, width=sum(widths) + gap * (count - 1), height=dot, bg_opa='TRANSP',
+                        border_width=0, pad_all=0, clickable=False, scrollable=False, widgets=dots)}
+
+
+def dialog(id, r, children):
+    """A scrim over the whole screen with a card; tapping the scrim closes it."""
+    return {'obj': dict(id=id, x=0, y=0, width=W, height=H, bg_color=fixed('scrim'), bg_opa='45%', border_width=0,
+                        radius=0, pad_all=0, hidden=True, clickable=True, scrollable=False,
+                        on_click=[{'lvgl.widget.hide': id}],
+                        widgets=[card(r, children, clickable=True, shadow_width=48, shadow_opa='25%',
+                                      shadow_color=fixed('scrim'))])}

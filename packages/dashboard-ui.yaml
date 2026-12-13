@@ -14,18 +14,15 @@ font:
   - {<<: *outfit, id: f22, size: 22, extras: [{file: {type: gfonts, family: Noto Sans, weight: 400}, glyphs: ["₂"]}]}
   - {<<: *outfit, id: f24, size: 24}
   - {<<: *outfit, id: f26, size: 26}
-  - &outfit_medium
-    <<: *outfit
-    id: f18m
-    file: {type: gfonts, family: Outfit, weight: 500}
-  - {<<: *outfit_medium, id: f16m, size: 16}
-  - {<<: *outfit_medium, id: f20m, size: 20}
-  - {<<: *outfit_medium, id: f26m, size: 26}
-  - {<<: *outfit_medium, id: f36, size: 36, file: {type: gfonts, family: Outfit, weight: 600}}
-  - {<<: *outfit_medium, id: f48, size: 48}
-  - {<<: *outfit_medium, id: f64, size: 64}
-  - {<<: *outfit_medium, id: f96, size: 96, glyphs: ["0123456789.,%-– "]}
-  - {<<: *outfit_medium, id: f128, size: 128, glyphs: ["0123456789:-°"]}
+  - {<<: *outfit, id: f18m, size: 18, file: {type: gfonts, family: Outfit, weight: 500}}
+  - {<<: *outfit, id: f16m, size: 16, file: {type: gfonts, family: Outfit, weight: 500}}
+  - {<<: *outfit, id: f20m, size: 20, file: {type: gfonts, family: Outfit, weight: 500}}
+  - {<<: *outfit, id: f26m, size: 26, file: {type: gfonts, family: Outfit, weight: 500}}
+  - {<<: *outfit, id: f36, size: 36, file: {type: gfonts, family: Outfit, weight: 600}}
+  - {<<: *outfit, id: f48, size: 48, file: {type: gfonts, family: Outfit, weight: 500}}
+  - {<<: *outfit, id: f64, size: 64, file: {type: gfonts, family: Outfit, weight: 500}}
+  - {<<: *outfit, id: f96, size: 96, file: {type: gfonts, family: Outfit, weight: 500}, glyphs: ["0123456789.,%-– "]}
+  - {<<: *outfit, id: f128, size: 128, file: {type: gfonts, family: Outfit, weight: 500}, glyphs: ["0123456789:-°"]}
 
 image:
   - {id: img_home_hero_top, file: "${images}/home_hero_top.png", type: RGB565, transparency: alpha_channel}
