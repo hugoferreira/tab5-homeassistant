@@ -1,0 +1,52 @@
+i2s_audio:
+  - id: speaker_bus
+    i2s_mclk_pin: GPIO30
+    i2s_bclk_pin: GPIO27
+    i2s_lrclk_pin: GPIO29
+
+audio_dac:
+  - platform: es8388
+    id: speaker_dac
+    i2c_id: board_i2c
+
+select:
+  - platform: es8388
+    es8388_id: speaker_dac
+    dac_output:
+      id: speaker_dac_output
+      internal: true
+      initial_option: LINE1
+
+switch:
+  - platform: gpio
+    id: speaker_enable
+    internal: true
+    pin:
+      pi4ioe5v6408: peripheral_io
+      number: 1
+    restore_mode: ALWAYS_ON
+
+speaker:
+  - platform: i2s_audio
+    id: tab5_speaker
+    i2s_audio_id: speaker_bus
+    i2s_dout_pin: GPIO26
+    audio_dac: speaker_dac
+    dac_type: external
+    channel: mono
+    bits_per_sample: 16bit
+    sample_rate: 48000
+    buffer_duration: 100ms
+
+media_player:
+  - platform: speaker
+    name: Speaker
+    id: tab5_speaker_player
+    announcement_pipeline:
+      speaker: tab5_speaker
+      format: FLAC
+      sample_rate: 48000
+      num_channels: 1
+    # The lower part of the ES8388's digital gain range is nearly silent.
+    volume_min: 72%
+    volume_initial: 45%
