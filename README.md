@@ -1,0 +1,41 @@
+# Tab5 ESPHome
+
+ESPHome firmware for the M5Stack Tab5 with a Home Assistant touchscreen panel. It receives the state of a Home Assistant test switch and sends on and off events back to Home Assistant. It also exposes the display backlight, battery voltage and current, charging status, and Wi-Fi signal through the encrypted ESPHome API. See [the Tab5 hardware inventory](docs/tab5.md) for the rest of the board.
+
+## Build
+
+Use ESPHome 2026.11.2 or later. This configuration targets the connected Tab5’s ESP32-P4 revision 1.0 and 16 MB flash. On a fresh checkout, copy `secrets.example.yaml` to `secrets.yaml`, generate the API key and setup access point password, then set `wifi_ssid` and `wifi_password` for your 2.4 GHz network. The API key also authenticates and encrypts over-the-air updates.
+
+This unit uses `panel: ili9881c`. Its GT911 initially responded at I²C address `0x14`, then switched to `0x5D` after ESPHome reset it. For another unit, set `panel` near the top of `tab5.yaml` to match its screen. ESPHome documents that some units labelled ST7123 have an ST7121. If touch events appear in the logs but the LCD stays blank, try the other ST profile. [ESPHome panel selection](https://esphome.io/components/display/mipi_dsi/)
+
+| Screen hardware | `panel` value |
+| --- | --- |
+| ILI9881C with GT911 touch | `ili9881c` |
+| ST7123 LCD and touch | `st7123` |
+| ST7121 LCD and touch | `st7121` |
+
+```sh
+esphome config tab5.yaml
+esphome compile tab5.yaml
+```
+
+Use `esphome -s panel st7123 compile tab5.yaml` to build another profile without editing the file. Each profile writes `firmware.factory.bin` for USB installation and `firmware.ota.bin` for updates under `.esphome/build/m5stack-tab5-<panel>/build/`.
+
+## First installation
+
+1. Connect the Tab5 by USB-C. Check the serial path and run `esphome run tab5.yaml --device /dev/cu.usbmodem2101` to install and open serial logs. If it fails to enter download mode automatically, hold the Tab5’s power button until the green LED flashes and retry. The first install replaces the firmware on the ESP32-P4.
+2. Look for the Home Assistant panel. Touch the panel and check for `Touch at (x, y)` in the serial log.
+3. The Tab5 joins the Wi-Fi network configured in `secrets.yaml`. To provision the existing firmware or recover from a failed Wi-Fi connection, join **Tab5 Setup** with `setup_ap_password` from `secrets.yaml`. Open `http://192.168.4.1/` if the setup page does not open automatically, then select your network and enter its password.
+4. Add the discovered **M5Stack Tab5** in Home Assistant. Use `m5stack-tab5.local` if adding it manually and provide `api_encryption_key` when prompted. Subsequent updates can use `esphome run tab5.yaml --device m5stack-tab5.local`.
+
+## Home Assistant control
+
+The landscape display opens on pane **1**, which contains the Home Assistant controls. Swipe left or right to slide between the four numbered panes. The last pane wraps to the first and vice versa.
+
+The slide keeps the outgoing pane in its framebuffer and renders the incoming pane once. It then copies two spans of scanlines per frame and switches the LCD to each completed frame between refreshes. Both snapshots stay fixed throughout the animation. If widgets change during the slide, LVGL redraws the active pane once the slide finishes. This uses the project’s local MIPI DSI component, based on ESPHome 2026.11.2 and tested with ESP-IDF 5.5.6. [Upstream MIPI DSI component](https://github.com/esphome/esphome/tree/2026.11.2/esphome/components/mipi_dsi)
+
+On the connected ILI9881C Tab5, the synchronized LVGL animation presented three frames per swipe before pane caching. The cached compositor presented 12–14 frames per swipe across 14 on-device slides, with a median of about 46 fps during the animation. The configured 60 MHz pixel clock and 940 × 1324 total timing give a panel refresh rate of about 48.2 Hz. [ILI9881C panel timings](components/mipi_dsi/models/m5stack.py)
+
+The panel reads `input_boolean.tab5_control_test`. Create it as a **Toggle** helper named **Tab5 Control Test**. Add the [Tab5 Control Test automation](home-assistant/tab5-control-test.yaml) using Home Assistant’s automation YAML editor. Check the event entity ID on the Tab5 device page if Home Assistant assigns a different one. The automation routes the panel’s **Turn on** and **Turn off** events to the helper, and the panel renders the actual state reported back by Home Assistant. The landscape orientation is set in the [panel package](packages/home-assistant.yaml), where LVGL rotates the display and touch coordinates together.
+
+[ESPHome command-line guide](https://esphome.io/guides/cli/) · [Wi-Fi setup portal](https://esphome.io/components/captive_portal/) · [M5Stack factory firmware restore](https://docs.m5stack.com/en/guide/tab5/restore_factory)
