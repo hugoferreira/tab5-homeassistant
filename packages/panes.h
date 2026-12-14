@@ -87,6 +87,15 @@ struct Controls {
   std::vector<std::pair<lv_obj_t *, lv_obj_t *>> themes;  // (button, icon)
 };
 
+// Widgets the hand-written YAML updates (dashboard-sources.yaml, dashboard-state.yaml); nullptr when the pane they
+// are on is left out of house.yaml.
+struct Labels {
+  lv_obj_t *fc_condition{nullptr}, *fc_now{nullptr}, *fc_wind{nullptr}, *fc_humidity{nullptr}, *fc_updated{nullptr};
+  lv_obj_t *air_fan_state{nullptr};
+  lv_obj_t *tv_brightness{nullptr}, *tv_tone{nullptr}, *tv_group_state{nullptr}, *tv_group_toggle{nullptr};
+  lv_obj_t *tv_media_state{nullptr};
+};
+
 struct Widgets {
   lv_obj_t *watts_total{nullptr};
   lv_obj_t *home_alert{nullptr}, *home_alert_bar{nullptr}, *alerts_count{nullptr};
@@ -104,12 +113,14 @@ struct State {
   std::vector<lv_obj_t *> switches;  // the other lights' switches, disabled while Home Assistant is away
   std::vector<lv_obj_t *> links;     // each pane's connection pill
   Controls controls;
+  Labels labels;
   Widgets w;
 };
 inline State s;
 
 inline void enable_all(const std::vector<lv_obj_t *> &widgets, bool enabled) {
   for (auto *widget : widgets) {
+    if (widget == nullptr) continue;
     if (enabled) lv_obj_remove_state(widget, LV_STATE_DISABLED);
     else lv_obj_add_state(widget, LV_STATE_DISABLED);
   }
@@ -166,7 +177,7 @@ inline void update_power() {
     const bool known = std::isfinite(watts);
     const bool active = !off && known && watts >= 0.5f;
     tab5_dashboard::label_text(plug.value, off ? "Off" : known ? str_sprintf("%.0f W", watts).c_str() : "--");
-    lv_bar_set_value(plug.bar, active && peak > 0 ? std::lround(watts * 100 / peak) : 0, LV_ANIM_OFF);
+    if (plug.bar != nullptr) lv_bar_set_value(plug.bar, active && peak > 0 ? std::lround(watts * 100 / peak) : 0, LV_ANIM_OFF);
     const auto ink = lv_color_hex(c(active ? INK : MUTED));
     tab5_dashboard::style_text_color(plug.value, ink, LV_PART_MAIN);
     tab5_dashboard::style_text_color(plug.name, ink, LV_PART_MAIN);
@@ -292,7 +303,7 @@ inline void refresh_alert() {
   if (alert != nullptr) {
     tab5_dashboard::label_text(s.w.home_alert, alert);
   }
-  lv_obj_set_hidden(s.w.home_alert_bar, alert == nullptr);
+  hide(s.w.home_alert_bar, alert == nullptr);
 
   int attention = 0;
   // Doors and windows: closed shows on the wall; an open door swings its leaf into the room.
@@ -310,10 +321,11 @@ inline void refresh_alert() {
     } else {
       paint(contact.chip, c(NEUTRAL), c(MUTED));
     }
+    tab5_dashboard::label_text(contact.chip, tab5_dashboard::contact(state, "Open", "Closed"));
     const bool swung = open && contact.leaf != nullptr;
     for (auto *marker : contact.marks) {
       tab5_dashboard::style_bg_color(marker, lv_color_hex(c(mark)), LV_PART_MAIN);
-      lv_obj_set_hidden(marker, swung);
+      hide(marker, swung);
     }
     if (contact.leaf != nullptr) {
       lv_obj_set_hidden(contact.leaf, !swung);
@@ -352,6 +364,7 @@ inline void refresh_alert() {
   }
   for (const auto &battery : s.batteries) {
     const float level = battery.sensor->state;
+    tab5_dashboard::label_text(battery.chip, std::isfinite(level) ? str_sprintf("%.0f %%", level).c_str() : "Unavailable");
     if (std::isfinite(level) && level <= battery.low) {
       paint(battery.chip, c(ALERT), c(ALERT_INK));
       attention++;
@@ -363,7 +376,7 @@ inline void refresh_alert() {
     tab5_dashboard::label_text(s.w.alerts_count, attention == 1 ? "1 needs attention"
                                                        : str_sprintf("%d need attention", attention).c_str());
   }
-  lv_obj_set_hidden(s.w.alerts_count, attention == 0);
+  hide(s.w.alerts_count, attention == 0);
 }
 
 // ------------------------------------------------------------------ Air quality

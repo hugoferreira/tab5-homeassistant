@@ -8,6 +8,7 @@ inline constexpr int TUBE_STATION_GAP = 8, TUBE_STATION_MIN_X = 110, TUBE_STATIO
 inline constexpr int TUBE_MINS_X = -48, TUBE_UNIT_X = -10;
 inline constexpr int FORECAST_HOURS = 12, FORECAST_DAYS = 6;  // the Forecast pane's columns and rows (panes.py)
 inline constexpr int FORECAST_TRACK = 302;  // the week's range bars: the track's width in pixels
+inline constexpr int FORECAST_PAGE = 1;  // the idle rotation's other pane; -1: none
 // Preset buttons, in the order they are bound (entities.py): checked for the step nearest the device's state.
 inline constexpr float LIGHT_LEVELS[] = {25.0f, 50.0f, 75.0f, 100.0f};  // %
 inline constexpr float LIGHT_TONES[] = {2300.0f, 3100.0f, 4000.0f};  // kelvin

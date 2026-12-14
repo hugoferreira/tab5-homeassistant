@@ -89,6 +89,7 @@ void receive(const std::string &summary, const std::string &rain_note, const std
     return std::clamp<int>(std::lround(percent ? value : value * 25.0f), 0, 100);
   };
 
+  if (s.hours[0].time == nullptr) return;  // no Forecast pane in this home: Home's line only
   for (size_t i = 0; i < FORECAST_HOURS; i++) {
     const auto &w = s.hours[i];
     const bool known = i < hours.size() && i < hour_icons.size() && i < hour_temps.size() && i < hour_rain.size();
