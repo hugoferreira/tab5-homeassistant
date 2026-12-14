@@ -72,38 +72,6 @@ GLOW = '<circle cx="135" cy="405" r="68" fill="#F0C75E" opacity="0.10"/><circle 
 LANDS = {'home_land': landscape(('#2E6648', '#3A7A57'), '#1B4631', '#163C2B', '#FFFEFA', '#163C2B', '#22523D', 0.35),
          'home_land_night': landscape(('#1B3324', '#224030'), '#0F2016', '#0B1811', '#CFC9B4', '#0E1E15', '#1B3324', 0.5, GLOW)}
 
-save('lights_hero', card(640, 520, '#2B2219', '''
-<path d="M470 96 L300 520 L640 520 L640 150 L540 96 Z" fill="#F0C75E" opacity="0.07"/>
-<path d="M490 96 L390 520 L640 520 L640 470 L520 96 Z" fill="#F0C75E" opacity="0.08"/>
-<rect x="502" y="0" width="6" height="58" fill="#6B5A44"/>
-<path d="M460 96 C460 70 480 56 505 56 C530 56 550 70 550 96 Z" fill="#E9A23B"/>
-<ellipse cx="505" cy="98" rx="20" ry="8" fill="#FFF1C9"/>
-'''))
-
-save('tv_art', icon(200, 140, '''
-<rect width="200" height="140" fill="#1F2A3A"/>
-<rect x="4" y="4" width="192" height="112" rx="12" fill="#2D3B52" stroke="#4A5B78" stroke-width="4"/>
-<path d="M6 90 C50 60 90 100 130 74 C160 56 180 70 194 64 V104 Q194 114 184 114 H16 Q6 114 6 104 Z" fill="#3E5A7E"/>
-<circle cx="150" cy="38" r="14" fill="#F0C75E"/><rect x="80" y="122" width="40" height="8" rx="4" fill="#4A5B78"/>
-'''))
-
-save('purifier_art', card(300, 196, '#1F4F53', '''
-<circle cx="110" cy="98" r="150" fill="none" stroke="#2E6E73" stroke-width="2"/>
-<circle cx="110" cy="98" r="110" fill="none" stroke="#2E6E73" stroke-width="2"/>
-<circle cx="110" cy="98" r="70" fill="#2A6266"/>
-<rect x="78" y="48" width="64" height="100" rx="20" fill="#F2FAF9"/>
-<rect x="90" y="62" width="40" height="6" rx="3" fill="#9CC5C3"/><rect x="90" y="74" width="40" height="6" rx="3" fill="#9CC5C3"/>
-<rect x="90" y="86" width="40" height="6" rx="3" fill="#9CC5C3"/><circle cx="110" cy="124" r="8" fill="#1F4F53"/>
-''', corners='left'))
-
-save('power_hero', card(460, 520, '#1C2B25', '''
-<circle cx="380" cy="80" r="150" fill="#24382F"/>
-<path d="M392 26 L330 132 H378 L352 220 L436 100 H386 L420 26 Z" fill="#F0C75E"/>
-<g stroke="#3A5246" stroke-width="3" fill="none" transform="translate(0 44)">
-<path d="M40 470 L90 360 L140 470 M58 430 H122 M70 400 H110 M90 360 V340"/>
-<path d="M90 352 C190 330 260 380 360 360"/>
-<path d="M300 470 L340 384 L380 470 M314 440 H366 M324 414 H356 M340 384 V368"/></g>
-'''))
 
 # The floor plan is traced from the real plan by floorplan.py.
 
@@ -151,12 +119,6 @@ W = {
 for name, body in W.items():
     save(f'wx_{name}', icon(40, 40, body, '0 0 48 48'))
 
-save('forecast_hero', card(460, 520, '#24435C', '''
-<circle cx="350" cy="96" r="44" fill="#F0C75E"/>
-<g fill="#C9D6E2"><circle cx="300" cy="134" r="34"/><circle cx="348" cy="122" r="44"/><circle cx="398" cy="138" r="30"/><rect x="266" y="134" width="162" height="34" rx="17"/></g>
-<g transform="translate(200 -16) scale(0.85)"><g fill="#8FA6BB"><circle cx="196" cy="196" r="24"/><circle cx="232" cy="186" r="32"/><circle cx="268" cy="198" r="22"/><rect x="172" y="196" width="118" height="26" rx="13"/></g>
-<g stroke="#7DB2E0" stroke-width="4" stroke-linecap="round" opacity="0.8"><path d="M200 236l-6 16M226 236l-6 16M252 236l-6 16M212 262l-6 16M238 262l-6 16"/></g></g>
-'''))
 
 # Single-colour masks: black with alpha, stored as A8 and recoloured on the panel by the active theme.
 M = 'fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round"'
@@ -205,8 +167,8 @@ for pose, (_, frames, _, _) in golden.POSES.items():
         save(f'golden_{pose}_{frame}', golden.svg(pose, frame))
 
 
-# Hero cards: only the rounded corners are transparent, so keep alpha in the top and bottom strips
-# and store the middle as opaque RGB565 (two bytes a pixel instead of three).
+# Home's landscape: alpha above the hills and in the bottom corners, opaque RGB565 between (two bytes a pixel
+# instead of three). The other panes' heroes are drawn from shapes on the panel (tools/dashboard/vector.py).
 STRIP = 32
 for name, land in LANDS.items():  # alpha above the hills and in the bottom corners, opaque between
     split = sky.LAND_SPLIT - sky.LAND_Y
@@ -215,11 +177,3 @@ for name, land in LANDS.items():  # alpha above the hills and in the bottom corn
     assert middle.split()[-1].getextrema()[0] == 255, name
     middle.convert('RGB').save(OUT / f'{name}_mid.png')
     land.crop((0, land.height - STRIP, 640, land.height)).save(OUT / f'{name}_bot.png')
-for hero in ['lights_hero', 'power_hero', 'forecast_hero', 'purifier_art']:
-    full = Image.open(OUT / f'{hero}.png').convert('RGBA')
-    w, h = full.size
-    full.crop((0, 0, w, STRIP)).save(OUT / f'{hero}_top.png')
-    middle = full.crop((0, STRIP, w, h - STRIP))
-    assert middle.split()[-1].getextrema()[0] == 255, hero
-    middle.convert('RGB').save(OUT / f'{hero}_mid.png')
-    full.crop((0, h - STRIP, w, h)).save(OUT / f'{hero}_bot.png')

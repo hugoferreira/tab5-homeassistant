@@ -36,6 +36,7 @@
         styles: b_accent
         align: LEFT_MID
 - obj:
+    id: art_lights_hero
     x: 48
     y: 100
     width: 640
@@ -46,19 +47,6 @@
     radius: 0
     clickable: false
     scrollable: false
-    widgets:
-    - image:
-        x: 0
-        y: 0
-        src: img_lights_hero_top
-    - image:
-        x: 0
-        y: 32
-        src: img_lights_hero_mid
-    - image:
-        x: 0
-        y: 488
-        src: img_lights_hero_bot
 - label:
     x: 88
     y: 134
@@ -586,10 +574,18 @@
     scrollable: false
     bg_color: '0x1F2A3A'
     widgets:
-    - image:
+    - obj:
+        id: art_tv_art
         x: 292
         y: 28
-        src: img_tv_art
+        width: 200
+        height: 140
+        bg_opa: TRANSP
+        border_width: 0
+        pad_all: 0
+        radius: 0
+        clickable: false
+        scrollable: false
     - label:
         x: 28
         y: 26

@@ -45,6 +45,7 @@
         styles: b_accent
         align: LEFT_MID
 - obj:
+    id: art_forecast_hero
     x: 48
     y: 100
     width: 460
@@ -55,19 +56,6 @@
     radius: 0
     clickable: false
     scrollable: false
-    widgets:
-    - image:
-        x: 0
-        y: 0
-        src: img_forecast_hero_top
-    - image:
-        x: 0
-        y: 32
-        src: img_forecast_hero_mid
-    - image:
-        x: 0
-        y: 488
-        src: img_forecast_hero_bot
 - label:
     x: 84
     y: 130

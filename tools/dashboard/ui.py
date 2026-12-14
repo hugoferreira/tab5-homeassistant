@@ -69,12 +69,10 @@ def image(src, x=0, y=0, recolor=None, **kw):
                           **kw)}
 
 
-def hero(name, r, id=None, strip=32):
-    """An illustration stored as alpha top and bottom strips (rounded corners) and an opaque middle."""
-    part = lambda s, y: image(f'img_{name}_{s}', 0, y, **({'id': f'{id}_{s}'} if id else {}))
-    return {'obj': dict(x=r.x, y=r.y, width=r.w, height=r.h, bg_opa='TRANSP', border_width=0, pad_all=0, radius=0,
-                        clickable=False, scrollable=False,
-                        widgets=[part('top', 0), part('mid', strip), part('bot', r.h - strip)])}
+def art(name, r):
+    """An illustration drawn from shapes on the panel (vector.py); attach_art hooks its draw callback at boot."""
+    return {'obj': dict(id=f'art_{name}', x=r.x, y=r.y, width=r.w, height=r.h, bg_opa='TRANSP', border_width=0,
+                        pad_all=0, radius=0, clickable=False, scrollable=False)}
 
 
 def rule(x, y, w):

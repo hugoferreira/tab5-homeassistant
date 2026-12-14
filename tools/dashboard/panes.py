@@ -5,8 +5,8 @@ offsets from the card's corner, and cards come from splitting CONTENT with colum
 """
 from . import festive, floorplan, golden, sky
 from .theme import fixed
-from .ui import (CONTENT, MARGIN, GAP, RADIUS, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
-                 check_only, chip, columns, dialog, fixed_box, fixed_card, header, hero, image, label, markers, muted,
+from .ui import (CONTENT, art, MARGIN, GAP, RADIUS, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
+                 check_only, chip, columns, dialog, fixed_box, fixed_card, header, image, label, markers, muted,
                  rule, set_text, stack, switch, text_button, toggled, turning)
 
 
@@ -209,7 +209,7 @@ def forecast(position):
                     id=f'fc_d{i}_track'),
                 label('', 632, y + 4, id=f'fc_d{i}_high', width=48)]
     return chrome('Forecast', 'link_forecast', position, [
-        hero('forecast_hero', left),
+        art('forecast_hero', left),
         label('Today', x, y + 30, 'f24', 'sky_soft'),
         label('--°', x - 4, y + 56, 'f128', 'sky_text', id='fc_now'),
         label('--', x, y + 196, 'f26', 'sky_text', id='fc_condition', width=390, long_mode='DOT'),
@@ -239,7 +239,7 @@ def lights(position):
             *([rule(28, sy + 84, shelves.w - 56)] if i == 0 else []),
         ]
     return chrome('Lights & TV', 'link_lights', position, [
-        hero('lights_hero', left),
+        art('lights_hero', left),
         amber('TV Lights', 34, 'f26'),
         label('--', x - 2, y + 64, 'f96', 'amber_text', id='tv_brightness_value'),
         amber('Waiting', 176, 'f24', id='tv_group_state'),
@@ -257,7 +257,7 @@ def lights(position):
           for i, t in enumerate(tones)],
         card(shelves, [muted('Other lights', 28, 24, 'f24'), *shelf_rows]),
         fixed_card(tv, 'navy', [
-            image('img_tv_art', 292, 28),
+            art('tv_art', Rect(292, 28, 200, 140)),
             label('Family Room TV', 28, 26, 'f24', 'tv_soft'),
             label('Waiting', 28, 62, 'f36', 'tv_text', id='tv_media_state', width=256, long_mode='DOT'),
             button('tv_play_button', 28, 146, 72, 72, 'tv_play_pause', [image('img_play', 3, 0, align='CENTER')],
@@ -289,7 +289,7 @@ def air(position):
     return chrome('Air & Comfort', 'link_air', position, [
         *[room(r, *spec) for r, spec in rooms],
         fixed_card(purifier, 'teal_dark', [
-            hero('purifier_art', Rect(0, 0, 300, purifier.h)),
+            art('purifier_art', Rect(0, 0, 300, purifier.h)),
             label('Living Room Purifier · Core 200S', 270, 48, 'f20', 'teal_soft'),
             label('Waiting', 270, 80, 'f48', 'teal_text', id='air_fan_state'),
             *[text_button(f'{c}_button', 592 + 143 * i, 58, 131, 80, c, t, font='f24', style='choice_teal',
@@ -324,7 +324,7 @@ def power(position):
                    [image('img_mask_lock', 0, 0, 'i_muted', align='CENTER')], border_width=2)] if locked else []),
         ]
     return chrome('Power', 'link_power', position, [
-        hero('power_hero', left),
+        art('power_hero', left),
         soft('Grid today', 34, 'f24'),
         label('--', x - 2, y + 126, 'f96', 'cream', id='grid_energy'),
         soft('kWh used', 236, 'f26'),

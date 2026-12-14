@@ -3,7 +3,7 @@ import json
 
 import yaml
 
-from . import festive, golden, sky
+from . import festive, golden, sky, vector
 from .panes import PANES, dialogs
 from .theme import DARK, LIGHT, ROLES, hex_literal
 
@@ -21,9 +21,9 @@ FONTS = [  # id, size, weight, extra keys; glyphs default to the full set (a YAM
 KINDS = dict(alpha='type: RGB565, transparency: alpha_channel', opaque='type: RGB565',
              mask='type: GRAYSCALE, transparency: alpha_channel')  # mask: LVGL A8, recoloured by the theme
 IMAGES = [(f'{n}_{p}', f'{n}_{p}', 'opaque' if p == 'mid' else 'alpha')
-          for n in ['home_land', 'home_land_night', 'lights_hero', 'power_hero', 'forecast_hero', 'purifier_art']
+          for n in ['home_land', 'home_land_night']
           for p in ['top', 'mid', 'bot']] + \
-    [('tv_art', 'tv_art', 'opaque'), ('thermo', 'icon_thermo', 'alpha'), ('play', 'icon_play', 'alpha')] + \
+    [('thermo', 'icon_thermo', 'alpha'), ('play', 'icon_play', 'alpha')] + \
     [(f'moon_{i}', f'moon_{i}', 'alpha') for i in range(8)] + \
     [(f'wx_{w}', f'wx_{w}', 'alpha') for w in 'sun part cloud rain moon mooncloud snow fog storm'.split()] + \
     [(f'mask_{n}',) * 2 + ('mask',) for n in 'lamp fan bulb drop person sofa_room desk_room bed_room dev_bolt dev_tv '
@@ -63,6 +63,7 @@ def golden_poses():
 def dashboard_ui():
     _, _, order, ms = golden.POSES['circling']
     circling_ms = ms * len(order)
+    attach_lines = '\n'.join(f'          tab5_art::attach(id(art_{n}), tab5_art::{n});' for n in vector.ARTS)
     sky_subs = '\n'.join(f'  sky_{k}: "{v}"' for k, v in dict(
         sun_x=sky.SUN['clear'][0], sun_y=sky.SUN['clear'][1], sun_r=sky.SUN['clear'][2], part_x=sky.SUN['part'][0],
         part_y=sky.SUN['part'][1], part_r=sky.SUN['part'][2], text_right=sky.EDGE[0] - 10,
@@ -134,6 +135,12 @@ script:
           static const char *const SPOTS[] = {{{spots}}};
           id(golden_night_pose) = SPOTS[random_uint32() % {len(spot_list)}];
 
+  # Illustrations drawn from shapes (dashboard-art.h): each object gets its draw callback once, at boot.
+  - id: attach_art
+    then:
+      - lambda: |-
+{attach_lines}
+
   - id: set_golden_pose
     parameters:
       pose: string
@@ -198,4 +205,5 @@ def files():
             'packages/panes/dialogs.yaml': dump(dialogs()),
             'packages/panes/definitions.yaml': page_list(pages),
             'packages/dashboard-ui.yaml': dashboard_ui(),
-            'packages/dashboard-theme.h': theme_header()}
+            'packages/dashboard-theme.h': theme_header(),
+            'packages/dashboard-art.h': vector.header()}

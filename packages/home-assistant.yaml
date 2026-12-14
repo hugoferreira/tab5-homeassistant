@@ -2,11 +2,12 @@ substitutions:
   pane_slide_ms: "260"
 
 esphome:
-  includes: [dashboard-theme.h, dashboard-format.h]
+  includes: [dashboard-theme.h, dashboard-format.h, dashboard-art.h]
   on_boot:
     priority: -100
     then:
       - lambda: id(tab5_display).attach_lvgl(id(home_panel).get_disp());
+      - script.execute: attach_art
 
 script:
   - id: slide_pane

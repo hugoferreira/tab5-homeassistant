@@ -55,19 +55,6 @@ image:
   - {platform: file, id: img_home_land_night_top, file: "${images}/home_land_night_top.png", type: RGB565, transparency: alpha_channel}
   - {platform: file, id: img_home_land_night_mid, file: "${images}/home_land_night_mid.png", type: RGB565}
   - {platform: file, id: img_home_land_night_bot, file: "${images}/home_land_night_bot.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_lights_hero_top, file: "${images}/lights_hero_top.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_lights_hero_mid, file: "${images}/lights_hero_mid.png", type: RGB565}
-  - {platform: file, id: img_lights_hero_bot, file: "${images}/lights_hero_bot.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_power_hero_top, file: "${images}/power_hero_top.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_power_hero_mid, file: "${images}/power_hero_mid.png", type: RGB565}
-  - {platform: file, id: img_power_hero_bot, file: "${images}/power_hero_bot.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_forecast_hero_top, file: "${images}/forecast_hero_top.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_forecast_hero_mid, file: "${images}/forecast_hero_mid.png", type: RGB565}
-  - {platform: file, id: img_forecast_hero_bot, file: "${images}/forecast_hero_bot.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_purifier_art_top, file: "${images}/purifier_art_top.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_purifier_art_mid, file: "${images}/purifier_art_mid.png", type: RGB565}
-  - {platform: file, id: img_purifier_art_bot, file: "${images}/purifier_art_bot.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_tv_art, file: "${images}/tv_art.png", type: RGB565}
   - {platform: file, id: img_thermo, file: "${images}/icon_thermo.png", type: RGB565, transparency: alpha_channel}
   - {platform: file, id: img_play, file: "${images}/icon_play.png", type: RGB565, transparency: alpha_channel}
   - {platform: file, id: img_moon_0, file: "${images}/moon_0.png", type: RGB565, transparency: alpha_channel}
@@ -330,6 +317,16 @@ script:
       - lambda: |-
           static const char *const SPOTS[] = {"asleep", "asleep", "asleep", "asleep", "asleep", "sprawl", "sprawl", "sprawl", "bellyup", "bellyup"};
           id(golden_night_pose) = SPOTS[random_uint32() % 10];
+
+  # Illustrations drawn from shapes (dashboard-art.h): each object gets its draw callback once, at boot.
+  - id: attach_art
+    then:
+      - lambda: |-
+          tab5_art::attach(id(art_lights_hero), tab5_art::lights_hero);
+          tab5_art::attach(id(art_power_hero), tab5_art::power_hero);
+          tab5_art::attach(id(art_forecast_hero), tab5_art::forecast_hero);
+          tab5_art::attach(id(art_purifier_art), tab5_art::purifier_art);
+          tab5_art::attach(id(art_tv_art), tab5_art::tv_art);
 
   - id: set_golden_pose
     parameters:

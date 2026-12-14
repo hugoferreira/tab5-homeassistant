@@ -36,3 +36,9 @@ Changes that got here, measured before and after:
 | Festive motion and the twinkle only while Home shows, still in sleep mode | No work for a scene nobody sees |
 
 Tried and left out: rendering with two LVGL draw units on both cores (with LVGL's FreeRTOS layer). The draw threads took about 10 % of a core while the main loop fell only from ~14 % to ~12.5 %, and frames were no faster, because most of the loop's time is LVGL's own bookkeeping rather than drawing.
+
+## Flash
+
+Pictures are stored uncompressed (two bytes a pixel, three with transparency), so they dominate the firmware. The heroes of Forecast, Lights & TV and Power, the purifier and the TV art are therefore drawn on the panel from a short list of shapes ([`tools/dashboard/vector.py`](../tools/dashboard/vector.py)): rounded rectangles and circles, polygons (split into triangles) and lines. The same list produces the C++ tables the panel draws (`packages/dashboard-art.h`) and an SVG for previews. This took the firmware from 79.1 % to 55.6 % of the 7.75 MiB app partition. Corners that a shape crosses are rounded off by drawing the page's colour around the card's outline.
+
+What remains is mostly pictures: Yoshi's 31 frames (about 1.1 MiB) and Home's landscape (about 0.9 MiB).
