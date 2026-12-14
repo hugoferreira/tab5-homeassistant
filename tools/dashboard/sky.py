@@ -27,14 +27,33 @@ PUFFS = {'back': (560, 82, 176), 'front': (498, 116, 156), 'far': (608, 274, 66)
 SUN = {'clear': (556, 82, 46), 'part': (578, 70, 40)}  # (cx, cy, r); fog uses the clear sun without its halo
 HALO = (556, 82, 78)
 
-# Rain and snow fall right of the text column, beside its longest line and under it, behind the landscape.
-EDGE = (566, 156, 640, 232)
-RIGHT = (462, 232, 640, 344)
-BAND = (364, 250, 462, 330)  # snow only: between the text and the hills, clear of the roof
-RAIN = (456, 150, 184, 212)  # mask origin and size
-SNOW = (356, 150, 284, 196)
-STREAK = 16
+# Rain and snow fall in two layers. The far one hangs in the sky right of the text column, behind the landscape:
+# small, thin and faint. The near one falls in front of the landscape, from below the text down to the ground, right
+# of the house: larger, longer and opaque, with splashes on the ground while it rains. Each layer scatters its drops
+# on a jittered grid, so they spread evenly without lining up, and thins them out towards its edges.
+EDGE = (566, 156, 640, 232)  # beside the text's longest line; scene.h's TEXT_RIGHT stops the text short of it
+RIGHT = (462, 232, 640, 344)  # under the text, down to the hills
+FAR = (456, 140, 380)         # mask origin and bottom; it reaches the stage's right edge
+NEAR = (380, 226, 520)
+SLANT = 0.3                   # streaks lean left by this much per unit of fall
 
+
+@dataclass(frozen=True)
+class Fall:
+    cell: tuple     # (width, height) of a grid cell, one drop in each that survives
+    keep: float     # share of the cells that get a drop, before the edges thin them out
+    size: tuple     # rain: streak length; snow: dot radius (min, max)
+    width: tuple    # rain: streak width at its foot (min, max)
+    opacity: tuple  # (min, max), 0-1
+    seed: int
+
+
+RAIN_FAR = Fall((16, 20), 0.8, (9, 14), (1.5, 2.1), (0.4, 0.7), 11)
+RAIN_NEAR = Fall((30, 44), 0.75, (20, 30), (2.6, 3.4), (0.7, 1.0), 12)
+SNOW_FAR = Fall((15, 17), 0.75, (1.1, 1.9), (0, 0), (0.45, 0.8), 13)
+SNOW_NEAR = Fall((28, 34), 0.6, (2.4, 3.6), (0, 0), (0.85, 1.0), 14)
+CRYSTAL = (4.5, 6)  # six-armed flakes among the near snow: radius (min, max), one cell in CRYSTAL_EVERY
+CRYSTAL_EVERY = 12
 BOLT = (518, 148, 68, 124)
 BOLT_PATH = 'M34 2 L4 66 H28 L12 120 L64 42 H38 L56 2 Z'  # in the bolt's own box
 
@@ -136,19 +155,15 @@ class Stage:
     def fog(self):  # bands that reach the hero's right edge go on to this stage's
         return tuple((x, y, self.right - x if x + w >= HERO_W else w) for x, y, w in FOG)
 
-    def rain_boxes(self):
-        return [(x0, y0, self.right if x1 == HERO_W else x1, y1) for x0, y0, x1, y1 in (EDGE, RIGHT)]
-
-    def rain_box(self):  # mask origin and size: the hero's, as wide as the stage
-        return RAIN[0], RAIN[1], self.right - RAIN[0], RAIN[3]
-
-    def snow_box(self):
-        return SNOW[0], SNOW[1], self.right - SNOW[0], SNOW[3]
+    def fall_box(self, layer):
+        """A rain or snow layer's mask: (x, y, width, height) in hero units, out to the stage's right edge."""
+        x, y, bottom = FAR if layer == 'far' else NEAR
+        return x, y, self.right - x, bottom - y
 
 
 CARD = Stage('card', '', 1, HERO_W, 32, LAND_Y, tuple(FAR_PINES), tuple(MID_PINES),
              {n: (p,) for n, p in PUFFS.items()}, tuple(PUDDLES), tuple(STARS))
-FULL = Stage('full', '_fs', FULL_K, FULL_W, 0, 260, tuple(FAR_PINES + FULL_FAR_PINES),
+FULL = Stage('full', '_fs', FULL_K, FULL_W, 0, LAND_Y, tuple(FAR_PINES + FULL_FAR_PINES),
              tuple(MID_PINES + FULL_MID_PINES), FULL_PUFFS,
              tuple(PUDDLES + FULL_PUDDLES), tuple(_stars(round(len(STARS) * FULL_W / HERO_W), FULL_W)))
 STAGES = (CARD, FULL)
@@ -219,31 +234,98 @@ def puff_svg(st, name):
     return bw, bh, f'<g fill="#000000">{shapes}</g>'
 
 
-def _points(boxes, counts, seed):
-    rnd = random.Random(seed)
-    return [(rnd.uniform(x0, x1), rnd.uniform(y0, y1)) for (x0, y0, x1, y1), n in zip(boxes, counts) for _ in range(n)]
+def _ramp(d, width):
+    """0 at an edge, 1 from `width` inside it, smooth between."""
+    t = min(max(d / width, 0.0), 1.0)
+    return t * t * (3 - 2 * t)
 
 
-def _counts(boxes, per_box, hero_boxes):
-    """As many drops a box as the hero's box of the same height has, for its width."""
-    return [round(per_box * (b[2] - b[0]) / (h[2] - h[0])) for b, h in zip(boxes, hero_boxes)]
+def _far_weight(x, y, right):
+    """How much of the far layer reaches (x, y): right of the text, under the clouds, fading at the edges."""
+    column = EDGE[0] if y < EDGE[3] else RIGHT[0]
+    return _ramp(x - column, 18) * _ramp(y - FAR[1], 30) * _ramp(right - x, 6)
 
 
-def rain_svg(st):
-    ox, oy, w, h = st.rain_box()
-    boxes = st.rain_boxes()
-    d = ' '.join(f'M{x - ox:.0f} {y - oy:.0f} l-{STREAK * 0.3:.0f} {STREAK}'
-                 for x, y in _points(boxes, _counts(boxes, 18, [EDGE, RIGHT]), 3))
-    return w, h, f'<path d="{d}" stroke="#000000" stroke-width="3" stroke-linecap="round" fill="none"/>'
+def _near_weight(x, y, right):
+    """The near layer: right of the house, from under the text to the ground, thinning out at the top and left."""
+    return _ramp(x - NEAR[0], 70) * _ramp(y - NEAR[1], 60) * _ramp(NEAR[2] - 6 - y, 10) * _ramp(right - x, 6)
 
 
-def snow_svg(st):
-    ox, oy, w, h = st.snow_box()
-    boxes = st.rain_boxes() + [BAND]
-    rnd = random.Random(7)
-    dots = ''.join(f'<circle cx="{x - ox:.0f}" cy="{y - oy:.0f}" r="{rnd.choice([2, 2.5, 3])}"/>'
-                   for x, y in _points(boxes, _counts(boxes, 16, [EDGE, RIGHT, BAND]), 5))
-    return w, h, f'<g fill="#000000">{dots}</g>'
+def _scatter(fall, box, weight, right):
+    """One point a grid cell, jittered inside it, kept with the cell's chance times the weight there:
+    (x, y, rnd) with the cell's own random source for its size and opacity. Cells are seeded by their place, so the
+    hero and full screen share the drops they both cover."""
+    x0, y0, w, h = box
+    cw, ch = fall.cell
+    out = []
+    for i in range(math.floor(x0 / cw), math.ceil((x0 + w) / cw)):
+        for j in range(math.floor(y0 / ch), math.ceil((y0 + h) / ch)):
+            rnd = random.Random((fall.seed * 7919 + i) * 7919 + j)
+            x, y = (i + rnd.uniform(0.1, 0.9)) * cw, (j + rnd.uniform(0.1, 0.9)) * ch
+            if x0 <= x < x0 + w and y0 <= y < y0 + h and rnd.random() < fall.keep * weight(x, y, right):
+                out.append((x, y, rnd))
+    return out
+
+
+def _streak(x, y, length, width):
+    """A raindrop's streak from its tip at (x, y), leaning left, widening to a round foot."""
+    fx, fy = x - SLANT * length, y + length
+    r = width / 2
+    return f'M{x:.1f} {y:.1f} L{fx + r:.1f} {fy:.1f} A{r:.2f} {r:.2f} 0 0 1 {fx - r:.1f} {fy:.1f} Z'
+
+
+def _splash(x, y, w):
+    """Two small strokes thrown up where a drop hits the ground."""
+    return (f'M{x - w:.1f} {y:.1f} q{-w * 0.3:.1f} {-w * 0.5:.1f} {-w * 0.7:.1f} {-w * 0.9:.1f} '
+            f'M{x + w:.1f} {y:.1f} q{w * 0.3:.1f} {-w * 0.5:.1f} {w * 0.7:.1f} {-w * 0.9:.1f}')
+
+
+def _crystal(x, y, r):
+    """A six-armed flake: arms with a pair of short branches each."""
+    d = ''
+    for k in range(6):
+        a = math.pi / 3 * k + math.pi / 6
+        ux, uy = math.cos(a), math.sin(a)
+        d += f'M{x:.1f} {y:.1f} l{ux * r:.2f} {uy * r:.2f} '
+        bx, by, b = x + ux * r * 0.55, y + uy * r * 0.55, r * 0.35
+        for s_ in (-1, 1):
+            ba = a + s_ * math.pi / 4
+            d += f'M{bx:.2f} {by:.2f} l{math.cos(ba) * b:.2f} {math.sin(ba) * b:.2f} '
+    return d
+
+
+def rain_svg(st, layer):
+    ox, oy, w, h = box = st.fall_box(layer)
+    fall, weight = (RAIN_FAR, _far_weight) if layer == 'far' else (RAIN_NEAR, _near_weight)
+    by_opacity = {}
+    splashes = ''
+    for x, y, rnd in _scatter(fall, box, weight, st.right):
+        length, width = rnd.uniform(*fall.size), rnd.uniform(*fall.width)
+        if layer == 'near' and y + length > NEAR[2] - 30:  # a drop near the ground ends in a splash
+            length = max(6.0, NEAR[2] - 32 - y)
+            splashes += _splash(x - SLANT * length - ox, y + length + 14 - oy, rnd.uniform(3, 4.5))
+        opa = round(rnd.uniform(*fall.opacity), 1)
+        by_opacity.setdefault(opa, []).append(_streak(x - ox, y - oy, length, width))
+    body = ''.join(f'<path d="{" ".join(d)}" fill="#000000" fill-opacity="{opa}"/>' for opa, d in sorted(by_opacity.items()))
+    if splashes:
+        body += f'<path d="{splashes}" stroke="#000000" stroke-opacity="0.8" stroke-width="1.6" stroke-linecap="round" fill="none"/>'
+    return w, h, body
+
+
+def snow_svg(st, layer):
+    ox, oy, w, h = box = st.fall_box(layer)
+    fall, weight = (SNOW_FAR, _far_weight) if layer == 'far' else (SNOW_NEAR, _near_weight)
+    dots, crystals = {}, ''
+    for n, (x, y, rnd) in enumerate(_scatter(fall, box, weight, st.right)):
+        if layer == 'near' and rnd.randrange(CRYSTAL_EVERY) == 0:
+            crystals += _crystal(x - ox, y - oy, rnd.uniform(*CRYSTAL))
+            continue
+        opa = round(rnd.uniform(*fall.opacity), 1)
+        dots.setdefault(opa, []).append(f'<circle cx="{x - ox:.1f}" cy="{y - oy:.1f}" r="{rnd.uniform(*fall.size):.2f}"/>')
+    body = ''.join(f'<g fill="#000000" fill-opacity="{opa}">{"".join(c)}</g>' for opa, c in sorted(dots.items()))
+    if crystals:
+        body += f'<path d="{crystals}" stroke="#000000" stroke-width="1.4" stroke-linecap="round" fill="none"/>'
+    return w, h, body
 
 
 def bolt_svg():
@@ -253,8 +335,10 @@ def bolt_svg():
 def masks(st):
     """The sky's masks on a stage: name -> ((x, y) of the mask in hero units, make), make() -> (w, h, svg body)."""
     out = {f'sky_puff_{n}': (puff_box(st, n)[:2], lambda n=n: puff_svg(st, n)) for n in ('back', 'front', 'far')}
-    out.update({'sky_rain': (st.rain_box()[:2], lambda: rain_svg(st)), 'sky_snow': (st.snow_box()[:2], lambda: snow_svg(st)),
-                'sky_bolt': (BOLT[:2], bolt_svg), 'sky_roof_snow': (ROOF_SNOW[:2], roof_snow_svg)})
+    for layer, suffix in (('far', ''), ('near', '_near')):
+        out[f'sky_rain{suffix}'] = (st.fall_box(layer)[:2], lambda layer=layer: rain_svg(st, layer))
+        out[f'sky_snow{suffix}'] = (st.fall_box(layer)[:2], lambda layer=layer: snow_svg(st, layer))
+    out.update({'sky_bolt': (BOLT[:2], bolt_svg), 'sky_roof_snow': (ROOF_SNOW[:2], roof_snow_svg)})
     out.update({f'sky_pine_snow_{i}': (pine_snow_box(p)[:2], lambda p=p: pine_snow_svg(p)) for i, p in enumerate(st.pines)})
     return out
 

@@ -42,7 +42,7 @@ def hero(r, st):
 
 def hero_layers(r, st):
     """Home's hero, back to front (see sky.py): the sky and its stars, the weather in the sky, the landscape, then
-    what lies on the land. The weather starts hidden; update_daylight and update_sky choose what shows."""
+    what lies on the land and the near rain or snow. The weather starts hidden; update_daylight and update_sky choose what shows."""
     x, y, P = r.x, r.y, st.px
     n = lambda id: id + st.suffix
 
@@ -80,6 +80,7 @@ def hero_layers(r, st):
         mask('sky_roof_snow', 'sky_roof_snow'),
         *[mask(f'sky_pine_snow_{i}', f'sky_pine_snow_{i}') for i in range(len(st.pines))],
         *[puddle(i, *p) for i, p in enumerate(st.puddles)],
+        mask('sky_rain_near', 'sky_rain_near'), mask('sky_snow_near', 'sky_snow_near'),  # in front of the land
         xmas_lights(r, st),
         *festive_land(r, st)]
 

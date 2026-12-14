@@ -999,14 +999,14 @@
     image_recolor_opa: COVER
 - image:
     x: 504
-    y: 250
+    y: 240
     src: img_sky_rain
     id: sky_rain
     hidden: true
     image_recolor_opa: COVER
 - image:
-    x: 404
-    y: 250
+    x: 504
+    y: 240
     src: img_sky_snow
     id: sky_snow
     hidden: true
@@ -1422,6 +1422,20 @@
         clickable: false
         scrollable: false
         bg_color: 14478325
+- image:
+    x: 428
+    y: 326
+    src: img_sky_rain_near
+    id: sky_rain_near
+    hidden: true
+    image_recolor_opa: COVER
+- image:
+    x: 428
+    y: 326
+    src: img_sky_snow_near
+    id: sky_snow_near
+    hidden: true
+    image_recolor_opa: COVER
 - obj:
     x: 48
     y: 100

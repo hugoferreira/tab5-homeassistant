@@ -102,6 +102,8 @@ image:
   - {platform: lz4_image, id: img_sky_puff_far, file: "${images}/sky_puff_far.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_rain, file: "${images}/sky_rain.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_snow, file: "${images}/sky_snow.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_rain_near, file: "${images}/sky_rain_near.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_snow_near, file: "${images}/sky_snow_near.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_bolt, file: "${images}/sky_bolt.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_roof_snow, file: "${images}/sky_roof_snow.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_pine_snow_0, file: "${images}/sky_pine_snow_0.png", type: GRAYSCALE, transparency: alpha_channel}
@@ -168,6 +170,8 @@ image:
   - {platform: lz4_image, id: img_sky_puff_far_fs, file: "${images}/sky_puff_far_fs.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_rain_fs, file: "${images}/sky_rain_fs.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_snow_fs, file: "${images}/sky_snow_fs.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_rain_near_fs, file: "${images}/sky_rain_near_fs.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_snow_near_fs, file: "${images}/sky_snow_near_fs.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_bolt_fs, file: "${images}/sky_bolt_fs.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_roof_snow_fs, file: "${images}/sky_roof_snow_fs.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_pine_snow_0_fs, file: "${images}/sky_pine_snow_0_fs.png", type: GRAYSCALE, transparency: alpha_channel}
@@ -372,6 +376,8 @@ script:
           tab5_scene::views[0].w.cloud_far = id(sky_far);
           tab5_scene::views[0].w.rain = id(sky_rain);
           tab5_scene::views[0].w.snow = id(sky_snow);
+          tab5_scene::views[0].w.rain_near = id(sky_rain_near);
+          tab5_scene::views[0].w.snow_near = id(sky_snow_near);
           tab5_scene::views[0].w.bolt = id(sky_bolt);
           tab5_scene::views[0].w.roof_snow = id(sky_roof_snow);
           tab5_scene::views[0].w.fog[0] = id(sky_fog_0);
@@ -469,6 +475,8 @@ script:
           tab5_scene::views[1].w.cloud_far = id(sky_far_fs);
           tab5_scene::views[1].w.rain = id(sky_rain_fs);
           tab5_scene::views[1].w.snow = id(sky_snow_fs);
+          tab5_scene::views[1].w.rain_near = id(sky_rain_near_fs);
+          tab5_scene::views[1].w.snow_near = id(sky_snow_near_fs);
           tab5_scene::views[1].w.bolt = id(sky_bolt_fs);
           tab5_scene::views[1].w.roof_snow = id(sky_roof_snow_fs);
           tab5_scene::views[1].w.fog[0] = id(sky_fog_0_fs);
