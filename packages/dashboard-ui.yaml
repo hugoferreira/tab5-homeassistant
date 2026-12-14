@@ -2,6 +2,13 @@
 substitutions:
   images: images
   golden_circling_ms: "5850"
+  sky_sun_x: "556"
+  sky_sun_y: "82"
+  sky_sun_r: "46"
+  sky_part_x: "578"
+  sky_part_y: "70"
+  sky_part_r: "40"
+  sky_text_right: "556"
 
 globals:
   # Yoshi's sleeping spot tonight (golden_new_spot picks it; dashboard-state plays it at night).
@@ -117,6 +124,12 @@ image:
   - {platform: file, id: img_golden_circling_4, file: "${images}/golden_circling_4.png", type: RGB565, transparency: alpha_channel}
   - {platform: file, id: img_golden_circling_5, file: "${images}/golden_circling_5.png", type: RGB565, transparency: alpha_channel}
   - {platform: file, id: img_golden_circling_6, file: "${images}/golden_circling_6.png", type: RGB565, transparency: alpha_channel}
+  - {platform: file, id: img_sky_puff_back, file: "${images}/sky_puff_back.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: file, id: img_sky_puff_front, file: "${images}/sky_puff_front.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: file, id: img_sky_puff_far, file: "${images}/sky_puff_far.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: file, id: img_sky_rain, file: "${images}/sky_rain.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: file, id: img_sky_snow, file: "${images}/sky_snow.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: file, id: img_sky_bolt, file: "${images}/sky_bolt.png", type: GRAYSCALE, transparency: alpha_channel}
 
 lvgl:
   id: home_panel

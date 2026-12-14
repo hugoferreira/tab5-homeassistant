@@ -44,6 +44,9 @@ globals:
   - id: shown_moon
     type: int
     initial_value: '-1'
+  - id: sky_state  # Home Assistant's weather state, drawn in the Home hero's sky
+    type: std::string
+    initial_value: '""'
   - id: bedroom_presence_since
     type: std::string
   - id: living_presence_since
@@ -216,8 +219,12 @@ api:
       then:
         - lambda: |-
             using namespace tab5_dashboard;
-            const std::string home_line = rain_note.empty() ? std::string(summary.c_str())
-                : std::string(summary.c_str()) + " · " + rain_note.c_str();
+            // Home has room for the short form: "Dry" or "Rain at 15:00".
+            std::string note = rain_note;
+            if (note.rfind("Dry", 0) == 0) note = "Dry";
+            else if (note.rfind("Rain from ", 0) == 0) note = "Rain at " + note.substr(10);
+            const std::string home_line = note.empty() ? std::string(summary.c_str())
+                : std::string(summary.c_str()) + " · " + note;
             lv_label_set_text(id(today_forecast), home_line.c_str());
             lv_label_set_text(id(fc_summary), summary.c_str());
             lv_label_set_text(id(fc_rain), rain_chip.c_str());
@@ -499,11 +506,76 @@ script:
           if (phase >= 0) {
             lv_image_set_src(id(home_moon), moons[phase]->get_lv_image_dsc());
           }
-          lv_obj_set_hidden(id(home_moon), !night || phase < 0);
           // Yoshi by night: the coat about 15 % darker, like the rest of the night drawing.
           lv_obj_set_style_image_recolor(id(golden), lv_color_black(), LV_PART_MAIN);
           lv_obj_set_style_image_recolor_opa(id(golden), night ? 38 : LV_OPA_TRANSP, LV_PART_MAIN);
+      - script.execute: update_sky
       - script.execute: refresh_golden
+
+  # The weather in the Home hero's sky (tools/dashboard/sky.py): the sun or the moon, clouds, rain, snow,
+  # a bolt or fog in the valley, coloured for day or night.
+  - id: update_sky
+    then:
+      - lambda: |-
+          enum Sky { NONE, CLEAR, PART, CLOUD, RAIN, SNOW, FOG, STORM };
+          const std::string &state = id(sky_state);
+          const Sky sky = state == "sunny" || state == "clear-night" || state == "windy" ? CLEAR
+              : state == "partlycloudy" ? PART
+              : state == "cloudy" || state == "windy-variant" || state == "exceptional" ? CLOUD
+              : state == "rainy" || state == "pouring" || state == "hail" ? RAIN
+              : state == "snowy" || state == "snowy-rainy" ? SNOW
+              : state == "fog" ? FOG
+              : state == "lightning" || state == "lightning-rainy" ? STORM : NONE;
+          const bool night = id(shown_night) == 1;
+          auto show = [](lv_obj_t *obj, bool on) { lv_obj_set_hidden(obj, !on); };
+          auto tint = [](lv_obj_t *obj, uint32_t colour, lv_opa_t opa = LV_OPA_COVER) {
+            lv_obj_set_style_image_recolor(obj, lv_color_hex(colour), LV_PART_MAIN);
+            lv_obj_set_style_image_opa(obj, opa, LV_PART_MAIN);
+          };
+          // The moon is behind the clouds on a cloudy night and hidden by rain, snow and storms.
+          show(id(home_moon), night && id(shown_moon) >= 0 && (sky == CLEAR || sky == PART || sky == CLOUD ||
+                                                               sky == FOG || sky == NONE));
+          const bool sun = !night && (sky == CLEAR || sky == PART || sky == FOG);
+          show(id(sky_sun), sun);
+          show(id(sky_halo), !night && sky == CLEAR);
+          if (sun) {
+            const int cx = sky == PART ? ${sky_part_x} : ${sky_sun_x}, cy = sky == PART ? ${sky_part_y} : ${sky_sun_y};
+            const int r = sky == PART ? ${sky_part_r} : ${sky_sun_r};
+            lv_obj_set_pos(id(sky_sun), lv_obj_get_x(lv_obj_get_parent(id(home_hero_top))) + cx - r, lv_obj_get_y(lv_obj_get_parent(id(home_hero_top))) + cy - r);
+            lv_obj_set_size(id(sky_sun), 2 * r, 2 * r);
+            lv_obj_set_style_radius(id(sky_sun), r, LV_PART_MAIN);
+          }
+          const uint32_t pale = night ? 0x3A4D66 : 0xE3ECE0, mid = night ? 0x30425A : 0xC9D5CC,
+                         dark = night ? 0x27384E : 0xA9B7AE, heavy = night ? 0x26364A : 0x7E8C85;
+          show(id(sky_back), sky == CLOUD || sky == RAIN || sky == SNOW || sky == STORM);
+          show(id(sky_front), sky >= PART);
+          show(id(sky_far), sky == PART || sky == CLOUD);
+          tint(id(sky_back), sky == STORM ? heavy : sky == RAIN ? dark : mid);
+          tint(id(sky_front), sky == STORM ? dark : sky == RAIN ? mid : pale, sky == FOG ? 217 : LV_OPA_COVER);
+          tint(id(sky_far), pale, 166);
+          show(id(sky_rain), sky == RAIN || sky == STORM);
+          tint(id(sky_rain), night ? 0x6F8FB5 : 0x9FC3E6, 191);
+          show(id(sky_snow), sky == SNOW);
+          tint(id(sky_snow), 0xFFFEFA, 230);
+          show(id(sky_bolt), sky == STORM);
+          tint(id(sky_bolt), 0xF0C75E);
+          for (auto *band : {id(sky_fog_0), id(sky_fog_1), id(sky_fog_2), id(sky_fog_3), id(sky_fog_4)}) {
+            show(band, sky == FOG);
+            lv_obj_set_style_bg_color(band, lv_color_hex(night ? 0xC9D2D8 : 0xE3ECE0), LV_PART_MAIN);
+          }
+
+  # The condition and forecast lines start right of the temperature, however wide it is, and stop short
+  # of the rain beside the longest line.
+  - id: place_weather_text
+    then:
+      - lambda: |-
+          lv_obj_update_layout(id(outside_temperature));
+          const int32_t left = lv_obj_get_x(id(outside_temperature)) + lv_obj_get_width(id(outside_temperature)) + 36;
+          const int32_t right = lv_obj_get_x(lv_obj_get_parent(id(home_hero_top))) + ${sky_text_right};
+          for (auto *line : {id(outside_condition), id(today_forecast)}) {
+            lv_obj_set_x(line, left);
+            lv_obj_set_width(line, right - left);
+          }
 
   - id: apply_theme_mode
     then:

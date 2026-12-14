@@ -6,7 +6,7 @@ from pathlib import Path
 import cairosvg
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
-from dashboard import golden  # noqa: E402
+from dashboard import golden, sky  # noqa: E402
 
 OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
@@ -59,10 +59,8 @@ def house(wall, ink, door, road_opacity):
             f'<path d="M15 54 V68 M8 61 H22 M65 54 V68 M58 61 H72" stroke="{wall}" stroke-width="1.6"/></g>')
 
 
+# The sky stays empty: the weather is drawn over it by widgets (tools/dashboard/sky.py).
 save('home_hero', card(640, 520, '#22523D', '''
-<g transform="translate(205.6 -10.9) scale(0.67)"><circle cx="508" cy="118" r="54" fill="#F0C75E"/>
-<g fill="#E3ECE0"><circle cx="452" cy="160" r="38"/><circle cx="500" cy="146" r="50"/><circle cx="556" cy="162" r="36"/>
-<rect x="414" y="160" width="180" height="38" rx="19"/></g></g>
 <path d="M0 380 C120 320 220 350 320 372 C430 396 520 330 640 344 L640 520 L0 520 Z" fill="#2E6648"/>
 <path d="M0 430 C140 392 260 420 380 440 C470 455 560 420 640 414 L640 520 L0 520 Z" fill="#3A7A57"/>
 ''' + pines('#1B4631', '#163C2B') + '''
@@ -204,6 +202,12 @@ for name, body in glyphs.items():
 for name, (size, body, vb) in masks.items():
     w, h = size if isinstance(size, tuple) else (size, size)
     save(name, icon(w, h, body, vb))
+
+
+# The weather in the Home hero's sky: A8 masks, recoloured on the panel.
+for name, make in sky.MASKS.items():
+    w, h, body = make()
+    save(name, icon(w, h, body))
 
 
 # Yoshi's animation frames (Yoshi is a widget over the Home hero, not part of the picture).

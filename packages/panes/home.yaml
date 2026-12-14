@@ -108,6 +108,141 @@
     src: img_moon_0
     id: home_moon
     hidden: true
+- obj:
+    x: 526
+    y: 104
+    width: 156
+    height: 156
+    bg_opa: 14%
+    radius: 78
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_halo
+    hidden: true
+    bg_color: 15779678
+- obj:
+    x: 558
+    y: 136
+    width: 92
+    height: 92
+    bg_opa: COVER
+    radius: 46
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_sun
+    hidden: true
+    bg_color: 15779678
+- image:
+    x: 519
+    y: 118
+    src: img_sky_puff_back
+    id: sky_back
+    hidden: true
+    image_recolor_opa: COVER
+- image:
+    x: 467
+    y: 159
+    src: img_sky_puff_front
+    id: sky_front
+    hidden: true
+    image_recolor_opa: COVER
+- image:
+    x: 622
+    y: 349
+    src: img_sky_puff_far
+    id: sky_far
+    hidden: true
+    image_recolor_opa: COVER
+- image:
+    x: 504
+    y: 250
+    src: img_sky_rain
+    id: sky_rain
+    hidden: true
+    image_recolor_opa: COVER
+- image:
+    x: 404
+    y: 250
+    src: img_sky_snow
+    id: sky_snow
+    hidden: true
+    image_recolor_opa: COVER
+- image:
+    x: 566
+    y: 248
+    src: img_sky_bolt
+    id: sky_bolt
+    hidden: true
+    image_recolor_opa: COVER
+- obj:
+    x: 48
+    y: 460
+    width: 80
+    height: 18
+    bg_opa: 26%
+    radius: 9
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_fog_0
+    hidden: true
+- obj:
+    x: 408
+    y: 444
+    width: 280
+    height: 18
+    bg_opa: 26%
+    radius: 9
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_fog_1
+    hidden: true
+- obj:
+    x: 448
+    y: 490
+    width: 240
+    height: 18
+    bg_opa: 26%
+    radius: 9
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_fog_2
+    hidden: true
+- obj:
+    x: 48
+    y: 510
+    width: 80
+    height: 18
+    bg_opa: 26%
+    radius: 9
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_fog_3
+    hidden: true
+- obj:
+    x: 428
+    y: 540
+    width: 200
+    height: 18
+    bg_opa: 26%
+    radius: 9
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_fog_4
+    hidden: true
 - animimg:
     id: golden
     x: 280
@@ -132,22 +267,22 @@
     text_color: '0xFFFEFA'
     id: outside_temperature
 - label:
-    x: 248
+    x: 194
     y: 256
     text: Waiting for weather
     text_font: f26
     text_color: '0xFFFEFA'
     id: outside_condition
-    width: 400
+    width: 410
     long_mode: DOT
 - label:
-    x: 248
+    x: 194
     y: 290
     text: Forecast unavailable
     text_font: f22
     text_color: '0xB9CDBE'
     id: today_forecast
-    width: 420
+    width: 410
     long_mode: DOT
 - obj:
     x: 712

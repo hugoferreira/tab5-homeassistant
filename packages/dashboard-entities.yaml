@@ -60,6 +60,8 @@ text_sensor:
       - lambda: |-
           const auto text = tab5_dashboard::weather_text(x);
           tab5_dashboard::set_text({id(outside_condition), id(fc_condition)}, text.c_str());
+          id(sky_state) = x;
+      - script.execute: update_sky
       - script.execute: {id: update_connection, online: true}
 
   - platform: homeassistant
@@ -116,6 +118,7 @@ sensor:
       - lambda: |-
           const auto text = std::isfinite(x) ? str_sprintf("%.0f°", x) : std::string("--°");
           tab5_dashboard::set_text({id(outside_temperature), id(fc_now)}, text.c_str());
+      - script.execute: place_weather_text
 
   - platform: homeassistant
     id: outside_humidity_source

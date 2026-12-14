@@ -41,3 +41,10 @@ api:
         pose: string
       then:
         - lambda: id(set_golden_pose)->execute(pose);
+    # The Home hero's sky for a Home Assistant weather state ("rainy", "fog", …) until the weather changes.
+    - action: debug_sky
+      variables:
+        state: string
+      then:
+        - lambda: id(sky_state) = state;
+        - script.execute: update_sky

@@ -3,7 +3,7 @@ import json
 
 import yaml
 
-from . import golden
+from . import golden, sky
 from .panes import PANES, dialogs
 from .theme import DARK, LIGHT, ROLES, hex_literal
 
@@ -29,7 +29,8 @@ IMAGES = [(f'{n}_{p}', f'{n}_{p}', 'opaque' if p == 'mid' else 'alpha')
     [(f'mask_{n}',) * 2 + ('mask',) for n in 'lamp fan bulb drop person sofa_room desk_room bed_room dev_bolt dev_tv '
                                              'dev_server dev_printer sliders auto sun moon lock'.split()] + \
     [(f'glyph_{g}',) * 2 + ('mask',) for g in 'sofa desk bath plant'.split()] + \
-    [(f'golden_{p}_{i}',) * 2 + ('alpha',) for p, (_, n, _, _) in golden.POSES.items() for i in range(n)]
+    [(f'golden_{p}_{i}',) * 2 + ('alpha',) for p, (_, n, _, _) in golden.POSES.items() for i in range(n)] + \
+    [(name,) * 2 + ('mask',) for name in sky.MASKS]
 SWIPE = '''  styles: b_canvas
   bg_opa: COVER
   pad_all: 0
@@ -58,6 +59,9 @@ def golden_poses():
 def dashboard_ui():
     _, _, order, ms = golden.POSES['circling']
     circling_ms = ms * len(order)
+    sky_subs = '\n'.join(f'  sky_{k}: "{v}"' for k, v in dict(
+        sun_x=sky.SUN['clear'][0], sun_y=sky.SUN['clear'][1], sun_r=sky.SUN['clear'][2], part_x=sky.SUN['part'][0],
+        part_y=sky.SUN['part'][1], part_r=sky.SUN['part'][2], text_right=sky.EDGE[0] - 10).items())
     spot_list = [spot for spot, weight in golden.NIGHT_SPOTS.items() for _ in range(weight)]
     spots = ', '.join(f'"{spot}"' for spot in spot_list)
     fonts = '\n'.join(f'  - {{id: {i}, file: {OUTFIT % w}, size: {s}, bpp: 4'
@@ -73,6 +77,7 @@ def dashboard_ui():
 substitutions:
   images: images
   golden_circling_ms: "{circling_ms}"
+{sky_subs}
 
 globals:
   # Yoshi's sleeping spot tonight (golden_new_spot picks it; dashboard-state plays it at night).

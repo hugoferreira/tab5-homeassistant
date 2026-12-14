@@ -3,7 +3,7 @@
 Each pane function takes its 1-based position and returns its widgets; positions inside a card are
 offsets from the card's corner, and cards come from splitting CONTENT with columns() and stack().
 """
-from . import floorplan, golden
+from . import floorplan, golden, sky
 from .theme import fixed
 from .ui import (CONTENT, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
                  check_only, chip, columns, dialog, fixed_box, fixed_card, header, hero, image, label, markers, muted,
@@ -12,6 +12,22 @@ from .ui import (CONTENT, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, 
 
 def chrome(title, link, position, body, *extra):
     return [*header(title, link, *extra), *body, markers(position, len(PANES))]
+
+
+def sky_widgets(x, y):
+    """The weather in the hero's sky, all hidden until update_sky picks the condition (see sky.py)."""
+    def disc(id, cx, cy, r, **kw):
+        return box(x + cx - r, y + cy - r, 2 * r, 2 * r, radius=r, id=id, hidden=True, bg_color=0xF0C75E, **kw)
+
+    def mask(id, src, bx, by):
+        return image(f'img_{src}', x + bx, y + by, id=id, hidden=True, image_recolor_opa='COVER')
+
+    return [disc('sky_halo', *sky.HALO, bg_opa='14%'), disc('sky_sun', *sky.SUN['clear']),
+            *[mask(f'sky_{n}', f'sky_puff_{n}', *sky.puff_box(n)[:2]) for n in ('back', 'front', 'far')],
+            mask('sky_rain', 'sky_rain', *sky.RAIN[:2]), mask('sky_snow', 'sky_snow', *sky.SNOW[:2]),
+            mask('sky_bolt', 'sky_bolt', *sky.BOLT[:2]),
+            *[box(x + fx, y + fy, fw, 18, radius=9, id=f'sky_fog_{i}', hidden=True, bg_opa='26%')
+              for i, (fx, fy, fw) in enumerate(sky.FOG)]]
 
 
 def home(position):
@@ -29,6 +45,7 @@ def home(position):
     return chrome('Home', 'link_home', position, [
         hero('home_hero', left, id='home_hero'),
         image('img_moon_0', x + 510, y + 28, id='home_moon', hidden=True),  # beside the clock, top right
+        *sky_widgets(x, y),
         {'animimg': dict(id='golden', x=x + 232, y=y + 415, auto_start=True,  # by the door; set_golden_pose
                          src=[f'img_golden_awake_{f}' for f in golden.POSES['awake'][2]],
                          duration=f"{golden.POSES['awake'][3] * len(golden.POSES['awake'][2])}ms")},
@@ -36,9 +53,10 @@ def home(position):
         # themselves 36 px from the card's top and left edges.
         label('--:--', x + 32, y - 2, 'f128', 'white', id='clock_time'),
         label('--°', x + 40, y + 148, 'f64', 'white', id='outside_temperature'),  # baseline on the forecast line's
-        label('Waiting for weather', x + 200, y + 156, 'f26', 'white', id='outside_condition', width=400,
+        # place_weather_text moves these two right of the temperature, up to the rain beside the longest line.
+        label('Waiting for weather', x + 146, y + 156, 'f26', 'white', id='outside_condition', width=410,
               long_mode='DOT'),
-        label('Forecast unavailable', x + 200, y + 190, role='on_green', id='today_forecast', width=420,
+        label('Forecast unavailable', x + 146, y + 190, role='on_green', id='today_forecast', width=410,
               long_mode='DOT'),
         card(room, [
             muted('Living Room', 32, 26, 'f24'),
