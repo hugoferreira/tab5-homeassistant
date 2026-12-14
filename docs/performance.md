@@ -34,6 +34,7 @@ Changes that got here, measured before and after:
 | Read the charger's status pin every 250 ms instead of over I²C on every loop pass | ~1.2 % of the loop; 250 ms still catches the ~2 Hz blinking that means no battery |
 | LVGL's shadow cache, and one opacity change per bulb for the twinkle | The bulbs' identical glows are copied rather than blurred again |
 | Festive motion and the twinkle only while Home shows, still in sleep mode | No work for a scene nobody sees |
+| Only the scene's view on show is kept up to date (hero or screensaver); the other's Yoshi is stopped | No redraws behind the screensaver |
 
 Tried and left out: rendering with two LVGL draw units on both cores (with LVGL's FreeRTOS layer). The draw threads took about 10 % of a core while the main loop fell only from ~14 % to ~12.5 %, and frames were no faster, because most of the loop's time is LVGL's own bookkeeping rather than drawing.
 
@@ -54,3 +55,5 @@ With the Christmas lights twinkling the main loop measured 10–13 % of a core, 
 Home's landscape used to be cut into three strips per picture (transparent top and bottom, an opaque RGB565 middle) to save the alpha plane in flash. Compressed, the opaque middle's alpha plane costs almost nothing, so each landscape is now one picture.
 
 The fonts (about 220 KiB) are left as ESPHome generates them.
+
+The screensaver's pictures are a second, larger set. Estimated in Python with the platform's own encoding, they add about 220 KiB compressed and 6.6 MiB decompressed (the hero's set: about 130 KiB and 2.7 MiB), so the image cache grows to about 11.5 MiB of the 32 MiB of PSRAM; a picture is only decompressed when first drawn, so the cache fills only once the screensaver has shown that picture. Its four fonts (176 and 88 px digits, 36 and 30 px text) add an estimated 250 KiB. Neither the firmware size nor the CPU with the screensaver showing has been measured on the panel yet.
