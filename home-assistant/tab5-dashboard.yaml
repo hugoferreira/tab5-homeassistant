@@ -62,6 +62,11 @@ actions:
       command: >-
         {{ trigger.to_state.attributes.event_type if origin == 'panel'
            else 'plug_states' if origin == 'plugs' else 'refresh_info' }}
+      # The plugs' switches and states go to the panel on a refresh and after a plug changes, not on every door
+      # or presence change.
+      plug_run: >-
+        {{ (command == 'refresh_info' and origin != 'contacts') or command == 'plug_states'
+           or command.startswith('plug_') }}
       # Each plug's on/off switch is found from the device of its power sensor, in Power-pane order.
       plug_sensors:
         tv: sensor.power_plug_4_power
@@ -70,6 +75,7 @@ actions:
         mafalda: sensor.power_plug_1_power
         printer: sensor.power_plug_2_power
       plug_switches: >-
+        {% if not plug_run %}{{ {} }}{% else %}
         {% set found = namespace(entries=[]) %}
         {% for key in ['tv', 'server', 'hugo', 'mafalda', 'printer'] %}
           {% set device = device_id(plug_sensors[key]) %}
@@ -85,7 +91,7 @@ actions:
           {% endfor %}
           {% set found.entries = found.entries + [(key, pick.entity)] %}
         {% endfor %}
-        {{ dict(found.entries) }}
+        {{ dict(found.entries) }}{% endif %}
   - choose:
       - conditions: "{{ command == 'refresh_info' }}"
         sequence:
@@ -285,7 +291,7 @@ actions:
               - wait_template: "{{ is_state(plug_target, plug_wanted) }}"
                 timeout: 5
                 continue_on_timeout: true
-  - if: "{{ command in ['refresh_info', 'plug_states'] or command.startswith('plug_') }}"
+  - if: "{{ plug_run }}"
     then:
       - action: esphome.m5stack_tab5_panel_plugs
         continue_on_error: true

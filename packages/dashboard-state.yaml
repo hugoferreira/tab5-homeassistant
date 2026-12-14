@@ -108,23 +108,15 @@ time:
           - script.execute: update_sleep_schedule
 
 api:
+  # Only Home Assistant's connection asks for the forecast, contacts and plugs: a log or capture client (the device
+  # scripts, `esphome logs`) connecting would otherwise make Home Assistant send them all again. The script
+  # restarts on each connection, so a quick reconnect sends them once.
   on_client_connected:
-    - delay: 3s
     - if:
         condition:
-          api.connected:
-            state_subscription_only: true
+          lambda: return client_info.rfind("Home Assistant", 0) == 0;
         then:
-          - script.execute: {id: update_connection, online: true}
-          - event.trigger: {id: panel_command, event_type: refresh_info}
-    - delay: 30s
-    - if:
-        condition:
-          lambda: return !id(forecast_received);
-        then:
-          - lvgl.label.update:
-              id: fc_updated
-              text: "No forecast yet: update the Tab5 automation in Home Assistant"
+          - script.execute: home_assistant_connected
 
   on_client_disconnected:
     - if:
@@ -188,6 +180,26 @@ lvgl:
         - script.execute: idle_rotation
 
 script:
+  - id: home_assistant_connected
+    mode: restart
+    then:
+      - delay: 3s
+      - if:
+          condition:
+            api.connected:
+              state_subscription_only: true
+          then:
+            - script.execute: {id: update_connection, online: true}
+            - event.trigger: {id: panel_command, event_type: refresh_info}
+      - delay: 30s
+      - if:
+          condition:
+            lambda: return !id(forecast_received);
+          then:
+            - lvgl.label.update:
+                id: fc_updated
+                text: "No forecast yet: update the Tab5 automation in Home Assistant"
+
   - id: idle_rotation
     mode: restart
     then:

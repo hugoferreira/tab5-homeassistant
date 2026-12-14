@@ -15,6 +15,7 @@ automation:
     alias: Tab5 Tube
     description: Sends the Tab5 panel the next trains at its stops while its Tube pane shows.
     mode: single
+    max_exceeded: silent  # a slow TfL reply can outlast the 30 s: skip that poll rather than warn
     triggers:
       - trigger: state
         entity_id: binary_sensor.m5stack_tab5_tube_shown
@@ -57,7 +58,7 @@ automation:
             jubilee: {}
             elizabeth: {'inbound': 'W', 'outbound': 'E'}
             dlr: {'inbound': 'N', 'outbound': 'S'}
-          # Per stop, line and direction, the next four trains, leaving out those that end at the stop.
+          # Per stop, line and direction, the next 4 trains, leaving out those that end at the stop.
           trains: >-
             {% set out = namespace(rows=[], seen={}) %}
             {% for key, stop in stops.items() %}
