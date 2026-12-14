@@ -51,6 +51,16 @@ The display path changes of 14 December 2026 (no wait after queuing a frame, two
 
 The main loop no longer blocks for up to one panel refresh (20.7 ms) on every update, so animated scenes run at a higher update rate for about the same CPU; each update rotates less. After a slide, no pane is redrawn in full any more (24 of 24 slides did before, 0 after), and `panel-check`-style captures after every slide match LVGL's frame pixel for pixel on static panes.
 
+Skipping unchanged style, text and picture sets (14 December 2026, same method), after the display path changes → after:
+
+| On screen | Main loop |
+| --- | --- |
+| Tube pane, with trains | 14.0 / 3.8 % → 1.7 / 2.0 % |
+| Home at night with the Christmas lights | 14.5 / 13.8 % → 9.7 / 12.5 % |
+| Screensaver at night with the Christmas lights | 17.0 / 19.9 % → 15.5 / 18.1 % |
+
+The Tube pane repainted every row, marker and map line every 10 s, and laid out the screen twice; now a tick changes the minutes and the markers that moved. The Home scene and the device lists repaint as before, but only what differs is drawn.
+
 Changes that got here, measured before and after:
 
 | Change | Effect |
@@ -80,7 +90,7 @@ With the Christmas lights twinkling the main loop measured 10–13 % of a core, 
 
 Home's landscape used to be cut into three strips per picture (transparent top and bottom, an opaque RGB565 middle) to save the alpha plane in flash. Compressed, the opaque middle's alpha plane costs almost nothing, so each landscape is now one picture.
 
-The fonts (about 220 KiB) are left as ESPHome generates them.
+The fonts (about 220 KiB) are left as ESPHome generates them, but a font that shows only numbers gets only their glyphs: `f96`, `f128`, `f88`, `f176`, and `f64` (temperatures and the energy cost; 51,250 bytes saved). Properties most widgets share are shared styles (`ui.STYLES` and the button looks in `tools/dashboard/ui.py`) rather than one local property per widget: 8,415 → 6,442 local style sets in the generated `setup()`, 18,844 bytes less flash. Together the firmware went from 30.7 % to 29.9 % of the app partition.
 
 The screensaver's pictures are a second, larger set, and its four fonts (176 and 88 px digits, 36 and 30 px text) come with it. Measured on the compiled firmware:
 
