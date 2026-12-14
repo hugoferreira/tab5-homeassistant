@@ -65,7 +65,9 @@ PLACEHOLDER = re.compile(r'\$\{(\w+)\}')
 
 def entities_yaml(notice):
     lines = ''.join(f'    {key}: {entity}\n' for key, entity in ENTITIES.items())
-    return f'# {notice}\n# Source: tools/dashboard/entities.py.\nsubstitutions:\n  dashboard_entity:\n{lines}'
+    zone = HOUSE.get('timezone', 'Europe/London')
+    return (f'# {notice}\n# Source: tools/dashboard/entities.py.\nsubstitutions:\n  house_timezone: {zone}\n'
+            f'  dashboard_entity:\n{lines}')
 
 
 def values():

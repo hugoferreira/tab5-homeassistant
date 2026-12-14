@@ -26,8 +26,17 @@ def test_both_homes_load(example):
     (lambda h: h['home'].__setitem__('room', 'attic'), 'home.room'),
     (lambda h: [p.__setitem__('locked', True) for p in h['power']['plugs']], 'power.plugs'),
     (lambda h: h['panes'].append({'kind': 'tube', 'title': 'Tube'}), 'panes'),
+    (lambda h: h['panes'].append({'kind': 'power', 'title': 'Again'}), 'panes'),
+    (lambda h: h.__setitem__('timezone', 'London time'), 'timezone'),
 ])
 def test_broken_homes_name_the_problem(example, break_it, where):
     break_it(example)
     with pytest.raises(house.HouseError, match=where):
         house.check(example)
+
+
+@pytest.mark.parametrize('kinds', [['home'], ['home', 'alerts', 'forecast'], ['home', 'power', 'lights', 'air']])
+def test_panes_can_be_left_out_or_reordered(example, kinds):
+    titles = {p['kind']: p['title'] for p in example['panes']}
+    example['panes'] = [{'kind': k, 'title': titles[k]} for k in kinds]
+    house.check(example)
