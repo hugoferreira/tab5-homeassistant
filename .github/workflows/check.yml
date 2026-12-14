@@ -1,0 +1,49 @@
+name: Check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  generated:
+    name: Generated files and pyflakes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml pyflakes
+      # Fails if a committed file under packages/ differs from what tools/dashboard generates.
+      - run: python tools/lay_out_panes.py --check
+      - run: pyflakes tools images components
+
+  config:
+    name: ESPHome config (${{ matrix.panel }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        panel: [ili9881c, st7123, st7121]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/workflows/check.yml
+      # Same as esphome.min_version in tab5.yaml; lz4 is what components/lz4_image needs to compile.
+      - run: pip install esphome==2026.11.2 lz4
+      # secrets.yaml is not committed: validation needs placeholder values of the right shape.
+      - name: Write placeholder secrets.yaml
+        run: |
+          cat > secrets.yaml <<EOF
+          api_encryption_key: "$(openssl rand -base64 32)"
+          setup_ap_password: "ci-placeholder"
+          wifi_ssid: "ci"
+          wifi_password: "ci-placeholder"
+          EOF
+      - run: esphome -s panel ${{ matrix.panel }} config tab5.yaml
