@@ -11,6 +11,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "lvgl.h"
+#include "esphome/components/mipi_dsi/red_filter.h"
 #include "lwip/sockets.h"
 
 namespace tab5_screenshot {
@@ -60,12 +61,7 @@ inline void service(lv_display_t *display, bool red = false, const void *panel =
     }
     if (red) {  // Match what the panel shows in sleep mode (same mapping as the display's red filter).
       auto *px = reinterpret_cast<uint16_t *>(frame);
-      for (size_t i = 0; i < frame_w * frame_h; i++) {
-        const uint32_t r = px[i] >> 11, g = (px[i] >> 5) & 0x3F, b = px[i] & 0x1F;
-        int32_t v = ((307 * ((447 * r + 741 * g + 152 * b) >> 8)) >> 8) - 26;
-        v = v < 0 ? 0 : v > 255 ? 255 : v;
-        px[i] = static_cast<uint16_t>((v >> 3) << 11);
-      }
+      for (size_t i = 0; i < frame_w * frame_h; i++) px[i] = esphome::mipi_dsi::red565(px[i]);
     }
   } else {
     ESP_LOGW(TAG, "No memory for a %ux%u capture", (unsigned) frame_w, (unsigned) frame_h);

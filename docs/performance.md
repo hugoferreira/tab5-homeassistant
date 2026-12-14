@@ -5,9 +5,9 @@ The Tab5's panel is a 720 × 1280 portrait MIPI DSI screen used in landscape, an
 ## Display path
 
 - **Direct mode**: LVGL keeps one complete landscape frame in its buffer and redraws only the areas it invalidates.
-- **Two panel framebuffers**: the panel shows one while the other is prepared; switching happens between refreshes, so nothing tears.
+- **Three panel framebuffers**: the panel shows one while another is prepared; switching happens between refreshes, so nothing tears. Outside a slide the driver writes into the buffer the panel showed before the current one, so each repair covers two frames of changes; the third buffer holds the outgoing pane during a slide. Queuing a frame doesn't wait for the panel to switch: whoever writes a framebuffer next waits, and by then the switch has usually happened.
 - **Changed areas only**: each framebuffer keeps a short list (up to 16) of the areas that no longer match LVGL's frame. After each refresh those areas are rotated into the framebuffer being prepared by the P4's pixel-processing accelerator (PPA), one rectangle at a time. Rectangles are merged only when that costs no extra pixels, or at the smallest cost when the list is full, so scattered changes (a twinkling bulb on the roof, one on a pine, Yoshi's tail) don't grow into one large box.
-- **Pane slides**: a swipe keeps the outgoing pane in its framebuffer and renders the incoming pane once. It then copies two spans of scanlines per frame and switches the panel to each completed frame between refreshes; both snapshots stay fixed throughout. If widgets change during the slide, LVGL redraws the active pane once the slide finishes. Before this, a synchronized LVGL animation presented three frames per swipe; the compositor presents 12–14 frames per swipe, a median of about 46 fps across 14 slides on the device. The 60 MHz pixel clock and 940 × 1324 total timing give a refresh rate of about 48.2 Hz ([ILI9881C panel timings](../components/mipi_dsi/models/m5stack.py)).
+- **Pane slides**: a swipe keeps the outgoing pane in its framebuffer and renders the incoming pane once. It then copies two spans of scanlines per frame and switches the panel to each completed frame between refreshes; both snapshots stay fixed throughout. Areas invalidated during the slide wait in LVGL's list and are drawn once it finishes; only a flush LVGL had to drop during the slide (a forced refresh) makes it redraw the whole pane. Before this, a synchronized LVGL animation presented three frames per swipe; the compositor presents 12–14 frames per swipe, a median of about 46 fps across 14 slides on the device. The 60 MHz pixel clock and 940 × 1324 total timing give a refresh rate of about 48.2 Hz ([ILI9881C panel timings](../components/mipi_dsi/models/m5stack.py)).
 
 ## Sleep mode
 
@@ -39,6 +39,17 @@ The screensaver, measured the same way on 14 December 2026, with Home's hero alo
 Full screen, the lights and fireworks cost about one and a half times what they cost in the hero: the lights run along a roof and pines 1.4 times larger, and the bursts are larger. Sleep mode's red filter runs over every rotated pixel, so its rotation time follows the share of the screen that changed. Showing the screensaver redraws the whole screen in one LVGL pass of 260–380 ms (the first time also decompressing its pictures), which LVGL's watchdog reports as "took a long time"; leaving it redraws Home in about 100 ms.
 
 Nearly all of it is LVGL: deciding what to redraw and drawing it. Wi-Fi, the Home Assistant connection, sensors and the festive animation code each take about 1 % or less.
+
+The display path changes of 14 December 2026 (no wait after queuing a frame, two-frame repairs, no full redraw after a slide), measured with `profile.yaml` over two or three 30-second windows each, before → after:
+
+| On screen | Main loop | Updates per second | Screen rotated per update | Rotation per update |
+| --- | --- | --- | --- | --- |
+| Home by day | 6–7 % → 7 % | 1.8–2.2 → 2.5–3.6 | 3–5 % → 1–4 % | 2.7–4.1 → 1.8–4.1 ms |
+| Home at night with the Christmas lights | 11–13 % → 14 % | 2.7–3.0 → 3.3–3.9 | 4–5 % in 12–15 rectangles → 3–4 % in 8–12 | 4.6–5.4 → 3.5–4.2 ms |
+| Screensaver at night with the Christmas lights | 12–19 % → 17–20 % | 3.0–3.2 → 2.9–3.9 | 7–12 % in 13–15 rectangles → 5–8 % in 5–11 | 6.1–7.8 → 4.6–6.1 ms |
+| 24 slides between Home and Forecast | 13 % → 4–9 % | | 55 % → 21 % (the updates after each slide) | 24.5 → 10.9 ms |
+
+The main loop no longer blocks for up to one panel refresh (20.7 ms) on every update, so animated scenes run at a higher update rate for about the same CPU; each update rotates less. After a slide, no pane is redrawn in full any more (24 of 24 slides did before, 0 after), and `panel-check`-style captures after every slide match LVGL's frame pixel for pixel on static panes.
 
 Changes that got here, measured before and after:
 

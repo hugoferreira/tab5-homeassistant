@@ -80,7 +80,11 @@ class MipiDsi final : public display::Display {
   void set_red_filter(bool on);
   bool red_filter() const { return this->red_filter_; }
   // The DPI framebuffer on the panel now (portrait, width x height RGB565), for debug captures.
-  const void *visible_frame() const { return this->frame_buffers_[this->visible_buffer_]; }
+  // The frame on the panel: a queued buffer is shown from the next refresh, and nothing may wait for that swap
+  // (a static pane renders nothing more), so count it as shown.
+  const void *visible_frame() const {
+    return this->frame_buffers_[this->swap_pending_ ? this->queued_buffer_ : this->visible_buffer_];
+  }
   uint32_t panel_width() const { return this->width_; }
   uint32_t panel_height() const { return this->height_; }
 #endif
@@ -138,6 +142,7 @@ class MipiDsi final : public display::Display {
   bool has_presented_{false};
   uint8_t visible_buffer_{0};
   uint8_t queued_buffer_{0};
+  uint8_t previous_buffer_{1};  // the one on screen before visible_buffer_: written next outside slides
   void *frame_buffers_[SYNC_BUFFER_COUNT]{};
   SemaphoreHandle_t frame_done_{nullptr};
   async_memcpy_handle_t copy_dma_{nullptr};
@@ -146,7 +151,6 @@ class MipiDsi final : public display::Display {
   ppa_client_handle_t ppa_client_{nullptr};
   bool ppa_failed_{false};
   lv_display_t *lvgl_display_{nullptr};
-  lv_display_flush_cb_t original_flush_{nullptr};
   void *incoming_frame_{nullptr};
   // Areas of each DPI framebuffer that no longer match LVGL's (always complete) draw buffer.
   Areas stale_[SYNC_BUFFER_COUNT]{};

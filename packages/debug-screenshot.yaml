@@ -33,6 +33,7 @@ api:
       then:
         - script.execute: leave_screensaver
         - lambda: |-
+            lv_display_trigger_activity(nullptr);  // as a touch would: no screensaver or idle rotation right after
             lv_obj_set_hidden(id(tab5_details), true);
             lv_obj_set_hidden(id(plug_confirm), true);
             id(home_panel).show_page(page, LV_SCREEN_LOAD_ANIM_NONE, 0);
@@ -93,3 +94,10 @@ api:
       then:
         - lambda: tab5_scene::s.fest_override = tab5_scene::festivity_named(name);
         - script.execute: update_scene
+    # A pane slide, as a swipe would start it (forward: to the next pane), to measure the slide path.
+    - action: debug_slide
+      variables:
+        forward: bool
+      then:
+        - lambda: lv_display_trigger_activity(nullptr);
+        - script.execute: {id: slide_pane, forward: !lambda return forward;}
