@@ -4,8 +4,9 @@ It takes the same options as ESPHome's `file` platform and encodes the pixels wi
 bytes are the layouts LVGL expects (RGB565, RGB565 with an alpha plane, A8). Those bytes are then put in LVGL's
 compressed-image layout: a 12-byte header (method, compressed size, decompressed size) followed by an LZ4 block.
 LZ4Image marks its LVGL descriptor as compressed. LVGL decompresses an image the first time it is drawn and keeps it
-in its image cache, so LV_USE_LZ4, LV_BIN_DECODER_RAM_LOAD and a cache that holds the pictures in use are needed
-(components/mipi_dsi/display.py sets them).
+in its image cache. This platform turns on what that needs in lv_conf.h: the LZ4 decoder, RAM loading in LVGL's
+binary decoder, and an image cache sized to hold every compressed image decompressed, with a quarter more for
+LVGL's bookkeeping. ESPHome writes lv_conf.h only after every image a widget uses has been generated.
 
 An image that LZ4 cannot make at least 10 % smaller is stored uncompressed and drawn in place. Only LVGL can draw
 these images: ESPHome's own display drawing reads the pixels directly. If ESPHome's `file` platform gains
@@ -31,13 +32,16 @@ from esphome.components.image import (
 )
 import esphome.config_validation as cv
 from esphome.const import CONF_DITHER, CONF_FILE, CONF_ID, CONF_RAW_DATA_ID, CONF_RESIZE, CONF_TYPE
-from esphome.core import EsphomeError, HexInt
+from esphome.components.lvgl import defines as lvgl_defines
+from esphome.core import CORE, EsphomeError, HexInt
 
 lz4_image_ns = cg.esphome_ns.namespace("lz4_image")
 LZ4Image = lz4_image_ns.class_("LZ4Image", image_ns.class_("Image"))
 
 LZ4_METHOD = 2  # LV_IMAGE_COMPRESS_LZ4
 MIN_SAVING = 0.10
+CACHE_HEADROOM = 1.25
+KEY_DECOMPRESSED = "lz4_image_decompressed"
 
 
 def _no_resize(config):
@@ -90,9 +94,20 @@ def compress(raw: bytes) -> bytes | None:
     return header + packed
 
 
+def need_lvgl_support(decompressed: int) -> None:
+    """Turn on LVGL's LZ4 decoding and grow its image cache by one more decompressed image."""
+    for macro in ("LV_USE_LZ4", "LV_USE_LZ4_INTERNAL", "LV_BIN_DECODER_RAM_LOAD"):
+        lvgl_defines.add_define(macro, "1")
+    total = CORE.data.get(KEY_DECOMPRESSED, 0) + decompressed
+    CORE.data[KEY_DECOMPRESSED] = total
+    lvgl_defines.get_defines()["LV_CACHE_DEF_SIZE"] = str(int(total * CACHE_HEADROOM))  # replaced as images add up
+
+
 async def to_code(config):
     raw, width, height, transparency = encode(config)
     packed = compress(raw)
+    if packed:
+        need_lvgl_support(len(raw))
     data = cg.progmem_array(config[CONF_RAW_DATA_ID], [HexInt(x) for x in (packed or raw)])
     cg.new_Pvariable(config[CONF_ID], data, width, height, get_image_type_enum(config[CONF_TYPE]),
                      get_transparency_enum(transparency), len(packed) if packed else 0)

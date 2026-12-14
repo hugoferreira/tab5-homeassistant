@@ -17,7 +17,7 @@ WIDGETS = {
     'fog': [f'sky_fog_{i}' for i in range(len(sky.FOG))],
     'pine_snow': [f'sky_pine_snow_{i}' for i in range(len(sky.PINES))],
     'puddles': [f'sky_puddle_{i}' for i in range(len(sky.PUDDLES))],
-    'land': ['home_land_top', 'home_land_mid', 'home_land_bot'],
+    'land': 'home_land',
     'xmas': 'xmas', 'fireworks': 'fest_fireworks', 'lanterns': 'fest_lanterns', 'bats': 'fest_bats',
     'saojoao': 'fest_saojoao', 'easter': 'fest_easter', 'halloween': 'fest_halloween', 'bonfire': 'fest_bonfire',
     'valentine': 'fest_valentine', 'newyear': 'fest_newyear', 'pumpkin': 'fest_pumpkin',
@@ -29,8 +29,7 @@ WIDGETS = {
 }
 # Pictures: field in tab5_scene::Pictures -> image id.
 PICTURES = {
-    'land_day': ['img_home_land_top', 'img_home_land_mid', 'img_home_land_bot'],
-    'land_night': ['img_home_land_night_top', 'img_home_land_night_mid', 'img_home_land_night_bot'],
+    'land_day': 'img_home_land', 'land_night': 'img_home_land_night',
     'moon': [f'img_moon_{i}' for i in range(8)],
     'pumpkin': 'img_fest_pumpkin', 'pumpkin_lit': 'img_fest_pumpkin_lit',
     'hat_party': 'img_fest_hat_party', 'hat_witch': 'img_fest_hat_witch',

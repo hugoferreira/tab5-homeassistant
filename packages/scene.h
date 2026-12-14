@@ -155,10 +155,8 @@ inline void update_sky() {
                       : sky == Sky::STORM ? SHADE_STORM[night] : Shade{0, LV_OPA_TRANSP};
   lv_obj_set_style_bg_color(w.sky, lv_color_mix(lv_color_hex(shade.colour), lv_color_hex(night ? SKY_NIGHT : SKY_DAY),
                                                 shade.opa), LV_PART_MAIN);
-  for (lv_obj_t *land : w.land) {
-    lv_obj_set_style_image_recolor(land, lv_color_hex(shade.colour), LV_PART_MAIN);
-    lv_obj_set_style_image_recolor_opa(land, shade.opa, LV_PART_MAIN);
-  }
+  lv_obj_set_style_image_recolor(w.land, lv_color_hex(shade.colour), LV_PART_MAIN);
+  lv_obj_set_style_image_recolor_opa(w.land, shade.opa, LV_PART_MAIN);
   const bool sun = !night && (sky == Sky::CLEAR || sky == Sky::PART || sky == Sky::FOG);
   show(w.sun, sun);
   show(w.halo, !night && sky == Sky::CLEAR);
@@ -253,14 +251,13 @@ inline void update_xmas(const Date &d) {
 // Day or night, tonight's moon, the weather and the calendar: call on a change of sun, each minute and from debug.
 inline void update(bool night_by_sun, const Date &d) {
   if (!s.bound) return;
-  if (w.sky == nullptr) return;  // before bind_scene
   const bool night = s.daylight_override >= 0 ? s.daylight_override == 1 : night_by_sun;
   const int moon = d.valid ? moon_phase(d.timestamp) : s.moon;
   if (!s.drawn || night != s.night || moon != s.moon) {
     s.drawn = true;
     s.night = night;
     s.moon = moon;
-    for (int i = 0; i < 3; i++) lv_image_set_src(w.land[i], night ? pic.land_night[i] : pic.land_day[i]);
+    lv_image_set_src(w.land, night ? pic.land_night : pic.land_day);
     if (moon >= 0) lv_image_set_src(w.moon, pic.moon[moon]);
     darken_at_night(w.yoshi);
   }

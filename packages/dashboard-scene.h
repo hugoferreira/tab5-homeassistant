@@ -75,7 +75,7 @@ struct Widgets {
   lv_obj_t * fog[5]{};
   lv_obj_t * pine_snow[6]{};
   lv_obj_t * puddles[4]{};
-  lv_obj_t * land[3]{};
+  lv_obj_t * land{nullptr};
   lv_obj_t * xmas{nullptr};
   lv_obj_t * fireworks{nullptr};
   lv_obj_t * lanterns{nullptr};
@@ -101,8 +101,8 @@ struct Widgets {
   lv_obj_t * update_progress{nullptr};
 };
 struct Pictures {
-  const lv_image_dsc_t * land_day[3]{};
-  const lv_image_dsc_t * land_night[3]{};
+  const lv_image_dsc_t * land_day{nullptr};
+  const lv_image_dsc_t * land_night{nullptr};
   const lv_image_dsc_t * moon[8]{};
   const lv_image_dsc_t * pumpkin{nullptr};
   const lv_image_dsc_t * pumpkin_lit{nullptr};

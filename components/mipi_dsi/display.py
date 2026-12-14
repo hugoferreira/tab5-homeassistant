@@ -72,27 +72,16 @@ from esphome.components.lvgl import defines as lvgl_defines
 _lvgl_add_define = lvgl_defines.add_define
 
 
-#
-# The pictures are LZ4-compressed (components/lz4_image): LVGL needs its LZ4 decoder, RAM loading in the binary
-# decoder, and an image cache in PSRAM that holds every decompressed picture (about 2.7 MiB in all), so each is
-# decompressed once rather than on every redraw. Uncompressed images in flash are drawn in place and never cached.
-EXTRA_DEFINES = {
-    "LV_DRAW_SW_SHADOW_CACHE_SIZE": "32",
-    "LV_USE_LZ4": "1",
-    "LV_USE_LZ4_INTERNAL": "1",
-    "LV_BIN_DECODER_RAM_LOAD": "1",
-    "LV_CACHE_DEF_SIZE": str(4 * 1024 * 1024),
-}
+# (components/lz4_image sets the LVGL options its compressed pictures need.)
 
 
-def _add_define_with_extras(macro, value="1"):
+def _add_define_with_shadow_cache(macro, value="1"):
     if macro == "LV_DRAW_SW_DRAW_UNIT_CNT":
-        for extra, extra_value in EXTRA_DEFINES.items():
-            _lvgl_add_define(extra, extra_value)
+        _lvgl_add_define("LV_DRAW_SW_SHADOW_CACHE_SIZE", "32")
     _lvgl_add_define(macro, value)
 
 
-lvgl_defines.add_define = _add_define_with_extras
+lvgl_defines.add_define = _add_define_with_shadow_cache
 
 from . import mipi_dsi_ns, models
 from .models import DsiDriverChip

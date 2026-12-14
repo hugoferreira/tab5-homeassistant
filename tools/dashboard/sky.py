@@ -39,10 +39,8 @@ FOG = [(0, 360, 80), (360, 344, 280), (400, 390, 240), (0, 410, 80), (380, 440, 
 
 # The hero is composed in layers, back to front: the sky's colour and its stars, the weather in the sky, the
 # landscape (hills, pines and the house, one picture for day and one for night), then what lies on the land (fog,
-# snow on the roof and pines, puddles) and Yoshi. The landscape starts at the chimney's top; below LAND_SPLIT it is
-# opaque down to the card's rounded bottom corners.
+# snow on the roof and pines, puddles) and Yoshi. The landscape starts at the chimney's top.
 LAND_Y = 236
-LAND_SPLIT = 384
 SKY = {'day': 0x22523D, 'night': 0x13233A}
 
 # Colours the panel gives the weather (dashboard-scene.h), by day and by night. Clouds come in four greys: pale

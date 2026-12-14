@@ -167,13 +167,7 @@ for pose, (_, frames, _, _) in golden.POSES.items():
         save(f'golden_{pose}_{frame}', golden.svg(pose, frame))
 
 
-# Home's landscape: alpha above the hills and in the bottom corners, opaque RGB565 between (two bytes a pixel
-# instead of three). The other panes' heroes are drawn from shapes on the panel (tools/dashboard/vector.py).
-STRIP = 32
-for name, land in LANDS.items():  # alpha above the hills and in the bottom corners, opaque between
-    split = sky.LAND_SPLIT - sky.LAND_Y
-    land.crop((0, 0, 640, split)).save(OUT / f'{name}_top.png')
-    middle = land.crop((0, split, 640, land.height - STRIP))
-    assert middle.split()[-1].getextrema()[0] == 255, name
-    middle.convert('RGB').save(OUT / f'{name}_mid.png')
-    land.crop((0, land.height - STRIP, 640, land.height)).save(OUT / f'{name}_bot.png')
+# Home's landscape, one picture for day and one for night: transparent above the hills and in the card's rounded
+# bottom corners. The other panes' heroes are drawn from shapes on the panel (tools/dashboard/vector.py).
+for name, land in LANDS.items():
+    land.save(OUT / f'{name}.png')

@@ -20,12 +20,10 @@ FONTS = [  # id, size, weight, extra keys; glyphs default to the full set (a YAM
 # Every picture is stored LZ4-compressed through components/lz4_image (an image platform; LVGL decompresses each
 # into its image cache when first drawn). Should ESPHome's file platform gain compression, change IMAGE_PLATFORM.
 IMAGE_PLATFORM = 'lz4_image'
-# (id stem, file stem, kind); heroes are split into alpha strips around an opaque middle (see images/render.py)
-KINDS = dict(alpha='type: RGB565, transparency: alpha_channel', opaque='type: RGB565',
+# (id stem, file stem, kind)
+KINDS = dict(alpha='type: RGB565, transparency: alpha_channel',
              mask='type: GRAYSCALE, transparency: alpha_channel')  # mask: LVGL A8, recoloured by the theme
-IMAGES = [(f'{n}_{p}', f'{n}_{p}', 'opaque' if p == 'mid' else 'alpha')
-          for n in ['home_land', 'home_land_night']
-          for p in ['top', 'mid', 'bot']] + \
+IMAGES = [(n, n, 'alpha') for n in ['home_land', 'home_land_night']] + \
     [('thermo', 'icon_thermo', 'alpha'), ('play', 'icon_play', 'alpha')] + \
     [(f'moon_{i}', f'moon_{i}', 'alpha') for i in range(8)] + \
     [(f'wx_{w}', f'wx_{w}', 'alpha') for w in 'sun part cloud rain moon mooncloud snow fog storm'.split()] + \

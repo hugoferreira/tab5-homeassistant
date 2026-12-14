@@ -1199,33 +1199,11 @@
         auto_start: true
         image_recolor: 724244
         image_recolor_opa: COVER
-- obj:
+- image:
     x: 48
     y: 336
-    width: 640
-    height: 284
-    bg_opa: TRANSP
-    radius: 0
-    border_width: 0
-    pad_all: 0
-    clickable: false
-    scrollable: false
-    widgets:
-    - image:
-        x: 0
-        y: 0
-        src: img_home_land_top
-        id: home_land_top
-    - image:
-        x: 0
-        y: 148
-        src: img_home_land_mid
-        id: home_land_mid
-    - image:
-        x: 0
-        y: 252
-        src: img_home_land_bot
-        id: home_land_bot
+    src: img_home_land
+    id: home_land
 - obj:
     x: 48
     y: 460

@@ -20,12 +20,8 @@ font:
   - {id: f128, file: {type: gfonts, family: Outfit, weight: 500}, size: 128, bpp: 4, glyphs: ["0123456789:-°"]}
 
 image:
-  - {platform: lz4_image, id: img_home_land_top, file: "${images}/home_land_top.png", type: RGB565, transparency: alpha_channel}
-  - {platform: lz4_image, id: img_home_land_mid, file: "${images}/home_land_mid.png", type: RGB565}
-  - {platform: lz4_image, id: img_home_land_bot, file: "${images}/home_land_bot.png", type: RGB565, transparency: alpha_channel}
-  - {platform: lz4_image, id: img_home_land_night_top, file: "${images}/home_land_night_top.png", type: RGB565, transparency: alpha_channel}
-  - {platform: lz4_image, id: img_home_land_night_mid, file: "${images}/home_land_night_mid.png", type: RGB565}
-  - {platform: lz4_image, id: img_home_land_night_bot, file: "${images}/home_land_night_bot.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_home_land, file: "${images}/home_land.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_home_land_night, file: "${images}/home_land_night.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_thermo, file: "${images}/icon_thermo.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_play, file: "${images}/icon_play.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_moon_0, file: "${images}/moon_0.png", type: RGB565, transparency: alpha_channel}
@@ -313,9 +309,7 @@ script:
           tab5_scene::w.puddles[1] = id(sky_puddle_1);
           tab5_scene::w.puddles[2] = id(sky_puddle_2);
           tab5_scene::w.puddles[3] = id(sky_puddle_3);
-          tab5_scene::w.land[0] = id(home_land_top);
-          tab5_scene::w.land[1] = id(home_land_mid);
-          tab5_scene::w.land[2] = id(home_land_bot);
+          tab5_scene::w.land = id(home_land);
           tab5_scene::w.xmas = id(xmas);
           tab5_scene::w.fireworks = id(fest_fireworks);
           tab5_scene::w.lanterns = id(fest_lanterns);
@@ -342,12 +336,8 @@ script:
           tab5_scene::w.update_screen = id(update_screen);
           tab5_scene::w.update_yoshi = id(update_yoshi);
           tab5_scene::w.update_progress = id(update_progress);
-          tab5_scene::pic.land_day[0] = id(img_home_land_top)->get_lv_image_dsc();
-          tab5_scene::pic.land_day[1] = id(img_home_land_mid)->get_lv_image_dsc();
-          tab5_scene::pic.land_day[2] = id(img_home_land_bot)->get_lv_image_dsc();
-          tab5_scene::pic.land_night[0] = id(img_home_land_night_top)->get_lv_image_dsc();
-          tab5_scene::pic.land_night[1] = id(img_home_land_night_mid)->get_lv_image_dsc();
-          tab5_scene::pic.land_night[2] = id(img_home_land_night_bot)->get_lv_image_dsc();
+          tab5_scene::pic.land_day = id(img_home_land)->get_lv_image_dsc();
+          tab5_scene::pic.land_night = id(img_home_land_night)->get_lv_image_dsc();
           tab5_scene::pic.moon[0] = id(img_moon_0)->get_lv_image_dsc();
           tab5_scene::pic.moon[1] = id(img_moon_1)->get_lv_image_dsc();
           tab5_scene::pic.moon[2] = id(img_moon_2)->get_lv_image_dsc();

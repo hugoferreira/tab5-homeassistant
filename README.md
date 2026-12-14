@@ -8,7 +8,8 @@ ESPHome firmware for the M5Stack Tab5 with a Home Assistant touchscreen panel. I
 | [Festivities](docs/festivities.md) | Christmas lights and the six other festivities the scene celebrates |
 | [Design language](docs/design-language.md) | Layout, colour roles, typography and touch controls |
 | [Performance](docs/performance.md) | How the display path is built for speed, and what the CPU spends its time on |
-| [Debugging](docs/debugging.md) | Screenshots, debug actions and CPU profiling |
+| [Debugging](docs/debugging.md) | Screenshots, debug actions, CPU profiling and the device scripts |
+| [Developer notes](docs/developer-notes.md) | How the pieces fit, pitfalls met so far, and decisions with their measurements |
 | [Tab5 hardware](docs/tab5.md) | The rest of the board |
 
 ## Panes
@@ -123,13 +124,16 @@ This unit uses `panel: ili9881c`. Its GT911 initially responded at I²C address 
 | ST7121 LCD and touch | `st7121` |
 
 ```sh
-esphome config tab5.yaml
-esphome compile tab5.yaml
+make config            # or: esphome config tab5.yaml
+make compile           # or: esphome compile tab5.yaml
+make flash DEVICE=m5stack-tab5.local
 ```
+
+`make` lists every target; [AGENTS.md](AGENTS.md) describes the development loop.
 
 Use `esphome -s panel st7123 compile tab5.yaml` to build another profile without editing the file. Each profile writes `firmware.factory.bin` for USB installation and `firmware.ota.bin` for updates under `.esphome/build/m5stack-tab5-<panel>/build/`.
 
-The panes are generated: `python3 tools/lay_out_panes.py` writes `packages/panes/*.yaml`, `packages/dashboard-ui.yaml`, `packages/dashboard-theme.h`, `packages/dashboard-art.h` (vector heroes) and `packages/dashboard-scene.h` (Home scene constants) from `tools/dashboard/`, and `--check` reports whether they are up to date. `python3 images/render.py images` redraws every picture (it needs `cairosvg`). The firmware stores pictures LZ4-compressed through `components/lz4_image`, so the ESPHome environment that compiles it needs Python's `lz4` package (`pip install lz4`).
+The panes are generated: `make generate` (`python3 tools/lay_out_panes.py`) writes `packages/panes/*.yaml`, `packages/dashboard-ui.yaml`, `packages/dashboard-theme.h`, `packages/dashboard-art.h` (vector heroes) and `packages/dashboard-scene.h` (Home scene constants) from `tools/dashboard/`, and `--check` reports whether they are up to date. `make images` (`python3 images/render.py images`) redraws every picture (it needs `cairosvg`). The firmware stores pictures LZ4-compressed through `components/lz4_image`, so the ESPHome environment that compiles it needs Python's `lz4` package (`pip install lz4`).
 
 ## First installation
 

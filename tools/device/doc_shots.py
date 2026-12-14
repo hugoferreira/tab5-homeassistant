@@ -29,7 +29,7 @@ async def main():
             await shot(f'{TMP}/doc.bmp')
             im = Image.open(f'{TMP}/doc.bmp').convert('RGB').crop((48, 100, 688, 620))
             sky = im.crop((40, 30, 640, 320)).convert('L')
-            score = sum(1 for v in sky.getdata() if v > 120) if value in ('nye', 'bonfire') else 0
+            score = sum(1 for v in sky.get_flattened_data() if v > 120) if value in ('nye', 'bonfire') else 0
             if score > best_score:
                 best, best_score = im, score
             await asyncio.sleep(0.3)

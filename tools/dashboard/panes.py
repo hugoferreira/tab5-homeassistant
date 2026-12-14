@@ -25,8 +25,6 @@ def hero_layers(r):
     def mask(id, src, bx, by):
         return image(f'img_{src}', x + bx, y + by, id=id, hidden=True, image_recolor_opa='COVER')
 
-    split = sky.LAND_SPLIT - sky.LAND_Y
-    land = lambda part, at: image(f'img_home_land_{part}', 0, at, id=f'home_land_{part}')
     return [
         box(x, y, r.w, r.h, radius=RADIUS, id='home_sky', bg_color=sky.SKY['day']),
         box(x, y, r.w, sky.STAR_COVER_H, id='sky_stars', hidden=True, bg_opa='TRANSP', children=[
@@ -38,9 +36,7 @@ def hero_layers(r):
         mask('sky_rain', 'sky_rain', *sky.RAIN[:2]), mask('sky_snow', 'sky_snow', *sky.SNOW[:2]),
         mask('sky_bolt', 'sky_bolt', *sky.BOLT[:2]),
         *festive_sky(r),
-        # The landscape: alpha above the hills and in the rounded corners, opaque between.
-        box(x, y + sky.LAND_Y, r.w, r.h - sky.LAND_Y, bg_opa='TRANSP', children=[
-            land('top', 0), land('mid', split), land('bot', r.h - sky.LAND_Y - 32)]),
+        image('img_home_land', x, y + sky.LAND_Y, id='home_land'),  # transparent above the hills; update() swaps it at night
         *[box(x + fx, y + fy, fw, 18, radius=9, id=f'sky_fog_{i}', hidden=True, bg_opa='26%')
           for i, (fx, fy, fw) in enumerate(sky.FOG)],
         mask('sky_roof_snow', 'sky_roof_snow', *sky.ROOF_SNOW[:2]),

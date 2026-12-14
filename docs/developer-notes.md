@@ -1,0 +1,86 @@
+# Developer notes
+
+How the pieces fit together, the pitfalls met so far, and the decisions taken, with the measurements behind them. [AGENTS.md](../AGENTS.md) has the day-to-day workflow.
+
+## How the pieces fit
+
+```
+tools/dashboard/*.py ──lay_out_panes.py──▶ packages/panes/*.yaml, dashboard-ui.yaml, dashboard-{theme,art,scene}.h
+        │
+        └── same numbers ──images/render.py──▶ images/*.png ──components/lz4_image──▶ LZ4 arrays in flash
+                                                                                         │
+ESPHome + LVGL 9.6 ── widgets, scripts, packages/scene.h ────────────────────────────────┘
+        │
+        └── components/mipi_dsi ── changed areas rotated by the PPA ──▶ DPI framebuffers ──▶ panel
+```
+
+- **One source for geometry.** Positions, colours, poses and festivity data live in Python. `lay_out_panes.py` turns them into YAML and C++ constants; `render.py` draws the pictures from the same values, so a picture and the widget that places it cannot disagree.
+- **Behaviour in C++.** The Home scene's logic is `packages/scene.h` (namespace `tab5_scene`), called from short lambdas in `packages/scene.yaml`. Other panes still use ESPHome scripts in `packages/dashboard-state.yaml`.
+- **Boot order.** LVGL creates every widget during setup. Sensors can publish during setup too, before `on_boot` runs. At priority −100, `home-assistant.yaml` attaches the display, runs `bind_scene` (generated: it hands the scene its widgets and pictures and sets `s.bound` last), then `update_scene`. Anything in the scene called earlier returns at once.
+- **Display path.** LVGL renders in direct mode into one 1280 × 720 buffer. The panel is a 720 × 1280 video-mode DSI screen with no hardware rotation, so `mipi_dsi` rotates each changed rectangle with the PPA into whichever of two framebuffers is next, tracking what each still lacks. See [Performance](performance.md#display-path).
+
+## LVGL options ESPHome doesn't expose
+
+ESPHome writes `lv_conf.h` itself, near the end of LVGL's code generation (after waiting for every image a widget uses). Options it has no YAML for are added from Python before that point:
+
+- `components/mipi_dsi/display.py` wraps `lvgl.defines.add_define` to add `LV_DRAW_SW_SHADOW_CACHE_SIZE` alongside a define LVGL always sets.
+- `components/lz4_image/image.py` adds `LV_USE_LZ4`, `LV_USE_LZ4_INTERNAL`, `LV_BIN_DECODER_RAM_LOAD`, and sets `LV_CACHE_DEF_SIZE` to the pictures' decompressed total plus a quarter, as each image is generated.
+
+Check the result in `.esphome/build/<name>/src/lv_conf.h`. A `-D` build flag for the same macro is refused by ESPHome as a clash.
+
+## Pitfalls
+
+### A crash on first boot
+
+ESPHome's safe mode marks a new firmware good after 60 s. If it resets before then, the bootloader rolls back to the previous firmware, which keeps running as if nothing happened: the upload reports success and the panel looks fine. Signs: the API's build time is older than the build you flashed, the log shows `OTA rollback detected`, and the next boot logs `CRASH DETECTED ON PREVIOUS BOOT` with the fault, `PC`, `MTVAL` and a backtrace.
+
+`make flash` ends with `make boot-log`, which fails on either message. To find the cause:
+
+1. Keep the ELF of the build that crashed (`.esphome/build/<name>/build/m5stack-tab5.elf`); the next compile overwrites it, and addresses from another build are meaningless.
+2. `riscv32-esp-elf-addr2line -pfiaC -e crashed.elf <PC> <BT…>` (the tool is under `~/.cache/esphome/idf/tools/riscv32-esp-elf/`). `objdump -d --start-address=<PC>` shows the faulting instruction.
+3. A store or load fault with a small `MTVAL` is a null pointer plus a field offset.
+
+The case that taught this: after the scene moved into `scene.h`, a presence sensor published during setup, reached `set_pose`, and called `lv_animimg_set_src` on a widget not yet bound (store to `0xC8`, the animation image's source field). It reproduced on some builds and not others, depending on timing. The scene now ignores calls until `s.bound`.
+
+When the crash happens too early to reach the log, a diagnostic build that delays the suspect code (say, until 40 s after boot) lets you watch it happen with `boot_log.py` connected.
+
+### ESPHome
+
+- Lists in packages concatenate (`esphome: includes:` from every package ends up in one list); maps merge, with `tab5.yaml` winning. Paths in `includes:` are relative to the package file.
+- Image ids are `image::Image *`. LVGL widgets take `get_lv_image_dsc()`, which is virtual: `lz4_image` overrides it to mark the descriptor compressed.
+- `text` cannot name an action variable; the debug actions use `message`.
+- A script with `mode: single` that is already running logs a warning and skips the new call. `refresh_golden` does this at boot; it is harmless.
+- `lvgl` image validation knows only ESPHome image ids, so a widget defined in YAML always needs one; C++ can change its source afterwards.
+
+### LVGL 9.6
+
+- `lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN)` is deprecated: use `lv_obj_is_hidden`.
+- Mixing an enumerator and an integer in `?:` warns: cast the enumerator, as in `static_cast<lv_opa_t>(LV_OPA_COVER)`.
+- `lv_anim_start` applies the first value at once, so `lv_animimg_start` draws a source immediately: give it valid sources first.
+- Compressed images are decoded on the draw path into the image cache. If the cache were smaller than the pictures in use, every redraw would decompress again; `lz4_image` sizes it to hold them all.
+
+### The board
+
+- Without a battery the charger's status output blinks at about 2 Hz. Sampling it once a second aliases and can read steady; `tab5.yaml` reads it every 250 ms.
+- The debug pose (`debug_golden_pose`) lasts only until the next five-second refresh, which may put Yoshi back to bed after sunset.
+
+## Decisions
+
+| Decision | Alternatives tried or weighed | Evidence |
+| --- | --- | --- |
+| One LVGL draw unit | Two draw units, one on each core | About 10 % more of a core in draw threads, frames no faster: most of the loop is LVGL's bookkeeping, not drawing |
+| Rotate each changed rectangle | One bounding box per update | Twinkling lights: 13–15 % → 3–7 % of the screen rotated |
+| One object per firework burst, drawn by a callback | Twelve spark objects per burst | Main loop ~32 % → 22–26 % of a core during fireworks |
+| Heroes on other panes drawn from shapes (`vector.py`) | Pictures | Firmware 79.1 % → 55.6 % of the app partition |
+| Pictures LZ4-compressed by a local `image:` platform | Raw DEFLATE, PNG, QOI, `runtime_image`, 8-bit palettes | On these pictures: LZ4 69,755 bytes, DEFLATE 59,534, PNG 92,473, QOI 109,360 (from 1,521,381). DEFLATE needs a decoder of our own and `runtime_image` decodes PNG and QOI only through the main loop into a full buffer; palettes lose colour. LZ4 is read by LVGL's own decoder and cache. Firmware 55.6 % → 24.6 % |
+| One picture per landscape | Transparent strips around an opaque middle | The split saved the alpha plane in flash; compressed, that plane costs almost nothing |
+| Image cache sized from the pictures | A fixed size | Holds every picture decompressed (3.3 MiB of 32 MiB PSRAM), so each is decompressed once per boot |
+| Fonts left as ESPHome generates them | Compressing glyphs | About 220 KiB; not worth a second custom path |
+
+Should ESPHome's `file` image platform gain compression, set `IMAGE_PLATFORM` in `tools/dashboard/build.py` back to `file` and remove `components/lz4_image`.
+
+## Measuring
+
+- **Flash.** `make compile` prints the share of the app partition. For a breakdown, `riscv32-esp-elf-nm -S --size-sort -C` over the ELF lists symbols by size; picture and glyph arrays appear as `setup()::uint8_t_id_N`, which `src/main.cpp` maps to image and font ids. `python -m esp_idf_size --archives <map>` (in ESP-IDF's Python environment) splits by library.
+- **CPU.** Include `packages/profile.yaml` and run `tools/device/profile.py` in the state to measure ([Debugging](debugging.md#cpu-profile)).
+- **Pictures.** `make doc-shots` recaptures the documented scenes; compare with the committed ones (only the clock and forecast text should differ). `make pose-sheet` shows every pose by day and night; `make panel-check` compares LVGL's frame with what the panel shows.

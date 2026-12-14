@@ -50,5 +50,7 @@ It also sets the logger to debug level, which costs some CPU itself, so turn it 
 | `panel_check.py` | Compares what LVGL drew with what the panel shows |
 | `burst_frames.py` | Consecutive frames of a firework burst |
 | `profile.py name:sleep:page:fest:night` | Runs `profile.yaml` in a given state and prints the CPU shares |
+| `boot_log.py [seconds] [--until-safe]` | Follows the log from the moment the panel is back after a flash, including the crash report from the previous boot; with `--until-safe` it fails on a crash or rollback |
+| `pose_shots.py <out.png>` | Yoshi in every pose, by day and by night, on one sheet |
 
-Run them from the repository root, with the screenshot package in the firmware.
+Run them from the repository root, with the screenshot package in the firmware. The Makefile wraps the common ones: `make boot-log`, `make doc-shots`, `make pose-sheet`, `make panel-check`. A crash on the first boot after a flash, and how to resolve its addresses, is covered in [Developer notes](developer-notes.md#a-crash-on-first-boot).
