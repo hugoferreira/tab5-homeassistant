@@ -1,0 +1,51 @@
+# A smaller home, to start from: one room, one other light, two plugs, no floor plan. Every key is described in
+# house.yaml and docs/house-config.md. Build with it: TAB5_HOUSE=house.example.yaml make generate
+panes:
+  - {kind: home, title: Home}
+  - {kind: forecast, title: Forecast}
+  - {kind: lights, title: Lights}
+  - {kind: air, title: Climate}
+  - {kind: power, title: Power}
+  - {kind: alerts, title: Doors & Alerts}
+
+weather: weather.home
+
+home:
+  room: lounge
+
+lights:
+  main: {key: lounge_lights, name: Lounge Lights, entity: light.lounge}
+  others:
+    - {key: porch, name: Porch, entity: light.porch}
+  media: {name: Lounge TV, entity: media_player.lounge_tv}
+
+purifier:
+  name: Purifier
+  caption: Lounge Purifier
+  entity: fan.lounge_purifier
+
+rooms:
+  - key: lounge
+    name: Lounge
+    icon: sofa_room
+    temperature: sensor.lounge_temperature
+    humidity: sensor.lounge_humidity
+    quality: {key: co2, label: CO₂, entity: sensor.lounge_co2}
+
+power:
+  currency: €
+  energy: sensor.energy_today
+  cost: sensor.energy_cost_today
+  plugs:
+    - {key: kettle, name: Kettle, icon: dev_bolt, power: sensor.kettle_plug_power}
+    - {key: router, name: Router, icon: dev_server, power: sensor.router_plug_power, locked: true}
+
+alerts:
+  presence:
+    - {key: lounge, name: Lounge, entity: binary_sensor.lounge_occupancy}
+  contacts:
+    - {key: front_door, name: Front Door, entity: binary_sensor.front_door, banner: Front Door open}
+    - {key: back_door, name: Back Door, entity: binary_sensor.back_door}
+  leaks:
+    - {key: washer_leak, name: Washing machine, entity: binary_sensor.washer_leak}
+  batteries: []

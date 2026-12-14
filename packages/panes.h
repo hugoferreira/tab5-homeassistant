@@ -86,9 +86,15 @@ struct State {
   std::vector<Leak> leaks;
   std::vector<Battery> batteries;
   std::vector<Quality> quality;
+  std::vector<lv_obj_t *> switches;  // the other lights' switches, disabled while Home Assistant is away
   Widgets w;
 };
 inline State s;
+
+// Home Assistant went away: the listed switches wait for it to report their entities again.
+inline void disable_switches() {
+  for (auto *button : s.switches) lv_obj_add_state(button, LV_STATE_DISABLED);
+}
 
 // ------------------------------------------------------------------ Power
 

@@ -166,11 +166,13 @@
         height: 239
         bg_opa: COVER
         radius: 12
-        border_width: 2
+        border_width: 0
         pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_occupied
+        styles:
+        - b_room
+        - border_accent
         id: bedroom_tile
         widgets:
         - label:
@@ -475,7 +477,7 @@
         styles:
         - b_neutral
         - border_dot
-        id: kitchen_sink_marker
+        id: kitchen_leak_marker
         widgets:
         - image:
             x: 0
@@ -484,7 +486,7 @@
             styles: i_dot
             image_recolor_opa: COVER
             align: CENTER
-            id: kitchen_sink_marker_drop
+            id: kitchen_leak_marker_drop
     - obj:
         x: 376
         y: 94
@@ -499,7 +501,7 @@
         styles:
         - b_neutral
         - border_dot
-        id: storage_marker
+        id: storage_leak_marker
         widgets:
         - image:
             x: 0
@@ -508,7 +510,7 @@
             styles: i_dot
             image_recolor_opa: COVER
             align: CENTER
-            id: storage_marker_drop
+            id: storage_leak_marker_drop
     - obj:
         x: 68
         y: 245

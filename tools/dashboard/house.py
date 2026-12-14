@@ -118,6 +118,85 @@ def _plug(item, path):
         _fail(f'{path}.locked', 'expected true or false')
 
 
+def _number(node, path):
+    if isinstance(node, bool) or not isinstance(node, (int, float)):
+        _fail(path, 'expected a number')
+    return node
+
+
+def _plan(alerts):
+    """The floor plan, and where each alerts item sits on it. Names of grid lines are resolved to numbers here."""
+    if 'floorplan' not in alerts:
+        for group in ('presence', 'contacts', 'leaks'):
+            for i, item in enumerate(alerts[group]):
+                if 'plan' in item:
+                    _fail(f'alerts.{group}[{i}].plan', 'there is no alerts.floorplan to place it on')
+        return
+    fp = _fields(alerts['floorplan'], 'alerts.floorplan', ('scale', 'columns', 'rows', 'rooms'), ('fixtures', 'doors'))
+    _number(fp['scale'], 'alerts.floorplan.scale')
+    for axis in ('columns', 'rows'):
+        lines = _fields(fp[axis], f'alerts.floorplan.{axis}', fp[axis].keys() if isinstance(fp[axis], dict) else ())
+        for name, value in lines.items():
+            _key(name, f'alerts.floorplan.{axis}.{name}')
+            _number(value, f'alerts.floorplan.{axis}.{name}')
+
+    def point(node, path, n=2):  # [x, y] or [x1, y1, x2, y2]: names or numbers
+        if not isinstance(node, list) or len(node) != n:
+            _fail(path, f'expected [{", ".join(["x", "y"] * (n // 2))}]')
+        out = []
+        for i, v in enumerate(node):
+            lines = fp['columns'] if i % 2 == 0 else fp['rows']
+            if isinstance(v, str):
+                if v not in lines:
+                    _fail(f'{path}[{i}]', f'{v!r} is not one of the plan\'s {"columns" if i % 2 == 0 else "rows"}')
+                v = lines[v]
+            out.append(_number(v, f'{path}[{i}]'))
+        return out
+
+    looks = ('quiet', 'room', 'inset', 'outdoor')
+    for i, room in enumerate(fp['rooms']):
+        path = f'alerts.floorplan.rooms[{i}]'
+        _fields(room, path, ('box',), ('key', 'name', 'look', 'label', 'glyph'))
+        room['box'] = point(room['box'], f'{path}.box', 4)
+        if 'key' in room:
+            _key(room['key'], f'{path}.key')
+        if room.get('look', 'room') not in looks:
+            _fail(f'{path}.look', f'{room["look"]!r} is not one of {", ".join(looks)}')
+        if 'glyph' in room and not (MASKS / f'glyph_{_key(room["glyph"], f"{path}.glyph")}.png').exists():
+            _fail(f'{path}.glyph', f'no picture images/glyph_{room["glyph"]}.png')
+        label = room.get('label')
+        if label is not None and label != 'bottom' and not (
+                isinstance(label, list) and len(label) == 2 and all(isinstance(v, int) for v in label)):
+            _fail(f'{path}.label', 'expected [x, y] or bottom')
+    fp['fixtures'] = [point(f, f'alerts.floorplan.fixtures[{i}]', 4) for i, f in enumerate(fp.get('fixtures', []))]
+    fp['doors'] = [point(d, f'alerts.floorplan.doors[{i}]', 4) for i, d in enumerate(fp.get('doors', []))]
+    rooms = {r['key'] for r in fp['rooms'] if 'key' in r}
+    for i, item in enumerate(alerts['presence']):
+        if 'plan' in item:
+            path = f'alerts.presence[{i}].plan'
+            plan = _fields(item['plan'], path, ('room', 'at'))
+            if plan['room'] not in rooms:
+                _fail(f'{path}.room', f'{plan["room"]!r} is not a key in alerts.floorplan.rooms')
+            plan['at'] = point(plan['at'], f'{path}.at')
+    for i, item in enumerate(alerts['contacts']):
+        if 'plan' in item:
+            path = f'alerts.contacts[{i}].plan'
+            plan = _fields(item['plan'], path, ('walls',), ('swing',))
+            if not isinstance(plan['walls'], list) or not plan['walls']:
+                _fail(f'{path}.walls', 'expected a list of [x1, y1, x2, y2]')
+            plan['walls'] = [point(w, f'{path}.walls[{j}]', 4) for j, w in enumerate(plan['walls'])]
+            if 'swing' in plan:
+                swing = _fields(plan['swing'], f'{path}.swing', ('hinge', 'leaf', 'arc'))
+                swing['hinge'] = point(swing['hinge'], f'{path}.swing.hinge')
+                swing['leaf'] = point(swing['leaf'], f'{path}.swing.leaf')
+                if not (isinstance(swing['arc'], list) and len(swing['arc']) == 2):
+                    _fail(f'{path}.swing.arc', 'expected [start angle, end angle]')
+    for i, item in enumerate(alerts['leaks']):
+        if 'plan' in item:
+            plan = _fields(item['plan'], f'alerts.leaks[{i}].plan', ('at',))
+            plan['at'] = point(plan['at'], f'alerts.leaks[{i}].plan.at')
+
+
 def check(house):
     _fields(house, 'top level', ('panes', 'weather', 'home', 'lights', 'purifier', 'rooms', 'power', 'alerts'))
     panes = house['panes']
@@ -160,10 +239,10 @@ def check(house):
     if sum(p.get('locked', False) for p in power['plugs']) > 1:
         _fail('power.plugs', 'at most one plug can be locked')
 
-    alerts = _fields(house['alerts'], 'alerts', ('presence', 'contacts', 'leaks', 'batteries'))
-    _items(alerts['presence'], 'alerts.presence', _device(('binary_sensor',)))
-    _items(alerts['contacts'], 'alerts.contacts', _device(('binary_sensor',), 'banner'))
-    _items(alerts['leaks'], 'alerts.leaks', _device(('binary_sensor',), 'banner', 'offline'))
+    alerts = _fields(house['alerts'], 'alerts', ('presence', 'contacts', 'leaks', 'batteries'), ('floorplan',))
+    _items(alerts['presence'], 'alerts.presence', _device(('binary_sensor',), 'plan'))
+    _items(alerts['contacts'], 'alerts.contacts', _device(('binary_sensor',), 'banner', 'plan'))
+    _items(alerts['leaks'], 'alerts.leaks', _device(('binary_sensor',), 'banner', 'offline', 'plan'))
     _items(alerts['batteries'], 'alerts.batteries', _device(('sensor',), 'banner', 'low'))
     for group in ('contacts', 'leaks', 'batteries'):
         for i, item in enumerate(alerts[group]):
@@ -172,6 +251,7 @@ def check(house):
                     _text(item[name], f'alerts.{group}[{i}].{name}')
             if 'low' in item and not isinstance(item['low'], (int, float)):
                 _fail(f'alerts.{group}[{i}].low', 'expected a number')
+    _plan(alerts)
     return house
 
 
