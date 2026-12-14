@@ -3,7 +3,7 @@ import json
 
 import yaml
 
-from . import festive, golden, scene, sky, vector
+from . import festive, scene, sky, vector
 from .panes import PANES, dialogs
 from .theme import DARK, LIGHT, ROLES, hex_literal
 
@@ -29,7 +29,6 @@ IMAGES = [(f'{n}_{p}', f'{n}_{p}', 'opaque' if p == 'mid' else 'alpha')
     [(f'mask_{n}',) * 2 + ('mask',) for n in 'lamp fan bulb drop person sofa_room desk_room bed_room dev_bolt dev_tv '
                                              'dev_server dev_printer sliders auto sun moon lock'.split()] + \
     [(f'glyph_{g}',) * 2 + ('mask',) for g in 'sofa desk bath plant'.split()] + \
-    [(f'golden_{p}_{i}',) * 2 + ('alpha',) for p, (_, n, _, _) in golden.POSES.items() for i in range(n)] + \
     [(name,) * 2 + ('mask',) for name in [*sky.MASKS, *festive.MASKS]] + \
     [(name,) * 2 + ('alpha',) for name in festive.SPRITES]
 SWIPE = '''  styles: b_canvas

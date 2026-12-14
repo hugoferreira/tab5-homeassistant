@@ -121,7 +121,6 @@ struct Widgets {{
 }};
 struct Pictures {{
 {pictures}
-  const lv_image_dsc_t *frames[POSE_COUNT][{max(n for _, (_, n, _, _) in poses)}]{{}};  // [pose][frame], unordered
 }};
 inline Widgets w;
 inline Pictures pic;
@@ -139,7 +138,6 @@ def bind_lines():
         dsc = lambda x: f'id({x})->get_lv_image_dsc()'
         out += ([f'tab5_scene::pic.{k}[{i}] = {dsc(x)};' for i, x in enumerate(v)] if isinstance(v, list)
                 else [f'tab5_scene::pic.{k} = {dsc(v)};'])
-    for p, (name, (_, n, _, _)) in enumerate(golden.POSES.items()):
-        out += [f'tab5_scene::pic.frames[{p}][{f}] = id(img_golden_{name}_{f})->get_lv_image_dsc();' for f in range(n)]
     out += [f'tab5_art::attach(id(art_{n}), tab5_art::{n});' for n in vector.ARTS]
+    out += ['tab5_scene::s.bound = true;  // last: the scene ignores calls until its widgets are in']
     return '\n'.join('          ' + line for line in out)

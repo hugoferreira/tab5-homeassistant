@@ -129,7 +129,7 @@ esphome compile tab5.yaml
 
 Use `esphome -s panel st7123 compile tab5.yaml` to build another profile without editing the file. Each profile writes `firmware.factory.bin` for USB installation and `firmware.ota.bin` for updates under `.esphome/build/m5stack-tab5-<panel>/build/`.
 
-The panes are generated: `python3 tools/lay_out_panes.py` writes `packages/panes/*.yaml`, `packages/dashboard-ui.yaml`, `packages/dashboard-theme.h`, `packages/dashboard-art.h` (vector heroes) and `packages/dashboard-scene.h` (Home scene constants) from `tools/dashboard/`, and `--check` reports whether they are up to date. `python3 images/render.py images` redraws every picture (it needs `cairosvg`).
+The panes are generated: `python3 tools/lay_out_panes.py` writes `packages/panes/*.yaml`, `packages/dashboard-ui.yaml`, `packages/dashboard-theme.h`, `packages/dashboard-art.h` (vector heroes) and `packages/dashboard-scene.h` (Home scene constants) from `tools/dashboard/`, and `--check` reports whether they are up to date. `python3 images/render.py images` redraws every picture and Yoshi's compressed frames in `images/yoshi-frames.h` (it needs `cairosvg` and `lz4`).
 
 ## First installation
 

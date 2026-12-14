@@ -108,7 +108,6 @@ struct Pictures {
   const lv_image_dsc_t * pumpkin_lit{nullptr};
   const lv_image_dsc_t * hat_party{nullptr};
   const lv_image_dsc_t * hat_witch{nullptr};
-  const lv_image_dsc_t *frames[POSE_COUNT][7]{};  // [pose][frame], unordered
 };
 inline Widgets w;
 inline Pictures pic;

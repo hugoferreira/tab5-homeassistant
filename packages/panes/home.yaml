@@ -3111,10 +3111,9 @@
     id: golden
     x: 280
     y: 515
-    auto_start: true
+    auto_start: false
     src:
-    - img_golden_awake_0
-    - img_golden_awake_1
+    - img_fest_hat_party
     duration: 1000ms
 - label:
     x: 80
