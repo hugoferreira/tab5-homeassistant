@@ -100,7 +100,7 @@ A floor plan of the flat shows door and window sensors as bars on the walls (gre
 
 The left two thirds are a schematic of the lines near home with their trains, placed from TfL's live predictions ("At Leyton", "Between Leytonstone and Leyton") and pointing the way they travel. The right third holds one card per stop, line and direction: the next four trains, with the minutes to each. The first train due after the walk to the stop is highlighted with **Leave in N min**; earlier ones are dimmed as too soon to catch. Swipe the cards up and down (left and right still change pane), or tap the dots beside them or the card peeking below. The active card's line is drawn at full strength on the map and its trains carry their minutes; the train to catch is green. Tap a card's station to cycle through the stops that line serves, and its direction switch to turn it round; at a stop where the line starts, the other way is struck through. The chips over the map show and hide lines. **Updated** says when Home Assistant last sent trains, and turns into **No update for N min** when it stops.
 
-Home Assistant asks TfL every 30 seconds, only while the pane shows (and someone is home), through the generated [Tab5 Tube package](home-assistant/tab5-tube.yaml); see [House configuration](docs/house-config.md#tube).
+Home Assistant asks TfL every 30 seconds while the pane shows and someone is home. The [Tab5 Tube package](home-assistant/tab5-tube.yaml) uses arrival predictions, the Elizabeth line departure board and the TfL Journey Planner. Jubilee departures from Stratford are marked **(plan)**. Elizabeth and DLR times appear on the cards. Map markers require a train position from TfL. [House configuration](docs/house-config.md#tube)
 
 ### Status
 
