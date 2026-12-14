@@ -1,0 +1,12 @@
+# Python for the generator, the checks, the pictures and the device scripts: `make venv` installs these into .venv,
+# which the Makefile then uses. CI installs the same file.
+esphome==2026.11.3        # also tab5.yaml's esphome.min_version
+lz4==4.4.5                # components/lz4_image, at compile time
+fonttools==4.66.1         # ESPHome's fonts: without it the same fonts take about 9 KB more flash
+PyYAML==6.0.3             # tools/dashboard; --check compares its output byte for byte
+pyflakes==3.4.0
+pytest==8.4.2
+Jinja2==3.1.6             # tests: renders the Home Assistant templates
+aioesphomeapi==46.25.1    # tools/device
+pillow==13.0.0            # tools/device, images/render.py
+cairosvg==2.8.2           # make images, make gifs (needs the cairo library: brew install cairo)

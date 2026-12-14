@@ -19,15 +19,16 @@ Call them from Home Assistant (**Developer tools › Actions**, `esphome.m5stack
 
 | Action | Parameter | Effect |
 | --- | --- | --- |
-| `debug_show_page` | `page`: 0 Home … 5 Doors & Alerts | Shows a pane without a swipe |
+| `debug_show_page` | `page`: 0 Home, then the panes in house.yaml's order | Shows a pane without a swipe; counts as a touch, so the screensaver and idle rotation wait |
 | `debug_golden_pose` | `pose`: a pose name in `golden.py` | Shows a pose until the next five-second refresh |
 | `debug_golden_shuffle` | | Yoshi wakes, circles and settles in a new night spot |
-| `debug_sky` | `state`: a Home Assistant weather state, such as `rainy` or `fog` | Draws that weather in the Home sky until the weather entity changes |
+| `debug_sky` | `state`: a Home Assistant weather state, such as `rainy` or `fog`, or empty for the weather entity's | Draws that weather in the Home sky until the weather entity changes |
 | `debug_daylight` | `mode`: 0 day, 1 night, -1 follow the sun | Switches Home's art without waiting for the sun (Yoshi's pose still follows the sun) |
 | `debug_xmas` | `mode`: 1 on, 0 off, -1 follow the calendar | Shows or hides the Christmas lights |
 | `debug_festivity` | `name`: `nye`, `newyear`, `saojoao`, `easter`, `halloween`, `bonfire`, `valentine`, `none`, or empty for the calendar | Shows a festivity; fireworks run at three bursts regardless of the time |
 | `debug_update_screen` | `message`: the progress text, or empty to hide it | Shows the update screen |
 | `debug_screensaver` | `show`: true or false | Starts or leaves the screensaver, as a double tap or a touch would; `debug_show_page` leaves it too |
+| `debug_slide` | `forward`: true for the next pane, false for the previous | Slides panes as a swipe would, to measure the slide path |
 
 ## CPU profile
 
@@ -42,7 +43,7 @@ It also sets the logger to debug level, which costs some CPU itself, so turn it 
 
 ## Device scripts
 
-[`tools/device/`](../tools/device/) drives these actions over the ESPHome API (it needs `aioesphomeapi` and Pillow, reads the API key from `secrets.yaml`, and takes the address from `TAB5_HOST`):
+[`tools/device/`](../tools/device/) drives these actions over the ESPHome API (`make venv` installs what it needs; it reads the API key from `secrets.yaml` and takes the address from `TAB5_HOST`, default `m5stack-tab5.local`). Each script runs in a session (`common.session`) that puts the theme, sleep mode, screenshot server, debug overrides and page back as they were when it ends, also when it fails:
 
 | Script | Use |
 |---|---|
@@ -52,7 +53,7 @@ It also sets the logger to debug level, which costs some CPU itself, so turn it 
 | `panel_check.py` | Compares what LVGL drew with what the panel shows |
 | `burst_frames.py` | Consecutive frames of a firework burst |
 | `profile.py name:sleep:page:fest:night` | Runs `profile.yaml` in a given state and prints the CPU shares |
-| `boot_log.py [seconds] [--until-safe]` | Follows the log from the moment the panel is back after a flash, including the crash report from the previous boot; with `--until-safe` it fails on a crash or rollback |
+| `boot_log.py [seconds] [--until-safe]` | Follows the log from the moment the panel is back after a flash, including the crash report from the previous boot; with `--until-safe` it fails on a crash, a rollback, or a build time other than the last compile's |
 | `pose_shots.py <out.png>` | Yoshi in every pose, by day and by night, on one sheet |
 
 Run them from the repository root, with the screenshot package in the firmware. The Makefile wraps the common ones: `make boot-log`, `make doc-shots`, `make pose-sheet`, `make panel-check`. A crash on the first boot after a flash, and how to resolve its addresses, is covered in [Developer notes](developer-notes.md#a-crash-on-first-boot).

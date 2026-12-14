@@ -27,13 +27,12 @@
         y: 0
         width: 12
         height: 12
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_accent
         radius: 6
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_accent
         align: LEFT_MID
 - obj:
     id: art_lights_hero
@@ -41,10 +40,7 @@
     y: 100
     width: 640
     height: 520
-    bg_opa: TRANSP
-    border_width: 0
-    pad_all: 0
-    radius: 0
+    styles: s_plain
     clickable: false
     scrollable: false
 - label:
@@ -113,22 +109,13 @@
     width: 131
     height: 64
     pad_all: 0
-    radius: 18
-    border_width: 1
-    border_color: '0x5A4A36'
-    bg_color: '0x2B2219'
-    bg_opa: COVER
-    shadow_width: 0
-    text_color: '0xFFF6E6'
+    styles: look_choice_dark
     pressed: &id001
-      bg_color: '0x3A2E20'
+      styles: look_choice_dark_pressed
     checked: &id002
-      bg_color: '0xF0C75E'
-      border_color: '0xF0C75E'
-      text_color: '0x2B2219'
+      styles: look_choice_dark_checked
     disabled: &id003
-      text_color: '0x8C7B66'
-      border_color: '0x3A2E20'
+      styles: look_choice_dark_disabled
     state:
       disabled: true
     on_click:
@@ -157,13 +144,7 @@
     width: 131
     height: 64
     pad_all: 0
-    radius: 18
-    border_width: 1
-    border_color: '0x5A4A36'
-    bg_color: '0x2B2219'
-    bg_opa: COVER
-    shadow_width: 0
-    text_color: '0xFFF6E6'
+    styles: look_choice_dark
     pressed: *id001
     checked: *id002
     disabled: *id003
@@ -195,13 +176,7 @@
     width: 131
     height: 64
     pad_all: 0
-    radius: 18
-    border_width: 1
-    border_color: '0x5A4A36'
-    bg_color: '0x2B2219'
-    bg_opa: COVER
-    shadow_width: 0
-    text_color: '0xFFF6E6'
+    styles: look_choice_dark
     pressed: *id001
     checked: *id002
     disabled: *id003
@@ -233,13 +208,7 @@
     width: 131
     height: 64
     pad_all: 0
-    radius: 18
-    border_width: 1
-    border_color: '0x5A4A36'
-    bg_color: '0x2B2219'
-    bg_opa: COVER
-    shadow_width: 0
-    text_color: '0xFFF6E6'
+    styles: look_choice_dark
     pressed: *id001
     checked: *id002
     disabled: *id003
@@ -277,13 +246,7 @@
     width: 172
     height: 56
     pad_all: 0
-    radius: 18
-    border_width: 1
-    border_color: '0x5A4A36'
-    bg_color: '0x2B2219'
-    bg_opa: COVER
-    shadow_width: 0
-    text_color: '0xFFF6E6'
+    styles: look_choice_dark
     pressed: *id001
     checked: *id002
     disabled: *id003
@@ -304,14 +267,13 @@
         y: 0
         width: 18
         height: 18
-        bg_opa: COVER
+        styles: s_box
         radius: 9
-        border_width: 2
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: '0xF5B963'
         align: LEFT_MID
+        border_width: 2
         border_color: '0x5A4A36'
     - label:
         align: CENTER
@@ -325,13 +287,7 @@
     width: 172
     height: 56
     pad_all: 0
-    radius: 18
-    border_width: 1
-    border_color: '0x5A4A36'
-    bg_color: '0x2B2219'
-    bg_opa: COVER
-    shadow_width: 0
-    text_color: '0xFFF6E6'
+    styles: look_choice_dark
     pressed: *id001
     checked: *id002
     disabled: *id003
@@ -352,14 +308,13 @@
         y: 0
         width: 18
         height: 18
-        bg_opa: COVER
+        styles: s_box
         radius: 9
-        border_width: 2
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: '0xF6E7C8'
         align: LEFT_MID
+        border_width: 2
         border_color: '0x5A4A36'
     - label:
         align: CENTER
@@ -373,13 +328,7 @@
     width: 172
     height: 56
     pad_all: 0
-    radius: 18
-    border_width: 1
-    border_color: '0x5A4A36'
-    bg_color: '0x2B2219'
-    bg_opa: COVER
-    shadow_width: 0
-    text_color: '0xFFF6E6'
+    styles: look_choice_dark
     pressed: *id001
     checked: *id002
     disabled: *id003
@@ -400,14 +349,13 @@
         y: 0
         width: 18
         height: 18
-        bg_opa: COVER
+        styles: s_box
         radius: 9
-        border_width: 2
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: '0xDCE9F2'
         align: LEFT_MID
+        border_width: 2
         border_color: '0x5A4A36'
     - label:
         align: CENTER
@@ -419,13 +367,13 @@
     y: 100
     width: 520
     height: 252
-    bg_opa: COVER
+    styles:
+    - s_box
+    - b_card
     radius: 32
-    border_width: 1
-    pad_all: 0
     clickable: false
     scrollable: false
-    styles: b_card
+    border_width: 1
     widgets:
     - label:
         x: 28
@@ -438,20 +386,20 @@
         y: 76
         width: 56
         height: 56
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_warm_chip
         radius: 28
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_warm_chip
         widgets:
         - image:
             x: 0
             y: 0
             src: img_mask_bulb
-            styles: i_warm
-            image_recolor_opa: COVER
+            styles:
+            - i_warm
+            - s_mask
             align: CENTER
     - label:
         x: 102
@@ -496,32 +444,30 @@
         y: 150
         width: 464
         height: 1
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles:
+        - s_box
+        - b_line
         clickable: false
         scrollable: false
-        styles: b_line
     - obj:
         x: 28
         y: 164
         width: 56
         height: 56
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_warm_chip
         radius: 28
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_warm_chip
         widgets:
         - image:
             x: 0
             y: 0
             src: img_mask_bulb
-            styles: i_warm
-            image_recolor_opa: COVER
+            styles:
+            - i_warm
+            - s_mask
             align: CENTER
     - label:
         x: 102
@@ -566,10 +512,8 @@
     y: 376
     width: 520
     height: 244
-    bg_opa: COVER
+    styles: s_box
     radius: 32
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     bg_color: '0x1F2A3A'
@@ -580,10 +524,7 @@
         y: 28
         width: 200
         height: 140
-        bg_opa: TRANSP
-        border_width: 0
-        pad_all: 0
-        radius: 0
+        styles: s_plain
         clickable: false
         scrollable: false
     - label:
@@ -608,15 +549,11 @@
         width: 72
         height: 72
         pad_all: 0
-        radius: 36
-        border_width: 0
-        bg_color: '0xF2F5FA'
-        bg_opa: COVER
-        shadow_width: 0
+        styles: look_round_light
         pressed:
-          bg_color: '0xAFC0D8'
+          styles: look_round_light_pressed
         disabled:
-          bg_color: '0x4A5B78'
+          styles: look_round_light_disabled
         state:
           disabled: true
         on_click:
@@ -634,9 +571,7 @@
     y: -34
     width: 172
     height: 10
-    bg_opa: TRANSP
-    border_width: 0
-    pad_all: 0
+    styles: s_plain
     clickable: false
     scrollable: false
     widgets:
@@ -645,82 +580,75 @@
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 22
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 44
         y: 0
         width: 40
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_accent
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_accent
     - obj:
         x: 96
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 118
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 140
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 162
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot

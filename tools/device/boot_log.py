@@ -1,10 +1,11 @@
 # Follows the panel's log from the moment it comes back after a flash: python boot_log.py [seconds] [--until-safe]
-# Reconnects as soon as the API answers, prints the build time (an older one than you flashed means the new firmware
-# reset before safe mode marked it good, and the bootloader rolled back), then every log line, including ESPHome's
-# crash report from the previous boot. Resolve its addresses with the ELF of the build that crashed (debugging.md).
-# With --until-safe it stops once safe mode calls the boot successful (exit 0), or on a crash report or a rollback,
-# or when the time runs out (exit 1).
-import asyncio, os, re, sys, time
+# Reconnects as soon as the API answers and prints the build time, then every log line, including ESPHome's crash
+# report from the previous boot. Resolve its addresses with the ELF of the build that crashed (debugging.md).
+# The build time must match the last compile's (.esphome/build/*/build_info.json, the newest): an older one means the
+# new firmware reset before safe mode marked it good and the bootloader rolled back, or the upload never happened.
+# With --until-safe it stops once safe mode calls the boot successful (exit 0), or on a crash report, a rollback or
+# the wrong build, or when the time runs out (exit 1).
+import asyncio, glob, json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 import aioesphomeapi
 from aioesphomeapi import LogLevel
@@ -13,6 +14,16 @@ from common import HOST, KEY
 
 FAILED = ('CRASH DETECTED', 'OTA rollback detected')
 PASSED = 'Boot seems successful'
+ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
+
+
+def expected_build():
+    """The build time of the most recent compile, as the device reports its own; None without a build."""
+    infos = glob.glob(os.path.join(ROOT, '.esphome', 'build', '*', 'build_info.json'))
+    if not infos:
+        return None
+    with open(max(infos, key=os.path.getmtime)) as f:
+        return json.load(f).get('build_time_str')
 
 
 async def main():
@@ -21,6 +32,7 @@ async def main():
     span = float(args[0]) if args else 90
     t0 = time.time()
     verdict = None
+    expected = expected_build()
 
     def on_log(message):
         nonlocal verdict
@@ -40,6 +52,9 @@ async def main():
             continue
         info = await c.device_info()
         print(f'{time.time() - t0:.1f}s connected, built {info.compilation_time}', flush=True)
+        if expected and info.compilation_time != expected:
+            print(f'not the last build ({expected}): rolled back, or the upload did not happen', flush=True)
+            verdict = 1
         c.subscribe_logs(on_log, log_level=LogLevel.LOG_LEVEL_DEBUG, dump_config=False)
         while time.time() - t0 < span and not (until_safe and verdict is not None):
             await asyncio.sleep(1)
@@ -55,7 +70,7 @@ async def main():
         if until_safe and verdict is not None:
             break
     if until_safe:
-        print('boot ' + ('successful' if verdict == 0 else 'FAILED: crash, rollback or no word from safe mode'))
+        print('boot ' + ('successful' if verdict == 0 else 'FAILED: crash, rollback, wrong build or no word from safe mode'))
         sys.exit(0 if verdict == 0 else 1)
 
 asyncio.run(main())

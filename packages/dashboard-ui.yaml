@@ -15,7 +15,7 @@ font:
   - {id: f26m, file: {type: gfonts, family: Outfit, weight: 500}, size: 26, bpp: 4, glyphs: *glyphs}
   - {id: f36, file: {type: gfonts, family: Outfit, weight: 600}, size: 36, bpp: 4, glyphs: *glyphs}
   - {id: f48, file: {type: gfonts, family: Outfit, weight: 500}, size: 48, bpp: 4, glyphs: *glyphs}
-  - {id: f64, file: {type: gfonts, family: Outfit, weight: 500}, size: 64, bpp: 4, glyphs: *glyphs}
+  - {id: f64, file: {type: gfonts, family: Outfit, weight: 500}, size: 64, bpp: 4, glyphs: ["0123456789.,-–° £"]}
   - {id: f96, file: {type: gfonts, family: Outfit, weight: 500}, size: 96, bpp: 4, glyphs: ["0123456789.,%-– "]}
   - {id: f128, file: {type: gfonts, family: Outfit, weight: 500}, size: 128, bpp: 4, glyphs: ["0123456789:-°"]}
   - {id: f30, file: {type: gfonts, family: Outfit, weight: 400}, size: 30, bpp: 4, glyphs: *glyphs}
@@ -36,9 +36,9 @@ image:
   - {platform: lz4_image, id: img_moon_5, file: "${images}/moon_5.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_moon_6, file: "${images}/moon_6.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_moon_7, file: "${images}/moon_7.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_wx_cloud, file: "${images}/wx_cloud.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_wx_sun, file: "${images}/wx_sun.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_wx_part, file: "${images}/wx_part.png", type: RGB565, transparency: alpha_channel}
-  - {platform: lz4_image, id: img_wx_cloud, file: "${images}/wx_cloud.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_wx_rain, file: "${images}/wx_rain.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_wx_moon, file: "${images}/wx_moon.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_wx_mooncloud, file: "${images}/wx_mooncloud.png", type: RGB565, transparency: alpha_channel}
@@ -305,10 +305,100 @@ lvgl:
       line_color: 0xFFFEFA
     - id: l_muted
       line_color: 0x4D6157
+    - id: s_box
+      bg_opa: COVER
+      radius: 0
+      border_width: 0
+      pad_all: 0
+    - id: s_plain
+      bg_opa: TRANSP
+      radius: 0
+      border_width: 0
+      pad_all: 0
+    - id: s_mask
+      image_recolor_opa: COVER
+    - id: look_tile
+      radius: 32
+      border_width: 1
+      shadow_width: 0
+    - id: look_tile_disabled
+      recolor_opa: TRANSP
+    - id: look_choice_light
+      radius: 18
+      border_width: 1
+      shadow_width: 0
+    - id: look_choice_dark
+      radius: 18
+      border_width: 1
+      border_color: 0x5A4A36
+      bg_color: 0x2B2219
+      bg_opa: COVER
+      shadow_width: 0
+      text_color: 0xFFF6E6
+    - id: look_choice_dark_pressed
+      bg_color: 0x3A2E20
+    - id: look_choice_dark_checked
+      bg_color: 0xF0C75E
+      border_color: 0xF0C75E
+      text_color: 0x2B2219
+    - id: look_choice_dark_disabled
+      text_color: 0x8C7B66
+      border_color: 0x3A2E20
+    - id: look_choice_teal
+      radius: 22
+      border_width: 1
+      border_color: 0x4D8A8C
+      bg_color: 0x1F4F53
+      bg_opa: COVER
+      shadow_width: 0
+      text_color: 0xF2FAF9
+    - id: look_choice_teal_pressed
+      bg_color: 0x2E6E73
+    - id: look_choice_teal_checked
+      bg_color: 0xF2FAF9
+      border_color: 0xF2FAF9
+      text_color: 0x1F4F53
+    - id: look_choice_teal_disabled
+      text_color: 0x7FA7A8
+    - id: look_round_light
+      radius: 36
+      border_width: 0
+      bg_color: 0xF2F5FA
+      bg_opa: COVER
+      shadow_width: 0
+    - id: look_round_light_pressed
+      bg_color: 0xAFC0D8
+    - id: look_round_light_disabled
+      bg_color: 0x4A5B78
 
   pages: !include panes/definitions.yaml
   top_layer:
     widgets: !include panes/dialogs.yaml
+
+# The Status dialog's choices, kept across restarts. Their options are the dialog's buttons (panes.py).
+select:
+  - platform: template
+    id: theme_mode
+    name: Theme
+    icon: mdi:theme-light-dark
+    options: [Auto, Light, Dark]
+    initial_option: Auto
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: apply_theme_mode
+      - script.execute: sync_status_controls
+  # "Off" reads as 0 minutes: only a double tap on Home's picture shows the screensaver (screensaver.yaml).
+  - platform: template
+    id: screensaver_delay
+    name: Screensaver
+    icon: mdi:image-filter-hdr
+    options: ["Off", "5 min", "10 min", "30 min"]
+    initial_option: "10 min"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: sync_status_controls
 
 script:
   # Rewrites every themed style, then repaints the colours set from C++ (chips, markers, power rows).

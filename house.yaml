@@ -16,6 +16,7 @@ panes:
   - {kind: tube, title: Tube}             # optional; needs `tube` below
 
 weather: weather.forecast_home
+timezone: Europe/London       # for the clock, the calendar's festivities and the sleep schedule
 
 home:
   room: living          # the temperature card; its tiles are lights.main and the purifier

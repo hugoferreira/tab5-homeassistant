@@ -4,7 +4,7 @@ Names, counts and devices come from house.yaml (house.py); each pane function ta
 offsets from the card's corner, and cards come from splitting CONTENT with columns() and stack().
 """
 from . import festive, floorplan, golden, sky, tube as tube_pane
-from .entities import LEVELS, TONES
+from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, HouseError, wid
 from .theme import fixed
 from .ui import (CONTENT, H, W, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
@@ -229,6 +229,9 @@ def home(position):
 
 
 DAYS = 6  # today and the next five days; the weather provider did not always supply a seventh
+HOURS = 12  # the next twelve hours
+TRACK = 302  # the week's range bars: the track's width
+WX_ICONS = 'cloud sun part rain moon mooncloud snow fog storm'.split()  # the automation's icon names; cloud: unknown
 
 
 def forecast(position):
@@ -256,7 +259,7 @@ def forecast(position):
                 image('img_wx_cloud', 126, y - 3, id=f'fc_d{i}_icon'),
                 muted('', 182, y + 8, 'f18', id=f'fc_d{i}_rain', width=70),
                 muted('', 262, y + 4, id=f'fc_d{i}_low', width=40, text_align='RIGHT'),
-                box(316, y + 13, 302, 8, 'b_bar', 4, [fixed_box(0, 0, 0, 8, 'mustard', 4, id=f'fc_d{i}_range'), *now],
+                box(316, y + 13, TRACK, 8, 'b_bar', 4, [fixed_box(0, 0, 0, 8, 'mustard', 4, id=f'fc_d{i}_range'), *now],
                     id=f'fc_d{i}_track'),
                 label('', 632, y + 4, id=f'fc_d{i}_high', width=48)]
     return chrome(TITLES['forecast'], 'link_forecast', position, [
@@ -268,7 +271,7 @@ def forecast(position):
         *tiles,
         card(hours, [muted('Next 12 hours', 24, 20),
                      muted('Rain', -24, 20, id='fc_rain_caption', align='TOP_RIGHT'),
-                     *map(hour, range(12))]),
+                     *map(hour, range(HOURS))]),
         card(week, [w for i in range(DAYS) for w in day(i)]),
     ], muted('Waiting for forecast', 222, SUBTITLE_Y, id='fc_updated', width=400, long_mode='DOT'))
 
@@ -321,7 +324,7 @@ def lights(position):
 
 def air(position):
     rooms_row, purifier = stack(CONTENT, 300, 196)
-    modes = [('fan_off', 'Off'), ('fan_low', 'Low'), ('fan_medium', 'Medium'), ('fan_high', 'High')]
+    modes = [('fan_off', 'Off'), *[(f'fan_{k}', k.capitalize()) for k in FAN_SPEEDS]]
 
     def room(r, name, art, prefix, metric_name='', metric=None):
         quality = [muted(metric_name, 28, 254),  # the grade chip follows the caption (about 14 px a character)
@@ -431,8 +434,10 @@ PANES = [(p['kind'], p['title'], BUILDERS[p['kind']]) for p in HOUSE['panes']]
 
 
 # ------------------------------------------------------------------ dialogs (top layer)
-# The screensaver's delays, as the Screensaver select (screensaver.yaml) and the Status dialog offer them.
+# The screensaver's delays and the themes (option, icon), as their selects (dashboard-ui.yaml) and the Status dialog
+# offer them.
 SCREENSAVER = ['Off', '5 min', '10 min', '30 min']
+THEMES = [('Auto', 'auto'), ('Light', 'sun'), ('Dark', 'moon')]
 
 
 def dialogs():
@@ -485,7 +490,7 @@ def dialogs():
                                          ('At night', 'after sunset', 'backlight_night')])
               for w in brightness(i, *row)],
             muted('THEME', inset, 418, 'f16m'),
-            *[theme(i, *t) for i, t in enumerate([('Auto', 'auto'), ('Light', 'sun'), ('Dark', 'moon')])],
+            *[theme(i, *t) for i, t in enumerate(THEMES)],
             muted('SCREENSAVER', inset, 518, 'f16m'),
             *[saver(i, option) for i, option in enumerate(SCREENSAVER)],
             muted('Auto switches to dark at sunset and back at sunrise. From 02:00 to dawn the screen sleeps in red '

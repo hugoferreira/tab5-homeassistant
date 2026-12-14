@@ -13,22 +13,12 @@ globals:
   - id: sleep_scheduled
     type: int
     initial_value: '-1'
+  # Whether sleep mode muted the speaker, so waking unmutes only what it muted. Kept across a restart: the
+  # media player keeps its mute, and a restart during sleep would otherwise leave the speaker muted for good.
   - id: sleep_muted_speaker
     type: bool
-    initial_value: 'false'
-
-select:
-  - platform: template
-    id: theme_mode
-    name: Theme
-    icon: mdi:theme-light-dark
-    options: [Auto, Light, Dark]
-    initial_option: Auto
-    optimistic: true
     restore_value: true
-    on_value:
-      - script.execute: apply_theme_mode
-      - script.execute: sync_status_controls
+    initial_value: 'false'
 
 number:
   # Screen brightness, set from the Status dialog or Home Assistant; kept across restarts.
@@ -88,8 +78,8 @@ switch:
       - script.execute: apply_theme_mode
       - lambda: |-
           auto *player = id(tab5_speaker_player);
-          id(sleep_muted_speaker) = !player->is_muted();
-          if (id(sleep_muted_speaker)) {
+          if (!player->is_muted()) {  // already muted: by the user, or by sleep mode before a restart (kept)
+            id(sleep_muted_speaker) = true;
             player->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_MUTE).perform();
           }
           ESP_LOGI("sleep", "Sleep mode on%s", id(sleep_muted_speaker) ? "; speaker muted" : "");
@@ -105,7 +95,7 @@ switch:
 time:
   - platform: homeassistant
     id: panel_time
-    timezone: Europe/London
+    timezone: ${house_timezone}  # house.yaml's timezone
     on_time_sync:
       - script.execute: update_clock
       - script.execute: apply_theme_mode
@@ -118,22 +108,15 @@ time:
           - script.execute: update_sleep_schedule
 
 api:
+  # Only Home Assistant's connection asks for the forecast, contacts and plugs: a log or capture client (the device
+  # scripts, `esphome logs`) connecting would otherwise make Home Assistant send them all again. The script
+  # restarts on each connection, so a quick reconnect sends them once.
   on_client_connected:
-    - delay: 3s
     - if:
         condition:
-          api.connected:
-            state_subscription_only: true
+          lambda: return client_info.rfind("Home Assistant", 0) == 0;
         then:
-          - event.trigger: {id: panel_command, event_type: refresh_info}
-    - delay: 30s
-    - if:
-        condition:
-          lambda: return !id(forecast_received);
-        then:
-          - lvgl.label.update:
-              id: fc_updated
-              text: "No forecast yet: update the Tab5 automation in Home Assistant"
+          - script.execute: home_assistant_connected
 
   on_client_disconnected:
     - if:
@@ -164,105 +147,11 @@ api:
         day_rain: float[]
       then:
         - lambda: |-
-            using namespace tab5_dashboard;
-            // Home has room for the short form: "Dry" or "Rain at 15:00".
-            std::string note = rain_note;
-            if (note.rfind("Dry", 0) == 0) note = "Dry";
-            else if (note.rfind("Rain from ", 0) == 0) note = "Rain at " + note.substr(10);
-            const std::string home_line = note.empty() ? std::string(summary.c_str())
-                : std::string(summary.c_str()) + " · " + note;
-            set_text({id(today_forecast), id(today_forecast_fs)}, home_line.c_str());
-            lv_label_set_text(id(fc_summary), summary.c_str());
-            lv_label_set_text(id(fc_rain), rain_chip.c_str());
-            lv_label_set_text(id(fc_daylight), daylight.c_str());
-            const bool percent = rain_unit == "%";
-            lv_label_set_text(id(fc_rain_caption), percent ? "Rain chance" : "Rain, mm");
             auto now = id(panel_time).now();
-            lv_label_set_text(id(fc_updated), now.is_valid() ? now.strftime("Updated %H:%M").c_str() : "Updated");
-
-            auto icon = [&](const std::string &name) -> lv_image_dsc_t * {
-              if (name == "sun") return id(img_wx_sun)->get_lv_image_dsc();
-              if (name == "part") return id(img_wx_part)->get_lv_image_dsc();
-              if (name == "rain") return id(img_wx_rain)->get_lv_image_dsc();
-              if (name == "moon") return id(img_wx_moon)->get_lv_image_dsc();
-              if (name == "mooncloud") return id(img_wx_mooncloud)->get_lv_image_dsc();
-              if (name == "snow") return id(img_wx_snow)->get_lv_image_dsc();
-              if (name == "fog") return id(img_wx_fog)->get_lv_image_dsc();
-              if (name == "storm") return id(img_wx_storm)->get_lv_image_dsc();
-              return id(img_wx_cloud)->get_lv_image_dsc();
-            };
-            auto rain_text = [&](float value) -> std::string {
-              if (!std::isfinite(value)) return "";
-              if (percent) return str_sprintf("%.0f%%", value);
-              return value >= 0.05f ? str_sprintf("%.1f", value) : std::string("0");
-            };
-            auto rain_level = [&](float value) -> int {
-              if (!std::isfinite(value)) return 0;
-              return std::clamp<int>(std::lround(percent ? value : value * 25.0f), 0, 100);
-            };
-
-            struct Hour { lv_obj_t *time, *icon, *temp, *bar, *rain; };
-            const Hour hour_widgets[] = {
-                {id(fc_h0_time), id(fc_h0_icon), id(fc_h0_temp), id(fc_h0_bar), id(fc_h0_rain)},
-                {id(fc_h1_time), id(fc_h1_icon), id(fc_h1_temp), id(fc_h1_bar), id(fc_h1_rain)},
-                {id(fc_h2_time), id(fc_h2_icon), id(fc_h2_temp), id(fc_h2_bar), id(fc_h2_rain)},
-                {id(fc_h3_time), id(fc_h3_icon), id(fc_h3_temp), id(fc_h3_bar), id(fc_h3_rain)},
-                {id(fc_h4_time), id(fc_h4_icon), id(fc_h4_temp), id(fc_h4_bar), id(fc_h4_rain)},
-                {id(fc_h5_time), id(fc_h5_icon), id(fc_h5_temp), id(fc_h5_bar), id(fc_h5_rain)},
-                {id(fc_h6_time), id(fc_h6_icon), id(fc_h6_temp), id(fc_h6_bar), id(fc_h6_rain)},
-                {id(fc_h7_time), id(fc_h7_icon), id(fc_h7_temp), id(fc_h7_bar), id(fc_h7_rain)},
-                {id(fc_h8_time), id(fc_h8_icon), id(fc_h8_temp), id(fc_h8_bar), id(fc_h8_rain)},
-                {id(fc_h9_time), id(fc_h9_icon), id(fc_h9_temp), id(fc_h9_bar), id(fc_h9_rain)},
-                {id(fc_h10_time), id(fc_h10_icon), id(fc_h10_temp), id(fc_h10_bar), id(fc_h10_rain)},
-                {id(fc_h11_time), id(fc_h11_icon), id(fc_h11_temp), id(fc_h11_bar), id(fc_h11_rain)},
-            };
-            for (size_t i = 0; i < 12; i++) {
-              const auto &w = hour_widgets[i];
-              const bool known = i < hours.size() && i < hour_icons.size() && i < hour_temps.size() && i < hour_rain.size();
-              lv_label_set_text(w.time, known ? hours[i].c_str() : "--");
-              lv_image_set_src(w.icon, icon(known ? hour_icons[i] : std::string("cloud")));
-              lv_label_set_text(w.temp, known && std::isfinite(hour_temps[i]) ? str_sprintf("%.0f°", hour_temps[i]).c_str() : "--");
-              lv_bar_set_value(w.bar, known ? rain_level(hour_rain[i]) : 0, LV_ANIM_OFF);
-              lv_label_set_text(w.rain, known ? rain_text(hour_rain[i]).c_str() : "");
-            }
-
-            struct Day { lv_obj_t *day, *icon, *rain, *low, *range, *high; };
-            const Day day_widgets[] = {
-                {id(fc_d0_day), id(fc_d0_icon), id(fc_d0_rain), id(fc_d0_low), id(fc_d0_range), id(fc_d0_high)},
-                {id(fc_d1_day), id(fc_d1_icon), id(fc_d1_rain), id(fc_d1_low), id(fc_d1_range), id(fc_d1_high)},
-                {id(fc_d2_day), id(fc_d2_icon), id(fc_d2_rain), id(fc_d2_low), id(fc_d2_range), id(fc_d2_high)},
-                {id(fc_d3_day), id(fc_d3_icon), id(fc_d3_rain), id(fc_d3_low), id(fc_d3_range), id(fc_d3_high)},
-                {id(fc_d4_day), id(fc_d4_icon), id(fc_d4_rain), id(fc_d4_low), id(fc_d4_range), id(fc_d4_high)},
-                {id(fc_d5_day), id(fc_d5_icon), id(fc_d5_rain), id(fc_d5_low), id(fc_d5_range), id(fc_d5_high)},
-            };
-            const size_t day_count = std::min({days.size(), day_icons.size(), day_lows.size(), day_highs.size(),
-                                               day_rain.size(), std::size(day_widgets)});
-            float lowest = NAN, highest = NAN;
-            for (size_t i = 0; i < day_count; i++) {
-              if (std::isfinite(day_lows[i])) lowest = std::isfinite(lowest) ? std::min(lowest, day_lows[i]) : day_lows[i];
-              if (std::isfinite(day_highs[i])) highest = std::isfinite(highest) ? std::max(highest, day_highs[i]) : day_highs[i];
-            }
-            const float span = std::isfinite(lowest) && std::isfinite(highest) && highest > lowest ? highest - lowest : 1.0f;
-            constexpr int32_t TRACK = 302;
-            for (size_t i = 0; i < std::size(day_widgets); i++) {
-              const auto &w = day_widgets[i];
-              const bool known = i < day_count && std::isfinite(day_lows[i]) && std::isfinite(day_highs[i]);
-              lv_label_set_text(w.day, i < day_count ? days[i].c_str() : "--");
-              lv_image_set_src(w.icon, icon(i < day_count ? day_icons[i] : std::string("cloud")));
-              lv_label_set_text(w.rain, i < day_count ? rain_text(day_rain[i]).c_str() : "");
-              lv_label_set_text(w.low, known ? str_sprintf("%.0f°", day_lows[i]).c_str() : "");
-              lv_label_set_text(w.high, known ? str_sprintf("%.0f°", day_highs[i]).c_str() : "");
-              const int32_t x = known ? std::lround((day_lows[i] - lowest) / span * TRACK) : 0;
-              const int32_t width = known ? std::max<int32_t>(8, std::lround((day_highs[i] - day_lows[i]) / span * TRACK)) : 0;
-              lv_obj_set_pos(w.range, std::min<int32_t>(x, TRACK - width), 0);
-              lv_obj_set_width(w.range, width);
-            }
-            const float current = id(outside_temperature_source).state;
-            const bool marker = day_count > 0 && std::isfinite(current) && std::isfinite(lowest);
-            if (marker) {
-              lv_obj_set_x(id(fc_now_marker), std::clamp<int32_t>(std::lround((current - lowest) / span * TRACK) - 6, -6, TRACK - 6));
-            }
-            lv_obj_set_hidden(id(fc_now_marker), !marker);
+            tab5_forecast::receive(summary, rain_note, rain_chip, daylight, rain_unit, hours, hour_icons, hour_temps,
+                                   hour_rain, days, day_icons, day_lows, day_highs, day_rain,
+                                   now.is_valid() ? now.strftime("Updated %H:%M").c_str() : "Updated",
+                                   id(outside_temperature_source).state);
         - globals.set: {id: forecast_received, value: 'true'}
         - logger.log: "Received the forecast"
 
@@ -291,6 +180,25 @@ lvgl:
         - script.execute: idle_rotation
 
 script:
+  - id: home_assistant_connected
+    mode: restart
+    then:
+      - delay: 3s
+      - if:
+          condition:
+            api.connected:
+              state_subscription_only: true
+          then:
+            - script.execute: {id: update_connection, online: true}
+            - event.trigger: {id: panel_command, event_type: refresh_info}
+      - delay: 30s
+      - if:
+          condition:
+            lambda: return !id(forecast_received);
+          then:
+            - lambda: |-
+                tab5_dashboard::label_text(tab5_panes::s.labels.fc_updated, "No forecast yet: update the Tab5 automation in Home Assistant");
+
   - id: idle_rotation
     mode: restart
     then:
@@ -298,7 +206,8 @@ script:
       - lvgl.widget.hide: plug_confirm
       - lambda: |-
           if (tab5_scene::shown == tab5_scene::FULL) return;
-          if (id(home_panel).get_current_page() > 1) {
+          const int page = id(home_panel).get_current_page();
+          if (page != 0 && page != tab5_layout::FORECAST_PAGE) {
             ESP_LOGI("idle", "Idle: showing Home");
             id(home_panel).show_page(0, LV_SCREEN_LOAD_ANIM_NONE, 0);
           }
@@ -318,12 +227,16 @@ script:
                         lambda: return !id(slide_pane).is_running() && !id(tab5_display).is_sliding();
                       timeout: 2s
                   - lambda: |-
-                      const size_t page = id(home_panel).get_current_page();
-                      ESP_LOGI("idle", "Idle: showing %s", page == 0 ? "Forecast" : "Home");
-                      if (page > 1) {
-                        id(home_panel).show_page(0, LV_SCREEN_LOAD_ANIM_NONE, 0);
-                      } else {
+                      // Home and Forecast in turn (Home only, when the home has no Forecast pane). Neighbours
+                      // slide; otherwise the pane just changes.
+                      const int page = id(home_panel).get_current_page(), forecast = tab5_layout::FORECAST_PAGE;
+                      const int next = page == 0 && forecast > 0 ? forecast : 0;
+                      if (next == page) return;
+                      ESP_LOGI("idle", "Idle: showing %s", next == 0 ? "Home" : "Forecast");
+                      if (forecast == 1 && (page == 0 || page == 1)) {
                         id(slide_pane)->execute(page == 0);
+                      } else {
+                        id(home_panel).show_page(next, LV_SCREEN_LOAD_ANIM_NONE, 0);
                       }
 
   # A tap on a device chip on the Power pane. The server plug is locked: a single tap shows a hint,
@@ -429,6 +342,11 @@ script:
               asleep = id(sun_state).state == "below_horizon";
             }
           }
+          if (!asleep && !id(sleep_mode).state && id(sleep_muted_speaker)) {
+            // Restarted during sleep, and it is now after dawn: no turn-off follows, so unmute here.
+            id(tab5_speaker_player)->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_UNMUTE).perform();
+            id(sleep_muted_speaker) = false;
+          }
           if (asleep == (id(sleep_scheduled) == 1)) return;
           id(sleep_scheduled) = asleep ? 1 : 0;
           if (asleep != id(sleep_mode).state) {
@@ -460,19 +378,8 @@ script:
             lv_slider_set_value(row.slider, std::lround(row.setting->state), LV_ANIM_OFF);
             lv_label_set_text(row.value, str_sprintf("%.0f %%", row.setting->state).c_str());
           }
-          const auto &mode = id(theme_mode).current_option();
-          struct Choice { const char *option; lv_obj_t *button, *icon; };
-          const Choice choices[] = {{"Auto", id(theme_auto), id(theme_auto_icon)},
-                                    {"Light", id(theme_light), id(theme_light_icon)},
-                                    {"Dark", id(theme_dark), id(theme_dark_icon)}};
-          for (const auto &choice : choices) {
-            const bool chosen = mode == choice.option;
-            check(choice.button, chosen);
-            lv_obj_set_style_image_recolor(choice.icon, lv_color_hex(chosen ? 0xFFFEFA : c(INK)), LV_PART_MAIN);
-          }
-          const std::string saver(id(screensaver_delay).current_option());
-          lv_obj_t *const savers[] = {id(saver_0), id(saver_1), id(saver_2), id(saver_3)};
-          for (int i = 0; i < 4; i++) check(savers[i], saver == lv_label_get_text(lv_obj_get_child(savers[i], 0)));
+          tab5_panes::show_choices(std::string(id(screensaver_delay).current_option()),
+                                   std::string(id(theme_mode).current_option()));
 
   - id: choose_theme
     parameters:
@@ -531,10 +438,6 @@ script:
             lv_obj_set_style_bg_color(lv_obj_get_child(label, 0), lv_color_hex(c(online ? ACCENT : DOT)), LV_PART_MAIN);
           }
           if (!online) {
-            enable({id(home_lights_button), id(tv_group_toggle), id(light_level_25),
-                id(light_level_50), id(light_level_75), id(light_level_100), id(light_tone_warm),
-                id(light_tone_neutral), id(light_tone_cool), id(tv_play_button), id(home_fan_button), id(fan_off_button), id(fan_low_button),
-                id(fan_medium_button), id(fan_high_button)}, false);
             tab5_panes::disable_switches();
             lv_obj_set_hidden(id(home_alert_bar), true);
           }
@@ -549,11 +452,8 @@ script:
           }
           const auto text = state == "on" && std::isfinite(speed)
               ? str_sprintf("On · %.0f%%", speed) : tab5_dashboard::display_state(state);
-          tab5_dashboard::set_text({id(home_fan_state), id(air_fan_state)}, text.c_str());
-          lv_obj_set_state(id(fan_off_button), LV_STATE_CHECKED, state == "off");
-          lv_obj_set_state(id(fan_low_button), LV_STATE_CHECKED, state == "on" && speed <= 34);
-          lv_obj_set_state(id(fan_medium_button), LV_STATE_CHECKED, state == "on" && speed > 34 && speed <= 67);
-          lv_obj_set_state(id(fan_high_button), LV_STATE_CHECKED, state == "on" && speed > 67);
+          tab5_dashboard::set_text({id(home_fan_state), tab5_panes::s.labels.air_fan_state}, text.c_str());
+          tab5_panes::show_fan(state, speed);
           tab5_dashboard::check(id(home_fan_switch), state == "on");
           tab5_dashboard::check(id(home_fan_button), state == "on");
 

@@ -4,7 +4,7 @@ The panel keeps a warm canvas and an evergreen accent, and gives each of the six
 
 ![Home pane with the clock and weather scene, living-room gauge, quick tiles and an alert](screens/1-home-light.png)
 
-The preview is rendered by LVGL with sample readings (`tools/design-preview.yaml`).
+The captures are taken from the panel (`tools/device/pane_shots.py`, [Debugging](debugging.md#device-scripts)).
 
 ## Themes
 
@@ -12,7 +12,7 @@ The **Theme** select (Auto, Light, Dark) switches every themed colour at once; A
 
 ## Colour
 
-The palette lives in `substitutions.ui` in [the dashboard package](../packages/dashboard-ui.yaml).
+The palette lives in [`tools/dashboard/theme.py`](../tools/dashboard/theme.py): its roles become the themed styles of [the dashboard package](../packages/dashboard-ui.yaml) (both palettes), and `dashboard-theme.h` gives C++ the same colours.
 
 | Role | Colour | Use |
 | --- | --- | --- |

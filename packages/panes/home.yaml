@@ -23,11 +23,10 @@
     styles:
     - b_tile
     - t_ink
-    radius: 22
-    border_width: 1
-    shadow_width: 0
+    - look_choice_light
     pressed:
       styles: b_tile_pressed
+    radius: 22
     pad_all: 0
     on_click:
     - lvgl.widget.show: tab5_details
@@ -36,8 +35,9 @@
         x: 14
         y: 0
         src: img_mask_sliders
-        styles: i_ink
-        image_recolor_opa: COVER
+        styles:
+        - i_ink
+        - s_mask
         align: LEFT_MID
     - label:
         x: 46
@@ -67,23 +67,20 @@
         y: 0
         width: 12
         height: 12
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_accent
         radius: 6
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_accent
         align: LEFT_MID
 - obj:
     x: 48
     y: 100
     width: 640
     height: 520
-    bg_opa: COVER
+    styles: s_box
     radius: 32
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     id: home_sky
@@ -93,855 +90,783 @@
     y: 100
     width: 640
     height: 304
-    bg_opa: TRANSP
-    radius: 0
-    border_width: 0
-    pad_all: 0
+    styles: s_box
     clickable: false
     scrollable: false
     id: sky_stars
     hidden: true
+    bg_opa: TRANSP
     widgets:
     - obj:
         x: 210
         y: 51
         width: 2
         height: 2
-        bg_opa: 49%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 49%
     - obj:
         x: 341
         y: 114
         width: 2
         height: 2
-        bg_opa: 95%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 95%
     - obj:
         x: 142
         y: 32
         width: 2
         height: 2
-        bg_opa: 49%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 49%
     - obj:
         x: 65
         y: 131
         width: 2
         height: 2
-        bg_opa: 52%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 52%
     - obj:
         x: 147
         y: 190
         width: 2
         height: 2
-        bg_opa: 77%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 77%
     - obj:
         x: 255
         y: 292
         width: 2
         height: 2
-        bg_opa: 76%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 76%
     - obj:
         x: 92
         y: 129
         width: 2
         height: 2
-        bg_opa: 51%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 51%
     - obj:
         x: 200
         y: 245
         width: 3
         height: 3
-        bg_opa: 51%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 51%
     - obj:
         x: 363
         y: 62
         width: 2
         height: 2
-        bg_opa: 75%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 75%
     - obj:
         x: 48
         y: 24
         width: 3
         height: 3
-        bg_opa: 72%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 72%
     - obj:
         x: 339
         y: 234
         width: 2
         height: 2
-        bg_opa: 77%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 77%
     - obj:
         x: 290
         y: 95
         width: 3
         height: 3
-        bg_opa: 84%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 84%
     - obj:
         x: 160
         y: 175
         width: 2
         height: 2
-        bg_opa: 72%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 72%
     - obj:
         x: 222
         y: 138
         width: 2
         height: 2
-        bg_opa: 99%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 99%
     - obj:
         x: 81
         y: 128
         width: 4
         height: 4
-        bg_opa: 53%
+        styles: s_box
         radius: 2
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 53%
     - obj:
         x: 312
         y: 18
         width: 2
         height: 2
-        bg_opa: 87%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 87%
     - obj:
         x: 363
         y: 262
         width: 4
         height: 4
-        bg_opa: 64%
+        styles: s_box
         radius: 2
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 64%
     - obj:
         x: 226
         y: 152
         width: 2
         height: 2
-        bg_opa: 49%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 49%
     - obj:
         x: 67
         y: 86
         width: 2
         height: 2
-        bg_opa: 48%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 48%
     - obj:
         x: 444
         y: 196
         width: 2
         height: 2
-        bg_opa: 61%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 61%
     - obj:
         x: 248
         y: 202
         width: 2
         height: 2
-        bg_opa: 97%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 97%
     - obj:
         x: 229
         y: 185
         width: 2
         height: 2
-        bg_opa: 48%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 48%
     - obj:
         x: 485
         y: 45
         width: 3
         height: 3
-        bg_opa: 67%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 67%
     - obj:
         x: 577
         y: 152
         width: 3
         height: 3
-        bg_opa: 70%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 70%
     - obj:
         x: 350
         y: 265
         width: 2
         height: 2
-        bg_opa: 93%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 93%
     - obj:
         x: 181
         y: 127
         width: 4
         height: 4
-        bg_opa: 83%
+        styles: s_box
         radius: 2
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 83%
     - obj:
         x: 245
         y: 74
         width: 2
         height: 2
-        bg_opa: 55%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 55%
     - obj:
         x: 153
         y: 75
         width: 2
         height: 2
-        bg_opa: 91%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 91%
     - obj:
         x: 122
         y: 89
         width: 3
         height: 3
-        bg_opa: 68%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 68%
     - obj:
         x: 238
         y: 172
         width: 3
         height: 3
-        bg_opa: 83%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 83%
     - obj:
         x: 329
         y: 187
         width: 2
         height: 2
-        bg_opa: 70%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 70%
     - obj:
         x: 549
         y: 285
         width: 2
         height: 2
-        bg_opa: 67%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 67%
     - obj:
         x: 256
         y: 37
         width: 2
         height: 2
-        bg_opa: 48%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 48%
     - obj:
         x: 51
         y: 68
         width: 3
         height: 3
-        bg_opa: 51%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 51%
     - obj:
         x: 381
         y: 37
         width: 2
         height: 2
-        bg_opa: 53%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 53%
     - obj:
         x: 72
         y: 113
         width: 2
         height: 2
-        bg_opa: 49%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 49%
     - obj:
         x: 137
         y: 116
         width: 4
         height: 4
-        bg_opa: 98%
+        styles: s_box
         radius: 2
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 98%
     - obj:
         x: 382
         y: 145
         width: 2
         height: 2
-        bg_opa: 92%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 92%
     - obj:
         x: 625
         y: 143
         width: 2
         height: 2
-        bg_opa: 62%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 62%
     - obj:
         x: 97
         y: 225
         width: 4
         height: 4
-        bg_opa: 71%
+        styles: s_box
         radius: 2
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 71%
     - obj:
         x: 438
         y: 158
         width: 3
         height: 3
-        bg_opa: 97%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 97%
     - obj:
         x: 337
         y: 50
         width: 2
         height: 2
-        bg_opa: 95%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 95%
     - obj:
         x: 479
         y: 94
         width: 2
         height: 2
-        bg_opa: 83%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 83%
     - obj:
         x: 171
         y: 114
         width: 3
         height: 3
-        bg_opa: 65%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 65%
     - obj:
         x: 147
         y: 165
         width: 2
         height: 2
-        bg_opa: 63%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 63%
     - obj:
         x: 147
         y: 244
         width: 3
         height: 3
-        bg_opa: 89%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 89%
     - obj:
         x: 516
         y: 223
         width: 3
         height: 3
-        bg_opa: 56%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 56%
     - obj:
         x: 315
         y: 220
         width: 2
         height: 2
-        bg_opa: 89%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 89%
     - obj:
         x: 302
         y: 64
         width: 2
         height: 2
-        bg_opa: 98%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 98%
     - obj:
         x: 285
         y: 280
         width: 4
         height: 4
-        bg_opa: 98%
+        styles: s_box
         radius: 2
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 98%
     - obj:
         x: 235
         y: 71
         width: 3
         height: 3
-        bg_opa: 71%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 71%
     - obj:
         x: 218
         y: 148
         width: 2
         height: 2
-        bg_opa: 91%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 91%
     - obj:
         x: 306
         y: 198
         width: 2
         height: 2
-        bg_opa: 91%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 91%
     - obj:
         x: 83
         y: 120
         width: 3
         height: 3
-        bg_opa: 71%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 71%
     - obj:
         x: 119
         y: 236
         width: 4
         height: 4
-        bg_opa: 50%
+        styles: s_box
         radius: 2
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 50%
     - obj:
         x: 596
         y: 218
         width: 2
         height: 2
-        bg_opa: 67%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 67%
     - obj:
         x: 596
         y: 219
         width: 3
         height: 3
-        bg_opa: 100%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 100%
     - obj:
         x: 26
         y: 180
         width: 2
         height: 2
-        bg_opa: 89%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 89%
     - obj:
         x: 100
         y: 248
         width: 2
         height: 2
-        bg_opa: 81%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 81%
     - obj:
         x: 226
         y: 167
         width: 3
         height: 3
-        bg_opa: 46%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 46%
     - obj:
         x: 505
         y: 219
         width: 2
         height: 2
-        bg_opa: 74%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 74%
     - obj:
         x: 588
         y: 134
         width: 3
         height: 3
-        bg_opa: 91%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 91%
     - obj:
         x: 139
         y: 80
         width: 4
         height: 4
-        bg_opa: 73%
+        styles: s_box
         radius: 2
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 73%
     - obj:
         x: 482
         y: 102
         width: 2
         height: 2
-        bg_opa: 68%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 68%
     - obj:
         x: 89
         y: 272
         width: 4
         height: 4
-        bg_opa: 95%
+        styles: s_box
         radius: 2
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 95%
     - obj:
         x: 420
         y: 245
         width: 2
         height: 2
-        bg_opa: 68%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 68%
     - obj:
         x: 578
         y: 153
         width: 2
         height: 2
-        bg_opa: 53%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 53%
     - obj:
         x: 326
         y: 262
         width: 3
         height: 3
-        bg_opa: 78%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 78%
     - obj:
         x: 490
         y: 51
         width: 3
         height: 3
-        bg_opa: 71%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 71%
     - obj:
         x: 458
         y: 168
         width: 4
         height: 4
-        bg_opa: 82%
+        styles: s_box
         radius: 2
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15987166
+        bg_opa: 82%
 - image:
     x: 558
     y: 128
@@ -953,24 +878,21 @@
     y: 104
     width: 156
     height: 156
-    bg_opa: 14%
+    styles: s_box
     radius: 78
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     id: sky_halo
     hidden: true
     bg_color: 15779678
+    bg_opa: 14%
 - obj:
     x: 558
     y: 136
     width: 92
     height: 92
-    bg_opa: COVER
+    styles: s_box
     radius: 46
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     id: sky_sun
@@ -1023,106 +945,90 @@
     y: 100
     width: 640
     height: 520
-    bg_opa: TRANSP
-    radius: 0
-    border_width: 0
-    pad_all: 0
+    styles: s_box
     clickable: false
     scrollable: false
     id: fest_fireworks
     hidden: true
+    bg_opa: TRANSP
     widgets:
     - obj:
         x: 0
         y: 0
         width: 88
         height: 98
-        bg_opa: TRANSP
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         id: fest_burst_0
         hidden: true
+        bg_opa: TRANSP
     - obj:
         x: 0
         y: 0
         width: 88
         height: 98
-        bg_opa: TRANSP
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         id: fest_burst_1
         hidden: true
+        bg_opa: TRANSP
     - obj:
         x: 0
         y: 0
         width: 88
         height: 98
-        bg_opa: TRANSP
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         id: fest_burst_2
         hidden: true
+        bg_opa: TRANSP
     - obj:
         x: 0
         y: 0
         width: 88
         height: 98
-        bg_opa: TRANSP
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         id: fest_burst_3
         hidden: true
+        bg_opa: TRANSP
     - obj:
         x: 0
         y: 0
         width: 88
         height: 98
-        bg_opa: TRANSP
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         id: fest_burst_4
         hidden: true
+        bg_opa: TRANSP
     - obj:
         x: 0
         y: 0
         width: 88
         height: 98
-        bg_opa: TRANSP
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         id: fest_burst_5
         hidden: true
+        bg_opa: TRANSP
 - obj:
     x: 48
     y: 100
     width: 640
     height: 520
-    bg_opa: TRANSP
-    radius: 0
-    border_width: 0
-    pad_all: 0
+    styles: s_box
     clickable: false
     scrollable: false
     id: fest_lanterns
     hidden: true
+    bg_opa: TRANSP
     widgets:
     - image:
         x: -40
@@ -1157,14 +1063,12 @@
     y: 100
     width: 640
     height: 520
-    bg_opa: TRANSP
-    radius: 0
-    border_width: 0
-    pad_all: 0
+    styles: s_box
     clickable: false
     scrollable: false
     id: fest_bats
     hidden: true
+    bg_opa: TRANSP
     widgets:
     - animimg:
         id: fest_bat_0
@@ -1209,66 +1113,61 @@
     y: 460
     width: 80
     height: 18
-    bg_opa: 26%
+    styles: s_box
     radius: 9
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     id: sky_fog_0
     hidden: true
+    bg_opa: 26%
 - obj:
     x: 408
     y: 444
     width: 280
     height: 18
-    bg_opa: 26%
+    styles: s_box
     radius: 9
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     id: sky_fog_1
     hidden: true
+    bg_opa: 26%
 - obj:
     x: 448
     y: 490
     width: 240
     height: 18
-    bg_opa: 26%
+    styles: s_box
     radius: 9
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     id: sky_fog_2
     hidden: true
+    bg_opa: 26%
 - obj:
     x: 48
     y: 510
     width: 80
     height: 18
-    bg_opa: 26%
+    styles: s_box
     radius: 9
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     id: sky_fog_3
     hidden: true
+    bg_opa: 26%
 - obj:
     x: 428
     y: 540
     width: 200
     height: 18
-    bg_opa: 26%
+    styles: s_box
     radius: 9
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     id: sky_fog_4
     hidden: true
+    bg_opa: 26%
 - image:
     x: 92
     y: 328
@@ -1323,105 +1222,97 @@
     y: 576
     width: 76
     height: 15
-    bg_opa: 55%
+    styles: s_box
     radius: 7
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     id: sky_puddle_0
     hidden: true
+    bg_opa: 55%
     widgets:
     - obj:
         x: 15
         y: 3
         width: 30
         height: 3
-        bg_opa: 60%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 14478325
+        bg_opa: 60%
 - obj:
     x: 594
     y: 566
     width: 58
     height: 13
-    bg_opa: 55%
+    styles: s_box
     radius: 6
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     id: sky_puddle_1
     hidden: true
+    bg_opa: 55%
     widgets:
     - obj:
         x: 11
         y: 3
         width: 23
         height: 3
-        bg_opa: 60%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 14478325
+        bg_opa: 60%
 - obj:
     x: 644
     y: 590
     width: 42
     height: 11
-    bg_opa: 55%
+    styles: s_box
     radius: 5
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     id: sky_puddle_2
     hidden: true
+    bg_opa: 55%
     widgets:
     - obj:
         x: 8
         y: 2
         width: 16
         height: 3
-        bg_opa: 60%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 14478325
+        bg_opa: 60%
 - obj:
     x: 444
     y: 598
     width: 50
     height: 11
-    bg_opa: 55%
+    styles: s_box
     radius: 5
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     id: sky_puddle_3
     hidden: true
+    bg_opa: 55%
     widgets:
     - obj:
         x: 10
         y: 2
         width: 20
         height: 3
-        bg_opa: 60%
+        styles: s_box
         radius: 1
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 14478325
+        bg_opa: 60%
 - image:
     x: 428
     y: 326
@@ -1441,14 +1332,12 @@
     y: 100
     width: 640
     height: 520
-    bg_opa: TRANSP
-    radius: 0
-    border_width: 0
-    pad_all: 0
+    styles: s_box
     clickable: false
     scrollable: false
     id: xmas
     hidden: true
+    bg_opa: TRANSP
     widgets:
     - line:
         points:
@@ -1639,10 +1528,8 @@
         y: 374
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -1654,10 +1541,8 @@
         y: 361
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -1669,10 +1554,8 @@
         y: 347
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 4630360
@@ -1684,10 +1567,8 @@
         y: 333
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 5017046
@@ -1699,10 +1580,8 @@
         y: 319
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -1714,10 +1593,8 @@
         y: 305
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -1729,10 +1606,8 @@
         y: 292
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 4630360
@@ -1744,10 +1619,8 @@
         y: 278
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 5017046
@@ -1759,10 +1632,8 @@
         y: 278
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -1774,10 +1645,8 @@
         y: 292
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -1789,10 +1658,8 @@
         y: 305
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 4630360
@@ -1804,10 +1671,8 @@
         y: 319
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 5017046
@@ -1819,10 +1684,8 @@
         y: 333
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -1834,10 +1697,8 @@
         y: 347
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -1849,10 +1710,8 @@
         y: 361
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 4630360
@@ -1864,10 +1723,8 @@
         y: 374
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 5017046
@@ -1879,10 +1736,8 @@
         y: 363
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -1894,10 +1749,8 @@
         y: 366
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -1909,10 +1762,8 @@
         y: 393
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 4630360
@@ -1924,10 +1775,8 @@
         y: 397
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 5017046
@@ -1939,10 +1788,8 @@
         y: 423
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -1954,10 +1801,8 @@
         y: 426
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -1969,10 +1814,8 @@
         y: 429
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 4630360
@@ -1984,10 +1827,8 @@
         y: 365
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 5017046
@@ -1999,10 +1840,8 @@
         y: 369
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -2014,10 +1853,8 @@
         y: 389
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -2029,10 +1866,8 @@
         y: 393
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 4630360
@@ -2044,10 +1879,8 @@
         y: 412
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 5017046
@@ -2059,10 +1892,8 @@
         y: 415
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -2074,10 +1905,8 @@
         y: 418
         width: 6
         height: 6
-        bg_opa: COVER
+        styles: s_box
         radius: 3
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -2101,14 +1930,12 @@
     y: 100
     width: 640
     height: 520
-    bg_opa: TRANSP
-    radius: 0
-    border_width: 0
-    pad_all: 0
+    styles: s_box
     clickable: false
     scrollable: false
     id: fest_saojoao
     hidden: true
+    bg_opa: TRANSP
     widgets:
     - line:
         points:
@@ -2315,24 +2142,20 @@
     y: 100
     width: 640
     height: 520
-    bg_opa: TRANSP
-    radius: 0
-    border_width: 0
-    pad_all: 0
+    styles: s_box
     clickable: false
     scrollable: false
     id: fest_easter
     hidden: true
+    bg_opa: TRANSP
     widgets:
     - obj:
         x: 445
         y: 459
         width: 14
         height: 18
-        bg_opa: COVER
+        styles: s_box
         radius: 7
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15902659
@@ -2342,22 +2165,18 @@
             y: 7
             width: 14
             height: 3
-            bg_opa: 55%
-            radius: 0
-            border_width: 0
-            pad_all: 0
+            styles: s_box
             clickable: false
             scrollable: false
             bg_color: 16776954
+            bg_opa: 55%
     - obj:
         x: 493
         y: 481
         width: 14
         height: 18
-        bg_opa: COVER
+        styles: s_box
         radius: 7
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 10474470
@@ -2367,22 +2186,18 @@
             y: 7
             width: 14
             height: 3
-            bg_opa: 55%
-            radius: 0
-            border_width: 0
-            pad_all: 0
+            styles: s_box
             clickable: false
             scrollable: false
             bg_color: 16776954
+            bg_opa: 55%
     - obj:
         x: 555
         y: 469
         width: 14
         height: 18
-        bg_opa: COVER
+        styles: s_box
         radius: 7
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 16244082
@@ -2392,22 +2207,18 @@
             y: 7
             width: 14
             height: 3
-            bg_opa: 55%
-            radius: 0
-            border_width: 0
-            pad_all: 0
+            styles: s_box
             clickable: false
             scrollable: false
             bg_color: 16776954
+            bg_opa: 55%
     - obj:
         x: 599
         y: 491
         width: 14
         height: 18
-        bg_opa: COVER
+        styles: s_box
         radius: 7
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 11065738
@@ -2417,22 +2228,18 @@
             y: 7
             width: 14
             height: 3
-            bg_opa: 55%
-            radius: 0
-            border_width: 0
-            pad_all: 0
+            styles: s_box
             clickable: false
             scrollable: false
             bg_color: 16776954
+            bg_opa: 55%
     - obj:
         x: 375
         y: 487
         width: 14
         height: 18
-        bg_opa: COVER
+        styles: s_box
         radius: 7
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 13019120
@@ -2442,22 +2249,18 @@
             y: 7
             width: 14
             height: 3
-            bg_opa: 55%
-            radius: 0
-            border_width: 0
-            pad_all: 0
+            styles: s_box
             clickable: false
             scrollable: false
             bg_color: 16776954
+            bg_opa: 55%
     - obj:
         x: 111
         y: 489
         width: 14
         height: 18
-        bg_opa: COVER
+        styles: s_box
         radius: 7
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 16036227
@@ -2467,36 +2270,30 @@
             y: 7
             width: 14
             height: 3
-            bg_opa: 55%
-            radius: 0
-            border_width: 0
-            pad_all: 0
+            styles: s_box
             clickable: false
             scrollable: false
             bg_color: 16776954
+            bg_opa: 55%
 - obj:
     x: 48
     y: 100
     width: 640
     height: 520
-    bg_opa: TRANSP
-    radius: 0
-    border_width: 0
-    pad_all: 0
+    styles: s_box
     clickable: false
     scrollable: false
     id: fest_halloween
     hidden: true
+    bg_opa: TRANSP
     widgets:
     - obj:
         x: 114
         y: 384
         width: 42
         height: 42
-        bg_opa: COVER
+        styles: s_box
         radius: 6
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15764014
@@ -2506,10 +2303,7 @@
             y: 0
             width: 5
             height: 42
-            bg_opa: COVER
-            radius: 0
-            border_width: 0
-            pad_all: 0
+            styles: s_box
             clickable: false
             scrollable: false
             id: fest_bar_v0
@@ -2519,10 +2313,7 @@
             y: 19
             width: 42
             height: 5
-            bg_opa: COVER
-            radius: 0
-            border_width: 0
-            pad_all: 0
+            styles: s_box
             clickable: false
             scrollable: false
             id: fest_bar_h0
@@ -2532,10 +2323,8 @@
         y: 384
         width: 42
         height: 42
-        bg_opa: COVER
+        styles: s_box
         radius: 6
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 15764014
@@ -2545,10 +2334,7 @@
             y: 0
             width: 5
             height: 42
-            bg_opa: COVER
-            radius: 0
-            border_width: 0
-            pad_all: 0
+            styles: s_box
             clickable: false
             scrollable: false
             id: fest_bar_v1
@@ -2558,10 +2344,7 @@
             y: 19
             width: 42
             height: 5
-            bg_opa: COVER
-            radius: 0
-            border_width: 0
-            pad_all: 0
+            styles: s_box
             clickable: false
             scrollable: false
             id: fest_bar_h1
@@ -2571,15 +2354,14 @@
         y: 456
         width: 16
         height: 16
-        bg_opa: 25%
+        styles: s_box
         radius: 8
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         id: fest_pumpkin_glow
         hidden: true
         bg_color: 15769664
+        bg_opa: 25%
         shadow_color: 15769664
         shadow_width: 50
         shadow_spread: 8
@@ -2594,29 +2376,26 @@
     y: 100
     width: 640
     height: 520
-    bg_opa: TRANSP
-    radius: 0
-    border_width: 0
-    pad_all: 0
+    styles: s_box
     clickable: false
     scrollable: false
     id: fest_bonfire
     hidden: true
+    bg_opa: TRANSP
     widgets:
     - obj:
         x: 410
         y: 452
         width: 16
         height: 16
-        bg_opa: 25%
+        styles: s_box
         radius: 8
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         id: fest_bonfire_glow
         hidden: true
         bg_color: 15759918
+        bg_opa: 25%
         shadow_color: 15759918
         shadow_width: 90
         shadow_spread: 15
@@ -2635,14 +2414,12 @@
     y: 100
     width: 640
     height: 520
-    bg_opa: TRANSP
-    radius: 0
-    border_width: 0
-    pad_all: 0
+    styles: s_box
     clickable: false
     scrollable: false
     id: fest_valentine
     hidden: true
+    bg_opa: TRANSP
     widgets:
     - image:
         x: 124
@@ -2661,24 +2438,19 @@
     y: 100
     width: 640
     height: 520
-    bg_opa: TRANSP
-    radius: 0
-    border_width: 0
-    pad_all: 0
+    styles: s_box
     clickable: false
     scrollable: false
     id: fest_newyear
     hidden: true
+    bg_opa: TRANSP
     widgets:
     - obj:
         x: 77
         y: 478
         width: 5
         height: 3
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -2687,10 +2459,7 @@
         y: 496
         width: 4
         height: 4
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -2699,10 +2468,7 @@
         y: 462
         width: 5
         height: 3
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 5017046
@@ -2711,10 +2477,7 @@
         y: 471
         width: 5
         height: 3
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 4630360
@@ -2723,10 +2486,7 @@
         y: 500
         width: 3
         height: 5
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 14913496
@@ -2735,10 +2495,7 @@
         y: 499
         width: 5
         height: 3
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -2747,10 +2504,7 @@
         y: 478
         width: 4
         height: 4
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -2759,10 +2513,7 @@
         y: 486
         width: 5
         height: 3
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 5017046
@@ -2771,10 +2522,7 @@
         y: 501
         width: 5
         height: 3
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 4630360
@@ -2783,10 +2531,7 @@
         y: 507
         width: 3
         height: 5
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 14913496
@@ -2795,10 +2540,7 @@
         y: 485
         width: 5
         height: 3
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -2807,10 +2549,7 @@
         y: 486
         width: 4
         height: 4
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -2819,10 +2558,7 @@
         y: 475
         width: 3
         height: 5
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 5017046
@@ -2831,10 +2567,7 @@
         y: 487
         width: 4
         height: 4
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 4630360
@@ -2843,10 +2576,7 @@
         y: 477
         width: 5
         height: 3
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 14913496
@@ -2855,10 +2585,7 @@
         y: 487
         width: 4
         height: 4
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -2867,10 +2594,7 @@
         y: 498
         width: 3
         height: 5
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -2879,10 +2603,7 @@
         y: 479
         width: 5
         height: 3
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 5017046
@@ -2891,10 +2612,7 @@
         y: 479
         width: 3
         height: 5
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 4630360
@@ -2903,10 +2621,7 @@
         y: 489
         width: 4
         height: 4
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 14913496
@@ -2915,10 +2630,7 @@
         y: 472
         width: 4
         height: 4
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -2927,10 +2639,7 @@
         y: 457
         width: 5
         height: 3
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -2939,10 +2648,7 @@
         y: 477
         width: 5
         height: 3
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 5017046
@@ -2951,10 +2657,7 @@
         y: 492
         width: 3
         height: 5
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 4630360
@@ -2963,10 +2666,7 @@
         y: 482
         width: 4
         height: 4
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 14913496
@@ -2975,10 +2675,7 @@
         y: 460
         width: 3
         height: 5
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -2987,10 +2684,7 @@
         y: 460
         width: 4
         height: 4
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -2999,10 +2693,7 @@
         y: 463
         width: 3
         height: 5
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 5017046
@@ -3011,10 +2702,7 @@
         y: 466
         width: 5
         height: 3
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 4630360
@@ -3023,10 +2711,7 @@
         y: 454
         width: 4
         height: 4
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 14913496
@@ -3035,10 +2720,7 @@
         y: 475
         width: 4
         height: 4
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 15779678
@@ -3047,10 +2729,7 @@
         y: 484
         width: 3
         height: 5
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 15026253
@@ -3059,10 +2738,7 @@
         y: 506
         width: 3
         height: 5
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 5017046
@@ -3071,10 +2747,7 @@
         y: 498
         width: 3
         height: 5
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         bg_color: 4630360
@@ -3083,10 +2756,8 @@
         y: 340
         width: 68
         height: 30
-        bg_opa: COVER
+        styles: s_box
         radius: 6
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
         bg_color: 12597547
@@ -3151,13 +2822,11 @@
     y: 100
     width: 640
     height: 520
-    bg_opa: TRANSP
-    radius: 0
-    border_width: 0
-    pad_all: 0
+    styles: s_box
     clickable: true
     scrollable: false
     id: hero_touch
+    bg_opa: TRANSP
     on_double_click:
     - script.execute: enter_screensaver
 - obj:
@@ -3165,13 +2834,13 @@
     y: 100
     width: 520
     height: 200
-    bg_opa: COVER
+    styles:
+    - s_box
+    - b_card
     radius: 32
-    border_width: 1
-    pad_all: 0
     clickable: false
     scrollable: false
-    styles: b_card
+    border_width: 1
     widgets:
     - label:
         x: 32
@@ -3229,15 +2898,15 @@
     width: 248
     height: 222
     pad_all: 0
-    styles: b_tile
-    radius: 32
-    border_width: 1
-    shadow_width: 0
-    pressed: &id001
+    styles: &id001
+    - b_tile
+    - look_tile
+    pressed: &id002
       styles: b_tile_pressed
-    disabled: &id002
-      styles: b_tile_disabled
-      recolor_opa: TRANSP
+    disabled: &id003
+      styles:
+      - b_tile_disabled
+      - look_tile_disabled
     state:
       disabled: true
     on_click:
@@ -3257,8 +2926,9 @@
         x: 22
         y: 22
         src: img_mask_lamp
-        styles: i_muted
-        image_recolor_opa: COVER
+        styles:
+        - i_muted
+        - s_mask
     - label:
         x: 24
         y: 132
@@ -3281,12 +2951,9 @@
     width: 248
     height: 222
     pad_all: 0
-    styles: b_tile
-    radius: 32
-    border_width: 1
-    shadow_width: 0
-    pressed: *id001
-    disabled: *id002
+    styles: *id001
+    pressed: *id002
+    disabled: *id003
     state:
       disabled: true
     on_click:
@@ -3308,8 +2975,9 @@
         x: 22
         y: 22
         src: img_mask_fan
-        styles: i_teal
-        image_recolor_opa: COVER
+        styles:
+        - i_teal
+        - s_mask
     - switch:
         styles: b_switch_off
         indicator:
@@ -3348,13 +3016,12 @@
     y: 570
     width: 520
     height: 50
-    bg_opa: COVER
+    styles:
+    - s_box
+    - b_alert
     radius: 25
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
-    styles: b_alert
     id: home_alert_bar
     hidden: true
     widgets:
@@ -3362,8 +3029,9 @@
         x: 20
         y: 0
         src: img_mask_drop
-        styles: i_alert
-        image_recolor_opa: COVER
+        styles:
+        - i_alert
+        - s_mask
         align: LEFT_MID
     - label:
         x: 54
@@ -3380,9 +3048,7 @@
     y: -34
     width: 172
     height: 10
-    bg_opa: TRANSP
-    border_width: 0
-    pad_all: 0
+    styles: s_plain
     clickable: false
     scrollable: false
     widgets:
@@ -3391,82 +3057,75 @@
         y: 0
         width: 40
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_accent
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_accent
     - obj:
         x: 52
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 74
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 96
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 118
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 140
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 162
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot

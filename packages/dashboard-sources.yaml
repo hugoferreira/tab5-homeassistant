@@ -29,9 +29,8 @@ text_sensor:
     on_value:
       - lambda: |-
           const auto text = tab5_dashboard::weather_text(x);
-          tab5_dashboard::set_text({id(outside_condition), id(outside_condition_fs), id(fc_condition)}, text.c_str());
+          tab5_dashboard::set_text({id(outside_condition), id(outside_condition_fs), tab5_panes::s.labels.fc_condition}, text.c_str());
           tab5_scene::set_weather(x);
-      - script.execute: {id: update_connection, online: true}
 
   - platform: homeassistant
     id: tv_group_source
@@ -39,13 +38,10 @@ text_sensor:
     internal: true
     on_value:
       - lambda: |-
-          tab5_dashboard::set_text({id(home_lights_state), id(tv_group_state)},
+          tab5_dashboard::set_text({id(home_lights_state), tab5_panes::s.labels.tv_group_state},
                                    tab5_dashboard::display_state(x).c_str());
-          tab5_dashboard::enable({id(home_lights_button), id(tv_group_toggle),
-                                  id(light_level_25), id(light_level_50), id(light_level_75),
-                                  id(light_level_100), id(light_tone_warm), id(light_tone_neutral),
-                                  id(light_tone_cool)}, x == "on" || x == "off");
-          tab5_dashboard::check(id(tv_group_toggle), x == "on");
+          tab5_panes::enable_all(tab5_panes::s.controls.light, x == "on" || x == "off");
+          tab5_dashboard::check(tab5_panes::s.labels.tv_group_toggle, x == "on");
           tab5_dashboard::check(id(home_lights_button), x == "on");
 
   - platform: homeassistant
@@ -55,8 +51,7 @@ text_sensor:
     on_value:
       - script.execute: update_fan
       - lambda: |-
-          tab5_dashboard::enable({id(home_fan_button), id(fan_off_button), id(fan_low_button),
-                                  id(fan_medium_button), id(fan_high_button)}, x == "on" || x == "off");
+          tab5_panes::enable_all(tab5_panes::s.controls.fan, x == "on" || x == "off");
 
   - platform: homeassistant
     id: tv_media_source
@@ -64,8 +59,16 @@ text_sensor:
     internal: true
     on_value:
       - lambda: |-
-          lv_label_set_text(id(tv_media_state), tab5_dashboard::display_state(x).c_str());
-          tab5_dashboard::enable({id(tv_play_button)}, x == "playing" || x == "paused");
+          tab5_dashboard::label_text(tab5_panes::s.labels.tv_media_state, tab5_dashboard::display_state(x).c_str());
+          tab5_panes::enable_all(tab5_panes::s.controls.media, x == "playing" || x == "paused");
+
+  - platform: homeassistant
+    id: wind_unit_source
+    entity_id: ${dashboard_entity.weather}
+    attribute: wind_speed_unit
+    internal: true
+    on_value:
+      - script.execute: update_wind
 
 sensor:
   - platform: homeassistant
@@ -76,7 +79,7 @@ sensor:
     on_value:
       - lambda: |-
           const auto text = std::isfinite(x) ? str_sprintf("%.0f°", x) : std::string("--°");
-          tab5_dashboard::set_text({id(outside_temperature), id(outside_temperature_fs), id(fc_now)}, text.c_str());
+          tab5_dashboard::set_text({id(outside_temperature), id(outside_temperature_fs), tab5_panes::s.labels.fc_now}, text.c_str());
       - script.execute: place_weather_text
 
   - platform: homeassistant
@@ -85,12 +88,10 @@ sensor:
     attribute: humidity
     internal: true
     on_value:
-      - lvgl.label.update:
-          id: fc_humidity
-          text: !lambda |-
-            return std::isfinite(x) ? str_sprintf("%.0f %%", x) : std::string("--");
+      - lambda: |-
+          tab5_dashboard::label_text(tab5_panes::s.labels.fc_humidity, std::isfinite(x) ? str_sprintf("%.0f %%", x).c_str() : "--");
 
-  # Wind speed in the weather entity's unit (km/h on a metric Home Assistant).
+  # Wind speed in the weather entity's unit (wind_speed_unit).
   - platform: homeassistant
     id: wind_speed_source
     entity_id: ${dashboard_entity.weather}
@@ -107,6 +108,7 @@ sensor:
     on_value:
       - script.execute: update_wind
 
+  # The main light's brightness and white tone: the Lights pane checks the nearest preset.
   - platform: homeassistant
     id: tv_brightness_source
     entity_id: ${dashboard_entity.main_light}
@@ -115,13 +117,8 @@ sensor:
     on_value:
       - lambda: |-
           const float percent = x * 100.0f / 255.0f;
-          lv_label_set_text(id(tv_brightness_value),
-                            std::isfinite(x) ? str_sprintf("%.0f%%", percent).c_str() : "--");
-          const int nearest = std::isfinite(x) ? std::clamp<int>(std::lround(percent / 25.0f), 1, 4) * 25 : 0;
-          tab5_dashboard::check(id(light_level_25), nearest == 25);
-          tab5_dashboard::check(id(light_level_50), nearest == 50);
-          tab5_dashboard::check(id(light_level_75), nearest == 75);
-          tab5_dashboard::check(id(light_level_100), nearest == 100);
+          tab5_dashboard::label_text(tab5_panes::s.labels.tv_brightness, std::isfinite(x) ? str_sprintf("%.0f%%", percent).c_str() : "--");
+          tab5_panes::check_nearest(tab5_panes::s.controls.levels, tab5_layout::LIGHT_LEVELS, percent);
 
   - platform: homeassistant
     id: tv_tone_source
@@ -130,10 +127,8 @@ sensor:
     internal: true
     on_value:
       - lambda: |-
-          lv_label_set_text(id(tv_tone_value), std::isfinite(x) ? str_sprintf("%.0f K", x).c_str() : "--");
-          tab5_dashboard::check(id(light_tone_warm), std::isfinite(x) && x < 3400);
-          tab5_dashboard::check(id(light_tone_neutral), std::isfinite(x) && x >= 3400 && x < 4600);
-          tab5_dashboard::check(id(light_tone_cool), std::isfinite(x) && x >= 4600);
+          tab5_dashboard::label_text(tab5_panes::s.labels.tv_tone, std::isfinite(x) ? str_sprintf("%.0f K", x).c_str() : "--");
+          tab5_panes::check_nearest(tab5_panes::s.controls.tones, tab5_layout::LIGHT_TONES, x);
 
   - platform: homeassistant
     id: purifier_speed
@@ -150,9 +145,11 @@ script:
           static const char *const POINTS[] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
           const float speed = id(wind_speed_source).state;
           const float bearing = id(wind_bearing_source).state;
-          std::string text = std::isfinite(speed) ? str_sprintf("%.0f km/h", speed) : std::string("--");
+          const auto &unit = id(wind_unit_source).state;
+          std::string text = std::isfinite(speed) ? str_sprintf("%.0f %s", speed, unit.empty() ? "km/h" : unit.c_str())
+                                                  : std::string("--");
           if (std::isfinite(speed) && std::isfinite(bearing)) {
             text += " ";
             text += POINTS[static_cast<int>(std::lround(bearing / 45.0f)) % 8];
           }
-          lv_label_set_text(id(fc_wind), text.c_str());
+          tab5_dashboard::label_text(tab5_panes::s.labels.fc_wind, text.c_str());

@@ -41,26 +41,25 @@
         y: 0
         width: 12
         height: 12
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_accent
         radius: 6
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_accent
         align: LEFT_MID
 - obj:
     x: 48
     y: 100
     width: 776
     height: 520
-    bg_opa: COVER
+    styles:
+    - s_box
+    - b_card
     radius: 32
-    border_width: 1
-    pad_all: 0
     clickable: false
     scrollable: false
-    styles: b_card
+    border_width: 1
     id: tube_map
     widgets:
     - obj:
@@ -68,37 +67,33 @@
         y: 190
         width: 120
         height: 120
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_neutral
         radius: 60
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_neutral
     - obj:
         x: 446
         y: 86
         width: 88
         height: 88
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_sage
         radius: 44
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_sage
     - obj:
         x: 0
         y: 0
         width: 776
         height: 520
-        bg_opa: TRANSP
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         id: tube_line_jubilee
+        bg_opa: TRANSP
         widgets:
         - line:
             points:
@@ -166,13 +161,11 @@
         y: 0
         width: 776
         height: 520
-        bg_opa: TRANSP
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         id: tube_line_dlr
+        bg_opa: TRANSP
         widgets:
         - line:
             points: &id001
@@ -247,13 +240,11 @@
         y: 0
         width: 776
         height: 520
-        bg_opa: TRANSP
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         id: tube_line_elizabeth
+        bg_opa: TRANSP
         widgets:
         - line:
             points:
@@ -317,13 +308,11 @@
         y: 0
         width: 776
         height: 520
-        bg_opa: TRANSP
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         id: tube_line_central
+        bg_opa: TRANSP
         widgets:
         - line:
             points:
@@ -421,13 +410,13 @@
         y: 216
         width: 24
         height: 68
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_station
         radius: 12
-        border_width: 4
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_station
+        border_width: 4
     - label:
         x: 40
         y: 188
@@ -441,13 +430,13 @@
         y: 216
         width: 64
         height: 68
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_station
         radius: 22
-        border_width: 4
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_station
+        border_width: 4
     - label:
         x: 512
         y: 238
@@ -459,13 +448,13 @@
         y: 370
         width: 64
         height: 20
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_station
         radius: 10
-        border_width: 4
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_station
+        border_width: 4
     - label:
         x: 524
         y: 370
@@ -477,13 +466,13 @@
         y: 430
         width: 64
         height: 20
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_station
         radius: 10
-        border_width: 4
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_station
+        border_width: 4
     - label:
         x: 524
         y: 430
@@ -495,13 +484,13 @@
         y: 118
         width: 24
         height: 24
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_station
         radius: 12
-        border_width: 4
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_station
+        border_width: 4
     - label:
         x: 250
         y: 116
@@ -515,13 +504,11 @@
         y: 0
         width: 776
         height: 520
-        bg_opa: TRANSP
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles: s_box
         clickable: false
         scrollable: false
         id: tube_trains
+        bg_opa: TRANSP
     - button:
         id: tube_chip_central
         x: 20
@@ -543,10 +530,8 @@
             y: 14
             width: 24
             height: 12
-            bg_opa: COVER
+            styles: s_box
             radius: 6
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             bg_color: '0xDC241F'
@@ -579,10 +564,8 @@
             y: 14
             width: 24
             height: 12
-            bg_opa: COVER
+            styles: s_box
             radius: 6
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             bg_color: '0x838D93'
@@ -615,10 +598,8 @@
             y: 14
             width: 24
             height: 12
-            bg_opa: COVER
+            styles: s_box
             radius: 6
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             bg_color: '0x60399E'
@@ -651,10 +632,7 @@
             y: 14
             width: 24
             height: 4
-            bg_opa: COVER
-            radius: 0
-            border_width: 0
-            pad_all: 0
+            styles: s_box
             clickable: false
             scrollable: false
             bg_color: '0x00AFAD'
@@ -663,10 +641,7 @@
             y: 22
             width: 24
             height: 4
-            bg_opa: COVER
-            radius: 0
-            border_width: 0
-            pad_all: 0
+            styles: s_box
             clickable: false
             scrollable: false
             bg_color: '0x00AFAD'
@@ -683,13 +658,11 @@
     y: 100
     width: 384
     height: 520
-    bg_opa: TRANSP
-    radius: 0
-    border_width: 0
-    pad_all: 0
+    styles: s_box
     clickable: true
     scrollable: false
     id: tube_cards
+    bg_opa: TRANSP
     on_swipe_up:
     - &id002
       lambda: lv_indev_wait_release(lv_indev_active());
@@ -713,24 +686,22 @@
         y: 0
         width: 384
         height: 344
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_card
         radius: 28
-        border_width: 1
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_card
         id: tube_c0
+        border_width: 1
         widgets:
         - obj:
             x: 22
             y: 28
             width: 6
             height: 28
-            bg_opa: COVER
+            styles: s_box
             radius: 3
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             id: tube_c0_bar
@@ -739,10 +710,7 @@
             y: 28
             width: 4
             height: 28
-            bg_opa: COVER
-            radius: 0
-            border_width: 0
-            pad_all: 0
+            styles: s_box
             clickable: false
             scrollable: false
             id: tube_c0_bar2
@@ -797,13 +765,13 @@
             y: 20
             width: 82
             height: 44
-            bg_opa: COVER
+            styles:
+            - s_box
+            - b_tile
             radius: 14
-            border_width: 1
-            pad_all: 0
             clickable: false
             scrollable: false
-            styles: b_tile
+            border_width: 1
             clip_corner: true
             widgets:
             - button:
@@ -855,13 +823,12 @@
             y: 74
             width: 360
             height: 62
-            bg_opa: TRANSP
+            styles: s_box
             radius: 16
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             id: tube_c0_r0
+            bg_opa: TRANSP
             widgets:
             - label:
                 x: 10
@@ -902,13 +869,12 @@
             y: 136
             width: 360
             height: 62
-            bg_opa: TRANSP
+            styles: s_box
             radius: 16
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             id: tube_c0_r1
+            bg_opa: TRANSP
             widgets:
             - label:
                 x: 10
@@ -949,13 +915,12 @@
             y: 198
             width: 360
             height: 62
-            bg_opa: TRANSP
+            styles: s_box
             radius: 16
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             id: tube_c0_r2
+            bg_opa: TRANSP
             widgets:
             - label:
                 x: 10
@@ -996,13 +961,12 @@
             y: 260
             width: 360
             height: 62
-            bg_opa: TRANSP
+            styles: s_box
             radius: 16
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             id: tube_c0_r3
+            bg_opa: TRANSP
             widgets:
             - label:
                 x: 10
@@ -1043,14 +1007,14 @@
         y: 360
         width: 384
         height: 344
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_card
         radius: 28
-        border_width: 1
-        pad_all: 0
         clickable: true
         scrollable: false
-        styles: b_card
         id: tube_c1
+        border_width: 1
         on_click:
         - lambda: tab5_tube::open_peek();
         widgets:
@@ -1059,10 +1023,8 @@
             y: 28
             width: 6
             height: 28
-            bg_opa: COVER
+            styles: s_box
             radius: 3
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             id: tube_c1_bar
@@ -1071,10 +1033,7 @@
             y: 28
             width: 4
             height: 28
-            bg_opa: COVER
-            radius: 0
-            border_width: 0
-            pad_all: 0
+            styles: s_box
             clickable: false
             scrollable: false
             id: tube_c1_bar2
@@ -1128,13 +1087,13 @@
             y: 20
             width: 82
             height: 44
-            bg_opa: COVER
+            styles:
+            - s_box
+            - b_tile
             radius: 14
-            border_width: 1
-            pad_all: 0
             clickable: false
             scrollable: false
-            styles: b_tile
+            border_width: 1
             clip_corner: true
             widgets:
             - button:
@@ -1184,13 +1143,12 @@
             y: 74
             width: 360
             height: 62
-            bg_opa: TRANSP
+            styles: s_box
             radius: 16
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             id: tube_c1_r0
+            bg_opa: TRANSP
             widgets:
             - label:
                 x: 10
@@ -1231,13 +1189,12 @@
             y: 136
             width: 360
             height: 62
-            bg_opa: TRANSP
+            styles: s_box
             radius: 16
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             id: tube_c1_r1
+            bg_opa: TRANSP
             widgets:
             - label:
                 x: 10
@@ -1278,13 +1235,12 @@
             y: 198
             width: 360
             height: 62
-            bg_opa: TRANSP
+            styles: s_box
             radius: 16
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             id: tube_c1_r2
+            bg_opa: TRANSP
             widgets:
             - label:
                 x: 10
@@ -1325,13 +1281,12 @@
             y: 260
             width: 360
             height: 62
-            bg_opa: TRANSP
+            styles: s_box
             radius: 16
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             id: tube_c1_r3
+            bg_opa: TRANSP
             widgets:
             - label:
                 x: 10
@@ -1385,13 +1340,12 @@
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
         id: tube_dot_0
         align: CENTER
 - button:
@@ -1412,13 +1366,12 @@
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
         id: tube_dot_1
         align: CENTER
 - button:
@@ -1439,13 +1392,12 @@
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
         id: tube_dot_2
         align: CENTER
 - button:
@@ -1466,13 +1418,12 @@
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
         id: tube_dot_3
         align: CENTER
 - button:
@@ -1493,13 +1444,12 @@
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
         id: tube_dot_4
         align: CENTER
 - obj:
@@ -1507,9 +1457,7 @@
     y: -34
     width: 172
     height: 10
-    bg_opa: TRANSP
-    border_width: 0
-    pad_all: 0
+    styles: s_plain
     clickable: false
     scrollable: false
     widgets:
@@ -1518,82 +1466,75 @@
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 22
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 44
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 66
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 88
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 110
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 132
         y: 0
         width: 40
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_accent
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_accent

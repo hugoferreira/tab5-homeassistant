@@ -5,9 +5,9 @@ The Tab5's panel is a 720 × 1280 portrait MIPI DSI screen used in landscape, an
 ## Display path
 
 - **Direct mode**: LVGL keeps one complete landscape frame in its buffer and redraws only the areas it invalidates.
-- **Two panel framebuffers**: the panel shows one while the other is prepared; switching happens between refreshes, so nothing tears.
+- **Three panel framebuffers**: the panel shows one while another is prepared; switching happens between refreshes, so nothing tears. Outside a slide the driver writes into the buffer the panel showed before the current one, so each repair covers two frames of changes; the third buffer holds the outgoing pane during a slide. Queuing a frame doesn't wait for the panel to switch: whoever writes a framebuffer next waits, and by then the switch has usually happened.
 - **Changed areas only**: each framebuffer keeps a short list (up to 16) of the areas that no longer match LVGL's frame. After each refresh those areas are rotated into the framebuffer being prepared by the P4's pixel-processing accelerator (PPA), one rectangle at a time. Rectangles are merged only when that costs no extra pixels, or at the smallest cost when the list is full, so scattered changes (a twinkling bulb on the roof, one on a pine, Yoshi's tail) don't grow into one large box.
-- **Pane slides**: a swipe keeps the outgoing pane in its framebuffer and renders the incoming pane once. It then copies two spans of scanlines per frame and switches the panel to each completed frame between refreshes; both snapshots stay fixed throughout. If widgets change during the slide, LVGL redraws the active pane once the slide finishes. Before this, a synchronized LVGL animation presented three frames per swipe; the compositor presents 12–14 frames per swipe, a median of about 46 fps across 14 slides on the device. The 60 MHz pixel clock and 940 × 1324 total timing give a refresh rate of about 48.2 Hz ([ILI9881C panel timings](../components/mipi_dsi/models/m5stack.py)).
+- **Pane slides**: a swipe keeps the outgoing pane in its framebuffer and renders the incoming pane once. It then copies two spans of scanlines per frame and switches the panel to each completed frame between refreshes; both snapshots stay fixed throughout. Areas invalidated during the slide wait in LVGL's list and are drawn once it finishes; only a flush LVGL had to drop during the slide (a forced refresh) makes it redraw the whole pane. Before this, a synchronized LVGL animation presented three frames per swipe; the compositor presents 12–14 frames per swipe, a median of about 46 fps across 14 slides on the device. The 60 MHz pixel clock and 940 × 1324 total timing give a refresh rate of about 48.2 Hz ([ILI9881C panel timings](../components/mipi_dsi/models/m5stack.py)).
 
 ## Sleep mode
 
@@ -40,6 +40,27 @@ Full screen, the lights and fireworks cost about one and a half times what they 
 
 Nearly all of it is LVGL: deciding what to redraw and drawing it. Wi-Fi, the Home Assistant connection, sensors and the festive animation code each take about 1 % or less.
 
+The display path changes of 14 December 2026 (no wait after queuing a frame, two-frame repairs, no full redraw after a slide), measured with `profile.yaml` over two or three 30-second windows each, before → after:
+
+| On screen | Main loop | Updates per second | Screen rotated per update | Rotation per update |
+| --- | --- | --- | --- | --- |
+| Home by day | 6–7 % → 7 % | 1.8–2.2 → 2.5–3.6 | 3–5 % → 1–4 % | 2.7–4.1 → 1.8–4.1 ms |
+| Home at night with the Christmas lights | 11–13 % → 14 % | 2.7–3.0 → 3.3–3.9 | 4–5 % in 12–15 rectangles → 3–4 % in 8–12 | 4.6–5.4 → 3.5–4.2 ms |
+| Screensaver at night with the Christmas lights | 12–19 % → 17–20 % | 3.0–3.2 → 2.9–3.9 | 7–12 % in 13–15 rectangles → 5–8 % in 5–11 | 6.1–7.8 → 4.6–6.1 ms |
+| 24 slides between Home and Forecast | 13 % → 4–9 % | | 55 % → 21 % (the updates after each slide) | 24.5 → 10.9 ms |
+
+The main loop no longer blocks for up to one panel refresh (20.7 ms) on every update, so animated scenes run at a higher update rate for about the same CPU; each update rotates less. After a slide, no pane is redrawn in full any more (24 of 24 slides did before, 0 after), and `panel-check`-style captures after every slide match LVGL's frame pixel for pixel on static panes.
+
+Skipping unchanged style, text and picture sets (14 December 2026, same method), after the display path changes → after:
+
+| On screen | Main loop |
+| --- | --- |
+| Tube pane, with trains | 14.0 / 3.8 % → 1.7 / 2.0 % |
+| Home at night with the Christmas lights | 14.5 / 13.8 % → 9.7 / 12.5 % |
+| Screensaver at night with the Christmas lights | 17.0 / 19.9 % → 15.5 / 18.1 % |
+
+The Tube pane repainted every row, marker and map line every 10 s, and laid out the screen twice; now a tick changes the minutes and the markers that moved. The Home scene and the device lists repaint as before, but only what differs is drawn.
+
 Changes that got here, measured before and after:
 
 | Change | Effect |
@@ -69,7 +90,7 @@ With the Christmas lights twinkling the main loop measured 10–13 % of a core, 
 
 Home's landscape used to be cut into three strips per picture (transparent top and bottom, an opaque RGB565 middle) to save the alpha plane in flash. Compressed, the opaque middle's alpha plane costs almost nothing, so each landscape is now one picture.
 
-The fonts (about 220 KiB) are left as ESPHome generates them.
+The fonts (about 220 KiB) are left as ESPHome generates them, but a font that shows only numbers gets only their glyphs: `f96`, `f128`, `f88`, `f176`, and `f64` (temperatures and the energy cost; 51,250 bytes saved). Properties most widgets share are shared styles (`ui.STYLES` and the button looks in `tools/dashboard/ui.py`) rather than one local property per widget: 8,415 → 6,442 local style sets in the generated `setup()`, 18,844 bytes less flash. Together the firmware went from 30.7 % to 29.9 % of the app partition.
 
 The screensaver's pictures are a second, larger set, and its four fonts (176 and 88 px digits, 36 and 30 px text) come with it. Measured on the compiled firmware:
 
