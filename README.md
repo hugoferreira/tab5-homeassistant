@@ -135,6 +135,8 @@ Use `esphome -s panel st7123 compile tab5.yaml` to build another profile without
 
 The panes are generated: `make generate` (`python3 tools/lay_out_panes.py`) writes `packages/panes/*.yaml`, `packages/dashboard-ui.yaml`, `packages/dashboard-theme.h`, `packages/dashboard-art.h` (vector heroes) and `packages/dashboard-scene.h` (Home scene constants) from `tools/dashboard/`, and `--check` reports whether they are up to date. `make images` (`python3 images/render.py images`) redraws every picture (it needs `cairosvg`). The firmware stores pictures LZ4-compressed through `components/lz4_image`, so the ESPHome environment that compiles it needs Python's `lz4` package (`pip install lz4`).
 
+On every push and pull request, [`.github/workflows/check.yml`](.github/workflows/check.yml) runs the generator's `--check`, pyflakes over `tools`, `images` and `components`, and `esphome config` for each of the three panel profiles. It validates the configuration only; it does not compile the firmware.
+
 ## First installation
 
 1. Connect the Tab5 by USB-C. Check the serial path and run `esphome run tab5.yaml --device /dev/cu.usbmodem2101` to install and open serial logs. If it fails to enter download mode automatically, hold the Tab5’s power button until the green LED flashes and retry. The first install replaces the firmware on the ESP32-P4.
