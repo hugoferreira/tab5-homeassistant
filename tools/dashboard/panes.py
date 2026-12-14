@@ -3,7 +3,7 @@
 Each pane function takes its 1-based position and returns its widgets; positions inside a card are
 offsets from the card's corner, and cards come from splitting CONTENT with columns() and stack().
 """
-from . import festive, floorplan, sky
+from . import festive, floorplan, golden, sky
 from .theme import fixed
 from .ui import (CONTENT, art, MARGIN, GAP, RADIUS, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
                  check_only, chip, columns, dialog, fixed_box, fixed_card, header, image, label, markers, muted,
@@ -137,10 +137,9 @@ def home(position):
                                      muted('Waiting', 24, 170, id=state, width=200, long_mode='DOT')]
     return chrome('Home', 'link_home', position, [
         *hero_layers(left),
-        # By the door. ESPHome wants a source here; set_pose replaces it at boot with Yoshi's frames, which come
-        # compressed from images/yoshi-frames.h rather than from ESPHome's image component.
-        {'animimg': dict(id='golden', x=x + 232, y=y + 415, auto_start=False, src=['img_fest_hat_party'],
-                         duration='1000ms')},
+        {'animimg': dict(id='golden', x=x + 232, y=y + 415, auto_start=True,  # by the door; set_golden_pose
+                         src=[f'img_golden_awake_{f}' for f in golden.POSES['awake'][2]],
+                         duration=f"{golden.POSES['awake'][3] * len(golden.POSES['awake'][2])}ms")},
         # The f128 line box adds about 38 px above the digits and 4 px of side bearing: this puts the digits
         # themselves 36 px from the card's top and left edges.
         label('--:--', x + 32, y - 2, 'f128', 'white', id='clock_time'),
@@ -436,7 +435,7 @@ def dialogs():
         ]),
         # Shown while an over-the-air update writes flash (tab5.yaml's ota triggers), so the panel doesn't look hung.
         box(0, 0, 1280, 720, id='update_screen', hidden=True, bg_color=0x000000, children=[
-            image('img_fest_hat_party', 0, -80, id='update_yoshi', align='CENTER'),  # show_update_screen: Yoshi asleep
+            image('img_golden_asleep_0', 0, -80, id='update_yoshi', align='CENTER'),
             label('Updating', 0, 130, 'f48', 'white', align='CENTER'),
             label('Starting', 0, 196, 'f24', 'on_green', id='update_progress', align='CENTER'),
         ]),

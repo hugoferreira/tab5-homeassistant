@@ -3,7 +3,7 @@ import json
 
 import yaml
 
-from . import festive, scene, sky, vector
+from . import festive, golden, scene, sky, vector
 from .panes import PANES, dialogs
 from .theme import DARK, LIGHT, ROLES, hex_literal
 
@@ -17,6 +17,9 @@ FONTS = [  # id, size, weight, extra keys; glyphs default to the full set (a YAM
     ('f26m', 26, 500, ''), ('f36', 36, 600, ''), ('f48', 48, 500, ''), ('f64', 64, 500, ''),
     ('f96', 96, 500, ', glyphs: ["0123456789.,%-– "]'), ('f128', 128, 500, ', glyphs: ["0123456789:-°"]'),
 ]
+# Every picture is stored LZ4-compressed through components/lz4_image (an image platform; LVGL decompresses each
+# into its image cache when first drawn). Should ESPHome's file platform gain compression, change IMAGE_PLATFORM.
+IMAGE_PLATFORM = 'lz4_image'
 # (id stem, file stem, kind); heroes are split into alpha strips around an opaque middle (see images/render.py)
 KINDS = dict(alpha='type: RGB565, transparency: alpha_channel', opaque='type: RGB565',
              mask='type: GRAYSCALE, transparency: alpha_channel')  # mask: LVGL A8, recoloured by the theme
@@ -29,6 +32,7 @@ IMAGES = [(f'{n}_{p}', f'{n}_{p}', 'opaque' if p == 'mid' else 'alpha')
     [(f'mask_{n}',) * 2 + ('mask',) for n in 'lamp fan bulb drop person sofa_room desk_room bed_room dev_bolt dev_tv '
                                              'dev_server dev_printer sliders auto sun moon lock'.split()] + \
     [(f'glyph_{g}',) * 2 + ('mask',) for g in 'sofa desk bath plant'.split()] + \
+    [(f'golden_{p}_{i}',) * 2 + ('alpha',) for p, (_, n, _, _) in golden.POSES.items() for i in range(n)] + \
     [(name,) * 2 + ('mask',) for name in [*sky.MASKS, *festive.MASKS]] + \
     [(name,) * 2 + ('alpha',) for name in festive.SPRITES]
 SWIPE = '''  styles: b_canvas
@@ -52,7 +56,7 @@ def dashboard_ui():
     fonts = '\n'.join(f'  - {{id: {i}, file: {OUTFIT % w}, size: {s}, bpp: 4'
                       + ('' if x.startswith(', glyphs') else ', glyphs: ' + ('&glyphs ["' + GLYPHS + '"]' if n == 0 else '*glyphs'))
                       + f'{x}}}' for n, (i, s, w, x) in enumerate(FONTS))
-    images = '\n'.join(f'  - {{platform: file, id: img_{i}, file: "${{images}}/{f}.png", {KINDS[k]}}}'
+    images = '\n'.join(f'  - {{platform: {IMAGE_PLATFORM}, id: img_{i}, file: "${{images}}/{f}.png", {KINDS[k]}}}'
                        for i, f, k in IMAGES)
     styles = ''.join(f'    - id: {r}\n' + ''.join(f'      {p}: {hex_literal(LIGHT[c])}\n' for p, c in ps.items())
                      for r, ps in ROLES.items())

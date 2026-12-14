@@ -20,77 +20,108 @@ font:
   - {id: f128, file: {type: gfonts, family: Outfit, weight: 500}, size: 128, bpp: 4, glyphs: ["0123456789:-°"]}
 
 image:
-  - {platform: file, id: img_home_land_top, file: "${images}/home_land_top.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_home_land_mid, file: "${images}/home_land_mid.png", type: RGB565}
-  - {platform: file, id: img_home_land_bot, file: "${images}/home_land_bot.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_home_land_night_top, file: "${images}/home_land_night_top.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_home_land_night_mid, file: "${images}/home_land_night_mid.png", type: RGB565}
-  - {platform: file, id: img_home_land_night_bot, file: "${images}/home_land_night_bot.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_thermo, file: "${images}/icon_thermo.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_play, file: "${images}/icon_play.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_moon_0, file: "${images}/moon_0.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_moon_1, file: "${images}/moon_1.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_moon_2, file: "${images}/moon_2.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_moon_3, file: "${images}/moon_3.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_moon_4, file: "${images}/moon_4.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_moon_5, file: "${images}/moon_5.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_moon_6, file: "${images}/moon_6.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_moon_7, file: "${images}/moon_7.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_wx_sun, file: "${images}/wx_sun.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_wx_part, file: "${images}/wx_part.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_wx_cloud, file: "${images}/wx_cloud.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_wx_rain, file: "${images}/wx_rain.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_wx_moon, file: "${images}/wx_moon.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_wx_mooncloud, file: "${images}/wx_mooncloud.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_wx_snow, file: "${images}/wx_snow.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_wx_fog, file: "${images}/wx_fog.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_wx_storm, file: "${images}/wx_storm.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_mask_lamp, file: "${images}/mask_lamp.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_fan, file: "${images}/mask_fan.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_bulb, file: "${images}/mask_bulb.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_drop, file: "${images}/mask_drop.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_person, file: "${images}/mask_person.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_sofa_room, file: "${images}/mask_sofa_room.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_desk_room, file: "${images}/mask_desk_room.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_bed_room, file: "${images}/mask_bed_room.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_dev_bolt, file: "${images}/mask_dev_bolt.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_dev_tv, file: "${images}/mask_dev_tv.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_dev_server, file: "${images}/mask_dev_server.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_dev_printer, file: "${images}/mask_dev_printer.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_sliders, file: "${images}/mask_sliders.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_auto, file: "${images}/mask_auto.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_sun, file: "${images}/mask_sun.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_moon, file: "${images}/mask_moon.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_mask_lock, file: "${images}/mask_lock.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_glyph_sofa, file: "${images}/glyph_sofa.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_glyph_desk, file: "${images}/glyph_desk.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_glyph_bath, file: "${images}/glyph_bath.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_glyph_plant, file: "${images}/glyph_plant.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_sky_puff_back, file: "${images}/sky_puff_back.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_sky_puff_front, file: "${images}/sky_puff_front.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_sky_puff_far, file: "${images}/sky_puff_far.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_sky_rain, file: "${images}/sky_rain.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_sky_snow, file: "${images}/sky_snow.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_sky_bolt, file: "${images}/sky_bolt.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_sky_roof_snow, file: "${images}/sky_roof_snow.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_sky_pine_snow_0, file: "${images}/sky_pine_snow_0.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_sky_pine_snow_1, file: "${images}/sky_pine_snow_1.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_sky_pine_snow_2, file: "${images}/sky_pine_snow_2.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_sky_pine_snow_3, file: "${images}/sky_pine_snow_3.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_sky_pine_snow_4, file: "${images}/sky_pine_snow_4.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_sky_pine_snow_5, file: "${images}/sky_pine_snow_5.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_xmas_star, file: "${images}/xmas_star.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_fest_flag, file: "${images}/fest_flag.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_fest_heart, file: "${images}/fest_heart.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_fest_bat_0, file: "${images}/fest_bat_0.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_fest_bat_1, file: "${images}/fest_bat_1.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_fest_lantern, file: "${images}/fest_lantern.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_fest_pumpkin, file: "${images}/fest_pumpkin.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_fest_pumpkin_lit, file: "${images}/fest_pumpkin_lit.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_fest_bonfire_0, file: "${images}/fest_bonfire_0.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_fest_bonfire_1, file: "${images}/fest_bonfire_1.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_fest_hat_party, file: "${images}/fest_hat_party.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_fest_hat_witch, file: "${images}/fest_hat_witch.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_home_land_top, file: "${images}/home_land_top.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_home_land_mid, file: "${images}/home_land_mid.png", type: RGB565}
+  - {platform: lz4_image, id: img_home_land_bot, file: "${images}/home_land_bot.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_home_land_night_top, file: "${images}/home_land_night_top.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_home_land_night_mid, file: "${images}/home_land_night_mid.png", type: RGB565}
+  - {platform: lz4_image, id: img_home_land_night_bot, file: "${images}/home_land_night_bot.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_thermo, file: "${images}/icon_thermo.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_play, file: "${images}/icon_play.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_moon_0, file: "${images}/moon_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_moon_1, file: "${images}/moon_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_moon_2, file: "${images}/moon_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_moon_3, file: "${images}/moon_3.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_moon_4, file: "${images}/moon_4.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_moon_5, file: "${images}/moon_5.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_moon_6, file: "${images}/moon_6.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_moon_7, file: "${images}/moon_7.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_wx_sun, file: "${images}/wx_sun.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_wx_part, file: "${images}/wx_part.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_wx_cloud, file: "${images}/wx_cloud.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_wx_rain, file: "${images}/wx_rain.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_wx_moon, file: "${images}/wx_moon.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_wx_mooncloud, file: "${images}/wx_mooncloud.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_wx_snow, file: "${images}/wx_snow.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_wx_fog, file: "${images}/wx_fog.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_wx_storm, file: "${images}/wx_storm.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_lamp, file: "${images}/mask_lamp.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_fan, file: "${images}/mask_fan.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_bulb, file: "${images}/mask_bulb.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_drop, file: "${images}/mask_drop.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_person, file: "${images}/mask_person.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_sofa_room, file: "${images}/mask_sofa_room.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_desk_room, file: "${images}/mask_desk_room.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_bed_room, file: "${images}/mask_bed_room.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_dev_bolt, file: "${images}/mask_dev_bolt.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_dev_tv, file: "${images}/mask_dev_tv.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_dev_server, file: "${images}/mask_dev_server.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_dev_printer, file: "${images}/mask_dev_printer.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_sliders, file: "${images}/mask_sliders.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_auto, file: "${images}/mask_auto.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_sun, file: "${images}/mask_sun.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_moon, file: "${images}/mask_moon.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_lock, file: "${images}/mask_lock.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_glyph_sofa, file: "${images}/glyph_sofa.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_glyph_desk, file: "${images}/glyph_desk.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_glyph_bath, file: "${images}/glyph_bath.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_glyph_plant, file: "${images}/glyph_plant.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_awake_0, file: "${images}/golden_awake_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_awake_1, file: "${images}/golden_awake_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_0, file: "${images}/golden_asleep_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_1, file: "${images}/golden_asleep_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_2, file: "${images}/golden_asleep_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_alert_0, file: "${images}/golden_alert_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_alert_1, file: "${images}/golden_alert_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_0, file: "${images}/golden_lying_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_1, file: "${images}/golden_lying_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_2, file: "${images}/golden_lying_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_happy_0, file: "${images}/golden_happy_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_happy_1, file: "${images}/golden_happy_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_happy_2, file: "${images}/golden_happy_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_sniffing_0, file: "${images}/golden_sniffing_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_sniffing_1, file: "${images}/golden_sniffing_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_stretch_0, file: "${images}/golden_stretch_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_stretch_1, file: "${images}/golden_stretch_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_stretch_2, file: "${images}/golden_stretch_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_bellyup_0, file: "${images}/golden_bellyup_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_bellyup_1, file: "${images}/golden_bellyup_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_bellyup_2, file: "${images}/golden_bellyup_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_sprawl_0, file: "${images}/golden_sprawl_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_sprawl_1, file: "${images}/golden_sprawl_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_sprawl_2, file: "${images}/golden_sprawl_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_circling_0, file: "${images}/golden_circling_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_circling_1, file: "${images}/golden_circling_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_circling_2, file: "${images}/golden_circling_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_circling_3, file: "${images}/golden_circling_3.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_circling_4, file: "${images}/golden_circling_4.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_circling_5, file: "${images}/golden_circling_5.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_circling_6, file: "${images}/golden_circling_6.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_puff_back, file: "${images}/sky_puff_back.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_puff_front, file: "${images}/sky_puff_front.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_puff_far, file: "${images}/sky_puff_far.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_rain, file: "${images}/sky_rain.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_snow, file: "${images}/sky_snow.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_bolt, file: "${images}/sky_bolt.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_roof_snow, file: "${images}/sky_roof_snow.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_pine_snow_0, file: "${images}/sky_pine_snow_0.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_pine_snow_1, file: "${images}/sky_pine_snow_1.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_pine_snow_2, file: "${images}/sky_pine_snow_2.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_pine_snow_3, file: "${images}/sky_pine_snow_3.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_pine_snow_4, file: "${images}/sky_pine_snow_4.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sky_pine_snow_5, file: "${images}/sky_pine_snow_5.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_xmas_star, file: "${images}/xmas_star.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_flag, file: "${images}/fest_flag.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_heart, file: "${images}/fest_heart.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_bat_0, file: "${images}/fest_bat_0.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_bat_1, file: "${images}/fest_bat_1.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_lantern, file: "${images}/fest_lantern.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_pumpkin, file: "${images}/fest_pumpkin.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_pumpkin_lit, file: "${images}/fest_pumpkin_lit.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_bonfire_0, file: "${images}/fest_bonfire_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_bonfire_1, file: "${images}/fest_bonfire_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_hat_party, file: "${images}/fest_hat_party.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_hat_witch, file: "${images}/fest_hat_witch.png", type: RGB565, transparency: alpha_channel}
 
 lvgl:
   id: home_panel
@@ -329,6 +360,37 @@ script:
           tab5_scene::pic.pumpkin_lit = id(img_fest_pumpkin_lit)->get_lv_image_dsc();
           tab5_scene::pic.hat_party = id(img_fest_hat_party)->get_lv_image_dsc();
           tab5_scene::pic.hat_witch = id(img_fest_hat_witch)->get_lv_image_dsc();
+          tab5_scene::pic.frames[0][0] = id(img_golden_awake_0)->get_lv_image_dsc();
+          tab5_scene::pic.frames[0][1] = id(img_golden_awake_1)->get_lv_image_dsc();
+          tab5_scene::pic.frames[1][0] = id(img_golden_asleep_0)->get_lv_image_dsc();
+          tab5_scene::pic.frames[1][1] = id(img_golden_asleep_1)->get_lv_image_dsc();
+          tab5_scene::pic.frames[1][2] = id(img_golden_asleep_2)->get_lv_image_dsc();
+          tab5_scene::pic.frames[2][0] = id(img_golden_alert_0)->get_lv_image_dsc();
+          tab5_scene::pic.frames[2][1] = id(img_golden_alert_1)->get_lv_image_dsc();
+          tab5_scene::pic.frames[3][0] = id(img_golden_lying_0)->get_lv_image_dsc();
+          tab5_scene::pic.frames[3][1] = id(img_golden_lying_1)->get_lv_image_dsc();
+          tab5_scene::pic.frames[3][2] = id(img_golden_lying_2)->get_lv_image_dsc();
+          tab5_scene::pic.frames[4][0] = id(img_golden_happy_0)->get_lv_image_dsc();
+          tab5_scene::pic.frames[4][1] = id(img_golden_happy_1)->get_lv_image_dsc();
+          tab5_scene::pic.frames[4][2] = id(img_golden_happy_2)->get_lv_image_dsc();
+          tab5_scene::pic.frames[5][0] = id(img_golden_sniffing_0)->get_lv_image_dsc();
+          tab5_scene::pic.frames[5][1] = id(img_golden_sniffing_1)->get_lv_image_dsc();
+          tab5_scene::pic.frames[6][0] = id(img_golden_stretch_0)->get_lv_image_dsc();
+          tab5_scene::pic.frames[6][1] = id(img_golden_stretch_1)->get_lv_image_dsc();
+          tab5_scene::pic.frames[6][2] = id(img_golden_stretch_2)->get_lv_image_dsc();
+          tab5_scene::pic.frames[7][0] = id(img_golden_bellyup_0)->get_lv_image_dsc();
+          tab5_scene::pic.frames[7][1] = id(img_golden_bellyup_1)->get_lv_image_dsc();
+          tab5_scene::pic.frames[7][2] = id(img_golden_bellyup_2)->get_lv_image_dsc();
+          tab5_scene::pic.frames[8][0] = id(img_golden_sprawl_0)->get_lv_image_dsc();
+          tab5_scene::pic.frames[8][1] = id(img_golden_sprawl_1)->get_lv_image_dsc();
+          tab5_scene::pic.frames[8][2] = id(img_golden_sprawl_2)->get_lv_image_dsc();
+          tab5_scene::pic.frames[9][0] = id(img_golden_circling_0)->get_lv_image_dsc();
+          tab5_scene::pic.frames[9][1] = id(img_golden_circling_1)->get_lv_image_dsc();
+          tab5_scene::pic.frames[9][2] = id(img_golden_circling_2)->get_lv_image_dsc();
+          tab5_scene::pic.frames[9][3] = id(img_golden_circling_3)->get_lv_image_dsc();
+          tab5_scene::pic.frames[9][4] = id(img_golden_circling_4)->get_lv_image_dsc();
+          tab5_scene::pic.frames[9][5] = id(img_golden_circling_5)->get_lv_image_dsc();
+          tab5_scene::pic.frames[9][6] = id(img_golden_circling_6)->get_lv_image_dsc();
           tab5_art::attach(id(art_lights_hero), tab5_art::lights_hero);
           tab5_art::attach(id(art_power_hero), tab5_art::power_hero);
           tab5_art::attach(id(art_forecast_hero), tab5_art::forecast_hero);

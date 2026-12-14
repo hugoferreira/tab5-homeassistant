@@ -524,7 +524,7 @@
     - image:
         x: 0
         y: -80
-        src: img_fest_hat_party
+        src: img_golden_asleep_0
         id: update_yoshi
         align: CENTER
     - label:

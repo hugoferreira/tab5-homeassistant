@@ -29,7 +29,7 @@ external_components:
   - source:
       type: local
       path: components
-    components: [mipi_dsi]
+    components: [mipi_dsi, lz4_image]
 
 esphome:
   name: ${device_name}

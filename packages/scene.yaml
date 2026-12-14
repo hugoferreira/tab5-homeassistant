@@ -1,8 +1,8 @@
 # The Home scene (packages/scene.h): day and night, weather, Christmas lights, festivities, Yoshi and the
 # motion of fireworks, lanterns and bats. Its numbers come from dashboard-scene.h, generated from
-# tools/dashboard/{sky,festive,golden}.py, Yoshi's frames from images/yoshi-frames.h; bind_scene (generated) hands it the widgets at boot.
+# tools/dashboard/{sky,festive,golden}.py; bind_scene (generated) hands it the widgets at boot.
 esphome:
-  includes: [dashboard-scene.h, ../images/yoshi-frames.h, scene.h]
+  includes: [dashboard-scene.h, scene.h]
 
 script:
   # Day or night, tonight's moon, the weather, the calendar and Yoshi: on a change of sun, each minute and from

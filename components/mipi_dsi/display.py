@@ -73,15 +73,15 @@ _lvgl_add_define = lvgl_defines.add_define
 
 
 #
-# Yoshi's frames are LZ4-compressed images (images/yoshi-frames.h): LVGL needs its LZ4 decoder, RAM loading in the
-# binary decoder, and an image cache that holds every decompressed frame (31 x 36 KiB, in PSRAM) so each is
+# The pictures are LZ4-compressed (components/lz4_image): LVGL needs its LZ4 decoder, RAM loading in the binary
+# decoder, and an image cache in PSRAM that holds every decompressed picture (about 2.7 MiB in all), so each is
 # decompressed once rather than on every redraw. Uncompressed images in flash are drawn in place and never cached.
 EXTRA_DEFINES = {
     "LV_DRAW_SW_SHADOW_CACHE_SIZE": "32",
     "LV_USE_LZ4": "1",
     "LV_USE_LZ4_INTERNAL": "1",
     "LV_BIN_DECODER_RAM_LOAD": "1",
-    "LV_CACHE_DEF_SIZE": str(1280 * 1024),
+    "LV_CACHE_DEF_SIZE": str(4 * 1024 * 1024),
 }
 
 

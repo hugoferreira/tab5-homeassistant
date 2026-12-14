@@ -52,7 +52,7 @@ Yoshi shows what the house is doing. The first matching state wins, from top to 
 <tr><td align="center"><img src="golden/stretch.gif" alt="Yoshi stretch" width="160"><br><sub>Sunrise</sub></td><td align="center"><img src="golden/asleep.gif" alt="Yoshi asleep" width="160"><br><sub>Night: curled up</sub></td><td align="center"><img src="golden/sprawl.gif" alt="Yoshi sprawl" width="160"><br><sub>Night: sprawled</sub></td><td align="center"><img src="golden/bellyup.gif" alt="Yoshi bellyup" width="160"><br><sub>Night: belly up</sub></td><td align="center"><img src="golden/circling.gif" alt="Yoshi circling" width="160"><br><sub>Night: looking for a new spot</sub></td></tr>
 </table>
 
-The poses are drawn in [`golden.py`](../tools/dashboard/golden.py), which also says where a hat sits on his head in each pose. `images/render.py` turns them into the firmware's frames (LZ4-compressed, in `images/yoshi-frames.h`; see [Performance](performance.md#flash)) and [`tools/golden_gifs.py`](../tools/golden_gifs.py) into the GIFs above.
+The poses are drawn in [`golden.py`](../tools/dashboard/golden.py), which also says where a hat sits on his head in each pose. `images/render.py` turns them into the firmware's frames and [`tools/golden_gifs.py`](../tools/golden_gifs.py) into the GIFs above.
 
 ## Update screen
 
