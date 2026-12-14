@@ -1,4 +1,4 @@
-"""The Home Assistant entities the panel shows and controls: the one place to map them for another home.
+"""The Home Assistant entities the panel shows and controls, taken from house.yaml.
 
 lay_out_panes.py writes ENTITIES into packages/dashboard-entities.yaml (the firmware reads each as
 ${dashboard_entity.<key>}) and fills the ${...} placeholders of automation.yaml to make
@@ -7,45 +7,45 @@ home-assistant/tab5-dashboard.yaml, the automation that answers the panel.
 import re
 from pathlib import Path
 
-ENTITIES = {
-    'weather': 'weather.forecast_home',
-    'tv_lights': 'light.texas_instruments_cc2531_z_stack_home_1_2_build_20211115_tv_lights_zha_group_0x0002',
-    'tv_shelf': 'light.wled',
-    'office_shelf': 'light.shelf_light_3',
-    'purifier': 'fan.purifier',
-    'television': 'media_player.family_room_tv',
-    'living_temperature': 'sensor.xiaomi_lywsd03mmc1_temperature',
-    'living_humidity': 'sensor.xiaomi_lywsd03mmc1_humidity',
-    'living_pm': 'sensor.ikea_of_sweden_vindstyrka_pm2_5',
-    'office_temperature': 'sensor.alpstuga_air_quality_monitor_temperature',
-    'office_humidity': 'sensor.alpstuga_air_quality_monitor_humidity',
-    'office_co2': 'sensor.alpstuga_air_quality_monitor_carbon_dioxide',
-    'bedroom_temperature': 'sensor.xiaomi_lywsd03mmc_z_temperature_3',
-    'bedroom_humidity': 'sensor.xiaomi_lywsd03mmc_z_humidity_3',
-    'grid_energy': 'sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_consumption',
-    'grid_cost': 'sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_cost',
-    'watts_tv': 'sensor.power_plug_4_power',
-    'watts_server': 'sensor.tz3000_okaz9tjs_ts011f_power',
-    'watts_hugo': 'sensor.power_plug_3_power',
-    'watts_mafalda': 'sensor.power_plug_1_power',
-    'watts_printer': 'sensor.power_plug_2_power',
-    'entrance': 'binary_sensor.door_window_sensor_3eb3_opening',
-    'office_door': 'binary_sensor.door_window_sensor_6866_opening',
-    'office_window': 'binary_sensor.office_window_opening',
-    'kitchen_window': 'binary_sensor.kitchen_window_opening_2',
-    'kitchen_leak': 'binary_sensor.ikea_of_sweden_badring_water_leakage_sensor',
-    'storage_leak': 'binary_sensor.ikea_of_sweden_badring_water_leakage_sensor_2',
-    'office_door_battery': 'sensor.office_door_battery',
-    'bedroom_presence': 'binary_sensor.sonoff_snzb_06p',
-    'living_presence': 'binary_sensor.sonoff_snzb_06p_occupancy',
-}
+from .house import HOUSE
+
+
+def _entities(h):
+    """Substitution key -> entity ID, in the order dashboard-entities.yaml lists them."""
+    lights, alerts = h['lights'], h['alerts']
+    out = {'weather': h['weather']}
+    # The main light, the purifier and the media player have one place each on the panes: keyed by role.
+    out['main_light'] = lights['main']['entity']
+    for light in lights['others']:
+        out[light['key']] = light['entity']
+    out['purifier'], out['media'] = h['purifier']['entity'], lights['media']['entity']
+    for room in h['rooms']:
+        out[f"{room['key']}_temperature"] = room['temperature']
+        out[f"{room['key']}_humidity"] = room['humidity']
+        if 'quality' in room:
+            out[f"{room['key']}_{room['quality']['key']}"] = room['quality']['entity']
+    out['grid_energy'], out['grid_cost'] = h['power']['energy'], h['power']['cost']
+    for plug in h['power']['plugs']:
+        out[f"watts_{plug['key']}"] = plug['power']
+    for item in [*alerts['contacts'], *alerts['leaks'], *alerts['batteries']]:
+        out[item['key']] = item['entity']
+    for room in alerts['presence']:
+        out[f"{room['key']}_presence"] = room['entity']
+    return out
+
+
+ENTITIES = _entities(HOUSE)
 # Contacts and presence whose last change the automation sends to the panel's panel_contacts action, which takes
 # one argument per key. Changing this list means changing that action too.
-CONTACT_TIMES = ['entrance', 'office_door', 'office_window', 'kitchen_window', 'bedroom_presence', 'living_presence']
+CONTACT_TIMES = [c['key'] for c in HOUSE['alerts']['contacts']] + \
+    [f"{p['key']}_presence" for p in HOUSE['alerts']['presence']]
 # The Power pane's plugs in row order: command key (plug_<key>_on/off) -> its power sensor in ENTITIES. The
 # firmware's KEYS and event types in dashboard-state.yaml use the same keys in the same order.
-PLUGS = {'tv': 'watts_tv', 'server': 'watts_server', 'hugo': 'watts_hugo', 'mafalda': 'watts_mafalda',
-         'printer': 'watts_printer'}
+PLUGS = {p['key']: f"watts_{p['key']}" for p in HOUSE['power']['plugs']}
+
+# The main light's brightness steps (%) and white tones (kelvin); the Lights pane has a button for each.
+LEVELS = [25, 50, 75, 100]
+TONES = {'warm': 2300, 'neutral': 3100, 'cool': 4000}
 
 TEMPLATE = Path(__file__).with_name('automation.yaml')
 PLACEHOLDER = re.compile(r'\$\{(\w+)\}')
@@ -60,7 +60,18 @@ def values():
     """Placeholder -> a string (replaced in place), a list or a dict (written as YAML lines at the placeholder's
     indent; the placeholder must stand alone on its line)."""
     keys = list(PLUGS)
-    return {**ENTITIES,
+    main, others = HOUSE['lights']['main'], HOUSE['lights']['others']
+    levels = {f"{main['key']}_{p}": p for p in LEVELS}
+    tones = {f"{main['key']}_{t}": k for t, k in TONES.items()}
+    toggles = {f"{main['key']}_toggle": '"{{ light_group }}"', **{f"{o['key']}_toggle": o['entity'] for o in others}}
+    commands = [f"{main['key']}_toggle", *levels, *tones, *list(toggles)[1:], 'tv_play_pause',
+                *[f'fan_{s}' for s in ('toggle', 'off', 'low', 'medium', 'high')]]
+    inline = lambda d: '{' + ', '.join(f'{k}: {v}' for k, v in d.items()) + '}'
+    return {'weather': HOUSE['weather'],
+            'light_group': main['entity'], 'media': HOUSE['lights']['media']['entity'],
+            'fan': HOUSE['purifier']['entity'],
+            'device_commands': repr(commands), 'brightness': inline(levels), 'tone': inline(tones),
+            'toggles': toggles,
             'contact_entity_ids': [ENTITIES[k] for k in CONTACT_TIMES],
             'contact_entities': {k: ENTITIES[k] for k in CONTACT_TIMES},
             'contact_data': {k: f'"{{{{ contact_times.{k} }}}}"' for k in CONTACT_TIMES},

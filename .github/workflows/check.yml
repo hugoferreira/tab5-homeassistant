@@ -47,3 +47,26 @@ jobs:
           wifi_password: "ci-placeholder"
           EOF
       - run: esphome -s panel ${{ matrix.panel }} config tab5.yaml
+
+  example:
+    name: Example house (house.example.yaml)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/workflows/check.yml
+      - run: pip install esphome==2026.11.2 lz4
+      # Another home must generate and validate too: the reuse the house file exists for.
+      - run: TAB5_HOUSE=house.example.yaml python tools/lay_out_panes.py
+      - name: Write placeholder secrets.yaml
+        run: |
+          cat > secrets.yaml <<EOF
+          api_encryption_key: "$(openssl rand -base64 32)"
+          setup_ap_password: "ci-placeholder"
+          wifi_ssid: "ci"
+          wifi_password: "ci-placeholder"
+          EOF
+      - run: esphome config tab5.yaml

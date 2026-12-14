@@ -193,17 +193,15 @@ actions:
                   day_lows: "{{ day_data.lows }}"
                   day_highs: "{{ day_data.highs }}"
                   day_rain: "{{ day_data.rain }}"
-      - conditions: "{{ command in ['tv_lights_toggle', 'tv_lights_25', 'tv_lights_50', 'tv_lights_75', 'tv_lights_100', 'tv_lights_warm', 'tv_lights_neutral', 'tv_lights_cool', 'tv_shelf_toggle', 'office_shelf_toggle', 'tv_play_pause', 'fan_toggle', 'fan_off', 'fan_low', 'fan_medium', 'fan_high'] }}"
+      - conditions: "{{ command in ${device_commands} }}"
         sequence:
           - variables:
-              light_group: ${tv_lights}
-              brightness: {tv_lights_25: 25, tv_lights_50: 50, tv_lights_75: 75, tv_lights_100: 100}
-              tone: {tv_lights_warm: 2300, tv_lights_neutral: 3100, tv_lights_cool: 4000}
+              light_group: ${light_group}
+              brightness: ${brightness}
+              tone: ${tone}
               speed: {fan_low: 33, fan_medium: 67, fan_high: 100}
               toggles:
-                tv_lights_toggle: "{{ light_group }}"
-                tv_shelf_toggle: ${tv_shelf}
-                office_shelf_toggle: ${office_shelf}
+                ${toggles}
           - choose:
               - conditions: "{{ command in toggles and has_value(toggles[command]) }}"
                 sequence:
@@ -224,21 +222,21 @@ actions:
                       entity_id: "{{ light_group }}"
                     data:
                       color_temp_kelvin: "{{ tone[command] }}"
-              - conditions: "{{ command == 'tv_play_pause' and states('${television}') in ['playing', 'paused'] }}"
+              - conditions: "{{ command == 'tv_play_pause' and states('${media}') in ['playing', 'paused'] }}"
                 sequence:
                   - action: media_player.media_play_pause
                     target:
-                      entity_id: ${television}
-              - conditions: "{{ command in ['fan_toggle', 'fan_off'] and has_value('${purifier}') }}"
+                      entity_id: ${media}
+              - conditions: "{{ command in ['fan_toggle', 'fan_off'] and has_value('${fan}') }}"
                 sequence:
                   - action: "{{ 'fan.toggle' if command == 'fan_toggle' else 'fan.turn_off' }}"
                     target:
-                      entity_id: ${purifier}
-              - conditions: "{{ command in speed and has_value('${purifier}') }}"
+                      entity_id: ${fan}
+              - conditions: "{{ command in speed and has_value('${fan}') }}"
                 sequence:
                   - action: fan.turn_on
                     target:
-                      entity_id: ${purifier}
+                      entity_id: ${fan}
                     data:
                       percentage: "{{ speed[command] }}"
       - conditions: "{{ command is match('plug_(${plug_pattern})_(on|off)$') }}"
