@@ -71,3 +71,4 @@ Nothing is done until it has run on the panel:
 - [Debugging](docs/debugging.md): screenshots, debug actions, profiling, device scripts.
 - [Colour calibration](docs/colour-calibration.md): the per-channel correction, how it was measured, its limits.
 - [M5Stack Tab5](docs/tab5.md): the hardware.
+- [Tube pane](docs/tube-pane.md): implementation brief for the seventh pane (live map and departure cards), not built yet.
