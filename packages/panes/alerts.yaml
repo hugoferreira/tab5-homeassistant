@@ -1123,7 +1123,7 @@
 - obj:
     align: BOTTOM_MID
     y: -34
-    width: 150
+    width: 172
     height: 10
     bg_opa: TRANSP
     border_width: 0
@@ -1203,3 +1203,15 @@
         clickable: false
         scrollable: false
         styles: b_accent
+    - obj:
+        x: 162
+        y: 0
+        width: 10
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_dot

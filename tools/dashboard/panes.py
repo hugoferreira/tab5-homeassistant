@@ -3,7 +3,7 @@
 Names, counts and devices come from house.yaml (house.py); each pane function takes its 1-based position and returns its widgets; positions inside a card are
 offsets from the card's corner, and cards come from splitting CONTENT with columns() and stack().
 """
-from . import festive, floorplan, golden, sky
+from . import festive, floorplan, golden, sky, tube as tube_pane
 from .entities import LEVELS, TONES
 from .house import HOUSE, HouseError, wid
 from .theme import fixed
@@ -373,8 +373,12 @@ def alerts(position):
     ], chip('', 316, 38, 'f20m', ['b_alert', 't_alert'], (16, 6), 18, id='alerts_count', hidden=True))
 
 
+def tube(position):
+    return chrome(TITLES['tube'], 'link_tube', position, tube_pane.body(), tube_pane.updated())
+
+
 # (file and id stem, title, builder): page `<stem>_page`, pill `link_<stem>`, YAML `panes/<stem>.yaml`.
-BUILDERS = dict(home=home, forecast=forecast, lights=lights, air=air, power=power, alerts=alerts)
+BUILDERS = dict(home=home, forecast=forecast, lights=lights, air=air, power=power, alerts=alerts, tube=tube)
 PANES = [(p['kind'], p['title'], BUILDERS[p['kind']]) for p in HOUSE['panes']]
 
 
