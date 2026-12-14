@@ -1,8 +1,10 @@
 """Generate the Tab5 dashboard layout: packages/panes/*.yaml (panes, page list, dialogs), dashboard-ui.yaml
-(fonts, images, themed styles) and dashboard-theme.h (the palette for C++).
+(fonts, images, themed styles), dashboard-theme.h (the palette for C++), dashboard-entities.yaml and
+home-assistant/tab5-dashboard.yaml (entity mappings and the automation).
 
 Sources in tools/dashboard/: theme.py (colours, roles), ui.py (grid, widget builders), panes.py (panes and
-dialogs), floorplan.py (Doors & Alerts plan), build.py (assets and file assembly).
+dialogs), floorplan.py (Doors & Alerts plan), entities.py and automation.yaml (entities), build.py (assets and
+file assembly).
 
 Usage, from anywhere:  python3 tools/lay_out_panes.py [--check]
 --check writes nothing and exits 1 if a committed file is out of date.

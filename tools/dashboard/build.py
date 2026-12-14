@@ -1,9 +1,10 @@
-"""Assembles the generated files: pane YAML, the page list, dashboard-ui.yaml and dashboard-theme.h."""
+"""Assembles the generated files: pane YAML, the page list, dashboard-ui.yaml, the C++ headers, the entity
+mappings and the Home Assistant automation."""
 import json
 
 import yaml
 
-from . import festive, golden, scene, sky, vector
+from . import entities, festive, golden, scene, sky, vector
 from .panes import PANES, dialogs
 from .theme import DARK, LIGHT, ROLES, hex_literal
 
@@ -155,4 +156,6 @@ def files():
             'packages/dashboard-ui.yaml': dashboard_ui(),
             'packages/dashboard-theme.h': theme_header(),
             'packages/dashboard-art.h': vector.header(),
-            'packages/dashboard-scene.h': scene.header()}
+            'packages/dashboard-scene.h': scene.header(),
+            'packages/dashboard-entities.yaml': entities.entities_yaml(NOTICE),
+            'home-assistant/tab5-dashboard.yaml': entities.automation_yaml(NOTICE)}
