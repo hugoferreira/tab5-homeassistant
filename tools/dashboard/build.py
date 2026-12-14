@@ -3,7 +3,7 @@ import json
 
 import yaml
 
-from . import golden, sky
+from . import festive, golden, sky
 from .panes import PANES, dialogs
 from .theme import DARK, LIGHT, ROLES, hex_literal
 
@@ -30,7 +30,8 @@ IMAGES = [(f'{n}_{p}', f'{n}_{p}', 'opaque' if p == 'mid' else 'alpha')
                                              'dev_server dev_printer sliders auto sun moon lock'.split()] + \
     [(f'glyph_{g}',) * 2 + ('mask',) for g in 'sofa desk bath plant'.split()] + \
     [(f'golden_{p}_{i}',) * 2 + ('alpha',) for p, (_, n, _, _) in golden.POSES.items() for i in range(n)] + \
-    [(name,) * 2 + ('mask',) for name in sky.MASKS]
+    [(name,) * 2 + ('mask',) for name in [*sky.MASKS, *festive.MASKS]] + \
+    [(name,) * 2 + ('alpha',) for name in festive.SPRITES]
 SWIPE = '''  styles: b_canvas
   bg_opa: COVER
   pad_all: 0
@@ -52,7 +53,10 @@ def golden_poses():
     lines = []
     for i, (pose, (_, _, order, ms)) in enumerate(golden.POSES.items()):
         sets = ' '.join(f'frames[{k}] = id(img_golden_{pose}_{f})->get_lv_image_dsc();' for k, f in enumerate(order))
-        lines.append(f'          {"else " if i else ""}if (pose == "{pose}") {{ {sets} n = {len(order)}; ms = {ms}; }}')
+        hat = golden.HAT[pose]  # the top of the head in hero pixels from the frame's corner, and the tilt
+        hx, hy, deg = (round((hat[0] + 10) * golden.SCALE), round(hat[1] * golden.SCALE), hat[2]) if hat else (-1, 0, 0)
+        lines.append(f'          {"else " if i else ""}if (pose == "{pose}") {{ {sets} n = {len(order)}; ms = {ms}; '
+                     f'id(hat_x) = {hx}; id(hat_y) = {hy}; id(hat_deg) = {deg}; }}')
     return '\n'.join(lines)
 
 
@@ -63,7 +67,11 @@ def dashboard_ui():
         sun_x=sky.SUN['clear'][0], sun_y=sky.SUN['clear'][1], sun_r=sky.SUN['clear'][2], part_x=sky.SUN['part'][0],
         part_y=sky.SUN['part'][1], part_r=sky.SUN['part'][2], text_right=sky.EDGE[0] - 10,
         day_sky=f'0x{sky.SKY["day"]:06X}', night_sky=f'0x{sky.SKY["night"]:06X}',
-        xmas_wires=len(sky.xmas()[0]), xmas_bulbs=len(sky.xmas()[1])).items())
+        xmas_wires=len(sky.xmas()[0]), xmas_bulbs=len(sky.xmas()[1]),
+        fest_bursts=festive.FIREWORKS, fest_sparks=festive.SPARKS, fest_burst_r=festive.BURST_R,
+        fest_lanterns=festive.LANTERNS, fest_bats=festive.BATS, fest_hat_w=festive.HAT[0], fest_hat_h=festive.HAT[1],
+        fest_zones=', '.join(f'{{{x0}, {y0}, {x1}, {y1}}}' for x0, y0, x1, y1 in festive.BURST_ZONES),
+        fest_colours=', '.join(f'0x{c:06X}' for c in festive.FIREWORK_COLOURS)).items())
     spot_list = [spot for spot, weight in golden.NIGHT_SPOTS.items() for _ in range(weight)]
     spots = ', '.join(f'"{spot}"' for spot in spot_list)
     fonts = '\n'.join(f'  - {{id: {i}, file: {OUTFIT % w}, size: {s}, bpp: 4'
@@ -143,6 +151,7 @@ script:
           lv_animimg_set_duration(dog, ms * n);
           lv_animimg_set_repeat_count(dog, LV_ANIM_REPEAT_INFINITE);
           lv_animimg_start(dog);
+      - script.execute: place_hat
 '''
 
 

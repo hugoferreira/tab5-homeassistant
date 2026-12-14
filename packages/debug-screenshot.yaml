@@ -70,3 +70,16 @@ api:
       then:
         - lambda: id(xmas_override) = mode;
         - script.execute: update_xmas
+    # A festivity regardless of the date: nye, newyear, saojoao, easter, halloween, bonfire, valentine, none,
+    # or empty to follow the calendar again.
+    - action: debug_festivity
+      variables:
+        name: string
+      then:
+        - lambda: |-
+            static const char *names[] = {"none", "nye", "newyear", "saojoao", "easter", "halloween", "bonfire", "valentine"};
+            id(festivity_override) = -1;
+            for (int i = 0; i < 8; i++) {
+              if (name == names[i]) id(festivity_override) = i;
+            }
+        - script.execute: update_festivity

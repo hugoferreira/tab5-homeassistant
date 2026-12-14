@@ -47,6 +47,21 @@ globals:
   - id: sky_state  # Home Assistant's weather state, drawn in the Home hero's sky
     type: std::string
     initial_value: '""'
+  - id: festivity  # today's festivity on Home (festive.NAMES): 0 none, 1 New Year's Eve … 7 Valentine's Day
+    type: int
+    initial_value: '0'
+  - id: festivity_override  # debug_festivity: -1 follows the calendar
+    type: int
+    initial_value: '-1'
+  - id: hat_x  # where a hat sits on Yoshi's head in the current pose (set_golden_pose); -1: no hat in this pose
+    type: int
+    initial_value: '-1'
+  - id: hat_y
+    type: int
+    initial_value: '0'
+  - id: hat_deg
+    type: int
+    initial_value: '0'
   - id: xmas_override  # debug_xmas: -1 follows the calendar, 0 off, 1 on
     type: int
     initial_value: '-1'
@@ -485,6 +500,7 @@ script:
             lv_label_set_text(id(clock_date), now.strftime("%A, %d %B").c_str());
           }
       - script.execute: update_xmas
+      - script.execute: update_festivity
 
   # Day or night art on Home, with tonight's moon phase.
   - id: update_daylight
@@ -518,6 +534,7 @@ script:
           lv_obj_set_style_image_recolor(id(golden), lv_color_black(), LV_PART_MAIN);
           lv_obj_set_style_image_recolor_opa(id(golden), night ? 38 : LV_OPA_TRANSP, LV_PART_MAIN);
       - script.execute: update_sky
+      - script.execute: update_festivity
       - script.execute: refresh_golden
 
   # The weather in the Home hero's sky (tools/dashboard/sky.py): the sun or the moon, clouds, rain, snow,
@@ -604,6 +621,70 @@ script:
           const bool on = id(xmas_override) >= 0 ? id(xmas_override) == 1
                                                  : now.is_valid() && now.month == 12 && now.day_of_month <= 30;
           lv_obj_set_hidden(id(xmas), !on);
+
+  # Festivities (tools/dashboard/festive.py): which one today, and which of its layers show by day or night.
+  - id: update_festivity
+    then:
+      - lambda: |-
+          enum Fest { NONE, NYE, NEWYEAR, SAOJOAO, EASTER, HALLOWEEN, BONFIRE, VALENTINE };
+          auto now = id(panel_time).now();
+          int fest = NONE;
+          if (id(festivity_override) >= 0) {
+            fest = id(festivity_override);
+          } else if (now.is_valid()) {
+            const int y = now.year, m = now.month, d = now.day_of_month;
+            // Easter Sunday by the anonymous Gregorian algorithm, and the Monday after it.
+            const int a = y % 19, b = y / 100, c = y % 100, h = (19 * a + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30;
+            const int l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7, q = (a + 11 * h + 22 * l) / 451;
+            const int em = (h + l - 7 * q + 114) / 31, ed = (h + l - 7 * q + 114) % 31 + 1;
+            const bool easter = (m == em && d == ed) || (em == 3 && ed == 31 ? m == 4 && d == 1 : m == em && d == ed + 1);
+            fest = m == 12 && d == 31 ? NYE : m == 1 && d == 1 ? NEWYEAR : m == 6 && (d == 23 || d == 24) ? SAOJOAO
+                 : easter ? EASTER : m == 10 && d == 31 ? HALLOWEEN : m == 11 && d == 5 ? BONFIRE
+                 : m == 2 && d == 14 ? VALENTINE : NONE;
+          }
+          id(festivity) = fest;
+          const bool night = id(shown_night) == 1;
+          auto show = [](lv_obj_t *obj, bool on) { lv_obj_set_hidden(obj, !on); };
+          show(id(fest_fireworks), night && (fest == NYE || fest == NEWYEAR || fest == BONFIRE));
+          show(id(fest_lanterns), night && fest == SAOJOAO);
+          show(id(fest_bats), night && fest == HALLOWEEN);
+          show(id(fest_saojoao), fest == SAOJOAO);
+          show(id(fest_easter), fest == EASTER);
+          show(id(fest_halloween), fest == HALLOWEEN);
+          show(id(fest_bonfire), night && fest == BONFIRE);
+          show(id(fest_valentine), fest == VALENTINE);
+          show(id(fest_newyear), fest == NEWYEAR);
+          // Halloween: the pumpkin is lit and glows at night; the window bars take the wall's colour.
+          lv_image_set_src(id(fest_pumpkin), (night ? id(img_fest_pumpkin_lit) : id(img_fest_pumpkin))->get_lv_image_dsc());
+          show(id(fest_pumpkin_glow), night);
+          show(id(fest_bonfire_glow), night);
+          for (auto *bar : {id(fest_bar_v0), id(fest_bar_h0), id(fest_bar_v1), id(fest_bar_h1)}) {
+            lv_obj_set_style_bg_color(bar, lv_color_hex(night ? 0xCFC9B4 : 0xFFFEFA), LV_PART_MAIN);
+          }
+          lv_label_set_text(id(fest_year), str_sprintf("%d", now.is_valid() ? now.year : 2027).c_str());
+      - script.execute: place_hat
+
+  # A party hat for the New Year, a witch's hat at Halloween, placed on Yoshi's head for the current pose.
+  - id: place_hat
+    then:
+      - lambda: |-
+          const int fest = id(festivity);
+          const bool party = fest == 1 || fest == 2, witch = fest == 5;
+          lv_obj_t *hat = id(golden_hat);
+          if (!(party || witch) || id(hat_x) < 0) {
+            lv_obj_set_hidden(hat, true);
+            return;
+          }
+          lv_image_set_src(hat, (party ? id(img_fest_hat_party) : id(img_fest_hat_witch))->get_lv_image_dsc());
+          lv_obj_t *dog = id(golden);
+          lv_obj_set_pos(hat, lv_obj_get_x(dog) + id(hat_x) - ${sky_fest_hat_w} / 2,
+                         lv_obj_get_y(dog) + id(hat_y) - ${sky_fest_hat_h} + 3);
+          lv_image_set_pivot(hat, ${sky_fest_hat_w} / 2, ${sky_fest_hat_h});
+          lv_image_set_rotation(hat, id(hat_deg) * 10);
+          // Darkened at night like Yoshi himself.
+          lv_obj_set_style_image_recolor(hat, lv_color_black(), LV_PART_MAIN);
+          lv_obj_set_style_image_recolor_opa(hat, id(shown_night) == 1 ? 38 : LV_OPA_TRANSP, LV_PART_MAIN);
+          lv_obj_set_hidden(hat, false);
 
   # The update screen: Yoshi asleep at 3x on black, with the progress underneath. It renders at once, since
   # the loop that would normally draw it is busy writing flash.
@@ -1074,12 +1155,94 @@ script:
 
 # Until a forecast arrives, keep asking Home Assistant (the automation answers refresh_info).
 interval:
+  # Festive motion while Home shows (held in sleep mode): fireworks burst and fade, lanterns rise behind the
+  # hills, bats cross the sky. Fireworks: sparse on New Year's Eve from 21:00, a volley from 23:55 until 00:10,
+  # sparse again until 00:30; on Bonfire Night until 23:00; always on while debug_festivity forces a festivity.
+  - interval: 80ms
+    then:
+      - lambda: |-
+          lv_obj_t *fireworks = id(fest_fireworks), *lanterns = id(fest_lanterns), *bats = id(fest_bats);
+          if (id(sleep_mode).state || lv_obj_get_screen(fireworks) != lv_screen_active()) {
+            return;
+          }
+          auto rnd = [](int n) { return static_cast<int>(random_uint32() % n); };
+          if (!lv_obj_is_hidden(fireworks)) {
+            static const int zones[][4] = {${sky_fest_zones}};
+            static const uint32_t colours[] = {${sky_fest_colours}};
+            constexpr int BURSTS = ${sky_fest_bursts}, SPARKS = ${sky_fest_sparks}, R = ${sky_fest_burst_r}, LIFE = 18;
+            static int age[BURSTS], wait[BURSTS];
+            static bool live[BURSTS];
+            auto now = id(panel_time).now();
+            const int minute = now.is_valid() ? now.hour * 60 + now.minute : 0, fest = id(festivity);
+            int slots = 0, pause = 40;
+            if (id(festivity_override) >= 0) slots = 3;
+            else if (fest == 1 && minute >= 23 * 60 + 55) { slots = BURSTS; pause = 6; }
+            else if (fest == 1 && minute >= 21 * 60) slots = 2;
+            else if (fest == 2 && minute < 10) { slots = BURSTS; pause = 6; }
+            else if (fest == 2 && minute < 30) slots = 2;
+            else if (fest == 6 && minute < 23 * 60) slots = 3;
+            for (int i = 0; i < BURSTS; i++) {
+              lv_obj_t *burst = lv_obj_get_child(fireworks, i);
+              const int span = lv_obj_get_width(burst);
+              if (live[i]) {
+                const float t = static_cast<float>(++age[i]) / LIFE, r = R * (1.0f - (1.0f - t) * (1.0f - t));
+                for (int k = 0; k < SPARKS; k++) {
+                  const float angle = 6.2832f * k / SPARKS + i;
+                  lv_obj_set_pos(lv_obj_get_child(burst, k), span / 2 + r * cosf(angle) - 2, span / 2 + r * sinf(angle) + 10 * t * t - 2);
+                }
+                lv_obj_set_style_opa(burst, static_cast<lv_opa_t>(t < 0.55f ? 255.0f : 255 * (1.0f - t) / 0.45f), LV_PART_MAIN);
+                if (age[i] >= LIFE) {
+                  live[i] = false;
+                  wait[i] = pause / 2 + rnd(pause);
+                  lv_obj_set_hidden(burst, true);
+                }
+              } else if (i < slots && --wait[i] <= 0) {
+                const int *zone = zones[rnd(sizeof(zones) / sizeof(zones[0]))];
+                lv_obj_set_pos(burst, zone[0] + rnd(zone[2] - zone[0]) - span / 2, zone[1] + rnd(zone[3] - zone[1]) - span / 2);
+                const lv_color_t colour = lv_color_hex(colours[rnd(sizeof(colours) / sizeof(colours[0]))]);
+                for (int k = 0; k < SPARKS; k++) {
+                  lv_obj_t *spark = lv_obj_get_child(burst, k);
+                  lv_obj_set_style_bg_color(spark, colour, LV_PART_MAIN);
+                  lv_obj_set_pos(spark, span / 2 - 2, span / 2 - 2);
+                }
+                lv_obj_set_style_opa(burst, LV_OPA_COVER, LV_PART_MAIN);
+                age[i] = 0;
+                live[i] = true;
+                lv_obj_set_hidden(burst, false);
+              }
+            }
+          }
+          if (!lv_obj_is_hidden(lanterns)) {
+            constexpr int N = ${sky_fest_lanterns};
+            static float x[N], y[N];
+            static bool started = false;
+            static uint32_t tick = 0;
+            tick++;
+            for (int i = 0; i < N; i++) {
+              if (!started) { x[i] = 40 + rnd(560); y[i] = 20 + rnd(330); }
+              y[i] -= 0.35f;
+              if (y[i] < -30) { x[i] = 40 + rnd(560); y[i] = 300 + rnd(52); }
+              lv_obj_set_pos(lv_obj_get_child(lanterns, i), x[i] + 6 * sinf(tick * 0.02f + i), y[i]);
+            }
+            started = true;
+          }
+          if (!lv_obj_is_hidden(bats)) {
+            constexpr int N = ${sky_fest_bats};
+            static float x[N] = {700, 860, 1040}, base[N] = {70, 130, 50};
+            static uint32_t tick = 0;
+            tick++;
+            for (int i = 0; i < N; i++) {
+              x[i] -= 2.2f;
+              if (x[i] < -40) { x[i] = 660 + rnd(300); base[i] = 30 + rnd(170); }
+              lv_obj_set_pos(lv_obj_get_child(bats, i), x[i], base[i] + 8 * sinf(tick * 0.12f + i * 2));
+            }
+          }
   # The Christmas lights twinkle in two alternating sets while Home shows (steady in sleep mode).
   - interval: 800ms
     then:
       - lambda: |-
           lv_obj_t *lights = id(xmas);
-          if (lv_obj_has_flag(lights, LV_OBJ_FLAG_HIDDEN) || id(sleep_mode).state ||
+          if (lv_obj_is_hidden(lights) || id(sleep_mode).state ||
               lv_obj_get_screen(lights) != lv_screen_active()) {
             return;
           }

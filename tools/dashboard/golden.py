@@ -191,3 +191,10 @@ def svg(pose, frame):
     w, h = round(80 * SCALE), round(60 * SCALE)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{VIEWBOX}">'
             + ''.join(POSES[pose][0](frame)) + '</svg>')
+
+
+# Where a hat sits on Yoshi's head in each pose: (x, y) of the top of the head in the frame's coordinates and a
+# tilt in degrees (clockwise). None: no hat (belly up, circling).
+HAT = {'awake': (19, 4.5, 12), 'asleep': (12, 35, -8), 'alert': (17, 3.5, -8), 'lying': (14, 16.8, 10),
+       'happy': (13, 6.2, 10), 'sniffing': (9, 32.5, -30), 'stretch': (10, 31, -14), 'bellyup': None,
+       'sprawl': (5, 38.5, -50), 'circling': None}

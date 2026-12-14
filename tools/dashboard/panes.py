@@ -3,7 +3,7 @@
 Each pane function takes its 1-based position and returns its widgets; positions inside a card are
 offsets from the card's corner, and cards come from splitting CONTENT with columns() and stack().
 """
-from . import floorplan, golden, sky
+from . import festive, floorplan, golden, sky
 from .theme import fixed
 from .ui import (CONTENT, MARGIN, GAP, RADIUS, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
                  check_only, chip, columns, dialog, fixed_box, fixed_card, header, hero, image, label, markers, muted,
@@ -37,6 +37,7 @@ def hero_layers(r):
         *[mask(f'sky_{n}', f'sky_puff_{n}', *sky.puff_box(n)[:2]) for n in ('back', 'front', 'far')],
         mask('sky_rain', 'sky_rain', *sky.RAIN[:2]), mask('sky_snow', 'sky_snow', *sky.SNOW[:2]),
         mask('sky_bolt', 'sky_bolt', *sky.BOLT[:2]),
+        *festive_sky(r),
         # The landscape: alpha above the hills and in the rounded corners, opaque between.
         box(x, y + sky.LAND_Y, r.w, r.h - sky.LAND_Y, bg_opa='TRANSP', children=[
             land('top', 0), land('mid', split), land('bot', r.h - sky.LAND_Y - 32)]),
@@ -47,7 +48,65 @@ def hero_layers(r):
         *[box(x + px, y + py, pw, ph, radius=ph // 2, id=f'sky_puddle_{i}', hidden=True, bg_opa='55%',
               children=[box(pw // 5, ph // 4, pw * 2 // 5, 3, radius=1, bg_color=0xDCEBF5, bg_opa='60%')])
           for i, (px, py, pw, ph) in enumerate(sky.PUDDLES)],
-        xmas_lights(r)]
+        xmas_lights(r),
+        *festive_land(r)]
+
+
+def layer(r, id, children):
+    """A hidden, see-through container the size of the hero."""
+    return box(r.x, r.y, r.w, r.h, id=id, hidden=True, bg_opa='TRANSP', children=children)
+
+
+def festive_sky(r):
+    """Festivities behind the landscape (festive.py): fireworks, São João's lanterns, Halloween's bats.
+    update_festivity shows them and the 80 ms interval in dashboard-state moves them."""
+    span = 2 * (festive.BURST_R + festive.SPARK)
+    burst = lambda i: box(0, 0, span, span, id=f'fest_burst_{i}', hidden=True, bg_opa='TRANSP', children=[
+        box(span // 2, span // 2, festive.SPARK, festive.SPARK, radius=festive.SPARK // 2, bg_color=0xFFFEFA)
+        for _ in range(festive.SPARKS)])
+    bat = lambda i: {'animimg': dict(id=f'fest_bat_{i}', x=-60, y=0, src=['img_fest_bat_0', 'img_fest_bat_1'],
+                                     duration='300ms', auto_start=True, image_recolor=0x0B0D14,
+                                     image_recolor_opa='COVER')}
+    return [layer(r, 'fest_fireworks', [burst(i) for i in range(festive.FIREWORKS)]),
+            layer(r, 'fest_lanterns', [image('img_fest_lantern', -40, 0) for _ in range(festive.LANTERNS)]),
+            layer(r, 'fest_bats', [bat(i) for i in range(festive.BATS)])]
+
+
+def festive_land(r):
+    """Festivities on the land, over the landscape (festive.py); update_festivity shows the day's layer."""
+    wires, flags = festive.bunting()
+    ew, eh = festive.EGG
+    def night_glow(id, cx, cy, d, colour, opa):  # a soft glow: a faint core with a wide shadow of its colour
+        return box(cx - 8, cy - 8, 16, 16, radius=8, id=id, hidden=True, bg_color=colour, bg_opa='25%',
+                   shadow_color=colour, shadow_width=d, shadow_spread=d // 6, shadow_opa=opa)
+    sx, sy, sw, sh = festive.SIGN
+    return [
+        layer(r, 'fest_saojoao', [
+            *[{'line': dict(points=[list(p) for p in wire], line_width=2, line_color=sky.XMAS_WIRE, line_opa='70%',
+                            line_rounded=True)} for wire in wires],
+            *[image('img_fest_flag', fx, fy, image_recolor=colour, image_recolor_opa='COVER') for fx, fy, colour in flags]]),
+        layer(r, 'fest_easter', [
+            box(ex - ew // 2, ey - eh // 2, ew, eh, radius=ew // 2, bg_color=colour,
+                children=[box(0, eh // 2 - 2, ew, 3, bg_color=0xFFFEFA, bg_opa='55%')])
+            for (ex, ey), colour in zip(festive.EGGS, festive.EGG_COLOURS)]),
+        layer(r, 'fest_halloween', [
+            *[box(wx, wy, festive.WINDOW, festive.WINDOW, radius=6, bg_color=0xF08A2E, children=[
+                box(festive.WINDOW // 2 - 2, 0, 5, festive.WINDOW, id=f'fest_bar_v{i}', bg_color=0xFFFEFA),
+                box(0, festive.WINDOW // 2 - 2, festive.WINDOW, 5, id=f'fest_bar_h{i}', bg_color=0xFFFEFA)])
+              for i, (wx, wy) in enumerate(festive.WINDOWS)],
+            night_glow('fest_pumpkin_glow', festive.PUMPKIN_AT[0] + 17, festive.PUMPKIN_AT[1] + 18, 50, 0xF0A040, '45%'),
+            image('img_fest_pumpkin', *festive.PUMPKIN_AT, id='fest_pumpkin')]),
+        layer(r, 'fest_bonfire', [
+            night_glow('fest_bonfire_glow', festive.BONFIRE_AT[0] + 22, festive.BONFIRE_AT[1] + 30, 90, 0xF07A2E, '50%'),
+            {'animimg': dict(id='fest_flames', x=festive.BONFIRE_AT[0], y=festive.BONFIRE_AT[1],
+                             src=['img_fest_bonfire_0', 'img_fest_bonfire_1'], duration='500ms', auto_start=True)}]),
+        layer(r, 'fest_valentine', [image('img_fest_heart', wx + 10, wy + 11, image_recolor=0xE85A7A,
+                                          image_recolor_opa='COVER') for wx, wy in festive.WINDOWS]),
+        layer(r, 'fest_newyear', [
+            *[box(cx, cy, cw, ch, bg_color=colour) for cx, cy, cw, ch, colour in festive.confetti()],
+            box(sx, sy, sw, sh, radius=6, bg_color=0xC0392B, children=[
+                label('2027', 0, 0, 'f20m', 'white', id='fest_year', align='CENTER')])]),
+    ]
 
 
 def xmas_lights(r):
@@ -85,6 +144,7 @@ def home(position):
         # themselves 36 px from the card's top and left edges.
         label('--:--', x + 32, y - 2, 'f128', 'white', id='clock_time'),
         label('--°', x + 40, y + 148, 'f64', 'white', id='outside_temperature'),  # baseline on the forecast line's
+        image('img_fest_hat_party', x, y, id='golden_hat', hidden=True),  # place_hat: party or witch's hat
         # place_weather_text moves these two right of the temperature, up to the rain beside the longest line.
         label('Waiting for weather', x + 146, y + 156, 'f26', 'white', id='outside_condition', width=410,
               long_mode='DOT'),

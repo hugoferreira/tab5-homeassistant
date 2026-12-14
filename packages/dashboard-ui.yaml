@@ -13,6 +13,15 @@ substitutions:
   sky_night_sky: "0x13233A"
   sky_xmas_wires: "8"
   sky_xmas_bulbs: "30"
+  sky_fest_bursts: "6"
+  sky_fest_sparks: "12"
+  sky_fest_burst_r: "40"
+  sky_fest_lanterns: "7"
+  sky_fest_bats: "3"
+  sky_fest_hat_w: "22"
+  sky_fest_hat_h: "28"
+  sky_fest_zones: "{440, 36, 620, 220}, {60, 250, 620, 320}"
+  sky_fest_colours: "0xF0C75E, 0xE5484D, 0x4C8DD6, 0x46A758, 0xE38FD8, 0xFFFEFA"
 
 globals:
   # Yoshi's sleeping spot tonight (golden_new_spot picks it; dashboard-state plays it at night).
@@ -142,6 +151,17 @@ image:
   - {platform: file, id: img_sky_pine_snow_4, file: "${images}/sky_pine_snow_4.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: file, id: img_sky_pine_snow_5, file: "${images}/sky_pine_snow_5.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: file, id: img_xmas_star, file: "${images}/xmas_star.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: file, id: img_fest_flag, file: "${images}/fest_flag.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: file, id: img_fest_heart, file: "${images}/fest_heart.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: file, id: img_fest_bat_0, file: "${images}/fest_bat_0.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: file, id: img_fest_bat_1, file: "${images}/fest_bat_1.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: file, id: img_fest_lantern, file: "${images}/fest_lantern.png", type: RGB565, transparency: alpha_channel}
+  - {platform: file, id: img_fest_pumpkin, file: "${images}/fest_pumpkin.png", type: RGB565, transparency: alpha_channel}
+  - {platform: file, id: img_fest_pumpkin_lit, file: "${images}/fest_pumpkin_lit.png", type: RGB565, transparency: alpha_channel}
+  - {platform: file, id: img_fest_bonfire_0, file: "${images}/fest_bonfire_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: file, id: img_fest_bonfire_1, file: "${images}/fest_bonfire_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: file, id: img_fest_hat_party, file: "${images}/fest_hat_party.png", type: RGB565, transparency: alpha_channel}
+  - {platform: file, id: img_fest_hat_witch, file: "${images}/fest_hat_witch.png", type: RGB565, transparency: alpha_channel}
 
 lvgl:
   id: home_panel
@@ -319,16 +339,16 @@ script:
           size_t n = 0;
           uint32_t ms = 0;
           if (pose == shown) return;
-          if (pose == "awake") { frames[0] = id(img_golden_awake_0)->get_lv_image_dsc(); frames[1] = id(img_golden_awake_1)->get_lv_image_dsc(); n = 2; ms = 500; }
-          else if (pose == "asleep") { frames[0] = id(img_golden_asleep_0)->get_lv_image_dsc(); frames[1] = id(img_golden_asleep_1)->get_lv_image_dsc(); frames[2] = id(img_golden_asleep_2)->get_lv_image_dsc(); frames[3] = id(img_golden_asleep_1)->get_lv_image_dsc(); n = 4; ms = 700; }
-          else if (pose == "alert") { frames[0] = id(img_golden_alert_0)->get_lv_image_dsc(); frames[1] = id(img_golden_alert_1)->get_lv_image_dsc(); n = 2; ms = 450; }
-          else if (pose == "lying") { frames[0] = id(img_golden_lying_0)->get_lv_image_dsc(); frames[1] = id(img_golden_lying_1)->get_lv_image_dsc(); frames[2] = id(img_golden_lying_2)->get_lv_image_dsc(); frames[3] = id(img_golden_lying_2)->get_lv_image_dsc(); n = 4; ms = 500; }
-          else if (pose == "happy") { frames[0] = id(img_golden_happy_0)->get_lv_image_dsc(); frames[1] = id(img_golden_happy_1)->get_lv_image_dsc(); frames[2] = id(img_golden_happy_0)->get_lv_image_dsc(); frames[3] = id(img_golden_happy_2)->get_lv_image_dsc(); n = 4; ms = 400; }
-          else if (pose == "sniffing") { frames[0] = id(img_golden_sniffing_0)->get_lv_image_dsc(); frames[1] = id(img_golden_sniffing_1)->get_lv_image_dsc(); n = 2; ms = 500; }
-          else if (pose == "stretch") { frames[0] = id(img_golden_stretch_0)->get_lv_image_dsc(); frames[1] = id(img_golden_stretch_1)->get_lv_image_dsc(); frames[2] = id(img_golden_stretch_2)->get_lv_image_dsc(); frames[3] = id(img_golden_stretch_1)->get_lv_image_dsc(); n = 4; ms = 500; }
-          else if (pose == "bellyup") { frames[0] = id(img_golden_bellyup_0)->get_lv_image_dsc(); frames[1] = id(img_golden_bellyup_1)->get_lv_image_dsc(); frames[2] = id(img_golden_bellyup_0)->get_lv_image_dsc(); frames[3] = id(img_golden_bellyup_2)->get_lv_image_dsc(); n = 4; ms = 600; }
-          else if (pose == "sprawl") { frames[0] = id(img_golden_sprawl_0)->get_lv_image_dsc(); frames[1] = id(img_golden_sprawl_1)->get_lv_image_dsc(); frames[2] = id(img_golden_sprawl_0)->get_lv_image_dsc(); frames[3] = id(img_golden_sprawl_2)->get_lv_image_dsc(); n = 4; ms = 500; }
-          else if (pose == "circling") { frames[0] = id(img_golden_circling_0)->get_lv_image_dsc(); frames[1] = id(img_golden_circling_1)->get_lv_image_dsc(); frames[2] = id(img_golden_circling_2)->get_lv_image_dsc(); frames[3] = id(img_golden_circling_3)->get_lv_image_dsc(); frames[4] = id(img_golden_circling_4)->get_lv_image_dsc(); frames[5] = id(img_golden_circling_5)->get_lv_image_dsc(); frames[6] = id(img_golden_circling_2)->get_lv_image_dsc(); frames[7] = id(img_golden_circling_3)->get_lv_image_dsc(); frames[8] = id(img_golden_circling_4)->get_lv_image_dsc(); frames[9] = id(img_golden_circling_5)->get_lv_image_dsc(); frames[10] = id(img_golden_circling_2)->get_lv_image_dsc(); frames[11] = id(img_golden_circling_3)->get_lv_image_dsc(); frames[12] = id(img_golden_circling_6)->get_lv_image_dsc(); n = 13; ms = 450; }
+          if (pose == "awake") { frames[0] = id(img_golden_awake_0)->get_lv_image_dsc(); frames[1] = id(img_golden_awake_1)->get_lv_image_dsc(); n = 2; ms = 500; id(hat_x) = 46; id(hat_y) = 7; id(hat_deg) = 12; }
+          else if (pose == "asleep") { frames[0] = id(img_golden_asleep_0)->get_lv_image_dsc(); frames[1] = id(img_golden_asleep_1)->get_lv_image_dsc(); frames[2] = id(img_golden_asleep_2)->get_lv_image_dsc(); frames[3] = id(img_golden_asleep_1)->get_lv_image_dsc(); n = 4; ms = 700; id(hat_x) = 35; id(hat_y) = 56; id(hat_deg) = -8; }
+          else if (pose == "alert") { frames[0] = id(img_golden_alert_0)->get_lv_image_dsc(); frames[1] = id(img_golden_alert_1)->get_lv_image_dsc(); n = 2; ms = 450; id(hat_x) = 43; id(hat_y) = 6; id(hat_deg) = -8; }
+          else if (pose == "lying") { frames[0] = id(img_golden_lying_0)->get_lv_image_dsc(); frames[1] = id(img_golden_lying_1)->get_lv_image_dsc(); frames[2] = id(img_golden_lying_2)->get_lv_image_dsc(); frames[3] = id(img_golden_lying_2)->get_lv_image_dsc(); n = 4; ms = 500; id(hat_x) = 38; id(hat_y) = 27; id(hat_deg) = 10; }
+          else if (pose == "happy") { frames[0] = id(img_golden_happy_0)->get_lv_image_dsc(); frames[1] = id(img_golden_happy_1)->get_lv_image_dsc(); frames[2] = id(img_golden_happy_0)->get_lv_image_dsc(); frames[3] = id(img_golden_happy_2)->get_lv_image_dsc(); n = 4; ms = 400; id(hat_x) = 37; id(hat_y) = 10; id(hat_deg) = 10; }
+          else if (pose == "sniffing") { frames[0] = id(img_golden_sniffing_0)->get_lv_image_dsc(); frames[1] = id(img_golden_sniffing_1)->get_lv_image_dsc(); n = 2; ms = 500; id(hat_x) = 30; id(hat_y) = 52; id(hat_deg) = -30; }
+          else if (pose == "stretch") { frames[0] = id(img_golden_stretch_0)->get_lv_image_dsc(); frames[1] = id(img_golden_stretch_1)->get_lv_image_dsc(); frames[2] = id(img_golden_stretch_2)->get_lv_image_dsc(); frames[3] = id(img_golden_stretch_1)->get_lv_image_dsc(); n = 4; ms = 500; id(hat_x) = 32; id(hat_y) = 50; id(hat_deg) = -14; }
+          else if (pose == "bellyup") { frames[0] = id(img_golden_bellyup_0)->get_lv_image_dsc(); frames[1] = id(img_golden_bellyup_1)->get_lv_image_dsc(); frames[2] = id(img_golden_bellyup_0)->get_lv_image_dsc(); frames[3] = id(img_golden_bellyup_2)->get_lv_image_dsc(); n = 4; ms = 600; id(hat_x) = -1; id(hat_y) = 0; id(hat_deg) = 0; }
+          else if (pose == "sprawl") { frames[0] = id(img_golden_sprawl_0)->get_lv_image_dsc(); frames[1] = id(img_golden_sprawl_1)->get_lv_image_dsc(); frames[2] = id(img_golden_sprawl_0)->get_lv_image_dsc(); frames[3] = id(img_golden_sprawl_2)->get_lv_image_dsc(); n = 4; ms = 500; id(hat_x) = 24; id(hat_y) = 62; id(hat_deg) = -50; }
+          else if (pose == "circling") { frames[0] = id(img_golden_circling_0)->get_lv_image_dsc(); frames[1] = id(img_golden_circling_1)->get_lv_image_dsc(); frames[2] = id(img_golden_circling_2)->get_lv_image_dsc(); frames[3] = id(img_golden_circling_3)->get_lv_image_dsc(); frames[4] = id(img_golden_circling_4)->get_lv_image_dsc(); frames[5] = id(img_golden_circling_5)->get_lv_image_dsc(); frames[6] = id(img_golden_circling_2)->get_lv_image_dsc(); frames[7] = id(img_golden_circling_3)->get_lv_image_dsc(); frames[8] = id(img_golden_circling_4)->get_lv_image_dsc(); frames[9] = id(img_golden_circling_5)->get_lv_image_dsc(); frames[10] = id(img_golden_circling_2)->get_lv_image_dsc(); frames[11] = id(img_golden_circling_3)->get_lv_image_dsc(); frames[12] = id(img_golden_circling_6)->get_lv_image_dsc(); n = 13; ms = 450; id(hat_x) = -1; id(hat_y) = 0; id(hat_deg) = 0; }
           else return;
           shown = pose;
           auto *dog = (lv_obj_t *) id(golden);
@@ -336,3 +356,4 @@ script:
           lv_animimg_set_duration(dog, ms * n);
           lv_animimg_set_repeat_count(dog, LV_ANIM_REPEAT_INFINITE);
           lv_animimg_start(dog);
+      - script.execute: place_hat

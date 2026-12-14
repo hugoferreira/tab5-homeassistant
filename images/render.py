@@ -9,7 +9,7 @@ import cairosvg
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
-from dashboard import golden, sky  # noqa: E402
+from dashboard import festive, golden, sky  # noqa: E402
 
 OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
@@ -194,7 +194,7 @@ for name, (size, body, vb) in masks.items():
 
 
 # The weather in the Home hero's sky: A8 masks, recoloured on the panel.
-for name, make in sky.MASKS.items():
+for name, make in {**sky.MASKS, **festive.MASKS, **festive.SPRITES}.items():  # festive: masks and colour sprites
     w, h, body = make()
     save(name, icon(w, h, body))
 
