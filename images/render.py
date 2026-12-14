@@ -33,13 +33,22 @@ def icon(w, h, body, vb=None):
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{vb}">{body}</svg>'
 
 
-def save(name, svg):
-    cairosvg.svg2png(bytestring=svg.encode(), write_to=str(OUT / f'{name}.png'))
+def save(name, svg, scale=1):
+    cairosvg.svg2png(bytestring=svg.encode(), write_to=str(OUT / f'{name}.png'), scale=scale)
 
 
-def pines(far, mid):
+def staged(st, origin, w, h, body):
+    """A picture placed at `origin` (hero units) on a stage, drawn at the stage's scale over the pixels it covers
+    (sky.Stage.box), so it lines up with the landscape however the scale rounds."""
+    ox, oy = origin
+    x0, y0, pw, ph = st.box(ox, oy, w, h)
+    return icon(pw, ph, f'<g transform="translate({ox} {oy})">{body}</g>',
+                f'{x0 / st.k:.6f} {y0 / st.k:.6f} {pw / st.k:.6f} {ph / st.k:.6f}')
+
+
+def pines(far, mid, st=sky.CARD):
     out = ''
-    for (x, base, w, h), fill in [(t, far) for t in sky.FAR_PINES] + [(t, mid) for t in sky.MID_PINES]:
+    for (x, base, w, h), fill in [(t, far) for t in st.far_pines] + [(t, mid) for t in st.mid_pines]:
         tw, th = max(4, round(w / 2.5)), round(h * 0.18)
         out += (f'<path d="M{x - w} {base} L{x} {base - h} L{x + w} {base} Z" fill="{fill}"/>'
                 f'<rect x="{x - tw / 2}" y="{base}" width="{tw}" height="{th}" fill="{fill}"/>')
@@ -57,20 +66,50 @@ def house(wall, ink, door, road_opacity):
             f'<path d="M15 54 V68 M8 61 H22 M65 54 V68 M58 61 H72" stroke="{wall}" stroke-width="1.6"/></g>')
 
 
+def pond(water, shine, rim, reeds):
+    """Full screen only: a pond in front of the near pines, with reeds and two stones."""
+    cx, cy, rx, ry = sky.POND
+    return (f'<ellipse cx="{cx}" cy="{cy + 1.5}" rx="{rx + 4}" ry="{ry + 3}" fill="{rim}"/>'
+            f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{water}"/>'
+            f'<path d="M{cx - rx * 0.55} {cy - 2} H{cx - rx * 0.1} M{cx + rx * 0.05} {cy + 3} H{cx + rx * 0.45}" '
+            f'stroke="{shine}" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>'
+            f'<path d="M{cx + rx - 6} {cy + 2} q-2 -12 -6 -18 M{cx + rx - 2} {cy + 1} q1 -10 -1 -16 '
+            f'M{cx + rx + 2} {cy + 2} q4 -8 6 -12 M{cx - rx + 4} {cy + 1} q-1 -8 -4 -12" stroke="{reeds}" '
+            f'stroke-width="1.8" stroke-linecap="round" fill="none"/>'
+            f'<ellipse cx="{cx - rx - 6}" cy="{cy + 6}" rx="7" ry="4.5" fill="{reeds}" opacity="0.7"/>'
+            f'<ellipse cx="{cx - rx + 4}" cy="{cy + 9}" rx="4.5" ry="3" fill="{reeds}" opacity="0.7"/>')
+
+
 # Home's landscape: hills, pines and the house on a transparent sky, so the sky's colour, its stars and the
-# weather can sit behind it (tools/dashboard/sky.py). Split into strips below, as the other heroes are.
-def landscape(hills, pines_far, pines_mid, wall, ink, door, road_opacity, glow=''):
-    body = (f'<path d="M0 380 C120 320 220 350 320 372 C430 396 520 330 640 344 L640 520 L0 520 Z" fill="{hills[0]}"/>'
-            f'<path d="M0 430 C140 392 260 420 380 440 C470 455 560 420 640 414 L640 520 L0 520 Z" fill="{hills[1]}"/>'
-            + pines(pines_far, pines_mid) + glow + house(wall, ink, door, road_opacity))
-    svg = card(640, 520, 'none', body)
-    full = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg.encode()))).convert('RGBA')
-    return full.crop((0, sky.LAND_Y, 640, 520))
+# weather can sit behind it (tools/dashboard/sky.py). Full screen goes on to the right: a far ridge behind the hills,
+# the hills continued, more pines and a pond.
+HILLS = ('M0 380 C120 320 220 350 320 372 C430 396 520 330 640 344', 'M0 430 C140 392 260 420 380 440 C470 455 560 420 640 414')
+HILLS_ON = (' C720 353 800 326 860 322 C890 320 910 324 924.5 328', ' C700 409.5 780 432 850 428 C880 426 905 420 924.5 418')
+RIDGE = 'M0 322 C90 300 170 314 250 304 C340 292 400 266 480 272 C560 278 610 246 690 230 C760 216 840 244 924.5 232'
+
+
+def landscape(st, hills, pines_far, pines_mid, wall, ink, door, road_opacity, glow='', ridge='', water=()):
+    full = st is not sky.CARD
+    edge = 924.5 if full else 640
+    body = (f'<path d="{RIDGE} L{edge} 520 L0 520 Z" fill="{ridge}"/>' if full else '')
+    body += ''.join(f'<path d="{path}{HILLS_ON[i] if full else ""} L{edge} 520 L0 520 Z" fill="{hills[i]}"/>'
+                    for i, path in enumerate(HILLS))
+    body += pines(pines_far, pines_mid, st) + (pond(*water) if full else '') + glow + house(wall, ink, door, road_opacity)
+    if full:
+        svg = icon(1280, 720, body, f'0 0 {sky.FULL_W:.6f} 520')
+    else:
+        svg = card(640, 520, 'none', body)
+    image = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg.encode()))).convert('RGBA')
+    return image.crop((0, st.px(st.land_y), image.width, image.height))
 
 
 GLOW = '<circle cx="135" cy="405" r="68" fill="#F0C75E" opacity="0.10"/><circle cx="285" cy="405" r="68" fill="#F0C75E" opacity="0.10"/>'
-LANDS = {'home_land': landscape(('#2E6648', '#3A7A57'), '#1B4631', '#163C2B', '#FFFEFA', '#163C2B', '#22523D', 0.35),
-         'home_land_night': landscape(('#1B3324', '#224030'), '#0F2016', '#0B1811', '#CFC9B4', '#0E1E15', '#1B3324', 0.5, GLOW)}
+DAY = (('#2E6648', '#3A7A57'), '#1B4631', '#163C2B', '#FFFEFA', '#163C2B', '#22523D', 0.35)
+NIGHT = (('#1B3324', '#224030'), '#0F2016', '#0B1811', '#CFC9B4', '#0E1E15', '#1B3324', 0.5, GLOW)
+LANDS = {'home_land': landscape(sky.CARD, *DAY), 'home_land_night': landscape(sky.CARD, *NIGHT),
+         'home_land_fs': landscape(sky.FULL, *DAY, ridge='#2A6046', water=('#3C7B7E', '#BFE0EA', '#2A5E42', '#1B4631')),
+         'home_land_night_fs': landscape(sky.FULL, *NIGHT, ridge='#182D2B',
+                                         water=('#1C3846', '#4E6E96', '#18301F', '#0F2016'))}
 
 
 # The floor plan is traced from the real plan by floorplan.py.
@@ -104,6 +143,7 @@ def moon_svg(phase, size=98):  # the height of the clock digits, top right
 
 for i in range(8):
     save(f'moon_{i}', moon_svg(i / 8))
+    save(f'moon_{i}_fs', moon_svg(i / 8), sky.FULL_K)
 
 W = {
     'sun': '<circle cx="24" cy="24" r="9" fill="#F0C75E"/><g stroke="#F0C75E" stroke-width="3.5" stroke-linecap="round"><path d="M24 4v6M24 38v6M4 24h6M38 24h6M9.9 9.9l4.2 4.2M33.9 33.9l4.2 4.2M9.9 38.1l4.2-4.2M33.9 14.1l4.2-4.2"/></g>',
@@ -159,12 +199,18 @@ for name, (size, body, vb) in masks.items():
 for name, make in {**sky.MASKS, **festive.MASKS, **festive.SPRITES}.items():  # festive: masks and colour sprites
     w, h, body = make()
     save(name, icon(w, h, body))
+    if name not in sky.MASKS or name == 'xmas_star':  # pictures placed by their corner: the same, scaled up
+        save(f'{name}_fs', icon(w, h, body), sky.FULL_K)
+# Full screen: the sky's masks drawn over the pixels they cover there, so they line up with its landscape.
+for name, (origin, make) in sky.masks(sky.FULL).items():
+    save(f'{name}_fs', staged(sky.FULL, origin, *make()))
 
 
 # Yoshi's animation frames (Yoshi is a widget over the Home hero, not part of the picture).
 for pose, (_, frames, _, _) in golden.POSES.items():
     for frame in range(frames):
         save(f'golden_{pose}_{frame}', golden.svg(pose, frame))
+        save(f'golden_{pose}_{frame}_fs', golden.svg(pose, frame, sky.FULL_K))
 
 
 # Home's landscape, one picture for day and one for night: transparent above the hills and in the card's rounded

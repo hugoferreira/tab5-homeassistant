@@ -27,6 +27,7 @@ Call them from Home Assistant (**Developer tools › Actions**, `esphome.m5stack
 | `debug_xmas` | `mode`: 1 on, 0 off, -1 follow the calendar | Shows or hides the Christmas lights |
 | `debug_festivity` | `name`: `nye`, `newyear`, `saojoao`, `easter`, `halloween`, `bonfire`, `valentine`, `none`, or empty for the calendar | Shows a festivity; fireworks run at three bursts regardless of the time |
 | `debug_update_screen` | `message`: the progress text, or empty to hide it | Shows the update screen |
+| `debug_screensaver` | `on`: true or false | Starts or leaves the screensaver, as a double tap or a touch would; `debug_show_page` leaves it too |
 
 ## CPU profile
 

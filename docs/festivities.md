@@ -20,7 +20,8 @@ The pictures were captured from the panel with the `debug_festivity` and `debug_
 - **Fireworks**: six burst slots. Each burst is one object whose twelve sparks are drawn by a draw callback for the burst's age: the ring grows, drops a little and fades over about 1.4 s. A new burst starts at a random spot in the sky, clear of the clock and the text.
 - **Lanterns and bats** move a few pixels every 80 ms; lanterns that leave the top start again behind the hills, and bats cross from right to left at random heights.
 - **Bonfire and bats** flap and flicker with two-frame animations.
-- All of this moves only while Home is on screen, and holds still in sleep mode. The twinkle of the Christmas lights follows the same rule.
+- All of this moves only while Home or the screensaver is on screen, and holds still in sleep mode. The twinkle of the Christmas lights follows the same rule.
+- Full screen, fireworks, lanterns and bats use the whole width of the sky ([Home scene](home-scene.md#two-stages)).
 
 ## Yoshi's hats
 

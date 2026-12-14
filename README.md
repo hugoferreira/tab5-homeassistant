@@ -4,7 +4,7 @@ ESPHome firmware for the M5Stack Tab5 with a Home Assistant touchscreen panel. I
 
 | Document | What it covers |
 | --- | --- |
-| [Home scene](docs/home-scene.md) | The illustrated hero on Home: its layers, the weather in the sky, night, and Yoshi's animations |
+| [Home scene](docs/home-scene.md) | The illustrated hero on Home: its layers, the weather in the sky, night, Yoshi's animations, and the screensaver |
 | [Festivities](docs/festivities.md) | Christmas lights and the six other festivities the scene celebrates |
 | [Design language](docs/design-language.md) | Layout, colour roles, typography and touch controls |
 | [Performance](docs/performance.md) | How the display path is built for speed, and what the CPU spends its time on |
@@ -14,7 +14,7 @@ ESPHome firmware for the M5Stack Tab5 with a Home Assistant touchscreen panel. I
 
 ## Panes
 
-The panel has six panes in a loop. Swipe left for the next pane and right for the previous one; the dots at the bottom show the position. Every pane has a light and a dark theme. **Theme** in the Status dialog sets Light, Dark or Auto, which follows sunset and sunrise. Ten minutes after the last touch the panel shows **Home**, then alternates **Home** and **Forecast** every five minutes until it is touched again. The screenshots below were captured from the Tab5 itself with live data.
+The panel has six panes in a loop. Swipe left for the next pane and right for the previous one; the dots at the bottom show the position. Every pane has a light and a dark theme. **Theme** in the Status dialog sets Light, Dark or Auto, which follows sunset and sunrise. Ten minutes after the last touch the panel shows **Home**, then alternates **Home** and **Forecast** every five minutes until it is touched again, or until the screensaver starts. The screenshots below were captured from the Tab5 itself with live data.
 
 ### 1. Home
 
@@ -87,6 +87,10 @@ The left card shows today's grid energy and its cost. The right card lists each 
 </table>
 
 A floor plan of the flat shows door and window sensors as bars on the walls (green closed, orange open, with a swing arc for an open door), leak sensors as drops, and presence sensors as a pulse in the occupied room. The list on the right gives each sensor's state and the time of its last change; the chip next to the title counts what needs attention. A leak and an offline leak sensor are shown differently.
+
+### Screensaver
+
+The screensaver shows Home's scene full screen: the clock, the weather and Yoshi at 1280 × 720, with the landscape going on to the right (a far ridge, more pines and a pond) and the weather spread over the wider sky. A double tap on Home's picture starts it, and so does a spell without touches: **Screensaver** in the Status dialog (or the Screensaver select in Home Assistant) sets Off, 5, 10 or 30 minutes; Off leaves only the double tap. A touch anywhere goes back to Home. See [Home scene](docs/home-scene.md#screensaver).
 
 ### Sleep mode
 

@@ -188,8 +188,9 @@ POSES = {
 NIGHT_SPOTS = {'asleep': 5, 'sprawl': 3, 'bellyup': 2}
 
 
-def svg(pose, frame):
-    w, h = round(80 * SCALE), round(60 * SCALE)
+def svg(pose, frame, k=1):
+    """One frame at SCALE, times k (full screen: sky.FULL_K)."""
+    w, h = round(80 * SCALE * k), round(60 * SCALE * k)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="{VIEWBOX}">'
             + ''.join(POSES[pose][0](frame)) + '</svg>')
 
