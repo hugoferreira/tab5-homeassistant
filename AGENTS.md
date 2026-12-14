@@ -7,9 +7,10 @@ ESPHome firmware for an M5Stack Tab5 used as a Home Assistant panel: six swipeab
 | Path | What it holds |
 | --- | --- |
 | `tab5.yaml` | The device: board, panel profile, packages, OTA, charger polling |
-| `packages/` | ESPHome packages. `dashboard-*.yaml` hold state, entities and scripts; `scene.h`/`scene.yaml` the Home scene; `home-assistant.yaml` boot and pane navigation |
-| `packages/panes/`, `packages/dashboard-ui.yaml`, `packages/dashboard-{theme,art,scene}.h`, `packages/dashboard-entities.yaml`, `home-assistant/tab5-dashboard.yaml` | **Generated** by `tools/lay_out_panes.py`. Never edit them by hand |
-| `tools/dashboard/` | The source of the generated files: pane layouts (`panes.py`, `ui.py`), entity mappings and the automation template (`entities.py`, `automation.yaml`), theme, vector heroes (`vector.py`), the Home scene's numbers (`sky.py`, `festive.py`, `golden.py`, `scene.py`), the image list (`build.py`) |
+| `house.yaml` | The home: panes, rooms, devices, floor plan and the Home Assistant entity behind each ([House configuration](docs/house-config.md)). `house.example.yaml` is a smaller one |
+| `packages/` | ESPHome packages. `dashboard-*.yaml` hold state, entities and scripts; `panes.h` the logic of the listed devices (power, plugs, presence, alerts); `scene.h`/`scene.yaml` the Home scene; `home-assistant.yaml` boot and pane navigation |
+| `packages/panes/`, `packages/dashboard-ui.yaml`, `packages/dashboard-{theme,art,scene}.h`, `packages/dashboard-entities.yaml`, `packages/dashboard-house.yaml`, `home-assistant/tab5-dashboard.yaml` | **Generated** by `tools/lay_out_panes.py`. Never edit them by hand |
+| `tools/dashboard/` | The source of the generated files: pane layouts (`panes.py`, `ui.py`), the home's loader and checks (`house.py`), entity mappings and the automation template (`entities.py`, `automation.yaml`), the listed devices' firmware (`firmware.py`), the floor plan (`floorplan.py`), theme, vector heroes (`vector.py`), the Home scene's numbers (`sky.py`, `festive.py`, `golden.py`, `scene.py`), the image list (`build.py`) |
 | `images/` | Pictures, drawn by `images/render.py` from the same Python numbers. PNGs are committed |
 | `components/mipi_dsi` | Local display component: partial redraw, PPA rotation, sleep-mode filter |
 | `components/lz4_image` | Local `image:` platform: every picture stored LZ4-compressed for LVGL |
@@ -36,7 +37,8 @@ If the repository lives on a slow or network mount, compile from a local copy (`
 - **How the Home scene behaves** (what shows when, animation): `packages/scene.h`. It holds the scene's state in one struct and ignores calls until `bind_scene` has handed it its widgets (`s.bound`).
 - **A new widget the scene drives**: add it to `WIDGETS` (or a picture to `PICTURES`) in `tools/dashboard/scene.py`.
 - **A new picture**: draw it in `images/render.py`, list it in `IMAGES` in `tools/dashboard/build.py`. It is compressed automatically.
-- **Entity mappings**: `tools/dashboard/entities.py`, then `make generate`; it feeds both the firmware and the Home Assistant automation. How the panel uses an entity is in `packages/dashboard-sources.yaml`; a change to a panel action goes in `tools/dashboard/automation.yaml` too.
+- **Rooms, devices, the floor plan and entity mappings**: `house.yaml`, then `make generate`; it feeds the panes, the firmware and the Home Assistant automation. What the panel does with a listed device is in `packages/panes.h`; with the sun, weather, main light, purifier and media player, in `packages/dashboard-sources.yaml`. A change to a panel action goes in `tools/dashboard/automation.yaml` too.
+- **Another home**: a generator change must still build `house.example.yaml` (`TAB5_HOUSE=house.example.yaml make generate config`, then `make generate` to put this home's files back); CI checks it.
 
 ## Verifying a change
 
@@ -56,6 +58,7 @@ Nothing is done until it has run on the panel:
 
 ## Documents
 
+- [House configuration](docs/house-config.md): every key of `house.yaml`, and what it generates.
 - [Developer notes](docs/developer-notes.md): how the pieces fit, pitfalls met so far, and decisions with the measurements behind them. Read before a non-trivial change.
 - [Home scene](docs/home-scene.md) and [Festivities](docs/festivities.md): the illustrated hero on Home.
 - [Design language](docs/design-language.md): colours, type, layout, touch.

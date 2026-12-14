@@ -3,11 +3,11 @@
 substitutions:
   dashboard_entity:
     weather: weather.forecast_home
-    tv_lights: light.texas_instruments_cc2531_z_stack_home_1_2_build_20211115_tv_lights_zha_group_0x0002
+    main_light: light.texas_instruments_cc2531_z_stack_home_1_2_build_20211115_tv_lights_zha_group_0x0002
     tv_shelf: light.wled
     office_shelf: light.shelf_light_3
     purifier: fan.purifier
-    television: media_player.family_room_tv
+    media: media_player.family_room_tv
     living_temperature: sensor.xiaomi_lywsd03mmc1_temperature
     living_humidity: sensor.xiaomi_lywsd03mmc1_humidity
     living_pm: sensor.ikea_of_sweden_vindstyrka_pm2_5

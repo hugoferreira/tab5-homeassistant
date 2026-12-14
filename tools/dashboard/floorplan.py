@@ -1,30 +1,34 @@
-"""The flat's floor plan. Room edges are source-plan pixels (images/floorplan-source.jpg) snapped to shared
-grid lines, so neighbouring rooms line up; px() scales them onto the card."""
+"""The floor plan on Doors & Alerts, from house.yaml's alerts.floorplan. Coordinates are pixels of the plan it was
+traced from, with room edges on shared grid lines so that neighbouring rooms line up; px() scales them onto the
+card. Each alerts item with a `plan` adds its markers, which panes.h colours (marker_ids)."""
+from .house import HOUSE, wid
 from .theme import LIGHT
 from .ui import box, image, muted
 
-SCALE, ORIGIN, GUTTER, BAR = 0.75, (34, 56), 6, 10  # plan → screen, plan corner in the card, room gap, bar width
-C = dict(west=160, ensuite=300, bed=410, corr_w=545, corr_e=612, bath_w=668, office_w=808, living_e=902, east=1052)
-R = dict(north=318, hall_n=465, ensuite_s=575, hall_s=548, south=792)
-ROOMS = [  # name, (west, north, east, south), styles, glyph, label position, extra properties
-    (None, (C['corr_w'], R['north'], C['corr_e'], R['hall_s']), 'b_room_quiet', None, None, {}),  # corridor
-    ('Hall', (C['bed'], R['hall_n'], C['office_w'], R['hall_s']), 'b_room_quiet', None, (14, 18), {}),
-    (None, (C['corr_e'], R['north'], C['bath_w'], R['hall_n']), 'b_room_quiet', None, None, {}),  # cupboard
-    ('Bathroom', (C['bath_w'], R['north'], C['office_w'], R['hall_n']), 'b_room', 'bath', (14, 10), {}),
-    ('Office', (C['office_w'], R['north'], C['east'], R['hall_s']), 'b_room', 'desk', (14, 10), {}),
-    ('Bedroom 1', (C['west'], R['hall_n'], C['bed'], R['south']), 'b_occupied', None, None,
-     {'id': 'bedroom_tile', 'border_width': 2}),  # name at the bottom, clear of the en-suite
-    ('En-suite', (C['west'], R['hall_n'], C['ensuite'], R['ensuite_s']), ['b_room', 'border_plan'], None, (14, 10),
-     {'border_width': 4}),
-    ('Kitchen & Living', (C['bed'], R['hall_s'], C['living_e'], R['south']), ['b_room', 'border_accent'], 'sofa',
-     (14, 10), {'id': 'living_tile', 'border_width': 0}),
-    ('Balcony', (C['living_e'], R['hall_s'], C['east'], R['south']), 'border_dot', 'plant', (14, 10),
-     {'border_width': 2, 'bg_opa': 'TRANSP'}),
-]
+PLAN = HOUSE['alerts'].get('floorplan')
+ORIGIN, GUTTER, BAR, LEGEND_Y = (34, 56), 6, 10, 478  # plan corner in the card, room gap, bar width, legend's top
+# A room's look: its styles and extra properties.
+LOOKS = {'quiet': ('b_room_quiet', {}), 'room': ('b_room', {}),
+         'inset': (['b_room', 'border_plan'], {'border_width': 4}),
+         'outdoor': ('border_dot', {'border_width': 2, 'bg_opa': 'TRANSP'})}
+LIT = ['b_room', 'border_accent']  # a room with a presence sensor; panes.h repaints it as occupancy changes
+
+
+def marker_ids(group, item):
+    """The plan widgets panes.h drives for an alerts item, or None when it is not on the plan.
+    contacts: (wall bars, door prefix or None); leaks: marker; presence: prefix of its room tile, glows and badge."""
+    if PLAN is None or 'plan' not in item:
+        return None
+    w = wid(item)
+    if group == 'contacts':
+        bars = [f'{w}_marker' + (str(i + 1) if i else '') for i in range(len(item['plan']['walls']))]
+        return bars, (w if 'swing' in item['plan'] else None)
+    return f'{w}_marker' if group == 'leaks' else w
 
 
 def px(x, y):
-    return ORIGIN[0] + (x - C['west']) * SCALE, ORIGIN[1] + (y - R['north']) * SCALE
+    return (ORIGIN[0] + (x - min(PLAN['columns'].values())) * PLAN['scale'],
+            ORIGIN[1] + (y - min(PLAN['rows'].values())) * PLAN['scale'])
 
 
 def room(name, edges, styles, glyph, at, extra):
@@ -89,21 +93,30 @@ def legend(x, y):
 
 
 def widgets():
-    (kx, ky), (kx2, ky2) = px(424, 606), px(452, 778)  # kitchen counter
-    return [
-        *[room(*r) for r in ROOMS],
-        box(round(kx), round(ky), round(kx2 - kx), round(ky2 - ky), 'b_neutral', 8),
-        door(745, R['hall_n'], 800, R['hall_n']),        # bathroom
-        door(185, R['ensuite_s'], 240, R['ensuite_s']),  # en-suite
-        door(C['bed'], 478, C['bed'], 536),              # hall to bedroom 1
-        sensor_bar('entrance_door_marker', 550, R['north'], 608, R['north']),
-        *swing('entrance_door', (550, R['north']), (550, R['north'] + 58), 0, 90),
-        sensor_bar('office_door_marker', C['office_w'], 487, C['office_w'], 540),
-        *swing('office_door', (C['office_w'], 540), (C['office_w'] + 53, 540), 270, 0),
-        sensor_bar('office_window_marker', C['east'], 336, C['east'], 392),
-        sensor_bar('office_window_marker2', C['east'], 460, C['east'], 516),
-        sensor_bar('kitchen_window_marker', 548, R['south'], 632, R['south']),
-        leak('kitchen_sink_marker', 478, 700), leak('storage_marker', 640, 392),
-        *presence('bedroom', 285, 650), *presence('living', 690, 660),
-        *legend(34, 478),
-    ]
+    a = HOUSE['alerts']
+    lit = {p['plan']['room']: wid(p) for p in a['presence'] if 'plan' in p}
+    rooms = []
+    for r in PLAN['rooms']:
+        styles, extra = LOOKS[r.get('look', 'room')]
+        if r.get('key') in lit:
+            styles, extra = LIT, {'id': f"{lit[r['key']]}_tile", 'border_width': 0}
+        at = None if r.get('label') == 'bottom' else tuple(r.get('label', (14, 10)))
+        styles = list(styles) if isinstance(styles, list) else styles  # a shared list would become a YAML alias
+        rooms.append(room(r.get('name'), r['box'], styles, r.get('glyph'), at, dict(extra)))
+    fixtures = []
+    for x1, y1, x2, y2 in PLAN['fixtures']:
+        (kx, ky), (kx2, ky2) = px(x1, y1), px(x2, y2)
+        fixtures.append(box(round(kx), round(ky), round(kx2 - kx), round(ky2 - ky), 'b_neutral', 8))
+    sensors = []
+    for c in a['contacts']:
+        if marker_ids('contacts', c):
+            bars, door_prefix = marker_ids('contacts', c)
+            sensors += [sensor_bar(bar_id, *line) for bar_id, line in zip(bars, c['plan']['walls'])]
+            if door_prefix:
+                sw = c['plan']['swing']
+                sensors += swing(door_prefix, sw['hinge'], sw['leaf'], *sw['arc'])
+    sensors += [leak(marker_ids('leaks', k), *k['plan']['at']) for k in a['leaks'] if marker_ids('leaks', k)]
+    for p in a['presence']:
+        if marker_ids('presence', p):
+            sensors += presence(marker_ids('presence', p), *p['plan']['at'])
+    return [*rooms, *fixtures, *[door(*d) for d in PLAN['doors']], *sensors, *legend(ORIGIN[0], LEGEND_Y)]

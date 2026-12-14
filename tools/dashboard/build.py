@@ -4,7 +4,7 @@ import json
 
 import yaml
 
-from . import entities, festive, golden, scene, sky, vector
+from . import entities, festive, firmware, golden, scene, sky, vector
 from .panes import PANES, dialogs
 from .theme import DARK, LIGHT, ROLES, hex_literal
 
@@ -158,4 +158,5 @@ def files():
             'packages/dashboard-art.h': vector.header(),
             'packages/dashboard-scene.h': scene.header(),
             'packages/dashboard-entities.yaml': entities.entities_yaml(NOTICE),
+            'packages/dashboard-house.yaml': firmware.house_yaml(NOTICE),
             'home-assistant/tab5-dashboard.yaml': entities.automation_yaml(NOTICE)}

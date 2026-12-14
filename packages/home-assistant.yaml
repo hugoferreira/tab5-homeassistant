@@ -7,6 +7,7 @@ esphome:
     priority: -100
     then:
       - lambda: id(tab5_display).attach_lvgl(id(home_panel).get_disp());
+      - script.execute: bind_panes
       - script.execute: bind_scene
       - script.execute: update_scene
 
