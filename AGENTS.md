@@ -33,7 +33,7 @@ If the repository lives on a slow or network mount, compile from a local copy (`
 
 ## Where a change goes
 
-- **How something looks** (positions, colours, sizes, poses, festivity dates): the Python under `tools/dashboard`, then `make generate`.
+- **How something looks** (positions, colours, sizes, poses, festivity dates): the Python under `tools/dashboard`, then `make generate`. The Home scene is drawn twice, in the hero and full screen as the screensaver (`sky.STAGES`); check both, and run `make images` when a picture changes.
 - **How the Home scene behaves** (what shows when, animation): `packages/scene.h`. It holds the scene's state in one struct and ignores calls until `bind_scene` has handed it its widgets (`s.bound`).
 - **A new widget the scene drives**: add it to `WIDGETS` (or a picture to `PICTURES`) in `tools/dashboard/scene.py`.
 - **A new picture**: draw it in `images/render.py`, list it in `IMAGES` in `tools/dashboard/build.py`. It is compressed automatically.

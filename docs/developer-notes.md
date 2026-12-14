@@ -18,6 +18,7 @@ ESPHome + LVGL 9.6 ── widgets, scripts, packages/scene.h ──────�
 - **One source for the home.** `house.yaml` names each pane, room and device, holds the floor plan and maps each Home Assistant entity once; `house.py` checks it before anything is generated ([House configuration](house-config.md)). The pane layouts read names and counts from it, `firmware.py` writes the listed devices' sensors and `bind_panes` into `dashboard-house.yaml`, the firmware reads entities as `${dashboard_entity.<key>}` substitutions (`entities.py`), and the automation is `automation.yaml` with its `${...}` placeholders filled from the same file.
 - **One source for geometry.** Positions, colours, poses and festivity data live in Python. `lay_out_panes.py` turns them into YAML and C++ constants; `render.py` draws the pictures from the same values, so a picture and the widget that places it cannot disagree.
 - **Behaviour in C++.** The Home scene's logic is `packages/scene.h` (namespace `tab5_scene`), called from short lambdas in `packages/scene.yaml`. The listed devices' logic is `packages/panes.h` (namespace `tab5_panes`): it loops over lists that `bind_panes` fills at boot, so it names no device. The rest of the panes (forecast, main light, purifier, status) still use ESPHome scripts in `packages/dashboard-state.yaml`.
+- **Two views of the scene.** The Home hero and the screensaver are two sets of widgets built from the same Python on two stages (`sky.CARD`, `sky.FULL`); positions are in hero units and each stage scales them. `scene.h` drives whichever view is on show ([Home scene](home-scene.md#screensaver)).
 - **Boot order.** LVGL creates every widget during setup. Sensors can publish during setup too, before `on_boot` runs. At priority −100, `home-assistant.yaml` attaches the display, runs `bind_panes` (generated: the device lists for `panes.h`, `s.bound` last), then `bind_scene` (generated: it hands the scene its widgets and pictures and sets `s.bound` last), then `update_scene`. Anything in the scene called earlier returns at once.
 - **Display path.** LVGL renders in direct mode into one 1280 × 720 buffer. The panel is a 720 × 1280 video-mode DSI screen with no hardware rotation, so `mipi_dsi` rotates each changed rectangle with the PPA into whichever of two framebuffers is next, tracking what each still lacks. See [Performance](performance.md#display-path).
 
@@ -53,6 +54,7 @@ When the crash happens too early to reach the log, a diagnostic build that delay
 - `text` cannot name an action variable; the debug actions use `message`.
 - A script with `mode: single` that is already running logs a warning and skips the new call. `refresh_golden` does this at boot; it is harmless.
 - `lvgl` image validation knows only ESPHome image ids, so a widget defined in YAML always needs one; C++ can change its source afterwards.
+- YAML reads a bare `Off` (and `On`, `Yes`, `No`) as a boolean: quote it in a select's `options`.
 
 ### LVGL 9.6
 
@@ -78,6 +80,7 @@ When the crash happens too early to reach the log, a diagnostic build that delay
 | One picture per landscape | Transparent strips around an opaque middle | The split saved the alpha plane in flash; compressed, that plane costs almost nothing |
 | Image cache sized from the pictures | A fixed size | Holds every picture decompressed (3.3 MiB of 32 MiB PSRAM), so each is decompressed once per boot |
 | Fonts left as ESPHome generates them | Compressing glyphs | About 220 KiB; not worth a second custom path |
+| Screensaver as a second set of widgets and pictures, drawn at its own scale | Enlarging the hero with LVGL's `transform_scale`; moving the hero's widgets | A transformed object is drawn into a layer and scaled in software on every redraw, blurs the pictures, and cannot add the wider landscape. Moving widgets would need every position twice in C++. The second set costs flash (estimated below) and RAM for the widgets, and only the view on show does any work |
 
 Should ESPHome's `file` image platform gain compression, set `IMAGE_PLATFORM` in `tools/dashboard/build.py` back to `file` and remove `components/lz4_image`.
 

@@ -2,6 +2,10 @@
 // poses and hats, and the animation of fireworks, lanterns and bats. The numbers and the widgets come from
 // dashboard-scene.h (generated from tools/dashboard/sky.py, festive.py and golden.py); packages/scene.yaml
 // calls these functions from sensors, timers and debug actions.
+//
+// The scene has two views with widgets of their own: the Home hero, and full screen (the screensaver). Only the view
+// on show is kept up to date and moves; show_view switches, and the caller then runs update_scene so the view
+// catches up. Numbers in dashboard-scene.h are in hero units; a view's Layout (g) turns them into its pixels.
 #pragma once
 
 #include <cmath>
@@ -52,10 +56,20 @@ struct State {
   const char *night_pose{"asleep"};  // tonight's sleeping spot, or "circling" while he changes it
 };
 inline State s;
+inline int shown = HERO;  // the view on show: HERO, or FULL while the screensaver is up
+inline View &view() { return views[shown]; }
 
-inline void show(lv_obj_t *obj, bool on) { lv_obj_set_hidden(obj, !on); }
+// A list a view has fewer of than the other ends in nullptr: these skip it.
+inline void show(lv_obj_t *obj, bool on) {
+  if (obj != nullptr) lv_obj_set_hidden(obj, !on);
+}
+
+inline void set_bg(lv_obj_t *obj, uint32_t colour) {
+  if (obj != nullptr) lv_obj_set_style_bg_color(obj, lv_color_hex(colour), LV_PART_MAIN);
+}
 
 inline void tint(lv_obj_t *obj, uint32_t colour, lv_opa_t opa = LV_OPA_COVER) {
+  if (obj == nullptr) return;
   lv_obj_set_style_image_recolor(obj, lv_color_hex(colour), LV_PART_MAIN);
   lv_obj_set_style_image_opa(obj, opa, LV_PART_MAIN);
 }
@@ -75,15 +89,21 @@ inline int moon_phase(int64_t timestamp) {
 
 // ------------------------------------------------------------------ Yoshi
 inline void place_hat() {
+  const Widgets &w = view().w;
+  const Pictures &pic = view().pic;
+  const Layout &g = view().g;
   lv_obj_t *hat = w.hat;
   const Hat which = s.fest < FEST_COUNT ? HAT_OF[s.fest] : HAT_NONE;
   if (which == HAT_NONE || s.pose == nullptr || s.pose->hat_x < 0) {
     show(hat, false);
     return;
   }
-  lv_image_set_src(hat, which == HAT_PARTY ? pic.hat_party : pic.hat_witch);
-  lv_obj_set_pos(hat, lv_obj_get_x(w.yoshi) + s.pose->hat_x - HAT_W / 2, lv_obj_get_y(w.yoshi) + s.pose->hat_y - HAT_H + 3);
-  lv_image_set_pivot(hat, HAT_W / 2, HAT_H);
+  const lv_image_dsc_t *src = which == HAT_PARTY ? pic.hat_party : pic.hat_witch;
+  const int hat_w = src->header.w, hat_h = src->header.h;  // HAT_W x HAT_H at the view's scale
+  lv_image_set_src(hat, src);
+  lv_obj_set_pos(hat, lv_obj_get_x(w.yoshi) + g.px(s.pose->hat_x) - hat_w / 2,
+                 lv_obj_get_y(w.yoshi) + g.px(s.pose->hat_y) - hat_h + g.px(3));
+  lv_image_set_pivot(hat, hat_w / 2, hat_h);
   lv_image_set_rotation(hat, s.pose->hat_deg * 10);
   darken_at_night(hat);
   show(hat, true);
@@ -98,6 +118,8 @@ inline int pose_index(const char *name) {
 // Plays a pose (golden.POSES) unless it is already playing.
 inline void set_pose(const char *name) {
   if (!s.bound) return;
+  const Widgets &w = view().w;
+  const Pictures &pic = view().pic;
   int p = pose_index(name);
   if (p >= 0) {
     const Pose &pose = POSES[p];
@@ -143,6 +165,8 @@ inline void new_night_spot() { s.night_pose = NIGHT_SPOTS[esphome::random_uint32
 
 // ------------------------------------------------------------------ the sky
 inline void update_sky() {
+  const Widgets &w = view().w;
+  const Layout &g = view().g;
   const bool night = s.night;
   const Sky sky = s.sky;
   const Tints &t = night ? TINTS_NIGHT : TINTS_DAY;
@@ -162,9 +186,10 @@ inline void update_sky() {
   show(w.halo, !night && sky == Sky::CLEAR);
   if (sun) {
     const Disc &d = sky == Sky::PART ? SUN_PART : SUN_CLEAR;
-    lv_obj_set_pos(w.sun, lv_obj_get_x(w.sky) + d.cx - d.r, lv_obj_get_y(w.sky) + d.cy - d.r);
-    lv_obj_set_size(w.sun, 2 * d.r, 2 * d.r);
-    lv_obj_set_style_radius(w.sun, d.r, LV_PART_MAIN);
+    const int r = g.px(d.r);
+    lv_obj_set_pos(w.sun, lv_obj_get_x(w.sky) + g.px(d.cx) - r, lv_obj_get_y(w.sky) + g.px(d.cy) - r);
+    lv_obj_set_size(w.sun, 2 * r, 2 * r);
+    lv_obj_set_style_radius(w.sun, r, LV_PART_MAIN);
   }
   show(w.cloud_back, sky == Sky::CLOUD || sky == Sky::RAIN || sky == Sky::SNOW || sky == Sky::STORM);
   show(w.cloud_front, sky >= Sky::PART);
@@ -173,15 +198,19 @@ inline void update_sky() {
   tint(w.cloud_front, sky == Sky::STORM ? t.dark : sky == Sky::RAIN ? t.mid : t.pale,
        sky == Sky::FOG ? OPA_FOG_CLOUD : static_cast<lv_opa_t>(LV_OPA_COVER));
   tint(w.cloud_far, t.pale, OPA_FAR_CLOUD);
-  show(w.rain, sky == Sky::RAIN || sky == Sky::STORM);
-  tint(w.rain, t.rain, OPA_RAIN);
-  show(w.snow, sky == Sky::SNOW);
-  tint(w.snow, SNOWFLAKES, OPA_SNOW);
+  for (lv_obj_t *rain : {w.rain, w.rain_near}) {  // far, behind the land, and near, in front of it
+    show(rain, sky == Sky::RAIN || sky == Sky::STORM);
+    tint(rain, t.rain, OPA_RAIN);
+  }
+  for (lv_obj_t *snow : {w.snow, w.snow_near}) {
+    show(snow, sky == Sky::SNOW);
+    tint(snow, SNOWFLAKES, OPA_SNOW);
+  }
   show(w.bolt, sky == Sky::STORM);
   tint(w.bolt, BOLT);
   for (lv_obj_t *band : w.fog) {
     show(band, sky == Sky::FOG);
-    lv_obj_set_style_bg_color(band, lv_color_hex(t.fog), LV_PART_MAIN);
+    set_bg(band, t.fog);
   }
   show(w.roof_snow, sky == Sky::SNOW);
   tint(w.roof_snow, t.snow_cover);
@@ -191,13 +220,13 @@ inline void update_sky() {
   }
   for (lv_obj_t *puddle : w.puddles) {
     show(puddle, sky == Sky::RAIN || sky == Sky::STORM);
-    lv_obj_set_style_bg_color(puddle, lv_color_hex(t.puddle), LV_PART_MAIN);
+    set_bg(puddle, t.puddle);
   }
 }
 
 inline void set_weather(const std::string &state) {
   s.sky = sky_of(state);
-  if (s.drawn) update_sky();
+  if (s.bound && s.drawn) update_sky();
 }
 
 // ------------------------------------------------------------------ the calendar
@@ -223,6 +252,8 @@ inline int festivity_named(const std::string &name) {  // for debug_festivity: -
 }
 
 inline void update_festivity(const Date &d) {
+  const Widgets &w = view().w;
+  const Pictures &pic = view().pic;
   const int fest = s.fest_override >= 0 ? s.fest_override : festivity_on(d);
   const bool night = s.night;
   s.fest = fest;
@@ -239,18 +270,20 @@ inline void update_festivity(const Date &d) {
   lv_image_set_src(w.pumpkin, night ? pic.pumpkin_lit : pic.pumpkin);
   show(w.pumpkin_glow, night);
   show(w.bonfire_glow, night);
-  for (lv_obj_t *bar : w.window_bars) lv_obj_set_style_bg_color(bar, lv_color_hex(night ? WALL_NIGHT : WALL_DAY), LV_PART_MAIN);
+  for (lv_obj_t *bar : w.window_bars) set_bg(bar, night ? WALL_NIGHT : WALL_DAY);
   lv_label_set_text(w.year, esphome::str_sprintf("%d", d.valid ? d.year : 2027).c_str());
   place_hat();
 }
 
 inline void update_xmas(const Date &d) {
-  show(w.xmas, s.xmas_override >= 0 ? s.xmas_override == 1 : d.valid && d.month == 12 && d.day <= 30);
+  show(view().w.xmas, s.xmas_override >= 0 ? s.xmas_override == 1 : d.valid && d.month == 12 && d.day <= 30);
 }
 
 // Day or night, tonight's moon, the weather and the calendar: call on a change of sun, each minute and from debug.
 inline void update(bool night_by_sun, const Date &d) {
   if (!s.bound) return;
+  const Widgets &w = view().w;
+  const Pictures &pic = view().pic;
   const bool night = s.daylight_override >= 0 ? s.daylight_override == 1 : night_by_sun;
   const int moon = d.valid ? moon_phase(d.timestamp) : s.moon;
   if (!s.drawn || night != s.night || moon != s.moon) {
@@ -268,25 +301,30 @@ inline void update(bool night_by_sun, const Date &d) {
 
 // ------------------------------------------------------------------ text, update screen
 // The condition and forecast lines start right of the temperature, however wide it is, and stop short of the rain.
+// Both views: their texts change together.
 inline void place_weather_text() {
   if (!s.bound) return;
-  lv_obj_update_layout(w.temperature);
-  const int32_t left = lv_obj_get_x(w.temperature) + lv_obj_get_width(w.temperature) + 36;
-  const int32_t right = lv_obj_get_x(w.sky) + TEXT_RIGHT;
-  for (lv_obj_t *line : {w.condition, w.forecast}) {
-    lv_obj_set_x(line, left);
-    lv_obj_set_width(line, right - left);
+  for (const View &v : views) {
+    const Widgets &w = v.w;
+    lv_obj_update_layout(w.temperature);
+    const int32_t left = lv_obj_get_x(w.temperature) + lv_obj_get_width(w.temperature) + v.g.px(36);
+    const int32_t right = lv_obj_get_x(w.sky) + v.g.px(TEXT_RIGHT);
+    for (lv_obj_t *line : {w.condition, w.forecast}) {
+      lv_obj_set_x(line, left);
+      lv_obj_set_width(line, right - left);
+    }
   }
 }
 
 // Yoshi asleep at 3x on black with the progress underneath, drawn at once: the loop that would normally draw it
-// is busy writing flash.
+// is busy writing flash. His picture is the full-screen frame, scaled up the rest of the way.
 inline void show_update_screen(const char *message) {
   if (!s.bound) return;
-  show(w.update_screen, true);
-  lv_image_set_scale(w.update_yoshi, 768);
-  lv_image_set_antialias(w.update_yoshi, true);
-  lv_label_set_text(w.update_progress, message);
+  const UpdateScreen &u = update_screen;
+  show(u.screen, true);
+  lv_image_set_scale(u.yoshi, static_cast<uint32_t>(std::lround(3 * LV_SCALE_NONE / LAYOUTS[FULL].k)));
+  lv_image_set_antialias(u.yoshi, true);
+  lv_label_set_text(u.progress, message);
   lv_refr_now(nullptr);
 }
 
@@ -300,15 +338,17 @@ struct Burst {
   float spin;
 };
 inline constexpr int BURST_LIFE = 18;  // ticks of 80 ms
-inline Burst bursts[BURSTS];
+inline Burst bursts[BURSTS];  // the view on show's; the other view's bursts are hidden
 
 inline void draw_burst(lv_event_t *event) {
   const auto *b = static_cast<const Burst *>(lv_event_get_user_data(event));
   if (!b->live) return;
+  const Layout &g = view().g;
   lv_area_t box;
   lv_obj_get_coords(lv_event_get_target_obj(event), &box);
-  const float t = static_cast<float>(b->age) / BURST_LIFE, r = BURST_R * (1.0f - (1.0f - t) * (1.0f - t));
-  const int cx = box.x1 + BURST_R + SPARK, cy = box.y1 + BURST_R + SPARK + static_cast<int>(SPARK_FALL * t * t);
+  const float t = static_cast<float>(b->age) / BURST_LIFE, r = g.k * BURST_R * (1.0f - (1.0f - t) * (1.0f - t));
+  const int size = g.px(SPARK);
+  const int cx = box.x1 + g.px(BURST_R + SPARK), cy = box.y1 + g.px(BURST_R + SPARK) + static_cast<int>(g.k * SPARK_FALL * t * t);
   lv_draw_rect_dsc_t spark;
   lv_draw_rect_dsc_init(&spark);
   spark.bg_color = lv_color_hex(b->colour);
@@ -317,10 +357,10 @@ inline void draw_burst(lv_event_t *event) {
   for (int k = 0; k < SPARKS; k++) {
     const float angle = 6.2832f * k / SPARKS + b->spin;
     lv_area_t at;
-    at.x1 = cx + static_cast<int>(r * cosf(angle)) - SPARK / 2;
-    at.y1 = cy + static_cast<int>(r * sinf(angle)) - SPARK / 2;
-    at.x2 = at.x1 + SPARK - 1;
-    at.y2 = at.y1 + SPARK - 1;
+    at.x1 = cx + static_cast<int>(r * cosf(angle)) - size / 2;
+    at.y1 = cy + static_cast<int>(r * sinf(angle)) - size / 2;
+    at.x2 = at.x1 + size - 1;
+    at.y2 = at.y1 + size - 1;
     lv_draw_rect(lv_event_get_layer(event), &spark, &at);
   }
 }
@@ -342,14 +382,11 @@ inline void firework_rate(const Date &d, int &slots, int &pause) {
 }
 
 inline void animate_fireworks(const Date &d) {
-  static bool hooked = false;
-  if (!hooked) {
-    hooked = true;
-    for (int i = 0; i < BURSTS; i++) lv_obj_add_event_cb(lv_obj_get_child(w.fireworks, i), draw_burst, LV_EVENT_DRAW_MAIN, &bursts[i]);
-  }
+  const Widgets &w = view().w;
+  const Layout &g = view().g;
   int slots, pause;
   firework_rate(d, slots, pause);
-  constexpr int ZONES = sizeof(BURST_ZONES) / sizeof(BURST_ZONES[0]);
+  constexpr int ZONES = sizeof(BURST_ZONES[0]) / sizeof(BURST_ZONES[0][0]);
   constexpr int COLOURS = sizeof(FIREWORK_COLOURS) / sizeof(FIREWORK_COLOURS[0]);
   for (int i = 0; i < BURSTS; i++) {
     lv_obj_t *burst = lv_obj_get_child(w.fireworks, i);
@@ -363,47 +400,65 @@ inline void animate_fireworks(const Date &d) {
         lv_obj_invalidate(burst);
       }
     } else if (i < slots && --b.wait <= 0) {
-      const int16_t *zone = BURST_ZONES[rnd(ZONES)];
+      const int16_t *zone = BURST_ZONES[shown][rnd(ZONES)];
       const int size = lv_obj_get_width(burst);
-      lv_obj_set_pos(burst, zone[0] + rnd(zone[2] - zone[0]) - size / 2, zone[1] + rnd(zone[3] - zone[1]) - size / 2);
+      lv_obj_set_pos(burst, g.px(zone[0] + rnd(zone[2] - zone[0])) - size / 2,
+                     g.px(zone[1] + rnd(zone[3] - zone[1])) - size / 2);
       b = Burst{0, 0, true, FIREWORK_COLOURS[rnd(COLOURS)], static_cast<float>(rnd(628)) / 100};
       show(burst, true);
     }
   }
 }
 
+// Lanterns and bats, in hero units; started again when the view changes.
+struct Motion {
+  bool lanterns_started{false}, bats_started{false};
+  uint32_t lantern_tick{0}, bat_tick{0};
+  float lantern_x[LANTERNS]{}, lantern_y[LANTERNS]{}, bat_x[BATS]{}, bat_base[BATS]{};
+};
+inline Motion motion;
+
 inline void animate_lanterns() {  // rising slowly behind the hills, swaying; back to the hills past the top
-  static float x[LANTERNS], y[LANTERNS];
-  static bool started = false;
-  static uint32_t tick = 0;
-  tick++;
+  const Widgets &w = view().w;
+  const Layout &g = view().g;
+  Motion &m = motion;
+  m.lantern_tick++;
   for (int i = 0; i < LANTERNS; i++) {
-    if (!started) { x[i] = 40 + rnd(560); y[i] = 20 + rnd(330); }
-    y[i] -= 0.35f;
-    if (y[i] < -30) { x[i] = 40 + rnd(560); y[i] = 300 + rnd(52); }
-    lv_obj_set_pos(lv_obj_get_child(w.lanterns, i), x[i] + 6 * sinf(tick * 0.02f + i), y[i]);
+    if (!m.lanterns_started) { m.lantern_x[i] = 40 + rnd(g.w - 80); m.lantern_y[i] = 20 + rnd(330); }
+    m.lantern_y[i] -= 0.35f;
+    if (m.lantern_y[i] < -30) { m.lantern_x[i] = 40 + rnd(g.w - 80); m.lantern_y[i] = 300 + rnd(52); }
+    lv_obj_set_pos(lv_obj_get_child(w.lanterns, i), g.px(m.lantern_x[i] + 6 * sinf(m.lantern_tick * 0.02f + i)),
+                   g.px(m.lantern_y[i]));
   }
-  started = true;
+  m.lanterns_started = true;
 }
 
 inline void animate_bats() {  // crossing right to left at random heights, bobbing
-  static float x[BATS], base[BATS];
-  static bool started = false;
-  static uint32_t tick = 0;
-  tick++;
+  const Widgets &w = view().w;
+  const Layout &g = view().g;
+  Motion &m = motion;
+  m.bat_tick++;
   for (int i = 0; i < BATS; i++) {
-    if (!started) { x[i] = 700 + 170 * i; base[i] = 30 + rnd(170); }
-    x[i] -= 2.2f;
-    if (x[i] < -40) { x[i] = 660 + rnd(300); base[i] = 30 + rnd(170); }
-    lv_obj_set_pos(lv_obj_get_child(w.bats, i), x[i], base[i] + 8 * sinf(tick * 0.12f + i * 2));
+    if (!m.bats_started) { m.bat_x[i] = g.w + 60 + 170 * i; m.bat_base[i] = 30 + rnd(170); }
+    m.bat_x[i] -= 2.2f;
+    if (m.bat_x[i] < -40) { m.bat_x[i] = g.w + 20 + rnd(300); m.bat_base[i] = 30 + rnd(170); }
+    lv_obj_set_pos(lv_obj_get_child(w.bats, i), g.px(m.bat_x[i]),
+                   g.px(m.bat_base[i] + 8 * sinf(m.bat_tick * 0.12f + i * 2)));
   }
-  started = true;
+  m.bats_started = true;
 }
 
-// Every 80 ms. Motion only while Home shows, and held in sleep mode.
+// Whether the view on show is on the screen: Home's page for the hero, the screensaver for full screen.
+inline bool on_screen() {
+  const Widgets &w = view().w;
+  if (w.sky == nullptr) return false;
+  return w.screen != nullptr ? !lv_obj_is_hidden(w.screen) : lv_obj_get_screen(w.sky) == lv_screen_active();
+}
+
+// Every 80 ms. Motion only while the scene is on screen, and held in sleep mode.
 inline void animate(const Date &d, bool sleeping) {
-  if (!s.bound) return;
-  if (w.sky == nullptr || sleeping || lv_obj_get_screen(w.sky) != lv_screen_active()) return;
+  if (!s.bound || sleeping || !on_screen()) return;
+  const Widgets &w = view().w;
   if (!lv_obj_is_hidden(w.fireworks)) animate_fireworks(d);
   if (!lv_obj_is_hidden(w.lanterns)) animate_lanterns();
   if (!lv_obj_is_hidden(w.bats)) animate_bats();
@@ -411,12 +466,39 @@ inline void animate(const Date &d, bool sleeping) {
 
 // Every 800 ms: the Christmas lights twinkle in two alternating sets (one opacity for each bulb and its glow).
 inline void twinkle(bool sleeping) {
-  if (!s.bound) return;
-  if (w.xmas == nullptr || sleeping || lv_obj_is_hidden(w.xmas) || lv_obj_get_screen(w.xmas) != lv_screen_active()) return;
+  if (!s.bound || sleeping || !on_screen()) return;
+  const Widgets &w = view().w;
+  if (lv_obj_is_hidden(w.xmas)) return;
   static bool phase = false;
   phase = !phase;
   for (int i = 0; i < XMAS_BULBS; i++)
     lv_obj_set_style_opa(lv_obj_get_child(w.xmas, XMAS_WIRES + i), (i % 2 == 0) == phase ? LV_OPA_COVER : 110, LV_PART_MAIN);
+}
+
+// ------------------------------------------------------------------ views
+// The end of bind_scene: hooks each view's burst drawing, then lets the scene run.
+inline void bound() {
+  for (View &v : views)
+    for (int i = 0; i < BURSTS; i++)
+      lv_obj_add_event_cb(lv_obj_get_child(v.w.fireworks, i), draw_burst, LV_EVENT_DRAW_MAIN, &bursts[i]);
+  s.bound = true;
+}
+
+// Shows the scene in the hero (HERO) or full screen (FULL). The view left behind stops: its Yoshi, fireworks,
+// lanterns and bats. The caller then runs update_scene, which draws the new view's sky, calendar and Yoshi.
+inline void show_view(int next) {
+  if (!s.bound || next == shown || next < 0 || next >= VIEWS) return;
+  const Widgets &old = view().w;
+  lv_anim_delete(old.yoshi, nullptr);
+  for (int i = 0; i < BURSTS; i++) {
+    bursts[i] = Burst{};
+    show(lv_obj_get_child(old.fireworks, i), false);
+  }
+  motion = Motion{};
+  shown = next;
+  show(views[FULL].w.screen, next == FULL);
+  s.drawn = false;     // update() sets the new view's landscape, moon and Yoshi's shade
+  s.pose = nullptr;    // and set_pose starts his animation there
 }
 
 }  // namespace tab5_scene
