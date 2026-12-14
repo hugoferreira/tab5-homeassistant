@@ -11,6 +11,8 @@ substitutions:
   sky_text_right: "556"
   sky_day_sky: "0x22523D"
   sky_night_sky: "0x13233A"
+  sky_xmas_wires: "8"
+  sky_xmas_bulbs: "30"
 
 globals:
   # Yoshi's sleeping spot tonight (golden_new_spot picks it; dashboard-state plays it at night).
@@ -139,6 +141,7 @@ image:
   - {platform: file, id: img_sky_pine_snow_3, file: "${images}/sky_pine_snow_3.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: file, id: img_sky_pine_snow_4, file: "${images}/sky_pine_snow_4.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: file, id: img_sky_pine_snow_5, file: "${images}/sky_pine_snow_5.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: file, id: img_xmas_star, file: "${images}/xmas_star.png", type: GRAYSCALE, transparency: alpha_channel}
 
 lvgl:
   id: home_panel

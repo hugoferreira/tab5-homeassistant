@@ -47,6 +47,9 @@ globals:
   - id: sky_state  # Home Assistant's weather state, drawn in the Home hero's sky
     type: std::string
     initial_value: '""'
+  - id: xmas_override  # debug_xmas: -1 follows the calendar, 0 off, 1 on
+    type: int
+    initial_value: '-1'
   - id: daylight_override  # debug_daylight: -1 follows the sun, 0 forces day, 1 forces night (Home art only)
     type: int
     initial_value: '-1'
@@ -481,6 +484,7 @@ script:
             lv_label_set_text(id(clock_time), now.strftime("%H:%M").c_str());
             lv_label_set_text(id(clock_date), now.strftime("%A, %d %B").c_str());
           }
+      - script.execute: update_xmas
 
   # Day or night art on Home, with tonight's moon phase.
   - id: update_daylight
@@ -591,6 +595,15 @@ script:
             show(puddle, sky == RAIN || sky == STORM);
             lv_obj_set_style_bg_color(puddle, lv_color_hex(night ? 0x4E6E96 : 0x9FC3E6), LV_PART_MAIN);
           }
+
+  # Christmas lights on the house and the front pines from 1 to 30 December.
+  - id: update_xmas
+    then:
+      - lambda: |-
+          auto now = id(panel_time).now();
+          const bool on = id(xmas_override) >= 0 ? id(xmas_override) == 1
+                                                 : now.is_valid() && now.month == 12 && now.day_of_month <= 30;
+          lv_obj_set_hidden(id(xmas), !on);
 
   # The update screen: Yoshi asleep at 3x on black, with the progress underneath. It renders at once, since
   # the loop that would normally draw it is busy writing flash.
@@ -1061,6 +1074,23 @@ script:
 
 # Until a forecast arrives, keep asking Home Assistant (the automation answers refresh_info).
 interval:
+  # The Christmas lights twinkle in two alternating sets while Home shows (steady in sleep mode).
+  - interval: 800ms
+    then:
+      - lambda: |-
+          lv_obj_t *lights = id(xmas);
+          if (lv_obj_has_flag(lights, LV_OBJ_FLAG_HIDDEN) || id(sleep_mode).state ||
+              lv_obj_get_screen(lights) != lv_screen_active()) {
+            return;
+          }
+          static bool phase = false;
+          phase = !phase;
+          for (int i = 0; i < ${sky_xmas_bulbs}; i++) {
+            lv_obj_t *bulb = lv_obj_get_child(lights, ${sky_xmas_wires} + i);
+            const bool bright = (i % 2 == 0) == phase;
+            lv_obj_set_style_bg_opa(bulb, bright ? LV_OPA_COVER : 140, LV_PART_MAIN);
+            lv_obj_set_style_shadow_opa(bulb, bright ? 153 : 40, LV_PART_MAIN);
+          }
   # Ends Yoshi's short poses (greeting, stretch) on time.
   - interval: 5s
     then:

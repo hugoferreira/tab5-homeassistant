@@ -62,7 +62,8 @@ def dashboard_ui():
     sky_subs = '\n'.join(f'  sky_{k}: "{v}"' for k, v in dict(
         sun_x=sky.SUN['clear'][0], sun_y=sky.SUN['clear'][1], sun_r=sky.SUN['clear'][2], part_x=sky.SUN['part'][0],
         part_y=sky.SUN['part'][1], part_r=sky.SUN['part'][2], text_right=sky.EDGE[0] - 10,
-        day_sky=f'0x{sky.SKY["day"]:06X}', night_sky=f'0x{sky.SKY["night"]:06X}').items())
+        day_sky=f'0x{sky.SKY["day"]:06X}', night_sky=f'0x{sky.SKY["night"]:06X}',
+        xmas_wires=len(sky.xmas()[0]), xmas_bulbs=len(sky.xmas()[1])).items())
     spot_list = [spot for spot, weight in golden.NIGHT_SPOTS.items() for _ in range(weight)]
     spots = ', '.join(f'"{spot}"' for spot in spot_list)
     fonts = '\n'.join(f'  - {{id: {i}, file: {OUTFIT % w}, size: {s}, bpp: 4'

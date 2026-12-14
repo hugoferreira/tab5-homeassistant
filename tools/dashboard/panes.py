@@ -46,7 +46,22 @@ def hero_layers(r):
         *[mask(f'sky_pine_snow_{i}', f'sky_pine_snow_{i}', *sky.pine_snow_box(i)[:2]) for i in range(len(sky.PINES))],
         *[box(x + px, y + py, pw, ph, radius=ph // 2, id=f'sky_puddle_{i}', hidden=True, bg_opa='55%',
               children=[box(pw // 5, ph // 4, pw * 2 // 5, 3, radius=1, bg_color=0xDCEBF5, bg_opa='60%')])
-          for i, (px, py, pw, ph) in enumerate(sky.PUDDLES)]]
+          for i, (px, py, pw, ph) in enumerate(sky.PUDDLES)],
+        xmas_lights(r)]
+
+
+def xmas_lights(r):
+    """Christmas lights on the roof and the front pines, 1-30 December (update_xmas; twinkle in dashboard-state).
+    Children in order: the wires, the bulbs (the twinkle counts on this), the stars."""
+    wires, bulbs, stars = sky.xmas()
+    half = sky.BULB // 2
+    return box(r.x, r.y, r.w, r.h, id='xmas', hidden=True, bg_opa='TRANSP', children=[
+        *[{'line': dict(points=[list(p) for p in wire], line_width=2, line_color=sky.XMAS_WIRE, line_opa='70%',
+                        line_rounded=True)} for wire in wires],
+        *[box(bx - half, by - half, sky.BULB, sky.BULB, radius=half, bg_color=colour, shadow_color=colour,
+              shadow_width=10, shadow_opa='60%') for bx, by, colour in bulbs],
+        *[image('img_xmas_star', sx - sky.STAR // 2, sy - sky.STAR // 2, image_recolor=0xF0C75E,
+                image_recolor_opa='COVER') for sx, sy in stars]])
 
 
 def home(position):

@@ -1263,6 +1263,666 @@
         clickable: false
         scrollable: false
         bg_color: 14478325
+- obj:
+    x: 48
+    y: 100
+    width: 640
+    height: 520
+    bg_opa: TRANSP
+    radius: 0
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: xmas
+    hidden: true
+    widgets:
+    - line:
+        points:
+        - - 85
+          - 376
+        - - 93
+          - 374
+        - - 101
+          - 362
+        - - 109
+          - 361
+        - - 117
+          - 349
+        - - 124
+          - 347
+        - - 132
+          - 335
+        - - 140
+          - 333
+        - - 148
+          - 321
+        - - 155
+          - 319
+        - - 163
+          - 307
+        - - 171
+          - 305
+        - - 179
+          - 294
+        - - 187
+          - 292
+        - - 194
+          - 280
+        - - 202
+          - 278
+        - - 210
+          - 266
+        line_width: 2
+        line_color: 1710618
+        line_opa: 70%
+        line_rounded: true
+    - line:
+        points:
+        - - 210
+          - 266
+        - - 218
+          - 278
+        - - 226
+          - 280
+        - - 233
+          - 292
+        - - 241
+          - 294
+        - - 249
+          - 305
+        - - 257
+          - 307
+        - - 265
+          - 319
+        - - 272
+          - 321
+        - - 280
+          - 333
+        - - 288
+          - 335
+        - - 296
+          - 347
+        - - 303
+          - 349
+        - - 311
+          - 361
+        - - 319
+          - 362
+        - - 327
+          - 374
+        - - 335
+          - 376
+        line_width: 2
+        line_color: 1710618
+        line_opa: 70%
+        line_rounded: true
+    - line:
+        points:
+        - - 513
+          - 357
+        - - 517
+          - 363
+        - - 520
+          - 360
+        - - 523
+          - 366
+        - - 527
+          - 363
+        line_width: 2
+        line_color: 1710618
+        line_opa: 70%
+        line_rounded: true
+    - line:
+        points:
+        - - 507
+          - 386
+        - - 513
+          - 393
+        - - 520
+          - 390
+        - - 527
+          - 397
+        - - 533
+          - 394
+        line_width: 2
+        line_color: 1710618
+        line_opa: 70%
+        line_rounded: true
+    - line:
+        points:
+        - - 501
+          - 416
+        - - 507
+          - 423
+        - - 514
+          - 419
+        - - 520
+          - 426
+        - - 526
+          - 423
+        - - 533
+          - 429
+        - - 539
+          - 426
+        line_width: 2
+        line_color: 1710618
+        line_opa: 70%
+        line_rounded: true
+    - line:
+        points:
+        - - 583
+          - 359
+        - - 586
+          - 366
+        - - 588
+          - 362
+        - - 590
+          - 368
+        - - 593
+          - 365
+        line_width: 2
+        line_color: 1710618
+        line_opa: 70%
+        line_rounded: true
+    - line:
+        points:
+        - - 578
+          - 382
+        - - 583
+          - 389
+        - - 588
+          - 386
+        - - 593
+          - 393
+        - - 598
+          - 390
+        line_width: 2
+        line_color: 1710618
+        line_opa: 70%
+        line_rounded: true
+    - line:
+        points:
+        - - 574
+          - 405
+        - - 578
+          - 412
+        - - 583
+          - 408
+        - - 588
+          - 415
+        - - 593
+          - 412
+        - - 598
+          - 418
+        - - 602
+          - 415
+        line_width: 2
+        line_color: 1710618
+        line_opa: 70%
+        line_rounded: true
+    - obj:
+        x: 90
+        y: 374
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15026253
+        shadow_color: 15026253
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 106
+        y: 361
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15779678
+        shadow_color: 15779678
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 121
+        y: 347
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 4630360
+        shadow_color: 4630360
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 137
+        y: 333
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 5017046
+        shadow_color: 5017046
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 152
+        y: 319
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15026253
+        shadow_color: 15026253
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 168
+        y: 305
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15779678
+        shadow_color: 15779678
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 184
+        y: 292
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 4630360
+        shadow_color: 4630360
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 199
+        y: 278
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 5017046
+        shadow_color: 5017046
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 215
+        y: 278
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15026253
+        shadow_color: 15026253
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 230
+        y: 292
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15779678
+        shadow_color: 15779678
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 246
+        y: 305
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 4630360
+        shadow_color: 4630360
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 262
+        y: 319
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 5017046
+        shadow_color: 5017046
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 277
+        y: 333
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15026253
+        shadow_color: 15026253
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 293
+        y: 347
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15779678
+        shadow_color: 15779678
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 308
+        y: 361
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 4630360
+        shadow_color: 4630360
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 324
+        y: 374
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 5017046
+        shadow_color: 5017046
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 514
+        y: 363
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15026253
+        shadow_color: 15026253
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 520
+        y: 366
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15779678
+        shadow_color: 15779678
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 510
+        y: 393
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 4630360
+        shadow_color: 4630360
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 524
+        y: 397
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 5017046
+        shadow_color: 5017046
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 504
+        y: 423
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15026253
+        shadow_color: 15026253
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 517
+        y: 426
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15779678
+        shadow_color: 15779678
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 530
+        y: 429
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 4630360
+        shadow_color: 4630360
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 583
+        y: 365
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 5017046
+        shadow_color: 5017046
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 587
+        y: 369
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15026253
+        shadow_color: 15026253
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 580
+        y: 389
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15779678
+        shadow_color: 15779678
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 590
+        y: 393
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 4630360
+        shadow_color: 4630360
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 575
+        y: 412
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 5017046
+        shadow_color: 5017046
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 585
+        y: 415
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15026253
+        shadow_color: 15026253
+        shadow_width: 10
+        shadow_opa: 60%
+    - obj:
+        x: 595
+        y: 418
+        width: 6
+        height: 6
+        bg_opa: COVER
+        radius: 3
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 15779678
+        shadow_color: 15779678
+        shadow_width: 10
+        shadow_opa: 60%
+    - image:
+        x: 512
+        y: 306
+        src: img_xmas_star
+        image_recolor: 15779678
+        image_recolor_opa: COVER
+    - image:
+        x: 580
+        y: 318
+        src: img_xmas_star
+        image_recolor: 15779678
+        image_recolor_opa: COVER
 - animimg:
     id: golden
     x: 280

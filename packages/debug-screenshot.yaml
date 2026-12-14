@@ -63,3 +63,10 @@ api:
         - lambda: |-
             if (message.empty()) lv_obj_set_hidden(id(update_screen), true);
             else id(show_update_screen)->execute(message);
+    # Christmas lights regardless of the date (-1 follows the calendar again, 0 off, 1 on).
+    - action: debug_xmas
+      variables:
+        mode: int
+      then:
+        - lambda: id(xmas_override) = mode;
+        - script.execute: update_xmas

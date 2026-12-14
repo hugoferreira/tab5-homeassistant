@@ -145,3 +145,82 @@ MASKS = {'sky_puff_back': lambda: puff_svg('back'), 'sky_puff_front': lambda: pu
          'sky_puff_far': lambda: puff_svg('far'), 'sky_rain': rain_svg, 'sky_snow': snow_svg, 'sky_bolt': bolt_svg,
          'sky_roof_snow': roof_snow_svg,
          **{f'sky_pine_snow_{i}': (lambda i=i: pine_snow_svg(i)) for i in range(len(PINES))}}
+
+
+# ------------------------------------------------------------------ Christmas lights (1-30 December)
+# Strings of bulbs hang under the roofline and swag across the two front pines, each with a star on top.
+# Wires are LVGL lines, bulbs small glowing discs that twinkle in two alternating sets.
+XMAS_COLOURS = [0xE5484D, 0xF0C75E, 0x46A758, 0x4C8DD6]
+XMAS_WIRE = 0x1A1A1A
+BULB = 6
+
+
+def _along(a, b, t, drop=0.0):
+    """The point a fraction t from a to b, dropped `drop` px along the slope's inner normal."""
+    (x0, y0), (x1, y1) = a, b
+    dx, dy = x1 - x0, y1 - y0
+    length = math.hypot(dx, dy)
+    nx, ny = -dy / length, dx / length
+    if ny < 0:  # point the normal down, into the house
+        nx, ny = -nx, -ny
+    return x0 + dx * t + nx * drop, y0 + dy * t + ny * drop
+
+
+def _swag(points, segments):
+    """A wire hung from hooks at `points`: (wire polyline, bulb centres), a bulb at the lowest point of each sag."""
+    wire, bulbs = [], []
+    for a, b in zip(points, points[1:]):
+        for k in range(segments):
+            p, q = _along(a, b, k / segments), _along(a, b, (k + 1) / segments)
+            mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + 5)
+            wire += [p, mid]
+            bulbs.append((mid[0], mid[1] + BULB / 2))
+    wire.append(points[-1])
+    return wire, bulbs
+
+
+def _roof():
+    (lx, ly), apex, (rx, ry) = RIDGE
+    hooks = [_along((lx, ly), apex, 0.04, 12), _along((lx, ly), apex, 1.0, 12)]
+    left = _swag([hooks[0], (apex[0], apex[1] + 14)], 8)
+    right = _swag([(apex[0], apex[1] + 14), _along(apex, (rx, ry), 0.96, 12)], 8)
+    return [left[0], right[0]], left[1] + right[1]
+
+
+def _pine(x, base, w, h):
+    top = base - h
+    wires, bulbs = [], []
+    for f, tilt in [(0.34, 6), (0.58, 8), (0.82, 10)]:
+        half = w * f
+        a, b = (x - half + 2, top + h * f - tilt / 2), (x + half - 2, top + h * f + tilt / 2)
+        n = max(2, round(2 * half / 13))
+        wire, lit = _swag([a, b], n)
+        wires.append(wire)
+        bulbs += lit
+    return wires, bulbs, (x, top - 2)
+
+
+def xmas():
+    """(wires, bulbs, stars) in hero coordinates; bulbs are (x, y, colour)."""
+    wires, centres = _roof()
+    stars = []
+    for pine in MID_PINES:
+        w, b, star = _pine(*pine)
+        wires += w
+        centres += b
+        stars.append(star)
+    bulbs = [(round(x), round(y), XMAS_COLOURS[i % len(XMAS_COLOURS)]) for i, (x, y) in enumerate(centres)]
+    return [[(round(x), round(y)) for x, y in wire] for wire in wires], bulbs, stars
+
+
+STAR = 16
+
+
+def star_svg():
+    c, r1, r2 = STAR / 2, STAR / 2, STAR / 5
+    pts = ' '.join(f'{c + (r1 if k % 2 == 0 else r2) * math.sin(k * math.pi / 5):.2f},'
+                   f'{c - (r1 if k % 2 == 0 else r2) * math.cos(k * math.pi / 5):.2f}' for k in range(10))
+    return STAR, STAR, f'<polygon points="{pts}" fill="#000000"/>'
+
+
+MASKS['xmas_star'] = star_svg
