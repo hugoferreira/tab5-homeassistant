@@ -500,7 +500,7 @@ script:
             lv_image_set_src(id(home_moon), moons[phase]->get_lv_image_dsc());
           }
           lv_obj_set_hidden(id(home_moon), !night || phase < 0);
-          // Golden by night: the coat about 15 % darker, like the rest of the night drawing.
+          // Yoshi by night: the coat about 15 % darker, like the rest of the night drawing.
           lv_obj_set_style_image_recolor(id(golden), lv_color_black(), LV_PART_MAIN);
           lv_obj_set_style_image_recolor_opa(id(golden), night ? 38 : LV_OPA_TRANSP, LV_PART_MAIN);
       - script.execute: refresh_golden
@@ -696,7 +696,7 @@ script:
           else if (co2 < 1000) level(id(office_co2_level), "Fair", WARM_CHIP, WARM_INK);
           else level(id(office_co2_level), co2 < 1500 ? "Stuffy" : "Poor", OPEN_CHIP, OPEN_INK);
 
-  # Golden's pose, most pressing first: a leak, the entrance open, someone just arrived (30 s), sunrise
+  # Yoshi's pose, most pressing first: a leak, the entrance open, someone just arrived (30 s), sunrise
   # (a stretch), night (tonight's sleeping spot, see golden_night), someone home (lying down), else sitting
   # by the door waiting.
   - id: refresh_golden
@@ -722,7 +722,7 @@ script:
           id(set_golden_pose)->execute(pose);
           if (night && !id(golden_night).is_running()) id(golden_night)->execute();
 
-  # At night Golden sleeps in a spot picked at random (curled up, sprawled or belly up) and every
+  # At night Yoshi sleeps in a spot picked at random (curled up, sprawled or belly up) and every
   # 15–45 minutes wakes, circles and settles into a new one.
   - id: golden_night
     mode: single
@@ -948,7 +948,7 @@ script:
 
 # Until a forecast arrives, keep asking Home Assistant (the automation answers refresh_info).
 interval:
-  # Ends Golden's short poses (greeting, stretch) on time.
+  # Ends Yoshi's short poses (greeting, stretch) on time.
   - interval: 5s
     then:
       - script.execute: refresh_golden

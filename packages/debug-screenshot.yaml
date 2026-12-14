@@ -32,7 +32,7 @@ api:
             lv_obj_set_hidden(id(tab5_details), true);
             lv_obj_set_hidden(id(plug_confirm), true);
             id(home_panel).show_page(page, LV_SCREEN_LOAD_ANIM_NONE, 0);
-    # Golden: wake, circle and settle in a new spot now (at night), or show a pose for a few seconds.
+    # Yoshi: wake, circle and settle in a new spot now (at night), or show a pose for a few seconds.
     - action: debug_golden_shuffle
       then:
         - script.execute: golden_shuffle

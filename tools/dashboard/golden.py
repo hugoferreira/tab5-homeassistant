@@ -1,4 +1,4 @@
-"""Golden, the retriever on the Home hero: each pose is a short loop of 2–3 frames (the design canvas's
+"""Yoshi, the golden retriever on the Home hero: each pose is a short loop of 2–3 frames (the design canvas's
 Character — Golden boards). Frames share one 80 × 60 frame with the ground line at y = 56, so any frame
 replaces another in place. images/render.py rasterises them; the dashboard plays them with an animimg.
 """
@@ -183,7 +183,7 @@ POSES = {
     'sprawl': (sprawl, 3, [0, 1, 0, 2], 500),
     'circling': (circling, 7, [0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6], 450),  # played once, then a sleeping spot
 }
-# At night Golden sleeps in one of these, picked at random (weights), and every so often circles to a new one.
+# At night Yoshi sleeps in one of these, picked at random (weights), and every so often circles to a new one.
 NIGHT_SPOTS = {'asleep': 5, 'sprawl': 3, 'bellyup': 2}
 
 

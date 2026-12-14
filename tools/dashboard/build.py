@@ -75,7 +75,7 @@ substitutions:
   golden_circling_ms: "{circling_ms}"
 
 globals:
-  # Golden's sleeping spot tonight (golden_new_spot picks it; dashboard-state plays it at night).
+  # Yoshi's sleeping spot tonight (golden_new_spot picks it; dashboard-state plays it at night).
   - id: golden_night_pose
     type: std::string
     initial_value: '"asleep"'
@@ -111,7 +111,7 @@ script:
           lv_obj_report_style_change(nullptr);
       - script.execute: repaint_dynamic
 
-  # Golden's pose on the Home hero: its frames in playback order (tools/dashboard/golden.py).
+  # Yoshi's pose on the Home hero: his frames in playback order (tools/dashboard/golden.py).
   - id: golden_new_spot
     then:
       - lambda: |-

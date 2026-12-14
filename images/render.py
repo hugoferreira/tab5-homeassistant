@@ -49,7 +49,7 @@ def pines(far, mid):
 
 
 def house(wall, ink, door, road_opacity):
-    """The house at 3x (Golden at 1.6x sits by its door), its ground line at y = 474."""
+    """The house at 3x (Yoshi at 1.6x sits by its door), its ground line at y = 474."""
     return (f'<path d="M144 520 L180 474 L240 474 L276 520 Z" fill="{ink}" opacity="{road_opacity}"/>'
             f'<g transform="translate(90 222) scale(3)"><path d="M0 46 L40 14 L80 46 V84 H0 Z" fill="{wall}"/>'
             f'<path d="M-6 50 L40 10 L86 50" stroke="{ink}" stroke-width="7" fill="none" stroke-linejoin="round"/>'
@@ -206,7 +206,7 @@ for name, (size, body, vb) in masks.items():
     save(name, icon(w, h, body, vb))
 
 
-# Golden's animation frames (the dog is a widget over the Home hero, not part of the picture).
+# Yoshi's animation frames (Yoshi is a widget over the Home hero, not part of the picture).
 for pose, (_, frames, _, _) in golden.POSES.items():
     for frame in range(frames):
         save(f'golden_{pose}_{frame}', golden.svg(pose, frame))

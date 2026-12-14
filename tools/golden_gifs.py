@@ -1,4 +1,4 @@
-"""Render each Golden pose as an animated GIF for the README: python3 tools/golden_gifs.py [outdir]."""
+"""Render each Yoshi pose as an animated GIF for the README: python3 tools/golden_gifs.py [outdir]."""
 import io
 import pathlib
 import sys
