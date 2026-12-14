@@ -3,8 +3,10 @@
 
 DEVICE  ?= m5stack-tab5.local
 PANEL   ?=
-ESPHOME ?= esphome
-PYTHON  ?= python3
+# `make venv` puts the pinned tools (requirements-dev.txt) in .venv; the Makefile uses them once they are there.
+VENV    := .venv/bin
+PYTHON  ?= $(if $(wildcard $(VENV)/python),$(VENV)/python,python3)
+ESPHOME ?= $(if $(wildcard $(VENV)/esphome),$(VENV)/esphome,esphome)
 CONFIG  := tab5.yaml
 TMP     := $(or $(TMPDIR),/tmp)
 
@@ -21,19 +23,38 @@ FEST_SHOTS    := fest:day:christmas fest:day:newyear fest:day:valentine fest:day
                  fest:night:halloween fest:night:bonfire
 
 .DEFAULT_GOAL := help
-.PHONY: help generate check images gifs config compile upload flash logs boot-log doc-shots pose-sheet panel-check
+.PHONY: help venv generate check test ci images gifs config compile upload flash logs boot-log doc-shots pose-sheet \
+        panel-check
+# Steps that depend on each other's output run in order even under make -j.
+.NOTPARALLEL:
 
 help: ## List the targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "  %-12s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 # Source
 
+venv: ## Install the pinned Python tools into .venv (cairosvg also needs the cairo library)
+	python3 -m venv .venv
+	$(VENV)/pip install -q -r requirements-dev.txt
+
 generate: ## Write the generated packages from tools/dashboard
 	$(PYTHON) tools/lay_out_panes.py
 
-check: ## pyflakes, and fail if a generated file is stale
-	$(PYTHON) -m pyflakes tools images components
+check: ## pyflakes, and fail if a generated file is stale or orphaned
+	$(PYTHON) -m pyflakes tools images components tests
 	$(PYTHON) tools/lay_out_panes.py --check
+
+test: ## The generator's tests (tests/)
+	$(PYTHON) -m pytest -q tests
+
+ci: check test ## What CI runs: check, test, and esphome config for every panel and for house.example.yaml
+	for panel in ili9881c st7123 st7121; do $(ESPHOME) -q -s panel $$panel config $(CONFIG) > /dev/null || exit 1; done
+	rm -rf $(TMP)/tab5-example && mkdir -p $(TMP)/tab5-example
+	git ls-files | rsync -a --files-from=- . $(TMP)/tab5-example/
+	cp secrets.yaml $(TMP)/tab5-example/ 2>/dev/null || cp secrets.example.yaml $(TMP)/tab5-example/secrets.yaml
+	cd $(TMP)/tab5-example && TAB5_HOUSE=house.example.yaml $(abspath $(PYTHON)) tools/lay_out_panes.py \
+	    && $(abspath $(ESPHOME)) -q config $(CONFIG) > /dev/null
+	@echo ci passed
 
 images: ## Redraw every picture in images/ (needs cairosvg)
 	$(PYTHON) images/render.py images
@@ -52,7 +73,9 @@ compile: ## Compile the firmware
 upload: ## Upload the last compiled firmware to DEVICE over the air
 	$(ESPHOME) $(ESPHOME_ARGS) upload $(CONFIG) --device $(DEVICE)
 
-flash: compile upload ## Compile, upload to DEVICE, and fail unless the new firmware boots
+flash: check ## Check, compile, upload to DEVICE, and fail unless the new firmware boots
+	$(MAKE) compile
+	$(MAKE) upload
 	$(MAKE) boot-log
 
 logs: ## Follow DEVICE's log

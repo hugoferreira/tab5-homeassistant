@@ -9,17 +9,20 @@ permissions:
 
 jobs:
   generated:
-    name: Generated files and pyflakes
+    name: Generated files, pyflakes and tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
-      - run: pip install pyyaml pyflakes
-      # Fails if a committed file under packages/ differs from what tools/dashboard generates.
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      # Fails if a committed generated file differs from what tools/dashboard writes, or is no longer written.
       - run: python tools/lay_out_panes.py --check
-      - run: pyflakes tools images components
+      - run: python -m pyflakes tools images components tests
+      - run: python -m pytest -q tests
 
   config:
     name: ESPHome config (${{ matrix.panel }})
@@ -32,20 +35,12 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: "3.13"
           cache: pip
-          cache-dependency-path: .github/workflows/check.yml
-      # Same as esphome.min_version in tab5.yaml; lz4 is what components/lz4_image needs to compile.
-      - run: pip install esphome==2026.11.2 lz4
-      # secrets.yaml is not committed: validation needs placeholder values of the right shape.
-      - name: Write placeholder secrets.yaml
-        run: |
-          cat > secrets.yaml <<EOF
-          api_encryption_key: "$(openssl rand -base64 32)"
-          setup_ap_password: "ci-placeholder"
-          wifi_ssid: "ci"
-          wifi_password: "ci-placeholder"
-          EOF
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: secrets.yaml from secrets.example.yaml, with a key of the right shape
+        run: sed "s|^api_encryption_key: \"\"|api_encryption_key: \"$(openssl rand -base64 32)\"|" secrets.example.yaml > secrets.yaml
       - run: esphome -s panel ${{ matrix.panel }} config tab5.yaml
 
   example:
@@ -55,18 +50,38 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: "3.13"
           cache: pip
-          cache-dependency-path: .github/workflows/check.yml
-      - run: pip install esphome==2026.11.2 lz4
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
       # Another home must generate and validate too: the reuse the house file exists for.
       - run: TAB5_HOUSE=house.example.yaml python tools/lay_out_panes.py
-      - name: Write placeholder secrets.yaml
-        run: |
-          cat > secrets.yaml <<EOF
-          api_encryption_key: "$(openssl rand -base64 32)"
-          setup_ap_password: "ci-placeholder"
-          wifi_ssid: "ci"
-          wifi_password: "ci-placeholder"
-          EOF
+      - name: secrets.yaml from secrets.example.yaml, with a key of the right shape
+        run: sed "s|^api_encryption_key: \"\"|api_encryption_key: \"$(openssl rand -base64 32)\"|" secrets.example.yaml > secrets.yaml
       - run: esphome config tab5.yaml
+
+  # Only a compile finds a C++ error in a lambda, a header or the generated bind code. Pull requests only: a cold
+  # build downloads ESP-IDF and takes a while; the cache brings it down to minutes.
+  compile:
+    name: Compile (ili9881c)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.esphome
+            .esphome/build
+          key: esphome-${{ hashFiles('requirements-dev.txt') }}-${{ github.sha }}
+          restore-keys: esphome-${{ hashFiles('requirements-dev.txt') }}-
+      - name: secrets.yaml from secrets.example.yaml, with a key of the right shape
+        run: sed "s|^api_encryption_key: \"\"|api_encryption_key: \"$(openssl rand -base64 32)\"|" secrets.example.yaml > secrets.yaml
+      - run: esphome compile tab5.yaml
