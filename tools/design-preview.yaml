@@ -270,9 +270,9 @@ script:
           lv_obj_set_hidden(id(office_door_swing), false);
           lv_obj_set_style_bg_color(id(office_door_leaf), lv_color_hex(c(OPEN)), 0);
           lv_obj_set_style_arc_color(id(office_door_swing), lv_color_hex(c(OPEN)), 0);
-          lv_obj_set_style_image_recolor(id(storage_marker_drop), lv_color_hex(c(ACCENT_INK)), 0);
-          lv_obj_set_style_bg_color(id(storage_marker), lv_color_hex(c(SAGE)), 0);
-          lv_obj_set_style_border_color(id(storage_marker), lv_color_hex(c(ACCENT)), 0);
+          lv_obj_set_style_image_recolor(id(storage_leak_marker_drop), lv_color_hex(c(ACCENT_INK)), 0);
+          lv_obj_set_style_bg_color(id(storage_leak_marker), lv_color_hex(c(SAGE)), 0);
+          lv_obj_set_style_border_color(id(storage_leak_marker), lv_color_hex(c(ACCENT)), 0);
           // Presence: bedroom occupied, living clear
           lv_obj_set_style_bg_color(id(bedroom_tile), lv_color_hex(c(OCCUPIED)), 0);
           lv_obj_set_style_border_color(id(bedroom_tile), lv_color_hex(c(ACCENT)), 0);

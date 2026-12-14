@@ -1,13 +1,18 @@
-"""The six panes in swipe order, and the dialogs on LVGL's top layer.
+"""The panes in swipe order, and the dialogs on LVGL's top layer.
 
-Each pane function takes its 1-based position and returns its widgets; positions inside a card are
+Names, counts and devices come from house.yaml (house.py); each pane function takes its 1-based position and returns its widgets; positions inside a card are
 offsets from the card's corner, and cards come from splitting CONTENT with columns() and stack().
 """
 from . import festive, floorplan, golden, sky
+from .entities import LEVELS, TONES
+from .house import HOUSE, HouseError, wid
 from .theme import fixed
 from .ui import (CONTENT, art, MARGIN, GAP, RADIUS, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
                  check_only, chip, columns, dialog, fixed_box, fixed_card, header, image, label, markers, muted,
                  rule, set_text, stack, switch, text_button, toggled, turning)
+
+
+TITLES = {p['kind']: p['title'] for p in HOUSE['panes']}
 
 
 def chrome(title, link, position, body, *extra):
@@ -120,6 +125,8 @@ def xmas_lights(r):
 
 
 def home(position):
+    room_name = next(r['name'] for r in HOUSE['rooms'] if r['key'] == HOUSE['home']['room'])
+    main_light, purifier = HOUSE['lights']['main'], HOUSE['purifier']
     left, right = columns(CONTENT, 640, 520)
     room, controls, alert = stack(right, 200, 222, 50)
     lights, fan = columns(controls, 248, 248)
@@ -131,7 +138,7 @@ def home(position):
                                       {'label': dict(x=46, align='LEFT_MID', text='Status', text_font='f20m')}])}
     tile_text = lambda name, state: [label(name, 24, 132, 'f26m'),
                                      muted('Waiting', 24, 170, id=state, width=200, long_mode='DOT')]
-    return chrome('Home', 'link_home', position, [
+    return chrome(TITLES['home'], 'link_home', position, [
         *hero_layers(left),
         {'animimg': dict(id='golden', x=x + 232, y=y + 415, auto_start=True,  # by the door; set_golden_pose
                          src=[f'img_golden_awake_{f}' for f in golden.POSES['awake'][2]],
@@ -147,7 +154,7 @@ def home(position):
         label('Forecast unavailable', x + 146, y + 190, role='on_green', id='today_forecast', width=410,
               long_mode='DOT'),
         card(room, [
-            muted('Living Room', 32, 26, 'f24'),
+            muted(room_name, 32, 26, 'f24'),
             label('--°', 30, 56, 'f64', id='home_temperature'),
             muted('', 32, 140, id='home_humidity'),
             {'arc': dict(id='home_temp_arc', x=352, y=30, width=136, height=136, min_value=150, max_value=300,
@@ -157,14 +164,14 @@ def home(position):
                          knob={'bg_opa': 'TRANSP', 'pad_all': 0})},
             image('img_thermo', 405, 64),
         ]),
-        button('home_lights_button', *lights, 'tv_lights_toggle',
-               [image('img_mask_lamp', 22, 22, 'i_muted'), *tile_text('TV Lights', 'home_lights_state')],
+        button('home_lights_button', *lights, f"{main_light['key']}_toggle",
+               [image('img_mask_lamp', 22, 22, 'i_muted'), *tile_text(main_light['name'], 'home_lights_state')],
                style='tile', optimistic=toggled('home_lights_button', 'home_lights_state'),
                checked={'styles': 'b_warm_chip', 'border_color': fixed('amber')}),
         button('home_fan_button', *fan, 'fan_toggle',
                [image('img_mask_fan', 22, 22, 'i_teal'),
                 switch('home_fan_switch', -22, 26, 64, 36, align='TOP_RIGHT', clickable=False),
-                *tile_text('Purifier', 'home_fan_state')],
+                *tile_text(purifier['name'], 'home_fan_state')],
                style='tile', optimistic=toggled('home_fan_switch', 'home_fan_state', also=['home_fan_button']),
                checked={'styles': 'b_fan_on', 'border_width': 2}),
         box(*alert, 'b_alert', alert.h // 2, [
@@ -204,7 +211,7 @@ def forecast(position):
                 box(316, y + 13, 302, 8, 'b_bar', 4, [fixed_box(0, 0, 0, 8, 'mustard', 4, id=f'fc_d{i}_range'), *now],
                     id=f'fc_d{i}_track'),
                 label('', 632, y + 4, id=f'fc_d{i}_high', width=48)]
-    return chrome('Forecast', 'link_forecast', position, [
+    return chrome(TITLES['forecast'], 'link_forecast', position, [
         art('forecast_hero', left),
         label('Today', x, y + 30, 'f24', 'sky_soft'),
         label('--°', x - 4, y + 56, 'f128', 'sky_text', id='fc_now'),
@@ -222,39 +229,41 @@ def lights(position):
     left, right = columns(CONTENT, 640, 520)
     shelves, tv = stack(right, 252, 244)
     x, y = left.x + 40, left.y
-    levels, tones = [25, 50, 75, 100], ['warm', 'neutral', 'cool']
+    levels, tones = LEVELS, list(TONES)
     amber = lambda text, dy, font='f20', **kw: label(text, x, y + dy, font, 'amber_soft', **kw)
+    main, others, media = HOUSE['lights']['main'], HOUSE['lights']['others'], HOUSE['lights']['media']
     shelf_rows = []
-    for i, (name, key) in enumerate([('TV Shelf', 'tv_shelf'), ('Office Shelf', 'office_shelf')]):
+    for i, light in enumerate(others):
+        name, key = light['name'], wid(light)
         sy, state, btn = 66 + 88 * i, f'{key}_state', f'{key}_button'
         shelf_rows += [
             box(28, sy + 10, 56, 56, 'b_warm_chip', 28, [image('img_mask_bulb', 0, 0, 'i_warm', align='CENTER')]),
             label(name, 102, sy + 10, 'f26m'),
             muted('Waiting', 102, sy + 44, 'f20', id=state),
-            switch(btn, -28, sy + 14, 88, 48, f'{key}_toggle', align='TOP_RIGHT', optimistic=turning(state, btn)),
-            *([rule(28, sy + 84, shelves.w - 56)] if i == 0 else []),
+            switch(btn, -28, sy + 14, 88, 48, f"{light['key']}_toggle", align='TOP_RIGHT', optimistic=turning(state, btn)),
+            *([rule(28, sy + 84, shelves.w - 56)] if i < len(others) - 1 else []),
         ]
-    return chrome('Lights & TV', 'link_lights', position, [
+    return chrome(TITLES['lights'], 'link_lights', position, [
         art('lights_hero', left),
-        amber('TV Lights', 34, 'f26'),
+        amber(main['name'], 34, 'f26'),
         label('--', x - 2, y + 64, 'f96', 'amber_text', id='tv_brightness_value'),
         amber('Waiting', 176, 'f24', id='tv_group_state'),
         amber('--', 176, 'f24', id='tv_tone_value', hidden=True),
-        switch('tv_group_toggle', x + 444, y + 168, 120, 64, 'tv_lights_toggle', dark=True,
+        switch('tv_group_toggle', x + 444, y + 168, 120, 64, f"{main['key']}_toggle", dark=True,
                optimistic=turning('tv_group_state', 'tv_group_toggle')),
         amber('Brightness', 292),
-        *[text_button(f'light_level_{p}', x + 143 * i, y + 322, 131, 64, f'tv_lights_{p}', f'{p}%',
+        *[text_button(f'light_level_{p}', x + 143 * i, y + 322, 131, 64, f"{main['key']}_{p}", f'{p}%',
                       style='choice_dark',
                       optimistic=check_only('light_level_', levels, p, set_text('tv_brightness_value', f'{p}%')))
           for i, p in enumerate(levels)],
         amber('White tone', 402),
-        *[text_button(f'light_tone_{t}', x + 184 * i, y + 432, 172, 56, f'tv_lights_{t}', t.title(),
+        *[text_button(f'light_tone_{t}', x + 184 * i, y + 432, 172, 56, f"{main['key']}_{t}", t.title(),
                       style='choice_dark', dot=f'tone_{t}', optimistic=check_only('light_tone_', tones, t))
           for i, t in enumerate(tones)],
         card(shelves, [muted('Other lights', 28, 24, 'f24'), *shelf_rows]),
         fixed_card(tv, 'navy', [
             art('tv_art', Rect(292, 28, 200, 140)),
-            label('Family Room TV', 28, 26, 'f24', 'tv_soft'),
+            label(media['name'], 28, 26, 'f24', 'tv_soft'),
             label('Waiting', 28, 62, 'f36', 'tv_text', id='tv_media_state', width=256, long_mode='DOT'),
             button('tv_play_button', 28, 146, 72, 72, 'tv_play_pause', [image('img_play', 3, 0, align='CENTER')],
                    style='round_light'),
@@ -278,15 +287,17 @@ def air(position):
                         muted('Humidity', 28, 196),
                         label('--', -28, 196, id=f'{prefix}_humidity', align='TOP_RIGHT'),
                         rule(28, 236, r.w - 56), *quality])
-    rooms = zip(columns(rooms_row, 380, 380, 380, gap=22), [
-        ('Living Room', 'img_mask_sofa_room', 'living', 'PM2.5', 'living_pm'),
-        ('Office', 'img_mask_desk_room', 'office', 'CO₂', 'office_co2'),
-        ('Bedroom', 'img_mask_bed_room', 'bedroom')])
-    return chrome('Air & Comfort', 'link_air', position, [
+    specs = [(r['name'], f"img_mask_{r['icon']}", wid(r),
+              *((r['quality']['label'], f"{wid(r)}_{r['quality']['key']}") if 'quality' in r else ()))
+             for r in HOUSE['rooms']]
+    gap = 22
+    width, spare = divmod(rooms_row.w - gap * (len(specs) - 1), len(specs))
+    rooms = zip(columns(rooms_row, *[width + (i < spare) for i in range(len(specs))], gap=gap), specs)
+    return chrome(TITLES['air'], 'link_air', position, [
         *[room(r, *spec) for r, spec in rooms],
         fixed_card(purifier, 'teal_dark', [
             art('purifier_art', Rect(0, 0, 300, purifier.h)),
-            label('Living Room Purifier · Core 200S', 270, 48, 'f20', 'teal_soft'),
+            label(HOUSE['purifier']['caption'], 270, 48, 'f20', 'teal_soft'),
             label('Waiting', 270, 80, 'f48', 'teal_text', id='air_fan_state'),
             *[text_button(f'{c}_button', 592 + 143 * i, 58, 131, 80, c, t, font='f24', style='choice_teal',
                           optimistic=check_only('', [f'{m}_button' for m, _ in modes], f'{c}_button',
@@ -301,11 +312,9 @@ def power(position):
     x, y = left.x + 36, left.y
     soft = lambda text, dy, font: label(text, x, y + dy, font, 'ink_soft')
     rows = []
-    for i, (name, id, icon) in enumerate([('TV', 'watts_tv', 'dev_tv'), ('Server', 'watts_server', 'dev_server'),
-                                          ('Hugo’s desk', 'watts_hugo', 'dev_bolt'),
-                                          ('Mafalda’s desk', 'watts_mafalda', 'dev_bolt'),
-                                          ('3D printer', 'watts_printer', 'dev_printer')]):
-        ry, locked = 100 + 76 * i, id == 'watts_server'  # the device chip switches the plug; the server's is locked
+    for i, plug in enumerate(HOUSE['power']['plugs']):
+        name, id, icon = plug['name'], f'watts_{wid(plug)}', plug['icon']
+        ry, locked = 100 + 76 * i, plug.get('locked', False)  # the device chip switches the plug
         tap = lambda double: [{'lambda': f'id(plug_tap)->execute({i}, {str(double).lower()});'}]
         rows += [
             box(32, ry, 52, 52, 'b_warm_chip', 16, [image(f'img_mask_{icon}', 0, 0, 'i_warm', align='CENTER',
@@ -319,7 +328,7 @@ def power(position):
             *([box(70, ry + 34, 24, 24, ['b_card', 'border_plan'], 12,  # lock badge on the chip's corner
                    [image('img_mask_lock', 0, 0, 'i_muted', align='CENTER')], border_width=2)] if locked else []),
         ]
-    return chrome('Power', 'link_power', position, [
+    return chrome(TITLES['power'], 'link_power', position, [
         art('power_hero', left),
         soft('Grid today', 34, 'f24'),
         label('--', x - 2, y + 126, 'f96', 'cream', id='grid_energy'),
@@ -332,17 +341,16 @@ def power(position):
 
 
 def alerts(position):
-    plan, listing = columns(CONTENT, 736, 424)
-    sections = [
-        ('PRESENCE', [('Bedroom 1', '--', 'bedroom_presence', '_state', '_time'),
-                      ('Kitchen & Living', '--', 'living_presence', '_state', '_time')]),
-        ('DOORS AND WINDOWS', [(name, '--', key, '_state', '_time') for name, key in [
-            ('Entrance Door', 'entrance_door'), ('Office Door', 'office_door'), ('Office Window', 'office_window'),
-            ('Kitchen Window', 'kitchen_window')]]),
-        ('LEAKS AND BATTERIES', [('Kitchen sink', 'leak', 'kitchen_leak', '_state', None),
-                                 ('Storage cabinet', 'leak', 'storage_leak', '_state', None),
-                                 ('Office Door', 'battery', 'office_door_battery', '', None)]),
+    # The floor plan on the left and the list beside it, or the list alone for a home without a plan.
+    plan, listing = columns(CONTENT, 736, 424) if floorplan.PLAN else (None, CONTENT)
+    a = HOUSE['alerts']
+    sections = [  # (heading, rows): name, small text, ID stem, chip suffix, small text's suffix
+        ('PRESENCE', [(p['name'], '--', f'{wid(p)}_presence', '_state', '_time') for p in a['presence']]),
+        ('DOORS AND WINDOWS', [(c['name'], '--', wid(c), '_state', '_time') for c in a['contacts']]),
+        ('LEAKS AND BATTERIES', [(k['name'], 'leak', wid(k), '_state', None) for k in a['leaks']]
+         + [(b['name'], 'battery', wid(b), '', None) for b in a['batteries']]),
     ]
+    sections = [(heading, rows) for heading, rows in sections if rows]
     rows, y = [], 8
     for heading, entries in sections:
         rows.append(muted(heading, 24, y + 10, 'f16m'))
@@ -356,16 +364,18 @@ def alerts(position):
                      chip('--', -24, y + 8, 'f18m', ['b_neutral', 't_muted'], (12, 3), 15, id=state, align='TOP_RIGHT'),
                      *([rule(24, y + 41, listing.w - 48)] if i < len(entries) - 1 else [])]
             y += 42
-    assert y <= listing.h, y
-    return chrome('Doors & Alerts', 'link_alerts', position, [
-        card(plan, floorplan.widgets(), styles='b_plan', border_width=0),
+    if y > listing.h:
+        raise HouseError(f'house.yaml: alerts: the list is {y} px tall and its card {listing.h} px; '
+                         'it holds about nine items with all three headings')
+    return chrome(TITLES['alerts'], 'link_alerts', position, [
+        *([card(plan, floorplan.widgets(), styles='b_plan', border_width=0)] if plan else []),
         card(listing, rows),
     ], chip('', 316, 38, 'f20m', ['b_alert', 't_alert'], (16, 6), 18, id='alerts_count', hidden=True))
 
 
 # (file and id stem, title, builder): page `<stem>_page`, pill `link_<stem>`, YAML `panes/<stem>.yaml`.
-PANES = [('home', 'Home', home), ('forecast', 'Forecast', forecast), ('lights', 'Lights & TV', lights),
-         ('air', 'Air & Comfort', air), ('power', 'Power', power), ('alerts', 'Doors & Alerts', alerts)]
+BUILDERS = dict(home=home, forecast=forecast, lights=lights, air=air, power=power, alerts=alerts)
+PANES = [(p['kind'], p['title'], BUILDERS[p['kind']]) for p in HOUSE['panes']]
 
 
 # ------------------------------------------------------------------ dialogs (top layer)
@@ -386,6 +396,10 @@ def dialogs():
                                 on_release=[{'lambda': f'id(set_backlight_level)->execute("{key}", '
                                                        f'lv_slider_get_value(id({key}_slider)));'}])},
                 label('-- %', -inset, y + 12, id=f'{key}_value', align='TOP_RIGHT')]
+
+    # The confirmation for the locked plug (the first plug's words when none is locked; it never opens then).
+    locked = next((p for p in HOUSE['power']['plugs'] if p.get('locked')), HOUSE['power']['plugs'][0])
+    lock_name = locked['name'].lower()
 
     def theme(i, option, icon):
         key = option.lower()
@@ -415,9 +429,9 @@ def dialogs():
         ]),
         dialog('plug_confirm', confirm, [  # texts and action are set when it opens (plug_tap)
             box(inset, inset, 56, 56, 'b_warm_chip', 18,
-                [image('img_mask_dev_server', 0, 0, 'i_warm', align='CENTER')]),
-            label('Turn off the server?', 112, 46, 'f36', id='plug_confirm_title'),
-            muted('The server plug is locked. Turning it off cuts power to everything plugged into it.', inset, 120,
+                [image(f"img_mask_{locked['icon']}", 0, 0, 'i_warm', align='CENTER')]),
+            label(f'Turn off the {lock_name}?', 112, 46, 'f36', id='plug_confirm_title'),
+            muted(f'The {lock_name} plug is locked. Turning it off cuts power to everything plugged into it.', inset, 120,
                   id='plug_confirm_body', width=confirm.w - 2 * inset, long_mode='WRAP'),
             {'button': dict(id='plug_confirm_ok', x=inset, y=-inset, align='BOTTOM_LEFT', width=222, height=64,
                             **LOOKS['choice_light'],  # the action: outlined, on the left
