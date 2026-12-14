@@ -62,6 +62,23 @@ from esphome.const import (
 from esphome.core import CORE
 from esphome.final_validate import full_config
 from esphome.types import ConfigType
+from esphome.components.lvgl import defines as lvgl_defines
+
+# Cache blurred shadows in LVGL: every Christmas bulb has the same glow, so the cache turns each repaint of one
+# into a copy. ESPHome's lvgl component offers no option for it, so add the define alongside one it always sets
+# (this module is imported while the configuration is read, before any code generation). Rendering with two draw
+# units on both cores was tried here and measured: it added about 10 % of a core in draw threads without making
+# frames faster, since most of the main loop's time is LVGL's own bookkeeping, not drawing.
+_lvgl_add_define = lvgl_defines.add_define
+
+
+def _add_define_with_shadow_cache(macro, value="1"):
+    if macro == "LV_DRAW_SW_DRAW_UNIT_CNT":
+        _lvgl_add_define("LV_DRAW_SW_SHADOW_CACHE_SIZE", "32")
+    _lvgl_add_define(macro, value)
+
+
+lvgl_defines.add_define = _add_define_with_shadow_cache
 
 from . import mipi_dsi_ns, models
 from .models import DsiDriverChip

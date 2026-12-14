@@ -1,9 +1,11 @@
-// Debug screenshot server: GET http://<tab5>:8765/ returns the LVGL frame as a 16-bit BMP.
+// Debug screenshot server: GET http://<tab5>:8765/ returns the LVGL frame as a 16-bit BMP; GET /panel returns
+// the framebuffer the panel is showing (portrait, after rotation and the red filter), to check the display path.
 // The frame is copied in the main loop (where LVGL renders) and sent from a separate task.
 #pragma once
 
 #include <atomic>
 #include <cstring>
+#include "esp_cache.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -19,14 +21,27 @@ static constexpr uint16_t PORT = 8765;
 inline std::atomic<bool> running{false};
 inline std::atomic<bool> capture_requested{false};
 inline std::atomic<bool> capture_ready{false};
+inline std::atomic<bool> capture_panel{false};
 inline uint8_t *frame = nullptr;
 inline uint32_t frame_w = 0, frame_h = 0;
 inline TaskHandle_t task = nullptr;
 
 // Call from the main loop: copies the complete LVGL draw buffer when a client asked for it.
-inline void service(lv_display_t *display, bool red = false) {
+inline void service(lv_display_t *display, bool red = false, const void *panel = nullptr, uint32_t panel_w = 0,
+                    uint32_t panel_h = 0) {
   if (!capture_requested.load() || capture_ready.load()) return;
   capture_requested = false;
+  if (capture_panel.load() && panel != nullptr) {
+    frame_w = panel_w;
+    frame_h = panel_h;
+    const size_t size = panel_w * panel_h * 2;
+    // The PPA wrote it by DMA: drop stale cache lines before reading.
+    esp_cache_msync(const_cast<void *>(panel), size, ESP_CACHE_MSYNC_FLAG_DIR_M2C);
+    frame = static_cast<uint8_t *>(heap_caps_malloc(size, MALLOC_CAP_SPIRAM));
+    if (frame != nullptr) std::memcpy(frame, panel, size);
+    capture_ready = true;
+    return;
+  }
   auto *buf = display == nullptr ? nullptr : lv_display_get_buf_active(display);
   if (buf == nullptr || buf->data == nullptr || buf->header.cf != LV_COLOR_FORMAT_RGB565) {
     ESP_LOGW(TAG, "No RGB565 LVGL buffer to capture");
@@ -74,7 +89,9 @@ inline void serve_client(int fd) {
   char request[256];
   timeval timeout{2, 0};
   lwip_setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
-  lwip_recv(fd, request, sizeof(request), 0);  // The request itself is not inspected.
+  const int got = lwip_recv(fd, request, sizeof(request) - 1, 0);
+  request[got > 0 ? got : 0] = 0;
+  capture_panel = std::strstr(request, "GET /panel") != nullptr;
 
   capture_ready = false;
   capture_requested = true;

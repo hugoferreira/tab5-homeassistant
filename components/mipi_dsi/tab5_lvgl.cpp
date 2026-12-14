@@ -11,11 +11,45 @@
 namespace esphome::mipi_dsi {
 
 // Grow `into` to the bounding box of both areas (LVGL keeps its own join private).
-static void join_area(lv_area_t &into, const lv_area_t &area) {
-  into.x1 = std::min(into.x1, area.x1);
-  into.y1 = std::min(into.y1, area.y1);
-  into.x2 = std::max(into.x2, area.x2);
-  into.y2 = std::max(into.y2, area.y2);
+static lv_area_t joined(const lv_area_t &a, const lv_area_t &b) {
+  lv_area_t into{};
+  into.x1 = std::min(a.x1, b.x1);
+  into.y1 = std::min(a.y1, b.y1);
+  into.x2 = std::max(a.x2, b.x2);
+  into.y2 = std::max(a.y2, b.y2);
+  return into;
+}
+
+void MipiDsi::Areas::add(lv_area_t next) {
+  for (;;) {
+    // Merge with a rectangle when the merged one has no more pixels than the two apart, i.e. they
+    // overlap or touch along a whole edge, and start again with the merged one.
+    int best = -1;
+    int64_t best_cost = INT64_MAX;
+    for (uint8_t i = 0; i < this->count; i++) {
+      const lv_area_t merged = joined(this->area[i], next);
+      const int64_t cost = static_cast<int64_t>(lv_area_get_size(&merged)) - lv_area_get_size(&this->area[i]) -
+                           lv_area_get_size(&next);
+      if (cost < best_cost) {
+        best_cost = cost;
+        best = i;
+      }
+    }
+    if (best < 0 || (best_cost > 0 && this->count < MAX)) {
+      this->area[this->count++] = next;
+      return;
+    }
+    next = joined(this->area[best], next);
+    this->area[best] = this->area[--this->count];
+  }
+}
+
+uint32_t MipiDsi::Areas::pixels() const {
+  uint32_t total = 0;
+  for (uint8_t i = 0; i < this->count; i++) {
+    total += lv_area_get_size(&this->area[i]);
+  }
+  return total;
 }
 
 void MipiDsi::attach_lvgl(lv_display_t *display) {
@@ -40,8 +74,8 @@ void MipiDsi::attach_lvgl(lv_display_t *display) {
   }
   lv_display_set_render_mode(display, LV_DISPLAY_RENDER_MODE_DIRECT);
   for (uint8_t i = 0; i < SYNC_BUFFER_COUNT; i++) {
-    this->stale_[i] = this->full_area_();
-    this->stale_any_[i] = true;
+    this->stale_[i].clear();
+    this->stale_[i].add(this->full_area_());
   }
 
   this->incoming_frame_ = heap_caps_aligned_alloc(LV_DRAW_BUF_ALIGN, frame_size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
@@ -82,21 +116,20 @@ lv_area_t MipiDsi::full_area_() const {
   return area;
 }
 
-void MipiDsi::mark_stale_(const lv_area_t &area) {
+void MipiDsi::mark_stale_(const Areas &areas) {
   for (uint8_t i = 0; i < SYNC_BUFFER_COUNT; i++) {
-    if (this->stale_any_[i]) {
-      join_area(this->stale_[i], area);
-    } else {
-      this->stale_[i] = area;
-      this->stale_any_[i] = true;
+    for (uint8_t k = 0; k < areas.count; k++) {
+      this->stale_[i].add(areas.area[k]);
     }
   }
 }
 
 void MipiDsi::mark_all_stale_except_(uint8_t index) {
   for (uint8_t i = 0; i < SYNC_BUFFER_COUNT; i++) {
-    this->stale_[i] = this->full_area_();
-    this->stale_any_[i] = i != index;
+    this->stale_[i].clear();
+    if (i != index) {
+      this->stale_[i].add(this->full_area_());
+    }
   }
 }
 
@@ -118,15 +151,10 @@ void MipiDsi::flush_lvgl(lv_display_t *display, const lv_area_t *area, uint8_t *
     return;
   }
   // In direct mode LVGL flushes each redrawn area of the one full buffer; present once per refresh.
-  if (self->frame_dirty_any_) {
-    join_area(self->frame_dirty_, *area);
-  } else {
-    self->frame_dirty_ = *area;
-    self->frame_dirty_any_ = true;
-  }
+  self->frame_dirty_.add(*area);
   if (lv_display_flush_is_last(display)) {
-    self->frame_dirty_any_ = false;
     self->render_lvgl_frame_(pixels, self->frame_dirty_);
+    self->frame_dirty_.clear();
   }
   lv_display_flush_ready(display);
 }
@@ -287,7 +315,7 @@ void MipiDsi::set_red_filter(bool on) {
   lv_obj_invalidate(lv_display_get_screen_active(this->lvgl_display_));
 }
 
-void MipiDsi::render_lvgl_frame_(const uint8_t *pixels, const lv_area_t &dirty) {
+void MipiDsi::render_lvgl_frame_(const uint8_t *pixels, const Areas &dirty) {
   const uint32_t waiting = micros();
   const bool ready = this->wait_for_copy_() && this->wait_for_swap_();
   this->repair_wait_us_ += micros() - waiting;
@@ -298,24 +326,28 @@ void MipiDsi::render_lvgl_frame_(const uint8_t *pixels, const lv_area_t &dirty) 
   if (!this->is_sliding()) {
     this->mark_stale_(dirty);
     const auto index = this->writable_buffer_();
-    if (this->stale_any_[index]) {
-      const uint32_t started = micros();
-      this->rotate_area_(pixels, this->stale_[index], this->frame_buffers_[index]);
-      this->repair_us_ += micros() - started;
-      this->repair_pixels_ += lv_area_get_size(&this->stale_[index]);
-      this->stale_any_[index] = false;
+    auto &stale = this->stale_[index];
+    const uint32_t started = micros();
+    for (uint8_t k = 0; k < stale.count; k++) {
+      this->rotate_area_(pixels, stale.area[k], this->frame_buffers_[index]);
     }
+    this->repair_us_ += micros() - started;
+    this->repair_pixels_ += stale.pixels();
+    this->repair_rects_ += stale.count;
+    stale.clear();
     this->queue_buffer_(index);
     if (this->repair_frames_ == 0) {
       this->repair_started_ms_ = millis();
     }
     if (++this->repair_frames_ == 64) {
       const uint32_t elapsed = std::max<uint32_t>(1, millis() - this->repair_started_ms_);
-      ESP_LOGD(TAG, "Partial redraw: 64 frames in %u ms (%.1f fps), %u%% of the screen, per frame %u us rotation "
-               "and %u us waiting for the panel",
+      ESP_LOGD(TAG, "Partial redraw: 64 frames in %u ms (%.1f fps), %u%% of the screen in %.1f rectangles, per frame "
+               "%u us rotation and %u us waiting for the panel",
                static_cast<unsigned>(elapsed), 64000.0f / elapsed,
                static_cast<unsigned>(this->repair_pixels_ * 100 / (64ULL * this->width_ * this->height_)),
-               static_cast<unsigned>(this->repair_us_ / 64), static_cast<unsigned>(this->repair_wait_us_ / 64));
+               this->repair_rects_ / 64.0f, static_cast<unsigned>(this->repair_us_ / 64),
+               static_cast<unsigned>(this->repair_wait_us_ / 64));
+      this->repair_rects_ = 0;
       this->repair_frames_ = 0;
       this->repair_pixels_ = 0;
       this->repair_us_ = 0;

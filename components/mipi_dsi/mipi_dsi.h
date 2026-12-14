@@ -79,6 +79,10 @@ class MipiDsi final : public display::Display {
   // Night-stand colours: every pixel keeps its brightness as a shade of red.
   void set_red_filter(bool on);
   bool red_filter() const { return this->red_filter_; }
+  // The DPI framebuffer on the panel now (portrait, width x height RGB565), for debug captures.
+  const void *visible_frame() const { return this->frame_buffers_[this->visible_buffer_]; }
+  uint32_t panel_width() const { return this->width_; }
+  uint32_t panel_height() const { return this->height_; }
 #endif
 
   void smark_failed(const LogString *message, esp_err_t err);
@@ -95,6 +99,17 @@ class MipiDsi final : public display::Display {
   void dump_config() override;
 
  protected:
+  // A few rectangles, merged only when that costs no extra pixels (or when the list is full, at the
+  // smallest cost), so scattered small changes are rotated one by one rather than as one bounding box.
+  struct Areas {
+    static constexpr uint8_t MAX = 16;
+    lv_area_t area[MAX]{};
+    uint8_t count{0};
+    void add(lv_area_t next);
+    void clear() { this->count = 0; }
+    bool empty() const { return this->count == 0; }
+    uint32_t pixels() const;
+  };
   static bool notify_color_ready(esp_lcd_panel_handle_t panel, esp_lcd_dpi_panel_event_data_t *data, void *context);
 #ifdef USE_LVGL
   enum class SlideState : uint8_t { IDLE, AWAITING_RENDER, PLAYING };
@@ -103,10 +118,10 @@ class MipiDsi final : public display::Display {
   static bool notify_copy_ready(async_memcpy_handle_t dma, async_memcpy_event_t *event, void *context);
   static void defer_lvgl_refresh(lv_event_t *event);
   static void flush_lvgl(lv_display_t *display, const lv_area_t *area, uint8_t *pixels);
-  void render_lvgl_frame_(const uint8_t *pixels, const lv_area_t &dirty);
+  void render_lvgl_frame_(const uint8_t *pixels, const Areas &dirty);
   void rotate_area_(const uint8_t *pixels, const lv_area_t &area, void *destination);
   void apply_red_(const lv_area_t &area, void *destination, bool written_by_dma);
-  void mark_stale_(const lv_area_t &area);
+  void mark_stale_(const Areas &areas);
   void mark_all_stale_except_(uint8_t index);
   lv_area_t full_area_() const;
   bool copy_rows_(const void *source, void *destination, uint16_t source_row, uint16_t destination_row, uint16_t rows);
@@ -133,16 +148,15 @@ class MipiDsi final : public display::Display {
   lv_display_t *lvgl_display_{nullptr};
   lv_display_flush_cb_t original_flush_{nullptr};
   void *incoming_frame_{nullptr};
-  // Area of each DPI framebuffer that no longer matches LVGL's (always complete) draw buffer.
-  lv_area_t stale_[SYNC_BUFFER_COUNT]{};
-  bool stale_any_[SYNC_BUFFER_COUNT]{};
-  // Union of the areas LVGL flushed in the current refresh.
-  lv_area_t frame_dirty_{};
-  bool frame_dirty_any_{false};
+  // Areas of each DPI framebuffer that no longer match LVGL's (always complete) draw buffer.
+  Areas stale_[SYNC_BUFFER_COUNT]{};
+  // The areas LVGL flushed in the current refresh.
+  Areas frame_dirty_{};
   uint32_t repair_frames_{0};
   uint64_t repair_pixels_{0};
   uint32_t repair_us_{0};
   uint32_t repair_wait_us_{0};   // blocked on the previous swap or copy
+  uint32_t repair_rects_{0};
   uint32_t repair_started_ms_{0};
   SlideState slide_state_{SlideState::IDLE};
   bool refresh_after_slide_{false};

@@ -1250,9 +1250,8 @@ interval:
           phase = !phase;
           for (int i = 0; i < ${sky_xmas_bulbs}; i++) {
             lv_obj_t *bulb = lv_obj_get_child(lights, ${sky_xmas_wires} + i);
-            const bool bright = (i % 2 == 0) == phase;
-            lv_obj_set_style_bg_opa(bulb, bright ? LV_OPA_COVER : 140, LV_PART_MAIN);
-            lv_obj_set_style_shadow_opa(bulb, bright ? 153 : 40, LV_PART_MAIN);
+            // One opacity for the bulb and its glow together; the glow itself comes from the shadow cache.
+            lv_obj_set_style_opa(bulb, (i % 2 == 0) == phase ? LV_OPA_COVER : 110, LV_PART_MAIN);
           }
   # Ends Yoshi's short poses (greeting, stretch) on time.
   - interval: 5s

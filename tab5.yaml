@@ -236,14 +236,13 @@ binary_sensor:
   - platform: status
     name: Status
   # IP2326 status output. Without a battery the charger blinks it about twice a second, so it is
-  # read here and reported (debounced) only while a battery is fitted.
-  - platform: gpio
+  # read here and reported (debounced) only while a battery is fitted. The interval below reads it
+  # every 250 ms, fast enough to see every change of that blinking (slower sampling could land on
+  # the same phase each time); a gpio binary sensor would read the I/O expander over I2C on every
+  # loop pass.
+  - platform: template
     id: charge_status_pin
     internal: true
-    pin:
-      pi4ioe5v6408: power_io
-      number: 6
-      mode: INPUT_PULLDOWN
     on_state:
       - lambda: |-
           static uint32_t window_start = 0;
@@ -264,3 +263,14 @@ binary_sensor:
       return id(charge_status_pin).state;
     filters:
       - delayed_on_off: 5s
+interval:
+  # The charger's status pin (see charge_status_pin).
+  - interval: 250ms
+    then:
+      - lambda: |-
+          static bool configured = false;
+          if (!configured) {
+            id(power_io).pin_mode(6, gpio::FLAG_INPUT | gpio::FLAG_PULLDOWN);
+            configured = true;
+          }
+          id(charge_status_pin).publish_state(id(power_io).digital_read(6));
