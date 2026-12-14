@@ -145,7 +145,7 @@ api:
           - script.execute: {id: update_connection, online: false}
 
   actions:
-    # Sent by the Tab5 Dashboard automation: today's summary, the next 12 hours and the next 7 days.
+    # Sent by the Tab5 Dashboard automation: today's summary, the next 12 hours, and today with the next 5 days.
     - action: panel_forecast
       variables:
         summary: string
@@ -234,10 +234,9 @@ api:
                 {id(fc_d3_day), id(fc_d3_icon), id(fc_d3_rain), id(fc_d3_low), id(fc_d3_range), id(fc_d3_high)},
                 {id(fc_d4_day), id(fc_d4_icon), id(fc_d4_rain), id(fc_d4_low), id(fc_d4_range), id(fc_d4_high)},
                 {id(fc_d5_day), id(fc_d5_icon), id(fc_d5_rain), id(fc_d5_low), id(fc_d5_range), id(fc_d5_high)},
-                {id(fc_d6_day), id(fc_d6_icon), id(fc_d6_rain), id(fc_d6_low), id(fc_d6_range), id(fc_d6_high)},
             };
             const size_t day_count = std::min({days.size(), day_icons.size(), day_lows.size(), day_highs.size(),
-                                               day_rain.size(), static_cast<size_t>(7)});
+                                               day_rain.size(), std::size(day_widgets)});
             float lowest = NAN, highest = NAN;
             for (size_t i = 0; i < day_count; i++) {
               if (std::isfinite(day_lows[i])) lowest = std::isfinite(lowest) ? std::min(lowest, day_lows[i]) : day_lows[i];
@@ -245,7 +244,7 @@ api:
             }
             const float span = std::isfinite(lowest) && std::isfinite(highest) && highest > lowest ? highest - lowest : 1.0f;
             constexpr int32_t TRACK = 302;
-            for (size_t i = 0; i < 7; i++) {
+            for (size_t i = 0; i < std::size(day_widgets); i++) {
               const auto &w = day_widgets[i];
               const bool known = i < day_count && std::isfinite(day_lows[i]) && std::isfinite(day_highs[i]);
               lv_label_set_text(w.day, i < day_count ? days[i].c_str() : "--");

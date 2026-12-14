@@ -59,16 +59,16 @@ esphome:
             lv_bar_set_value(hb[i], rain[i], LV_ANIM_OFF);
             lv_label_set_text(hr[i], str_sprintf("%d%%", rain[i]).c_str());
           }
-          const char *days[] = {"Today", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-          image::Image *dicons[] = {id(img_wx_cloud), id(img_wx_rain), id(img_wx_part), id(img_wx_sun), id(img_wx_cloud), id(img_wx_rain), id(img_wx_part)};
-          const int lows[] = {6, 5, 3, 1, 4, 6, 5}, highs[] = {8, 9, 7, 6, 8, 10, 9}, drain[] = {70, 80, 20, 0, 10, 70, 30};
-          lv_obj_t *dd[] = {id(fc_d0_day), id(fc_d1_day), id(fc_d2_day), id(fc_d3_day), id(fc_d4_day), id(fc_d5_day), id(fc_d6_day)};
-          lv_obj_t *di[] = {id(fc_d0_icon), id(fc_d1_icon), id(fc_d2_icon), id(fc_d3_icon), id(fc_d4_icon), id(fc_d5_icon), id(fc_d6_icon)};
-          lv_obj_t *dr[] = {id(fc_d0_rain), id(fc_d1_rain), id(fc_d2_rain), id(fc_d3_rain), id(fc_d4_rain), id(fc_d5_rain), id(fc_d6_rain)};
-          lv_obj_t *dl[] = {id(fc_d0_low), id(fc_d1_low), id(fc_d2_low), id(fc_d3_low), id(fc_d4_low), id(fc_d5_low), id(fc_d6_low)};
-          lv_obj_t *dg[] = {id(fc_d0_range), id(fc_d1_range), id(fc_d2_range), id(fc_d3_range), id(fc_d4_range), id(fc_d5_range), id(fc_d6_range)};
-          lv_obj_t *dh[] = {id(fc_d0_high), id(fc_d1_high), id(fc_d2_high), id(fc_d3_high), id(fc_d4_high), id(fc_d5_high), id(fc_d6_high)};
-          for (int i = 0; i < 7; i++) {
+          const char *days[] = {"Today", "Mon", "Tue", "Wed", "Thu", "Fri"};
+          image::Image *dicons[] = {id(img_wx_cloud), id(img_wx_rain), id(img_wx_part), id(img_wx_sun), id(img_wx_cloud), id(img_wx_rain)};
+          const int lows[] = {6, 5, 3, 1, 4, 6}, highs[] = {8, 9, 7, 6, 8, 10}, drain[] = {70, 80, 20, 0, 10, 70};
+          lv_obj_t *dd[] = {id(fc_d0_day), id(fc_d1_day), id(fc_d2_day), id(fc_d3_day), id(fc_d4_day), id(fc_d5_day)};
+          lv_obj_t *di[] = {id(fc_d0_icon), id(fc_d1_icon), id(fc_d2_icon), id(fc_d3_icon), id(fc_d4_icon), id(fc_d5_icon)};
+          lv_obj_t *dr[] = {id(fc_d0_rain), id(fc_d1_rain), id(fc_d2_rain), id(fc_d3_rain), id(fc_d4_rain), id(fc_d5_rain)};
+          lv_obj_t *dl[] = {id(fc_d0_low), id(fc_d1_low), id(fc_d2_low), id(fc_d3_low), id(fc_d4_low), id(fc_d5_low)};
+          lv_obj_t *dg[] = {id(fc_d0_range), id(fc_d1_range), id(fc_d2_range), id(fc_d3_range), id(fc_d4_range), id(fc_d5_range)};
+          lv_obj_t *dh[] = {id(fc_d0_high), id(fc_d1_high), id(fc_d2_high), id(fc_d3_high), id(fc_d4_high), id(fc_d5_high)};
+          for (int i = 0; i < 6; i++) {
             lv_label_set_text(dd[i], days[i]);
             lv_image_set_src(di[i], dicons[i]->get_lv_image_dsc());
             lv_label_set_text(dr[i], str_sprintf("%d%%", drain[i]).c_str());
