@@ -2,7 +2,7 @@
 
 The panel keeps a warm canvas and an evergreen accent, and gives each of the six panes one illustrated hero card in its own colour: a green weather scene on Home (a starry sky with tonight's moon phase after sunset), a blue sky on Forecast, a hanging lamp on Lights & TV, a teal purifier band on Air & Comfort, a bolt and pylons on Power, and a tiled floor plan with presence on Doors & Alerts. Large numerals and word labels keep it readable at arm's length.
 
-![Home pane with the clock and weather scene, living-room gauge, quick tiles and an alert](tab5-home.png)
+![Home pane with the clock and weather scene, living-room gauge, quick tiles and an alert](screens/1-home-light.png)
 
 The preview is rendered by LVGL with sample readings (`tools/design-preview.yaml`).
 
