@@ -2,8 +2,10 @@
 (fonts, images, themed styles), dashboard-theme.h (the palette for C++), dashboard-entities.yaml and
 home-assistant/tab5-dashboard.yaml (entity mappings and the automation).
 
-Sources in tools/dashboard/: theme.py (colours, roles), ui.py (grid, widget builders), panes.py (panes and
-dialogs), floorplan.py (Doors & Alerts plan), entities.py and automation.yaml (entities), build.py (assets and
+The home (panes, rooms, devices, entities) is house.yaml at the repository root, or the file TAB5_HOUSE names.
+
+Sources in tools/dashboard/: house.py (loads and checks house.yaml), theme.py (colours, roles), ui.py (grid,
+widget builders), panes.py (panes and dialogs), floorplan.py (Doors & Alerts plan), entities.py and automation.yaml (entities), build.py (assets and
 file assembly).
 
 Usage, from anywhere:  python3 tools/lay_out_panes.py [--check]

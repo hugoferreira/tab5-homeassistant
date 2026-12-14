@@ -17,9 +17,8 @@ script:
     then:
       - lambda: |-
           const bool night = id(sun_state).state == "below_horizon";
-          tab5_scene::refresh_yoshi({id(bedroom_presence).state || id(living_presence).state, night,
-                                     id(kitchen_leak_source).state == "on" || id(storage_leak_source).state == "on",
-                                     id(entrance_source).state == "on", id(sun_state).has_state()});
+          tab5_scene::refresh_yoshi({tab5_panes::anyone_home(), night, tab5_panes::any_leak(),
+                                     tab5_panes::watched_open(), id(sun_state).has_state()});
           if (night && !id(golden_night).is_running()) id(golden_night)->execute();
 
   # At night Yoshi sleeps in a spot picked at random (golden.NIGHT_SPOTS) and every 15-45 minutes wakes, circles
