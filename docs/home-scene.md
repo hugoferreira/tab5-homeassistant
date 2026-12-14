@@ -66,13 +66,13 @@ The screensaver is the same scene full screen, drawn by a second set of widgets 
 
 Every position in `sky.py` and `festive.py` is in hero units (the 640 × 520 hero). A `Stage` says how the scene is drawn: `CARD` at one pixel a unit with the card's rounded corners, `FULL` at 720 / 520 ≈ 1.385 pixels a unit, square, and 1280 / 1.385 ≈ 924 units wide. The hero's 640 units therefore keep their places full screen, and what lies past x = 640 is drawn only there:
 
-- the hills go on to the right, behind a far ridge that rises towards the right edge;
+- the hills go on to the right, with a low far ridge behind them (low enough that rain and snow, which fall behind the landscape, still show);
 - five more far pines and four more near ones, each with its own snow in snowy weather;
 - a pond with reeds in front of the near pines;
 - a second cloud in the back and front cloud masks, and the far clouds raised above the ridge;
 - rain, snow, fog, puddles, Easter eggs, confetti, fireworks, lanterns and bats spread over the wider sky and land.
 
-The house, Yoshi, the Christmas lights, the bunting and the other decorations are the hero's, scaled. Every picture on the full stage is drawn again at its scale rather than enlarged: `images/render.py` writes `<name>_fs.png` from the same SVG (Yoshi at 177 × 133, the moon at 136 px, the landscape at 1280 × 443), and draws the sky's masks over the exact pixels they cover there (`Stage.box`), so the snow lines up with the roof and the pines. The text uses fonts at the same scale: 176 px for the clock, 88 for the temperature, 36 and 30 for the two lines.
+The house, Yoshi, the Christmas lights, the bunting and the other decorations are the hero's, scaled. Every picture on the full stage is drawn again at its scale rather than enlarged: `images/render.py` writes `<name>_fs.png` from the same SVG (Yoshi at 177 × 133, the moon at 136 px, the landscape at 1280 × 360), and draws the sky's masks over the exact pixels they cover there (`Stage.box`), so the snow lines up with the roof and the pines. The text uses fonts at the same scale: 176 px for the clock, 88 for the temperature, 36 and 30 for the two lines.
 
 ### Views in scene.h
 

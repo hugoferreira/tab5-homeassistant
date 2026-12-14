@@ -148,7 +148,7 @@ class Stage:
 
 CARD = Stage('card', '', 1, HERO_W, 32, LAND_Y, tuple(FAR_PINES), tuple(MID_PINES),
              {n: (p,) for n, p in PUFFS.items()}, tuple(PUDDLES), tuple(STARS))
-FULL = Stage('full', '_fs', FULL_K, FULL_W, 0, 200, tuple(FAR_PINES + FULL_FAR_PINES),
+FULL = Stage('full', '_fs', FULL_K, FULL_W, 0, 260, tuple(FAR_PINES + FULL_FAR_PINES),
              tuple(MID_PINES + FULL_MID_PINES), FULL_PUFFS,
              tuple(PUDDLES + FULL_PUDDLES), tuple(_stars(round(len(STARS) * FULL_W / HERO_W), FULL_W)))
 STAGES = (CARD, FULL)
