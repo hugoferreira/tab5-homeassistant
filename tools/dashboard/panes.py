@@ -60,10 +60,10 @@ def layer(r, id, children):
 def festive_sky(r):
     """Festivities behind the landscape (festive.py): fireworks, São João's lanterns, Halloween's bats.
     update_festivity shows them and the 80 ms interval in dashboard-state moves them."""
+    # One object per burst: its sparks are drawn by a draw callback (dashboard-state), centred in the square,
+    # with room below for the sparks' fall.
     span = 2 * (festive.BURST_R + festive.SPARK)
-    burst = lambda i: box(0, 0, span, span, id=f'fest_burst_{i}', hidden=True, bg_opa='TRANSP', children=[
-        box(span // 2, span // 2, festive.SPARK, festive.SPARK, radius=festive.SPARK // 2, bg_color=0xFFFEFA)
-        for _ in range(festive.SPARKS)])
+    burst = lambda i: box(0, 0, span, span + festive.SPARK_FALL, id=f'fest_burst_{i}', hidden=True, bg_opa='TRANSP')
     bat = lambda i: {'animimg': dict(id=f'fest_bat_{i}', x=-60, y=0, src=['img_fest_bat_0', 'img_fest_bat_1'],
                                      duration='300ms', auto_start=True, image_recolor=0x0B0D14,
                                      image_recolor_opa='COVER')}

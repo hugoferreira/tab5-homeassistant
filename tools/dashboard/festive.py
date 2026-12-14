@@ -22,6 +22,7 @@ NAMES = ['none', 'nye', 'newyear', 'saojoao', 'easter', 'halloween', 'bonfire', 
 FIREWORKS = 6          # burst slots; the volley uses all of them, an ordinary night two or three
 SPARKS = 12
 SPARK = 4
+SPARK_FALL = 10       # how far the sparks drop as a burst fades
 BURST_R = 40           # final radius of a burst, px
 BURST_ZONES = [(440, 36, 620, 220), (60, 250, 620, 320)]  # clear of the clock and the text
 FIREWORK_COLOURS = [0xF0C75E, 0xE5484D, 0x4C8DD6, 0x46A758, 0xE38FD8, 0xFFFEFA]

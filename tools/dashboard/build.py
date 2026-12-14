@@ -69,6 +69,7 @@ def dashboard_ui():
         day_sky=f'0x{sky.SKY["day"]:06X}', night_sky=f'0x{sky.SKY["night"]:06X}',
         xmas_wires=len(sky.xmas()[0]), xmas_bulbs=len(sky.xmas()[1]),
         fest_bursts=festive.FIREWORKS, fest_sparks=festive.SPARKS, fest_burst_r=festive.BURST_R,
+        fest_spark=festive.SPARK, fest_spark_fall=festive.SPARK_FALL,
         fest_lanterns=festive.LANTERNS, fest_bats=festive.BATS, fest_hat_w=festive.HAT[0], fest_hat_h=festive.HAT[1],
         fest_zones=', '.join(f'{{{x0}, {y0}, {x1}, {y1}}}' for x0, y0, x1, y1 in festive.BURST_ZONES),
         fest_colours=', '.join(f'0x{c:06X}' for c in festive.FIREWORK_COLOURS)).items())

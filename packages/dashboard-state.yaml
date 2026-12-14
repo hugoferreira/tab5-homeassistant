@@ -1169,9 +1169,41 @@ interval:
           if (!lv_obj_is_hidden(fireworks)) {
             static const int zones[][4] = {${sky_fest_zones}};
             static const uint32_t colours[] = {${sky_fest_colours}};
-            constexpr int BURSTS = ${sky_fest_bursts}, SPARKS = ${sky_fest_sparks}, R = ${sky_fest_burst_r}, LIFE = 18;
-            static int age[BURSTS], wait[BURSTS];
-            static bool live[BURSTS];
+            constexpr int BURSTS = ${sky_fest_bursts}, LIFE = 18;
+            // Each burst is one object; this callback draws its sparks for the burst's age, so a tick changes
+            // a number and invalidates one object instead of moving a dozen.
+            struct Burst { int age, wait; bool live; uint32_t colour; float spin; };
+            static Burst bursts[BURSTS];
+            static bool hooked = false;
+            if (!hooked) {
+              hooked = true;
+              for (int i = 0; i < BURSTS; i++) {
+                lv_obj_add_event_cb(lv_obj_get_child(fireworks, i), [](lv_event_t *event) {
+                  constexpr int SPARKS = ${sky_fest_sparks}, R = ${sky_fest_burst_r}, SPARK = ${sky_fest_spark};
+                  constexpr int FALL = ${sky_fest_spark_fall};
+                  const auto *b = static_cast<const Burst *>(lv_event_get_user_data(event));
+                  if (!b->live) return;
+                  lv_area_t box;
+                  lv_obj_get_coords(lv_event_get_target_obj(event), &box);
+                  const float t = static_cast<float>(b->age) / LIFE, r = R * (1.0f - (1.0f - t) * (1.0f - t));
+                  const int cx = box.x1 + R + SPARK, cy = box.y1 + R + SPARK + static_cast<int>(FALL * t * t);
+                  lv_draw_rect_dsc_t spark;
+                  lv_draw_rect_dsc_init(&spark);
+                  spark.bg_color = lv_color_hex(b->colour);
+                  spark.bg_opa = static_cast<lv_opa_t>(t < 0.55f ? 255.0f : 255 * (1.0f - t) / 0.45f);
+                  spark.radius = LV_RADIUS_CIRCLE;
+                  for (int k = 0; k < SPARKS; k++) {
+                    const float angle = 6.2832f * k / SPARKS + b->spin;
+                    lv_area_t at;
+                    at.x1 = cx + static_cast<int>(r * cosf(angle)) - SPARK / 2;
+                    at.y1 = cy + static_cast<int>(r * sinf(angle)) - SPARK / 2;
+                    at.x2 = at.x1 + SPARK - 1;
+                    at.y2 = at.y1 + SPARK - 1;
+                    lv_draw_rect(lv_event_get_layer(event), &spark, &at);
+                  }
+                }, LV_EVENT_DRAW_MAIN, &bursts[i]);
+              }
+            }
             auto now = id(panel_time).now();
             const int minute = now.is_valid() ? now.hour * 60 + now.minute : 0, fest = id(festivity);
             int slots = 0, pause = 40;
@@ -1183,31 +1215,20 @@ interval:
             else if (fest == 6 && minute < 23 * 60) slots = 3;
             for (int i = 0; i < BURSTS; i++) {
               lv_obj_t *burst = lv_obj_get_child(fireworks, i);
-              const int span = lv_obj_get_width(burst);
-              if (live[i]) {
-                const float t = static_cast<float>(++age[i]) / LIFE, r = R * (1.0f - (1.0f - t) * (1.0f - t));
-                for (int k = 0; k < SPARKS; k++) {
-                  const float angle = 6.2832f * k / SPARKS + i;
-                  lv_obj_set_pos(lv_obj_get_child(burst, k), span / 2 + r * cosf(angle) - 2, span / 2 + r * sinf(angle) + 10 * t * t - 2);
-                }
-                lv_obj_set_style_opa(burst, static_cast<lv_opa_t>(t < 0.55f ? 255.0f : 255 * (1.0f - t) / 0.45f), LV_PART_MAIN);
-                if (age[i] >= LIFE) {
-                  live[i] = false;
-                  wait[i] = pause / 2 + rnd(pause);
+              Burst &b = bursts[i];
+              if (b.live) {
+                if (++b.age >= LIFE) {
+                  b.live = false;
+                  b.wait = pause / 2 + rnd(pause);
                   lv_obj_set_hidden(burst, true);
+                } else {
+                  lv_obj_invalidate(burst);
                 }
-              } else if (i < slots && --wait[i] <= 0) {
+              } else if (i < slots && --b.wait <= 0) {
                 const int *zone = zones[rnd(sizeof(zones) / sizeof(zones[0]))];
-                lv_obj_set_pos(burst, zone[0] + rnd(zone[2] - zone[0]) - span / 2, zone[1] + rnd(zone[3] - zone[1]) - span / 2);
-                const lv_color_t colour = lv_color_hex(colours[rnd(sizeof(colours) / sizeof(colours[0]))]);
-                for (int k = 0; k < SPARKS; k++) {
-                  lv_obj_t *spark = lv_obj_get_child(burst, k);
-                  lv_obj_set_style_bg_color(spark, colour, LV_PART_MAIN);
-                  lv_obj_set_pos(spark, span / 2 - 2, span / 2 - 2);
-                }
-                lv_obj_set_style_opa(burst, LV_OPA_COVER, LV_PART_MAIN);
-                age[i] = 0;
-                live[i] = true;
+                const int w = lv_obj_get_width(burst);
+                lv_obj_set_pos(burst, zone[0] + rnd(zone[2] - zone[0]) - w / 2, zone[1] + rnd(zone[3] - zone[1]) - w / 2);
+                b = Burst{0, 0, true, colours[rnd(sizeof(colours) / sizeof(colours[0]))], static_cast<float>(rnd(628)) / 100};
                 lv_obj_set_hidden(burst, false);
               }
             }

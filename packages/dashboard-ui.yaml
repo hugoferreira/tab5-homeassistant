@@ -16,6 +16,8 @@ substitutions:
   sky_fest_bursts: "6"
   sky_fest_sparks: "12"
   sky_fest_burst_r: "40"
+  sky_fest_spark: "4"
+  sky_fest_spark_fall: "10"
   sky_fest_lanterns: "7"
   sky_fest_bats: "3"
   sky_fest_hat_w: "22"
