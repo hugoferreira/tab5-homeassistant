@@ -376,11 +376,12 @@ inline void render_card(View &v, const Card &card) {
   if (v.laid_out != line.name) {  // the name's width needs a layout pass: only when it changes
     v.laid_out = line.name;
     lv_obj_update_layout(v.name);
-    const int32_t left = std::max<int32_t>(lv_obj_get_x(v.name) + lv_obj_get_width(v.name) + 10, 110);
-    const int32_t right = lv_obj_get_x(lv_obj_get_parent(v.dir[0])) - 8;
+    using namespace tab5_layout;
+    const int32_t left = std::max<int32_t>(lv_obj_get_x(v.name) + lv_obj_get_width(v.name) + 10, TUBE_STATION_MIN_X);
+    const int32_t right = lv_obj_get_x(lv_obj_get_parent(v.dir[0])) - TUBE_STATION_GAP;
     lv_obj_set_x(v.station, left);
     lv_obj_set_width(v.station, right - left);
-    lv_obj_set_width(v.station_label, right - left - 40);
+    lv_obj_set_width(v.station_label, right - left - TUBE_STATION_TEXT);
   }
   const char only = only_direction(card);
   for (int k = 0; k < 2; k++) {
@@ -414,7 +415,7 @@ inline void render_card(View &v, const Card &card) {
     tab5_dashboard::style_text_color(row.note, lv_color_hex(is_catch ? c(ACCENT_INK) : c(MUTED)), LV_PART_MAIN);
     tab5_dashboard::label_text(row.mins, m == 0 ? "Due" : std::to_string(m).c_str());
     tab5_dashboard::label_text(row.unit, m == 0 ? "" : "min");
-    lv_obj_set_x(row.mins, m == 0 ? -10 : -48);
+    lv_obj_set_x(row.mins, m == 0 ? tab5_layout::TUBE_UNIT_X : tab5_layout::TUBE_MINS_X);
   }
 }
 

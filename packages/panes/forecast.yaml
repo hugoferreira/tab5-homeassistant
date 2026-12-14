@@ -36,13 +36,12 @@
         y: 0
         width: 12
         height: 12
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_accent
         radius: 6
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_accent
         align: LEFT_MID
 - obj:
     id: art_forecast_hero
@@ -50,10 +49,7 @@
     y: 100
     width: 460
     height: 520
-    bg_opa: TRANSP
-    border_width: 0
-    pad_all: 0
-    radius: 0
+    styles: s_plain
     clickable: false
     scrollable: false
 - label:
@@ -92,10 +88,8 @@
     y: 438
     width: 188
     height: 70
-    bg_opa: COVER
+    styles: s_box
     radius: 18
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     bg_color: '0x2F5470'
@@ -120,10 +114,8 @@
     y: 438
     width: 188
     height: 70
-    bg_opa: COVER
+    styles: s_box
     radius: 18
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     bg_color: '0x2F5470'
@@ -148,10 +140,8 @@
     y: 520
     width: 188
     height: 70
-    bg_opa: COVER
+    styles: s_box
     radius: 18
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     bg_color: '0x2F5470'
@@ -176,10 +166,8 @@
     y: 520
     width: 188
     height: 70
-    bg_opa: COVER
+    styles: s_box
     radius: 18
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     bg_color: '0x2F5470'
@@ -204,13 +192,13 @@
     y: 100
     width: 700
     height: 236
-    bg_opa: COVER
+    styles:
+    - s_box
+    - b_card
     radius: 32
-    border_width: 1
-    pad_all: 0
     clickable: false
     scrollable: false
-    styles: b_card
+    border_width: 1
     widgets:
     - label:
         x: 24
@@ -231,13 +219,13 @@
         y: 56
         width: 50
         height: 172
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_sage
         radius: 20
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_sage
+        bg_opa: COVER
         widgets:
         - label:
             x: 0
@@ -288,12 +276,11 @@
         y: 56
         width: 50
         height: 172
-        bg_opa: TRANSP
+        styles: s_box
         radius: 20
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
+        bg_opa: TRANSP
         widgets:
         - label:
             x: 0
@@ -344,12 +331,11 @@
         y: 56
         width: 50
         height: 172
-        bg_opa: TRANSP
+        styles: s_box
         radius: 20
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
+        bg_opa: TRANSP
         widgets:
         - label:
             x: 0
@@ -400,12 +386,11 @@
         y: 56
         width: 50
         height: 172
-        bg_opa: TRANSP
+        styles: s_box
         radius: 20
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
+        bg_opa: TRANSP
         widgets:
         - label:
             x: 0
@@ -456,12 +441,11 @@
         y: 56
         width: 50
         height: 172
-        bg_opa: TRANSP
+        styles: s_box
         radius: 20
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
+        bg_opa: TRANSP
         widgets:
         - label:
             x: 0
@@ -512,12 +496,11 @@
         y: 56
         width: 50
         height: 172
-        bg_opa: TRANSP
+        styles: s_box
         radius: 20
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
+        bg_opa: TRANSP
         widgets:
         - label:
             x: 0
@@ -568,12 +551,11 @@
         y: 56
         width: 50
         height: 172
-        bg_opa: TRANSP
+        styles: s_box
         radius: 20
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
+        bg_opa: TRANSP
         widgets:
         - label:
             x: 0
@@ -624,12 +606,11 @@
         y: 56
         width: 50
         height: 172
-        bg_opa: TRANSP
+        styles: s_box
         radius: 20
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
+        bg_opa: TRANSP
         widgets:
         - label:
             x: 0
@@ -680,12 +661,11 @@
         y: 56
         width: 50
         height: 172
-        bg_opa: TRANSP
+        styles: s_box
         radius: 20
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
+        bg_opa: TRANSP
         widgets:
         - label:
             x: 0
@@ -736,12 +716,11 @@
         y: 56
         width: 50
         height: 172
-        bg_opa: TRANSP
+        styles: s_box
         radius: 20
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
+        bg_opa: TRANSP
         widgets:
         - label:
             x: 0
@@ -792,12 +771,11 @@
         y: 56
         width: 50
         height: 172
-        bg_opa: TRANSP
+        styles: s_box
         radius: 20
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
+        bg_opa: TRANSP
         widgets:
         - label:
             x: 0
@@ -848,12 +826,11 @@
         y: 56
         width: 50
         height: 172
-        bg_opa: TRANSP
+        styles: s_box
         radius: 20
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
+        bg_opa: TRANSP
         widgets:
         - label:
             x: 0
@@ -904,13 +881,13 @@
     y: 360
     width: 700
     height: 260
-    bg_opa: COVER
+    styles:
+    - s_box
+    - b_card
     radius: 32
-    border_width: 1
-    pad_all: 0
     clickable: false
     scrollable: false
-    styles: b_card
+    border_width: 1
     widgets:
     - label:
         x: 28
@@ -946,13 +923,12 @@
         y: 28
         width: 302
         height: 8
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_bar
         radius: 4
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_bar
         id: fc_d0_track
         widgets:
         - obj:
@@ -960,10 +936,8 @@
             y: 0
             width: 0
             height: 8
-            bg_opa: COVER
+            styles: s_box
             radius: 4
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             bg_color: '0xD9A42E'
@@ -973,14 +947,14 @@
             y: -2
             width: 12
             height: 12
-            bg_opa: COVER
+            styles:
+            - s_box
+            - b_ink
             radius: 6
-            border_width: 2
-            pad_all: 0
             clickable: false
             scrollable: false
-            styles: b_ink
             id: fc_now_marker
+            border_width: 2
             hidden: true
     - label:
         x: 632
@@ -1024,13 +998,12 @@
         y: 68
         width: 302
         height: 8
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_bar
         radius: 4
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_bar
         id: fc_d1_track
         widgets:
         - obj:
@@ -1038,10 +1011,8 @@
             y: 0
             width: 0
             height: 8
-            bg_opa: COVER
+            styles: s_box
             radius: 4
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             bg_color: '0xD9A42E'
@@ -1088,13 +1059,12 @@
         y: 108
         width: 302
         height: 8
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_bar
         radius: 4
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_bar
         id: fc_d2_track
         widgets:
         - obj:
@@ -1102,10 +1072,8 @@
             y: 0
             width: 0
             height: 8
-            bg_opa: COVER
+            styles: s_box
             radius: 4
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             bg_color: '0xD9A42E'
@@ -1152,13 +1120,12 @@
         y: 148
         width: 302
         height: 8
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_bar
         radius: 4
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_bar
         id: fc_d3_track
         widgets:
         - obj:
@@ -1166,10 +1133,8 @@
             y: 0
             width: 0
             height: 8
-            bg_opa: COVER
+            styles: s_box
             radius: 4
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             bg_color: '0xD9A42E'
@@ -1216,13 +1181,12 @@
         y: 188
         width: 302
         height: 8
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_bar
         radius: 4
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_bar
         id: fc_d4_track
         widgets:
         - obj:
@@ -1230,10 +1194,8 @@
             y: 0
             width: 0
             height: 8
-            bg_opa: COVER
+            styles: s_box
             radius: 4
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             bg_color: '0xD9A42E'
@@ -1280,13 +1242,12 @@
         y: 228
         width: 302
         height: 8
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_bar
         radius: 4
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_bar
         id: fc_d5_track
         widgets:
         - obj:
@@ -1294,10 +1255,8 @@
             y: 0
             width: 0
             height: 8
-            bg_opa: COVER
+            styles: s_box
             radius: 4
-            border_width: 0
-            pad_all: 0
             clickable: false
             scrollable: false
             bg_color: '0xD9A42E'
@@ -1315,9 +1274,7 @@
     y: -34
     width: 172
     height: 10
-    bg_opa: TRANSP
-    border_width: 0
-    pad_all: 0
+    styles: s_plain
     clickable: false
     scrollable: false
     widgets:
@@ -1326,82 +1283,75 @@
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 22
         y: 0
         width: 40
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_accent
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_accent
     - obj:
         x: 74
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 96
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 118
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 140
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 162
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot

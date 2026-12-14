@@ -130,6 +130,7 @@ inline constexpr int SPARK = {festive.SPARK}, SPARK_FALL = {festive.SPARK_FALL};
 inline constexpr int16_t BURST_ZONES[{len(sky.STAGES)}][{len(festive.BURST_ZONES)}][4] = {{{zones}}};  // [view]
 inline constexpr uint32_t FIREWORK_COLOURS[] = {{{', '.join(map(_hex, festive.FIREWORK_COLOURS))}}};
 inline constexpr int LANTERNS = {festive.LANTERNS}, BATS = {festive.BATS};
+inline constexpr int LANTERN_RISE_LOW = {festive.LANTERN_RISE[0]}, LANTERN_RISE_HIGH = {festive.LANTERN_RISE[1]};  // they start behind the hills
 
 // ---- Yoshi (golden.py)
 struct Pose {{ const char *name; uint8_t frames; uint16_t ms; uint8_t order[{max_frames}]; int16_t hat_x, hat_y, hat_deg; }};

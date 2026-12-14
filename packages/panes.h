@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -16,6 +17,7 @@
 #include "esphome/core/log.h"
 #include "lvgl.h"
 #include "dashboard-format.h"
+#include "dashboard-panes.h"
 #include "dashboard-theme.h"
 
 namespace tab5_panes {
@@ -72,6 +74,19 @@ struct Quality {  // an air-quality reading on an Air & Comfort card
   lv_obj_t *chip;
 };
 
+// The main light, the purifier and the media player have one place each on the panes; the Status dialog's choices.
+// Lists in the order of their steps and options (dashboard-panes.h).
+struct Controls {
+  std::vector<lv_obj_t *> light;   // every main-light control: enabled while the light reports on or off
+  std::vector<lv_obj_t *> levels, tones;  // its brightness and white-tone presets
+  std::vector<lv_obj_t *> fan;     // every purifier control
+  std::vector<lv_obj_t *> speeds;  // its speed presets; fan_off: the Off button
+  lv_obj_t *fan_off{nullptr};
+  std::vector<lv_obj_t *> media;   // the media player's controls
+  std::vector<lv_obj_t *> savers;  // the screensaver delays
+  std::vector<std::pair<lv_obj_t *, lv_obj_t *>> themes;  // (button, icon)
+};
+
 struct Widgets {
   lv_obj_t *watts_total{nullptr};
   lv_obj_t *home_alert{nullptr}, *home_alert_bar{nullptr}, *alerts_count{nullptr};
@@ -88,13 +103,47 @@ struct State {
   std::vector<Quality> quality;
   std::vector<lv_obj_t *> switches;  // the other lights' switches, disabled while Home Assistant is away
   std::vector<lv_obj_t *> links;     // each pane's connection pill
+  Controls controls;
   Widgets w;
 };
 inline State s;
 
-// Home Assistant went away: the listed switches wait for it to report their entities again.
+inline void enable_all(const std::vector<lv_obj_t *> &widgets, bool enabled) {
+  for (auto *widget : widgets) {
+    if (enabled) lv_obj_remove_state(widget, LV_STATE_DISABLED);
+    else lv_obj_add_state(widget, LV_STATE_DISABLED);
+  }
+}
+
+// Checks the preset nearest `value` (none when it isn't a number).
+template<size_t N> void check_nearest(const std::vector<lv_obj_t *> &buttons, const float (&steps)[N], float value) {
+  const int chosen = std::isfinite(value) ? nearest(value, steps) : -1;
+  for (size_t i = 0; i < buttons.size() && i < N; i++) check(buttons[i], static_cast<int>(i) == chosen);
+}
+
+// Home Assistant went away: every control waits for it to report its entity again.
 inline void disable_switches() {
-  for (auto *button : s.switches) lv_obj_add_state(button, LV_STATE_DISABLED);
+  enable_all(s.switches, false);
+  enable_all(s.controls.light, false);
+  enable_all(s.controls.fan, false);
+  enable_all(s.controls.media, false);
+}
+
+// The purifier's state and speed (%): the Off button, or the speed preset nearest the speed.
+inline void show_fan(const std::string &state, float speed) {
+  check(s.controls.fan_off, state == "off");
+  check_nearest(s.controls.speeds, tab5_layout::FAN_SPEEDS, state == "on" ? speed : NAN);
+}
+
+// The Status dialog's screensaver and theme buttons follow the selects.
+inline void show_choices(const std::string &saver, const std::string &theme) {
+  for (size_t i = 0; i < s.controls.savers.size() && i < std::size(tab5_layout::SCREENSAVER); i++)
+    check(s.controls.savers[i], saver == tab5_layout::SCREENSAVER[i]);
+  for (size_t i = 0; i < s.controls.themes.size() && i < std::size(tab5_layout::THEMES); i++) {
+    const bool chosen = theme == tab5_layout::THEMES[i];
+    check(s.controls.themes[i].first, chosen);
+    style_image_recolor(s.controls.themes[i].second, lv_color_hex(chosen ? 0xFFFEFA : c(INK)));
+  }
 }
 
 // ------------------------------------------------------------------ Power

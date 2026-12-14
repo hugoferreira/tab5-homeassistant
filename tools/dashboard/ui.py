@@ -26,6 +26,23 @@ def centered(w, h, y=None):
     return Rect((W - w) // 2, (H - h) // 2 if y is None else y, w, h)
 
 
+# ------------------------------------------------------------------ shared styles
+# Properties most widgets would otherwise set one by one: each local property is its own allocation and its own
+# call in the generated setup(). dashboard-ui.yaml defines these (fixed values, unlike theme.py's roles); widgets
+# name them in `styles`, and their own properties still win over them.
+STYLES = {
+    's_box': dict(bg_opa='COVER', radius=0, border_width=0, pad_all=0),    # box(): a filled rectangle
+    's_plain': dict(bg_opa='TRANSP', radius=0, border_width=0, pad_all=0),  # an invisible container
+    's_mask': dict(image_recolor_opa='COVER'),                              # a single-colour mask, recoloured by role
+}
+
+
+def _styles(*names):
+    """A `styles` value: one name, or a list when there are several (None and lists inside are flattened)."""
+    out = [n for name in names for n in (name if isinstance(name, list) else [name]) if n]
+    return out[0] if len(out) == 1 else out
+
+
 # ------------------------------------------------------------------ primitives
 def label(text, x=0, y=0, font='f22', role='t_ink', **kw):
     """`role`: a themed style (or list of styles), a fixed colour name or a hex literal."""
@@ -46,8 +63,8 @@ def chip(text, x, y, font, styles, pad, radius, **kw):
 
 def box(x, y, w, h, styles=None, radius=0, children=(), **kw):
     """A plain rectangle that ignores touches unless kw makes it clickable."""
-    return {'obj': {**dict(x=x, y=y, width=w, height=h, bg_opa='COVER', radius=radius, border_width=0, pad_all=0,
-                           clickable=False, scrollable=False), **({'styles': styles} if styles else {}), **kw,
+    return {'obj': {**dict(x=x, y=y, width=w, height=h, styles=_styles('s_box', styles),
+                           **({'radius': radius} if radius else {}), clickable=False, scrollable=False), **kw,
                     **({'widgets': list(children)} if children else {})}}
 
 
@@ -65,14 +82,13 @@ def fixed_card(r, colour, children=(), **kw):
 
 def image(src, x=0, y=0, recolor=None, **kw):
     """`recolor`: an i_ role, for single-colour masks."""
-    return {'image': dict(x=x, y=y, src=src, **({'styles': recolor, 'image_recolor_opa': 'COVER'} if recolor else {}),
-                          **kw)}
+    return {'image': dict(x=x, y=y, src=src, **({'styles': _styles(recolor, 's_mask')} if recolor else {}), **kw)}
 
 
 def art(name, r):
     """An illustration drawn from shapes on the panel (vector.py); attach_art hooks its draw callback at boot."""
-    return {'obj': dict(id=f'art_{name}', x=r.x, y=r.y, width=r.w, height=r.h, bg_opa='TRANSP', border_width=0,
-                        pad_all=0, radius=0, clickable=False, scrollable=False)}
+    return {'obj': dict(id=f'art_{name}', x=r.x, y=r.y, width=r.w, height=r.h, styles='s_plain', clickable=False,
+                        scrollable=False)}
 
 
 def rule(x, y, w):
@@ -117,7 +133,7 @@ def _hero_look(radius, border, bg, text, pressed, checked, disabled):
                 disabled={k: fixed(v) for k, v in disabled.items()})
 
 
-LOOKS = {
+_LOOKS = {
     'tile': dict(styles='b_tile', radius=RADIUS, border_width=1, shadow_width=0, pressed={'styles': 'b_tile_pressed'},
                  disabled={'styles': 'b_tile_disabled', 'recolor_opa': 'TRANSP'}),
     'choice_light': dict(styles=['b_tile', 't_ink'], radius=18, border_width=1, shadow_width=0,
@@ -129,6 +145,26 @@ LOOKS = {
     'round_light': dict(radius=36, border_width=0, bg_color=fixed('tv_text'), bg_opa='COVER', shadow_width=0,
                         pressed={'bg_color': fixed('tv_soft')}, disabled={'bg_color': fixed('navy_line')}),
 }
+
+
+STATES = ('pressed', 'checked', 'disabled')
+
+
+def _shared(name, look):
+    """A look as shared styles: its own properties become style `look_<name>` (and `look_<name>_<state>` for each
+    state's), added after the themed styles it names, so they win over them as they did as local properties."""
+    main = {k: v for k, v in look.items() if k != 'styles' and k not in STATES}
+    out = {'styles': _styles(look.get('styles'), f'look_{name}' if main else None)}
+    STYLES.update({f'look_{name}': main} if main else {})
+    for state in STATES:
+        if state in look:
+            props = {k: v for k, v in look[state].items() if k != 'styles'}
+            STYLES.update({f'look_{name}_{state}': props} if props else {})
+            out[state] = {'styles': _styles(look[state].get('styles'), f'look_{name}_{state}' if props else None)}
+    return out
+
+
+LOOKS = {name: _shared(name, look) for name, look in _LOOKS.items()}
 
 
 def button(id, x, y, w, h, cmd, children=(), style='choice_light', optimistic=None, **kw):
@@ -178,8 +214,8 @@ def markers(active, count, dot=10, long=40, gap=12):
     widths = [long if i == active else dot for i in range(1, count + 1)]
     dots = [box(sum(widths[:i]) + gap * i, 0, w, dot, 'b_accent' if w == long else 'b_dot', dot // 2)
             for i, w in enumerate(widths)]
-    return {'obj': dict(align='BOTTOM_MID', y=-34, width=sum(widths) + gap * (count - 1), height=dot, bg_opa='TRANSP',
-                        border_width=0, pad_all=0, clickable=False, scrollable=False, widgets=dots)}
+    return {'obj': dict(align='BOTTOM_MID', y=-34, width=sum(widths) + gap * (count - 1), height=dot, styles='s_plain',
+                        clickable=False, scrollable=False, widgets=dots)}
 
 
 def dialog(id, r, children):

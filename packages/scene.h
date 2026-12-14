@@ -436,7 +436,7 @@ inline void animate_lanterns() {  // rising slowly behind the hills, swaying; ba
   for (int i = 0; i < LANTERNS; i++) {
     if (!m.lanterns_started) { m.lantern_x[i] = 40 + rnd(g.w - 80); m.lantern_y[i] = 20 + rnd(330); }
     m.lantern_y[i] -= 0.35f;
-    if (m.lantern_y[i] < -30) { m.lantern_x[i] = 40 + rnd(g.w - 80); m.lantern_y[i] = 300 + rnd(52); }
+    if (m.lantern_y[i] < -30) { m.lantern_x[i] = 40 + rnd(g.w - 80); m.lantern_y[i] = LANTERN_RISE_LOW + rnd(LANTERN_RISE_HIGH - LANTERN_RISE_LOW); }
     lv_obj_set_pos(lv_obj_get_child(w.lanterns, i), g.px(m.lantern_x[i] + 6 * sinf(m.lantern_tick * 0.02f + i)),
                    g.px(m.lantern_y[i]));
   }
