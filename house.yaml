@@ -74,26 +74,71 @@ power:
 # what the Home banner says when the item needs attention; the most pressing shows: a leak, then an open door
 # or window that has a banner, then a low battery (at or below `low` %), then an offline leak sensor.
 alerts:
-  presence:   # entity key <key>_presence
-    - {key: bedroom, name: Bedroom 1, entity: binary_sensor.sonoff_snzb_06p}
-    - {key: living, name: Kitchen & Living, entity: binary_sensor.sonoff_snzb_06p_occupancy}
+  # `plan` places an item on the floor plan, in its coordinates (numbers, or the names of its grid lines).
+  presence:   # entity key <key>_presence; on the plan: the room it lights up and where its badge sits
+    - {key: bedroom, name: Bedroom 1, entity: binary_sensor.sonoff_snzb_06p, plan: {room: bedroom, at: [285, 650]}}
+    - {key: living, name: Kitchen & Living, entity: binary_sensor.sonoff_snzb_06p_occupancy,
+       plan: {room: living, at: [690, 660]}}
   contacts:
-    - {key: entrance, id: entrance_door, name: Entrance Door, entity: binary_sensor.door_window_sensor_3eb3_opening,
-       banner: Entrance Door open}
-    - {key: office_door, name: Office Door, entity: binary_sensor.door_window_sensor_6866_opening}
-    - {key: office_window, name: Office Window, entity: binary_sensor.office_window_opening}
-    - {key: kitchen_window, name: Kitchen Window, entity: binary_sensor.kitchen_window_opening_2}
+    # On the plan: the wall bars it colours, and for a door the leaf that swings open (hinge, leaf's end, arc).
+    - key: entrance
+      id: entrance_door
+      name: Entrance Door
+      entity: binary_sensor.door_window_sensor_3eb3_opening
+      banner: Entrance Door open
+      plan: {walls: [[550, north, 608, north]], swing: {hinge: [550, north], leaf: [550, 376], arc: [0, 90]}}
+    - key: office_door
+      name: Office Door
+      entity: binary_sensor.door_window_sensor_6866_opening
+      plan: {walls: [[office_w, 487, office_w, 540]], swing: {hinge: [office_w, 540], leaf: [861, 540], arc: [270, 0]}}
+    - key: office_window
+      name: Office Window
+      entity: binary_sensor.office_window_opening
+      plan: {walls: [[east, 336, east, 392], [east, 460, east, 516]]}
+    - key: kitchen_window
+      name: Kitchen Window
+      entity: binary_sensor.kitchen_window_opening_2
+      plan: {walls: [[548, south, 632, south]]}
   leaks:
     - key: kitchen_leak
       name: Kitchen sink
       entity: binary_sensor.ikea_of_sweden_badring_water_leakage_sensor
       banner: Water detected at the kitchen sink
       offline: Kitchen sink leak detector offline
+      plan: {at: [478, 700]}
     - key: storage_leak
       name: Storage cabinet
       entity: binary_sensor.ikea_of_sweden_badring_water_leakage_sensor_2
       banner: Water detected in the storage cabinet
       offline: Storage leak detector offline
+      plan: {at: [640, 392]}
   batteries:
     - {key: office_door_battery, name: Office Door, entity: sensor.office_door_battery, low: 20,
        banner: Office Door battery low}
+
+  # The floor plan beside the list, in the pixels of the plan it was traced from (images/floorplan-source.jpg),
+  # scaled onto the card by `scale`. Leave it out for a list without a plan. Grid lines are named so that
+  # neighbouring rooms share edges; the smallest column and row are the plan's top-left corner.
+  floorplan:
+    scale: 0.75
+    columns: {west: 160, ensuite: 300, bed: 410, corr_w: 545, corr_e: 612, bath_w: 668, office_w: 808,
+              living_e: 902, east: 1052}
+    rows: {north: 318, hall_n: 465, hall_s: 548, ensuite_s: 575, south: 792}
+    # Back to front. [west, north, east, south]. `look`: quiet (circulation), room, inset (a room inside
+    # another), outdoor. `label`: where the name sits, [x, y] from the top left or `bottom`. `glyph`: a picture
+    # in the corner (images/glyph_<glyph>.png). A room a presence item names lights up while occupied.
+    rooms:
+      - {box: [corr_w, north, corr_e, hall_s], look: quiet}                          # corridor
+      - {name: Hall, box: [bed, hall_n, office_w, hall_s], look: quiet, label: [14, 18]}
+      - {box: [corr_e, north, bath_w, hall_n], look: quiet}                          # cupboard
+      - {name: Bathroom, box: [bath_w, north, office_w, hall_n], glyph: bath}
+      - {name: Office, box: [office_w, north, east, hall_s], glyph: desk}
+      - {key: bedroom, name: Bedroom 1, box: [west, hall_n, bed, south], label: bottom}  # clear of the en-suite
+      - {name: En-suite, box: [west, hall_n, ensuite, ensuite_s], look: inset}
+      - {key: living, name: Kitchen & Living, box: [bed, hall_s, living_e, south], glyph: sofa}
+      - {name: Balcony, box: [living_e, hall_s, east, south], look: outdoor, glyph: plant}
+    fixtures: [[424, 606, 452, 778]]     # kitchen counter
+    doors:                               # doors without a sensor, drawn closed
+      - [745, hall_n, 800, hall_n]       # bathroom
+      - [185, ensuite_s, 240, ensuite_s] # en-suite
+      - [bed, 478, bed, 536]             # hall to bedroom 1

@@ -139,16 +139,16 @@ def bind_lines():
         out.append(f"tab5_panes::s.plugs.push_back({{{C_STR(p['key'])}, {C_STR(p['name'])}, {C_STR(noun(p['name']))}, "
                    f"{str(p.get('locked', False)).lower()}, {ids(f'{w}_source', f'{w}_chip', f'{w}_icon', f'{w}_name', f'{w}_bar', w)}}});")
     for p in a['presence']:
-        room = floorplan.PRESENCE_ROOMS.get(p['key'])
+        room = floorplan.marker_ids('presence', p)
         plan = [f'{room}_tile', f'{room}_glow1', f'{room}_glow2', f'{room}_badge', f'{room}_person',
                 f'{room}_presence_label'] if room else [None] * 6
         out.append(f"tab5_panes::s.presence.push_back({{{ids(p['key'] + '_presence', f'{wid(p)}_presence_state', f'{wid(p)}_presence_time', *plan)}}});")
     for c in a['contacts']:
-        marks, door = floorplan.CONTACT_MARKS.get(c['key'], ([], None))
+        marks, door = floorplan.marker_ids('contacts', c) or ([], None)
         out.append(f"tab5_panes::s.contacts.push_back({{id({c['key']}_source), {C_STR(banner(c, 'contacts'))}, "
                    f"id({wid(c)}_state), {{{ids(*marks)}}}, {ids(door and f'{door}_leaf', door and f'{door}_swing')}}});")
     for k in a['leaks']:
-        marker = floorplan.LEAK_MARKS.get(k['key'])
+        marker = floorplan.marker_ids('leaks', k)
         offline = k.get('offline', f"{k['name']} leak detector offline")
         out.append(f"tab5_panes::s.leaks.push_back({{id({k['key']}_source), {C_STR(banner(k, 'leaks'))}, {C_STR(offline)}, "
                    f"{ids(f'{wid(k)}_state', marker, marker and f'{marker}_drop')}}});")
@@ -160,6 +160,7 @@ def bind_lines():
             q, w = room['quality']['key'], wid(room)
             out.append(f"tab5_panes::s.quality.push_back({{id({w}_{q}_source), tab5_panes::Measure::{QUALITY[q][1]}, "
                        f"id({w}_{q}_level)}});")
+    out += [f"tab5_panes::s.switches.push_back(id({wid(o)}_button));" for o in HOUSE['lights']['others']]
     out += ['tab5_panes::s.w = {id(watts_total), id(home_alert), id(home_alert_bar), id(alerts_count), id(plug_confirm),',
             '                   id(plug_confirm_title), id(plug_confirm_body), id(plug_confirm_ok_label)};',
             'tab5_panes::s.bound = true;  // last: panes.h ignores calls until its lists are in']

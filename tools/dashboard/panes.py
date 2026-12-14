@@ -5,7 +5,7 @@ offsets from the card's corner, and cards come from splitting CONTENT with colum
 """
 from . import festive, floorplan, golden, sky
 from .entities import LEVELS, TONES
-from .house import HOUSE, wid
+from .house import HOUSE, HouseError, wid
 from .theme import fixed
 from .ui import (CONTENT, art, MARGIN, GAP, RADIUS, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
                  check_only, chip, columns, dialog, fixed_box, fixed_card, header, image, label, markers, muted,
@@ -341,7 +341,8 @@ def power(position):
 
 
 def alerts(position):
-    plan, listing = columns(CONTENT, 736, 424)
+    # The floor plan on the left and the list beside it, or the list alone for a home without a plan.
+    plan, listing = columns(CONTENT, 736, 424) if floorplan.PLAN else (None, CONTENT)
     a = HOUSE['alerts']
     sections = [  # (heading, rows): name, small text, ID stem, chip suffix, small text's suffix
         ('PRESENCE', [(p['name'], '--', f'{wid(p)}_presence', '_state', '_time') for p in a['presence']]),
@@ -363,9 +364,11 @@ def alerts(position):
                      chip('--', -24, y + 8, 'f18m', ['b_neutral', 't_muted'], (12, 3), 15, id=state, align='TOP_RIGHT'),
                      *([rule(24, y + 41, listing.w - 48)] if i < len(entries) - 1 else [])]
             y += 42
-    assert y <= listing.h, y
+    if y > listing.h:
+        raise HouseError(f'house.yaml: alerts: the list is {y} px tall and its card {listing.h} px; '
+                         'it holds about nine items with all three headings')
     return chrome(TITLES['alerts'], 'link_alerts', position, [
-        card(plan, floorplan.widgets(), styles='b_plan', border_width=0),
+        *([card(plan, floorplan.widgets(), styles='b_plan', border_width=0)] if plan else []),
         card(listing, rows),
     ], chip('', 316, 38, 'f20m', ['b_alert', 't_alert'], (16, 6), 18, id='alerts_count', hidden=True))
 

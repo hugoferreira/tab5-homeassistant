@@ -157,11 +157,13 @@ script:
           tab5_panes::s.contacts.push_back({id(office_door_source), nullptr, id(office_door_state), {id(office_door_marker)}, id(office_door_leaf), id(office_door_swing)});
           tab5_panes::s.contacts.push_back({id(office_window_source), nullptr, id(office_window_state), {id(office_window_marker), id(office_window_marker2)}, nullptr, nullptr});
           tab5_panes::s.contacts.push_back({id(kitchen_window_source), nullptr, id(kitchen_window_state), {id(kitchen_window_marker)}, nullptr, nullptr});
-          tab5_panes::s.leaks.push_back({id(kitchen_leak_source), "Water detected at the kitchen sink", "Kitchen sink leak detector offline", id(kitchen_leak_state), id(kitchen_sink_marker), id(kitchen_sink_marker_drop)});
-          tab5_panes::s.leaks.push_back({id(storage_leak_source), "Water detected in the storage cabinet", "Storage leak detector offline", id(storage_leak_state), id(storage_marker), id(storage_marker_drop)});
+          tab5_panes::s.leaks.push_back({id(kitchen_leak_source), "Water detected at the kitchen sink", "Kitchen sink leak detector offline", id(kitchen_leak_state), id(kitchen_leak_marker), id(kitchen_leak_marker_drop)});
+          tab5_panes::s.leaks.push_back({id(storage_leak_source), "Water detected in the storage cabinet", "Storage leak detector offline", id(storage_leak_state), id(storage_leak_marker), id(storage_leak_marker_drop)});
           tab5_panes::s.batteries.push_back({id(office_door_battery_source), "Office Door battery low", 20.0f, id(office_door_battery)});
           tab5_panes::s.quality.push_back({id(living_pm_source), tab5_panes::Measure::PM25, id(living_pm_level)});
           tab5_panes::s.quality.push_back({id(office_co2_source), tab5_panes::Measure::CO2, id(office_co2_level)});
+          tab5_panes::s.switches.push_back(id(tv_shelf_button));
+          tab5_panes::s.switches.push_back(id(office_shelf_button));
           tab5_panes::s.w = {id(watts_total), id(home_alert), id(home_alert_bar), id(alerts_count), id(plug_confirm),
                              id(plug_confirm_title), id(plug_confirm_body), id(plug_confirm_ok_label)};
           tab5_panes::s.bound = true;  // last: panes.h ignores calls until its lists are in

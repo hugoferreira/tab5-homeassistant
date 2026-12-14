@@ -528,9 +528,9 @@ script:
           if (!online) {
             enable({id(home_lights_button), id(tv_group_toggle), id(light_level_25),
                 id(light_level_50), id(light_level_75), id(light_level_100), id(light_tone_warm),
-                id(light_tone_neutral), id(light_tone_cool), id(tv_shelf_button), id(office_shelf_button),
-                id(tv_play_button), id(home_fan_button), id(fan_off_button), id(fan_low_button),
+                id(light_tone_neutral), id(light_tone_cool), id(tv_play_button), id(home_fan_button), id(fan_off_button), id(fan_low_button),
                 id(fan_medium_button), id(fan_high_button)}, false);
+            tab5_panes::disable_switches();
             lv_obj_set_hidden(id(home_alert_bar), true);
           }
 
