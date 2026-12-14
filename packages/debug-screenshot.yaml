@@ -29,6 +29,15 @@ api:
         page: int
       then:
         - lambda: |-
-            lv_obj_add_flag(id(tab5_details), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(id(plug_confirm), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(id(tab5_details), true);
+            lv_obj_set_hidden(id(plug_confirm), true);
             id(home_panel).show_page(page, LV_SCREEN_LOAD_ANIM_NONE, 0);
+    # Golden: wake, circle and settle in a new spot now (at night), or show a pose for a few seconds.
+    - action: debug_golden_shuffle
+      then:
+        - script.execute: golden_shuffle
+    - action: debug_golden_pose
+      variables:
+        pose: string
+      then:
+        - lambda: id(set_golden_pose)->execute(pose);

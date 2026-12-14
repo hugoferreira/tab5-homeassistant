@@ -3,7 +3,7 @@
 Each pane function takes its 1-based position and returns its widgets; positions inside a card are
 offsets from the card's corner, and cards come from splitting CONTENT with columns() and stack().
 """
-from . import floorplan
+from . import floorplan, golden
 from .theme import fixed
 from .ui import (CONTENT, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
                  check_only, chip, columns, dialog, fixed_box, fixed_card, header, hero, image, label, markers, muted,
@@ -28,12 +28,17 @@ def home(position):
                                      muted('Waiting', 24, 170, id=state, width=200, long_mode='DOT')]
     return chrome('Home', 'link_home', position, [
         hero('home_hero', left, id='home_hero'),
-        image('img_moon_0', x + 452, y + 62, id='home_moon', hidden=True),
-        label('--:--', x + 36, y + 20, 'f128', 'white', id='clock_time'),
-        label('--°', x + 40, y + 184, 'f64', 'white', id='outside_temperature'),  # baseline on the forecast line's
-        label('Waiting for weather', x + 200, y + 192, 'f26', 'white', id='outside_condition', width=400,
+        image('img_moon_0', x + 510, y + 28, id='home_moon', hidden=True),  # beside the clock, top right
+        {'animimg': dict(id='golden', x=x + 232, y=y + 415, auto_start=True,  # by the door; set_golden_pose
+                         src=[f'img_golden_awake_{f}' for f in golden.POSES['awake'][2]],
+                         duration=f"{golden.POSES['awake'][3] * len(golden.POSES['awake'][2])}ms")},
+        # The f128 line box adds about 38 px above the digits and 4 px of side bearing: this puts the digits
+        # themselves 36 px from the card's top and left edges.
+        label('--:--', x + 32, y - 2, 'f128', 'white', id='clock_time'),
+        label('--°', x + 40, y + 148, 'f64', 'white', id='outside_temperature'),  # baseline on the forecast line's
+        label('Waiting for weather', x + 200, y + 156, 'f26', 'white', id='outside_condition', width=400,
               long_mode='DOT'),
-        label('Forecast unavailable', x + 200, y + 226, role='on_green', id='today_forecast', width=420,
+        label('Forecast unavailable', x + 200, y + 190, role='on_green', id='today_forecast', width=420,
               long_mode='DOT'),
         card(room, [
             muted('Living Room', 32, 26, 'f24'),

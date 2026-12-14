@@ -18,7 +18,18 @@ The panel has six panes in a loop. Swipe left for the next pane and right for th
 </tr>
 </table>
 
-The hero card shows the time, the outside temperature, the current condition and today's high, low and rain outlook. Its drawing changes with the sun, not with the theme: by day the house sits in a green valley with the golden retriever sitting by the door; after sunset the sky fills with stars, the current moon phase appears and the dog sleeps. The cards on the right show the living-room temperature and humidity, the TV lights and the purifier; tap a card to switch it. The strip at the bottom shows the most urgent alert. **Status** opens the tablet readings (Wi-Fi, battery, charging), the three screen brightness levels (in use, idle by day, at night) and the theme choice. **Online** shows the Home Assistant connection.
+The hero card shows the time, the outside temperature, the current condition and today's high, low and rain outlook. Its drawing changes with the sun, not with the theme: by day the house sits in a green valley under the weather icon; after sunset the sky fills with stars, the windows glow and the current moon phase appears. Golden, the retriever by the door, is described [below](#golden). The cards on the right show the living-room temperature and humidity, the TV lights and the purifier; tap a card to switch it. The strip at the bottom shows the most urgent alert. **Status** opens the tablet readings (Wi-Fi, battery, charging), the three screen brightness levels (in use, idle by day, at night) and the theme choice. **Online** shows the Home Assistant connection.
+
+#### Golden
+
+Golden is animated and shows what the house is doing. The first matching state wins, from top to bottom: a water leak, the entrance door open, an arrival in the last 30 seconds, sunrise, night, someone home, otherwise waiting by the door. At night Golden sleeps in a spot picked at random (curled up five times out of ten, sprawled three, belly up two). Every 15–45 minutes it wakes, circles two or three times with its nose to the floor, and settles in a new spot. Each pose loops two or three frames at about half a second a frame; after sunset the sprite is tinted to match the night sky.
+
+<table>
+<tr><td align="center"><img src="docs/golden/awake.gif" alt="Golden awake" width="160"><br><sub>Waiting by the door (default)</sub></td><td align="center"><img src="docs/golden/lying.gif" alt="Golden lying" width="160"><br><sub>Someone is home</sub></td><td align="center"><img src="docs/golden/happy.gif" alt="Golden happy" width="160"><br><sub>30 s after someone arrives</sub></td><td align="center"><img src="docs/golden/alert.gif" alt="Golden alert" width="160"><br><sub>Entrance door open</sub></td><td align="center"><img src="docs/golden/sniffing.gif" alt="Golden sniffing" width="160"><br><sub>Water leak detected</sub></td></tr>
+<tr><td align="center"><img src="docs/golden/stretch.gif" alt="Golden stretch" width="160"><br><sub>Sunrise</sub></td><td align="center"><img src="docs/golden/asleep.gif" alt="Golden asleep" width="160"><br><sub>Night: curled up</sub></td><td align="center"><img src="docs/golden/sprawl.gif" alt="Golden sprawl" width="160"><br><sub>Night: sprawled</sub></td><td align="center"><img src="docs/golden/bellyup.gif" alt="Golden bellyup" width="160"><br><sub>Night: belly up</sub></td><td align="center"><img src="docs/golden/circling.gif" alt="Golden circling" width="160"><br><sub>Night: looking for a new spot</sub></td></tr>
+</table>
+
+The poses are drawn in [`tools/dashboard/golden.py`](tools/dashboard/golden.py). `images/render.py` turns them into the firmware's frames and `tools/golden_gifs.py` into the GIFs above.
 
 ### 2. Forecast
 
@@ -151,4 +162,4 @@ The firmware includes a debug screenshot server in [`packages/debug-screenshot.y
 curl -o screen.bmp http://m5stack-tab5.local:8765/
 ```
 
-The `debug_show_page` API action (0 = Home … 5 = Doors & Alerts) shows a pane without a swipe, so a script can step through the panes and themes. Remove the package from `tab5.yaml` to drop both from the firmware.
+The `debug_show_page` API action (0 = Home … 5 = Doors & Alerts) shows a pane without a swipe, so a script can step through the panes and themes. The `debug_golden_pose` action (`pose`: one of the names in `golden.py`) shows a pose until the next five-second refresh, and `debug_golden_shuffle` makes Golden wake, circle and settle in a new night spot. Remove the package from `tab5.yaml` to drop all of these from the firmware.

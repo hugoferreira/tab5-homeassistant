@@ -1,40 +1,69 @@
-- &swipe
-  styles: b_canvas
+- styles: b_canvas
   bg_opa: COVER
   pad_all: 0
   clickable: true
   scrollable: false
-  on_swipe_left:
+  on_swipe_left: &swipe_left
     - lambda: lv_indev_wait_release(lv_indev_active());
     - script.execute: {id: slide_pane, forward: true}
-  on_swipe_right:
+  on_swipe_right: &swipe_right
     - lambda: lv_indev_wait_release(lv_indev_active());
     - script.execute: {id: slide_pane, forward: false}
   id: home_page
   on_load:
     - logger.log: "Pane loaded: Home"
   widgets: !include home.yaml
-- <<: *swipe
+- styles: b_canvas
+  bg_opa: COVER
+  pad_all: 0
+  clickable: true
+  scrollable: false
+  on_swipe_left: *swipe_left
+  on_swipe_right: *swipe_right
   id: forecast_page
   on_load:
     - logger.log: "Pane loaded: Forecast"
   widgets: !include forecast.yaml
-- <<: *swipe
+- styles: b_canvas
+  bg_opa: COVER
+  pad_all: 0
+  clickable: true
+  scrollable: false
+  on_swipe_left: *swipe_left
+  on_swipe_right: *swipe_right
   id: lights_page
   on_load:
     - logger.log: "Pane loaded: Lights & TV"
   widgets: !include lights.yaml
-- <<: *swipe
+- styles: b_canvas
+  bg_opa: COVER
+  pad_all: 0
+  clickable: true
+  scrollable: false
+  on_swipe_left: *swipe_left
+  on_swipe_right: *swipe_right
   id: air_page
   on_load:
     - logger.log: "Pane loaded: Air & Comfort"
   widgets: !include air.yaml
-- <<: *swipe
+- styles: b_canvas
+  bg_opa: COVER
+  pad_all: 0
+  clickable: true
+  scrollable: false
+  on_swipe_left: *swipe_left
+  on_swipe_right: *swipe_right
   id: power_page
   on_load:
     - logger.log: "Pane loaded: Power"
   widgets: !include power.yaml
-- <<: *swipe
+- styles: b_canvas
+  bg_opa: COVER
+  pad_all: 0
+  clickable: true
+  scrollable: false
+  on_swipe_left: *swipe_left
+  on_swipe_right: *swipe_right
   id: alerts_page
   on_load:
     - logger.log: "Pane loaded: Doors & Alerts"

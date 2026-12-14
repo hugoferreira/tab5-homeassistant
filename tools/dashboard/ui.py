@@ -170,7 +170,7 @@ def header(title, link, *extra):
     """Title, `extra` widgets, and the connection pill on the right."""
     pill = {'label': dict(id=link, align='TOP_RIGHT', x=-MARGIN, y=PILL_Y, height=PILL_H, text='Connecting',
                           text_font='f20m', styles=['b_sage', 't_accent'], bg_opa='COVER', radius=PILL_H // 2,
-                          pad_left=38, pad_right=18, pad_top=10,
+                          pad_left=38, pad_right=18, pad_top=9, pad_bottom=9,
                           widgets=[box(-22, 0, 12, 12, 'b_accent', 6, align='LEFT_MID')])}
     return [label(title, MARGIN, 30, 'f36'), *extra, pill]
 

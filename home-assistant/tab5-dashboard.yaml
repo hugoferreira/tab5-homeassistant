@@ -131,7 +131,15 @@ actions:
                 continue_on_error: true
               - variables:
                   hours_raw: "{{ (hourly | default({})).get('weather.forecast_home', {}).get('forecast', [])[:12] }}"
-                  days_raw: "{{ (daily | default({})).get('weather.forecast_home', {}).get('forecast', [])[:7] }}"
+                  # Just after midnight the provider can still list yesterday first: keep today onwards.
+                  days_raw: >-
+                    {% set kept = namespace(days=[]) %}
+                    {% for d in (daily | default({})).get('weather.forecast_home', {}).get('forecast', []) %}
+                      {% if kept.days | count < 7 and as_local(as_datetime(d.datetime)).date() >= now().date() %}
+                        {% set kept.days = kept.days + [d] %}
+                      {% endif %}
+                    {% endfor %}
+                    {{ kept.days }}
                   percent: "{{ hours_raw | count > 0 and hours_raw[0].precipitation_probability is defined }}"
                   # Script variables keep numbers and text, not datetimes: store minutes after midnight.
                   sunrise_min: >-

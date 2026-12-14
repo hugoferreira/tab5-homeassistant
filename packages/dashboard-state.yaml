@@ -421,7 +421,7 @@ script:
               : "The server plug is off. Turning it on powers everything plugged into it.");
           lv_label_set_text(id(plug_confirm_ok_label), on ? "Turn off" : "Turn on");
           lv_obj_set_style_text_color(id(plug_confirm_ok_label), lv_color_hex(c(on ? ALERT_INK : INK)), LV_PART_MAIN);
-          lv_obj_remove_flag(id(plug_confirm), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_set_hidden(id(plug_confirm), false);
 
   - id: plug_locked_hint
     mode: restart
@@ -500,6 +500,10 @@ script:
             lv_image_set_src(id(home_moon), moons[phase]->get_lv_image_dsc());
           }
           lv_obj_set_hidden(id(home_moon), !night || phase < 0);
+          // Golden by night: the coat about 15 % darker, like the rest of the night drawing.
+          lv_obj_set_style_image_recolor(id(golden), lv_color_black(), LV_PART_MAIN);
+          lv_obj_set_style_image_recolor_opa(id(golden), night ? 38 : LV_OPA_TRANSP, LV_PART_MAIN);
+      - script.execute: refresh_golden
 
   - id: apply_theme_mode
     then:
@@ -692,6 +696,60 @@ script:
           else if (co2 < 1000) level(id(office_co2_level), "Fair", WARM_CHIP, WARM_INK);
           else level(id(office_co2_level), co2 < 1500 ? "Stuffy" : "Poor", OPEN_CHIP, OPEN_INK);
 
+  # Golden's pose, most pressing first: a leak, the entrance open, someone just arrived (30 s), sunrise
+  # (a stretch), night (tonight's sleeping spot, see golden_night), someone home (lying down), else sitting
+  # by the door waiting.
+  - id: refresh_golden
+    then:
+      - lambda: |-
+          static uint32_t happy_until = 0, stretch_until = 0;
+          static bool was_home = false, was_night = true;
+          const uint32_t now = millis();
+          const bool home = id(bedroom_presence).state || id(living_presence).state;
+          const bool night = id(sun_state).state == "below_horizon";
+          const bool settled = now > 60000;  // no greeting for states restored at boot
+          if (home && !was_home && settled) happy_until = now + 30000;
+          if (!night && was_night && settled && id(sun_state).has_state()) stretch_until = now + 6000;
+          was_home = home;
+          was_night = night;
+          const bool leak = id(kitchen_leak_source).state == "on" || id(storage_leak_source).state == "on";
+          const char *pose = leak ? "sniffing"
+                             : id(entrance_source).state == "on" ? "alert"
+                             : static_cast<int32_t>(happy_until - now) > 0 ? "happy"
+                             : static_cast<int32_t>(stretch_until - now) > 0 ? "stretch"
+                             : night ? id(golden_night_pose).c_str()
+                             : home ? "lying" : "awake";
+          id(set_golden_pose)->execute(pose);
+          if (night && !id(golden_night).is_running()) id(golden_night)->execute();
+
+  # At night Golden sleeps in a spot picked at random (curled up, sprawled or belly up) and every
+  # 15–45 minutes wakes, circles and settles into a new one.
+  - id: golden_night
+    mode: single
+    then:
+      - script.execute: golden_new_spot
+      - script.execute: refresh_golden
+      - while:
+          condition:
+            lambda: return id(sun_state).state == "below_horizon";
+          then:
+            - delay: !lambda return 15 * 60 * 1000 + random_uint32() % (30 * 60 * 1000);
+            - script.execute: golden_shuffle
+            - script.wait: golden_shuffle
+
+  - id: golden_shuffle
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: return id(sun_state).state == "below_horizon";
+          then:
+            - lambda: id(golden_night_pose) = "circling";
+            - script.execute: refresh_golden
+            - delay: ${golden_circling_ms}ms
+            - script.execute: golden_new_spot
+            - script.execute: refresh_golden
+
   - id: refresh_presence
     then:
       - lambda: |-
@@ -743,6 +801,7 @@ script:
                 : occupied ? "since " + room.since : room.since;
             lv_label_set_text(room.time, when.c_str());
           }
+      - script.execute: refresh_golden
 
   - id: refresh_alert
     then:
@@ -845,6 +904,7 @@ script:
                                                                : str_sprintf("%d need attention", attention).c_str());
           }
           lv_obj_set_hidden(id(alerts_count), attention == 0);
+      - script.execute: refresh_golden
 
   - id: update_power
     then:
@@ -888,6 +948,10 @@ script:
 
 # Until a forecast arrives, keep asking Home Assistant (the automation answers refresh_info).
 interval:
+  # Ends Golden's short poses (greeting, stretch) on time.
+  - interval: 5s
+    then:
+      - script.execute: refresh_golden
   - interval: 2min
     then:
       - if:

@@ -5,6 +5,9 @@ import sys
 from pathlib import Path
 import cairosvg
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
+from dashboard import golden  # noqa: E402
+
 OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
 CANVAS = '#F1EFE6'
@@ -31,9 +34,24 @@ def save(name, svg):
     cairosvg.svg2png(bytestring=svg.encode(), write_to=str(OUT / f'{name}.png'))
 
 
+# Pines: far ones small on the back hill, the others on the front hill behind the house: (x, base, half width, height).
+FAR_PINES = [(30, 368, 10, 36), (404, 382, 10, 36), (436, 382, 8, 28), (606, 348, 10, 38)]
+MID_PINES = [(520, 444, 26, 128), (588, 428, 20, 100)]
+
+
+def pines(far, mid):
+    out = ''
+    for (x, base, w, h), fill in [(t, far) for t in FAR_PINES] + [(t, mid) for t in MID_PINES]:
+        tw, th = max(4, round(w / 2.5)), round(h * 0.18)
+        out += (f'<path d="M{x - w} {base} L{x} {base - h} L{x + w} {base} Z" fill="{fill}"/>'
+                f'<rect x="{x - tw / 2}" y="{base}" width="{tw}" height="{th}" fill="{fill}"/>')
+    return out
+
+
 def house(wall, ink, door, road_opacity):
-    return (f'<path d="M240 520 L276 474 L306 474 L342 520 Z" fill="{ink}" opacity="{road_opacity}"/>'
-            f'<g transform="translate(230 348) scale(1.5)"><path d="M0 46 L40 14 L80 46 V84 H0 Z" fill="{wall}"/>'
+    """The house at 3x (Golden at 1.6x sits by its door), its ground line at y = 474."""
+    return (f'<path d="M144 520 L180 474 L240 474 L276 520 Z" fill="{ink}" opacity="{road_opacity}"/>'
+            f'<g transform="translate(90 222) scale(3)"><path d="M0 46 L40 14 L80 46 V84 H0 Z" fill="{wall}"/>'
             f'<path d="M-6 50 L40 10 L86 50" stroke="{ink}" stroke-width="7" fill="none" stroke-linejoin="round"/>'
             f'<rect x="58" y="22" width="9" height="16" fill="{wall}"/><rect x="56" y="18" width="13" height="5" rx="1" fill="{ink}"/>'
             f'<rect x="30" y="56" width="20" height="28" rx="3" fill="{door}"/><circle cx="45" cy="71" r="1.6" fill="#F0C75E"/>'
@@ -41,40 +59,14 @@ def house(wall, ink, door, road_opacity):
             f'<path d="M15 54 V68 M8 61 H22 M65 54 V68 M58 61 H72" stroke="{wall}" stroke-width="1.6"/></g>')
 
 
-def sitting_dog(fur='#E9CC93', shade='#D3AE6C', ink='#2B2219'):
-    return f'''<g transform="translate(309 450) scale(0.8)">
-<path d="M46 46 C56 44 62 34 60 24" fill="none" stroke="{fur}" stroke-width="7" stroke-linecap="round"/>
-<ellipse cx="36" cy="42" rx="17" ry="14" fill="{fur}"/><ellipse cx="40" cy="47" rx="9" ry="7" fill="{shade}"/>
-<ellipse cx="22" cy="31" rx="10" ry="15" fill="{fur}"/><rect x="15" y="36" width="8" height="20" rx="4" fill="{fur}"/>
-<rect x="24" y="37" width="8" height="19" rx="4" fill="{shade}"/><circle cx="19" cy="14" r="10" fill="{fur}"/>
-<ellipse cx="9" cy="18" rx="7" ry="5" fill="{fur}"/><ellipse cx="24" cy="16" rx="4.5" ry="8" fill="{shade}"/>
-<circle cx="3.5" cy="16.5" r="2.2" fill="{ink}"/><circle cx="15" cy="11" r="1.5" fill="{ink}"/>
-<path d="M6 22 Q9 24 12 22" fill="none" stroke="{ink}" stroke-width="1.2" stroke-linecap="round"/></g>'''
-
-
-def sleeping_dog(fur='#C9AE7C', shade='#A98E5E', ink='#1A140E'):
-    return f'''<g transform="translate(304 470) scale(0.8)">
-<ellipse cx="34" cy="20" rx="27" ry="12" fill="{fur}"/><ellipse cx="48" cy="17" rx="13" ry="10" fill="{shade}"/>
-<path d="M58 24 C64 31 52 36 38 33" fill="none" stroke="{fur}" stroke-width="6" stroke-linecap="round"/>
-<rect x="-2" y="26" width="22" height="7" rx="3.5" fill="{fur}"/><ellipse cx="11" cy="20" rx="11" ry="8.5" fill="{fur}"/>
-<ellipse cx="2" cy="24" rx="6.5" ry="4.2" fill="{fur}"/>
-<ellipse cx="15" cy="21" rx="4.2" ry="7" fill="{shade}" transform="rotate(-25 15 21)"/>
-<circle cx="-3.6" cy="23.4" r="2" fill="{ink}"/>
-<path d="M5 18 Q7.5 20.2 10 18" fill="none" stroke="{ink}" stroke-width="1.4" stroke-linecap="round"/>
-<g fill="none" stroke="#3A4A40" stroke-linecap="round" stroke-linejoin="round" opacity="0.9">
-<path d="M16 2 h6 l-6 7 h6" stroke-width="1.6"/><path d="M26 -10 h8 l-8 9 h8" stroke-width="1.9"/></g></g>'''
-
-
 save('home_hero', card(640, 520, '#22523D', '''
-<circle cx="508" cy="118" r="54" fill="#F0C75E"/>
+<g transform="translate(205.6 -10.9) scale(0.67)"><circle cx="508" cy="118" r="54" fill="#F0C75E"/>
 <g fill="#E3ECE0"><circle cx="452" cy="160" r="38"/><circle cx="500" cy="146" r="50"/><circle cx="556" cy="162" r="36"/>
-<rect x="414" y="160" width="180" height="38" rx="19"/></g>
+<rect x="414" y="160" width="180" height="38" rx="19"/></g></g>
 <path d="M0 380 C120 320 220 350 320 372 C430 396 520 330 640 344 L640 520 L0 520 Z" fill="#2E6648"/>
 <path d="M0 430 C140 392 260 420 380 440 C470 455 560 420 640 414 L640 520 L0 520 Z" fill="#3A7A57"/>
-<g fill="#163C2B"><path d="M486 418 l18 -62 l18 62 Z"/><rect x="501" y="418" width="6" height="14"/>
-<path d="M530 424 l13 -44 l13 44 Z"/><rect x="540" y="424" width="6" height="10"/>
-<path d="M90 446 l14 -48 l14 48 Z"/><rect x="101" y="446" width="6" height="10"/></g>
-''' + house('#FFFEFA', '#163C2B', '#22523D', 0.35) + sitting_dog() + '''
+''' + pines('#1B4631', '#163C2B') + '''
+''' + house('#FFFEFA', '#163C2B', '#22523D', 0.35) + '''
 '''))
 
 save('lights_hero', card(640, 520, '#2B2219', '''
@@ -112,32 +104,9 @@ save('power_hero', card(460, 520, '#1C2B25', '''
 
 # The floor plan is traced from the real plan by floorplan.py.
 
-LINE = 'fill="none" stroke-linecap="round" stroke-linejoin="round"'
-save('icon_lamp', icon(64, 64, f'<g {LINE} stroke="#52645B" stroke-width="4"><path d="M20 8 H44 L50 30 H14 Z"/><path d="M32 30 V52"/><path d="M20 56 H44"/></g>'))
-save('icon_fan', icon(64, 64, f'''<g {LINE} stroke="#2E6E73" stroke-width="4"><circle cx="32" cy="32" r="6"/>
-<path d="M32 26 C30 14 36 6 44 8 C50 10 46 20 38 28"/><path d="M38 32 C50 30 58 36 56 44 C54 50 44 46 36 38"/>
-<path d="M32 38 C34 50 28 58 20 56 C14 54 18 44 26 36"/><path d="M26 32 C14 34 6 28 8 20 C10 14 20 18 28 26"/></g>'''))
-BULB = '<path d="M10 20 C6 17 5 13 6 10 C7 5 11 3 15 3 C19 3 23 5 24 10 C25 13 24 17 20 20 V24 H10 Z"/><path d="M11 27 H19"/>'
-save('icon_bulb', icon(30, 30, f'<g {LINE} stroke="#8A5A12" stroke-width="2.5">{BULB}</g>'))
-save('icon_bulb_off', icon(30, 30, f'<g {LINE} stroke="#52645B" stroke-width="2.5">{BULB}</g>'))
-save('icon_drop', icon(24, 24, '<path d="M12 2 C12 2 4 11 4 15 a8 8 0 0 0 16 0 C20 11 12 2 12 2 Z" fill="#683511"/>'))
 save('icon_play', icon(28, 28, '<path d="M8 4 L24 14 L8 24 Z" fill="#1F2A3A"/>'))
 save('icon_thermo', icon(30, 64, '''<g transform="translate(15 34)"><rect x="-7" y="-30" width="14" height="44" rx="7" fill="none" stroke="#8A9A92" stroke-width="4"/>
 <circle cx="0" cy="18" r="11" fill="#D97A3A" stroke="#8A9A92" stroke-width="4"/><rect x="-2" y="-12" width="4" height="28" fill="#D97A3A"/></g>'''))
-ROOM = f'{LINE} stroke="#2E6E73" stroke-width="4"'
-save('room_sofa', icon(120, 80, f'''<g {ROOM}><path d="M18 40 V28 Q18 18 28 18 H92 Q102 18 102 28 V40"/>
-<path d="M8 44 Q8 36 16 36 Q24 36 24 44 V52 H96 V44 Q96 36 104 36 Q112 36 112 44 V62 H8 Z" fill="#DCEBEC"/><path d="M16 62 V70 M104 62 V70"/></g>'''))
-save('room_desk', icon(120, 80, f'''<g {ROOM}><rect x="34" y="8" width="52" height="34" rx="4" fill="#DCEBEC"/>
-<path d="M60 42 V50 M48 50 H72"/><path d="M8 56 H112 M18 56 V74 M102 56 V74"/></g>'''))
-save('room_bed', icon(120, 80, f'''<g {ROOM}><path d="M10 22 V72 M110 46 V72 M10 58 H110"/><path d="M10 46 H110 V58 H10 Z" fill="#DCEBEC"/>
-<rect x="18" y="32" width="28" height="14" rx="6"/></g><circle cx="94" cy="16" r="9" fill="#F0C75E"/>'''))
-DEV = f'{LINE} stroke-width="2.5"'
-BOLT = '<path d="M18 2 L6 16 H14 L10 26 L22 12 H14 Z"/>'
-save('dev_bolt', icon(28, 28, f'<g {DEV} stroke="#6A4A0C">{BOLT}</g>'))
-save('dev_tv', icon(28, 28, f'<g {DEV} stroke="#6A4A0C"><rect x="3" y="5" width="22" height="14" rx="2"/><path d="M10 24 H18"/></g>'))
-save('dev_server', icon(28, 28, f'<g {DEV} stroke="#6A4A0C"><rect x="5" y="3" width="18" height="9" rx="2"/><rect x="5" y="16" width="18" height="9" rx="2"/><path d="M9 7.5 H11 M9 20.5 H11"/></g>'))
-save('dev_printer', icon(28, 28, f'<g {DEV} stroke="#6A4A0C"><path d="M4 24 H24 M6 24 V6 H22 V24 M10 18 H18 M14 6 V12"/></g>'))
-save('icon_battery', icon(40, 20, '<rect x="1" y="1" width="34" height="18" rx="4" fill="none" stroke="#683511" stroke-width="2"/><rect x="36" y="6" width="3" height="8" rx="1" fill="#683511"/><rect x="4" y="4" width="8" height="12" rx="2" fill="#683511"/>'))
 print('\n'.join(sorted(p.name for p in OUT.iterdir())))
 
 
@@ -154,15 +123,13 @@ save('home_night', card(640, 520, '#13233A', f'''
 {stars}
 <path d="M0 380 C120 320 220 350 320 372 C430 396 520 330 640 344 L640 520 L0 520 Z" fill="#1B3324"/>
 <path d="M0 430 C140 392 260 420 380 440 C470 455 560 420 640 414 L640 520 L0 520 Z" fill="#224030"/>
-<g fill="#0E1E15"><path d="M486 418 l18 -62 l18 62 Z"/><rect x="501" y="418" width="6" height="14"/>
-<path d="M530 424 l13 -44 l13 44 Z"/><rect x="540" y="424" width="6" height="10"/>
-<path d="M90 446 l14 -48 l14 48 Z"/><rect x="101" y="446" width="6" height="10"/></g>
-<circle cx="245" cy="444" r="34" fill="#F0C75E" opacity="0.10"/><circle cx="335" cy="444" r="34" fill="#F0C75E" opacity="0.10"/>
-{house('#CFC9B4', '#0E1E15', '#1B3324', 0.5)}{sleeping_dog()}
+{pines('#0F2016', '#0B1811')}
+<circle cx="135" cy="405" r="68" fill="#F0C75E" opacity="0.10"/><circle cx="285" cy="405" r="68" fill="#F0C75E" opacity="0.10"/>
+{house('#CFC9B4', '#0E1E15', '#1B3324', 0.5)}
 '''))
 
 
-def moon_svg(phase, size=112):
+def moon_svg(phase, size=98):  # the height of the clock digits, top right
     """phase 0..1 (0 new, 0.5 full); lit side on the right while waxing (northern hemisphere)."""
     r = size / 2 - 4
     c = size / 2
@@ -223,10 +190,10 @@ masks = {
     'mask_dev_tv': (28, f'<g {M} stroke-width="2.5"><rect x="3" y="5" width="22" height="14" rx="2"/><path d="M10 24 H18"/></g>', None),
     'mask_dev_server': (28, f'<g {M} stroke-width="2.5"><rect x="5" y="3" width="18" height="9" rx="2"/><rect x="5" y="16" width="18" height="9" rx="2"/><path d="M9 7.5 H11 M9 20.5 H11"/></g>', None),
     'mask_dev_printer': (28, f'<g {M} stroke-width="2.5"><path d="M4 24 H24 M6 24 V6 H22 V24 M10 18 H18 M14 6 V12"/></g>', None),
+    'mask_lock': (16, f'<path d="M5.5 7.5 V5.5 a2.5 2.5 0 0 1 5 0 V7.5" {M} stroke-width="1.8"/><rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="#000000"/>', None),
 }
-G = f'fill="none" stroke="#000000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"'
+G = 'fill="none" stroke="#000000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"'
 glyphs = {
-    'shower': '<path d="M14 40V14a6 6 0 0 1 12 0"/><path d="M22 18h8"/><path d="M24 24v2M28 24v2M32 24v2M26 30v2M30 30v2"/>',
     'sofa': '<path d="M10 24v-6a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v6"/><path d="M6 26a3 3 0 0 1 6 0v4h24v-4a3 3 0 0 1 6 0v10H6z"/><path d="M10 36v4M38 36v4"/>',
     'desk': '<rect x="14" y="8" width="20" height="14" rx="2"/><path d="M24 22v4M18 26h12M6 32h36M10 32v10M38 32v10"/>',
     'bath': '<path d="M6 24h36v6a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8z"/><path d="M12 24V12a4 4 0 0 1 8 0"/><path d="M14 38l-2 4M34 38l2 4"/>',
@@ -237,6 +204,12 @@ for name, body in glyphs.items():
 for name, (size, body, vb) in masks.items():
     w, h = size if isinstance(size, tuple) else (size, size)
     save(name, icon(w, h, body, vb))
+
+
+# Golden's animation frames (the dog is a widget over the Home hero, not part of the picture).
+for pose, (_, frames, _, _) in golden.POSES.items():
+    for frame in range(frames):
+        save(f'golden_{pose}_{frame}', golden.svg(pose, frame))
 
 
 # Hero cards: only the rounded corners are transparent, so keep alpha in the top and bottom strips

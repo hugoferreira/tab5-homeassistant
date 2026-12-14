@@ -35,7 +35,8 @@
     radius: 22
     pad_left: 38
     pad_right: 18
-    pad_top: 10
+    pad_top: 9
+    pad_bottom: 9
     widgets:
     - obj:
         x: -22
