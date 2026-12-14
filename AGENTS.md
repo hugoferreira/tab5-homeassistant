@@ -8,13 +8,13 @@ ESPHome firmware for an M5Stack Tab5 used as a Home Assistant panel: six swipeab
 | --- | --- |
 | `tab5.yaml` | The device: board, panel profile, packages, OTA, charger polling |
 | `packages/` | ESPHome packages. `dashboard-*.yaml` hold state, entities and scripts; `scene.h`/`scene.yaml` the Home scene; `home-assistant.yaml` boot and pane navigation |
-| `packages/panes/`, `packages/dashboard-ui.yaml`, `packages/dashboard-{theme,art,scene}.h` | **Generated** by `tools/lay_out_panes.py`. Never edit them by hand |
-| `tools/dashboard/` | The source of the generated files: pane layouts (`panes.py`, `ui.py`), theme, vector heroes (`vector.py`), the Home scene's numbers (`sky.py`, `festive.py`, `golden.py`, `scene.py`), the image list (`build.py`) |
+| `packages/panes/`, `packages/dashboard-ui.yaml`, `packages/dashboard-{theme,art,scene}.h`, `packages/dashboard-entities.yaml`, `home-assistant/tab5-dashboard.yaml` | **Generated** by `tools/lay_out_panes.py`. Never edit them by hand |
+| `tools/dashboard/` | The source of the generated files: pane layouts (`panes.py`, `ui.py`), entity mappings and the automation template (`entities.py`, `automation.yaml`), theme, vector heroes (`vector.py`), the Home scene's numbers (`sky.py`, `festive.py`, `golden.py`, `scene.py`), the image list (`build.py`) |
 | `images/` | Pictures, drawn by `images/render.py` from the same Python numbers. PNGs are committed |
 | `components/mipi_dsi` | Local display component: partial redraw, PPA rotation, sleep-mode filter |
 | `components/lz4_image` | Local `image:` platform: every picture stored LZ4-compressed for LVGL |
 | `tools/device/` | Scripts that drive a running panel over the API: captures, profiling, boot log |
-| `home-assistant/` | The Home Assistant automation the panel talks to |
+| `home-assistant/` | The Home Assistant automation the panel talks to (generated) |
 
 ## Commands
 
@@ -36,7 +36,7 @@ If the repository lives on a slow or network mount, compile from a local copy (`
 - **How the Home scene behaves** (what shows when, animation): `packages/scene.h`. It holds the scene's state in one struct and ignores calls until `bind_scene` has handed it its widgets (`s.bound`).
 - **A new widget the scene drives**: add it to `WIDGETS` (or a picture to `PICTURES`) in `tools/dashboard/scene.py`.
 - **A new picture**: draw it in `images/render.py`, list it in `IMAGES` in `tools/dashboard/build.py`. It is compressed automatically.
-- **Entity mappings**: `packages/dashboard-entities.yaml`, and the Home Assistant automation if a panel action changes.
+- **Entity mappings**: `tools/dashboard/entities.py`, then `make generate`; it feeds both the firmware and the Home Assistant automation. How the panel uses an entity is in `packages/dashboard-sources.yaml`; a change to a panel action goes in `tools/dashboard/automation.yaml` too.
 
 ## Verifying a change
 
