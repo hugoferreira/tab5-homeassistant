@@ -4,5 +4,16 @@
 namespace tab5_layout {
 
 inline constexpr int TUBE_ROWS = 4;  // trains on a Tube card (tube.py)
+inline constexpr int TUBE_STATION_GAP = 8, TUBE_STATION_MIN_X = 110, TUBE_STATION_TEXT = 40;
+inline constexpr int TUBE_MINS_X = -48, TUBE_UNIT_X = -10;
+inline constexpr int FORECAST_HOURS = 12, FORECAST_DAYS = 6;  // the Forecast pane's columns and rows (panes.py)
+inline constexpr int FORECAST_TRACK = 302;  // the week's range bars: the track's width in pixels
+// Preset buttons, in the order they are bound (entities.py): checked for the step nearest the device's state.
+inline constexpr float LIGHT_LEVELS[] = {25.0f, 50.0f, 75.0f, 100.0f};  // %
+inline constexpr float LIGHT_TONES[] = {2300.0f, 3100.0f, 4000.0f};  // kelvin
+inline constexpr float FAN_SPEEDS[] = {33.0f, 67.0f, 100.0f};  // %
+// The Status dialog's choices, as their selects offer them (panes.py).
+inline constexpr const char *SCREENSAVER[] = {"Off", "5 min", "10 min", "30 min"};
+inline constexpr const char *THEMES[] = {"Auto", "Light", "Dark"};
 
 }  // namespace tab5_layout

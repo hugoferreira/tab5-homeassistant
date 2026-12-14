@@ -40,10 +40,7 @@ text_sensor:
       - lambda: |-
           tab5_dashboard::set_text({id(home_lights_state), id(tv_group_state)},
                                    tab5_dashboard::display_state(x).c_str());
-          tab5_dashboard::enable({id(home_lights_button), id(tv_group_toggle),
-                                  id(light_level_25), id(light_level_50), id(light_level_75),
-                                  id(light_level_100), id(light_tone_warm), id(light_tone_neutral),
-                                  id(light_tone_cool)}, x == "on" || x == "off");
+          tab5_panes::enable_all(tab5_panes::s.controls.light, x == "on" || x == "off");
           tab5_dashboard::check(id(tv_group_toggle), x == "on");
           tab5_dashboard::check(id(home_lights_button), x == "on");
 
@@ -54,8 +51,7 @@ text_sensor:
     on_value:
       - script.execute: update_fan
       - lambda: |-
-          tab5_dashboard::enable({id(home_fan_button), id(fan_off_button), id(fan_low_button),
-                                  id(fan_medium_button), id(fan_high_button)}, x == "on" || x == "off");
+          tab5_panes::enable_all(tab5_panes::s.controls.fan, x == "on" || x == "off");
 
   - platform: homeassistant
     id: tv_media_source
@@ -64,7 +60,7 @@ text_sensor:
     on_value:
       - lambda: |-
           lv_label_set_text(id(tv_media_state), tab5_dashboard::display_state(x).c_str());
-          tab5_dashboard::enable({id(tv_play_button)}, x == "playing" || x == "paused");
+          tab5_panes::enable_all(tab5_panes::s.controls.media, x == "playing" || x == "paused");
 
   - platform: homeassistant
     id: wind_unit_source
@@ -113,6 +109,28 @@ sensor:
     internal: true
     on_value:
       - script.execute: update_wind
+
+  # The main light's brightness and white tone: the Lights pane checks the nearest preset.
+  - platform: homeassistant
+    id: tv_brightness_source
+    entity_id: ${dashboard_entity.main_light}
+    attribute: brightness
+    internal: true
+    on_value:
+      - lambda: |-
+          const float percent = x * 100.0f / 255.0f;
+          lv_label_set_text(id(tv_brightness_value), std::isfinite(x) ? str_sprintf("%.0f%%", percent).c_str() : "--");
+          tab5_panes::check_nearest(tab5_panes::s.controls.levels, tab5_layout::LIGHT_LEVELS, percent);
+
+  - platform: homeassistant
+    id: tv_tone_source
+    entity_id: ${dashboard_entity.main_light}
+    attribute: color_temp_kelvin
+    internal: true
+    on_value:
+      - lambda: |-
+          lv_label_set_text(id(tv_tone_value), std::isfinite(x) ? str_sprintf("%.0f K", x).c_str() : "--");
+          tab5_panes::check_nearest(tab5_panes::s.controls.tones, tab5_layout::LIGHT_TONES, x);
 
   - platform: homeassistant
     id: purifier_speed

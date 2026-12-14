@@ -1,18 +1,6 @@
 # The screensaver: Home's scene full screen (the FULL view in scene.h; its widgets are screensaver() in
 # tools/dashboard/panes.py). It shows after the Screensaver delay without a touch, or on a double tap on Home's hero,
 # over whichever pane was showing and with Home under it; a touch goes back to Home.
-select:
-  - platform: template
-    id: screensaver_delay
-    name: Screensaver
-    icon: mdi:image-filter-hdr
-    options: ["Off", 5 min, 10 min, 30 min]  # panes.py's SCREENSAVER, the Status dialog's buttons
-    initial_option: 10 min
-    optimistic: true
-    restore_value: true
-    on_value:
-      - script.execute: sync_status_controls
-
 script:
   - id: enter_screensaver
     mode: single

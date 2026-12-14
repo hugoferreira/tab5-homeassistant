@@ -3,6 +3,7 @@
 Everything named here comes from house.yaml's `tube` section (checked in house.py). The map, its labels and the
 cards' widgets are laid out here; packages/tube.h fills them: it places the trains, picks the card, counts down.
 """
+from .entities import NODE
 from .house import HOUSE
 from .ui import CONTENT, GAP, MARGIN, PILL_Y, box, card, columns, label, muted
 
@@ -12,6 +13,9 @@ CARD_H, PEEK_GAP = 344, 16          # the active card, and the gap above the nex
 ROWS, ROW_Y, ROW_H = 4, 74, 62      # trains per card, first row's top, row height
 STATION_X = 124                     # tube.h moves the station button right of a longer line name
 DIRS_X, DIR_W = 280, 40             # the direction switch: two halves
+STATION_GAP, STATION_MIN_X = 8, 110  # around the station button; tube.h's leftmost place for it
+STATION_TEXT = 40                   # the station button's width not taken by its label (inset and chevron)
+MINS_X, UNIT_X = -48, -10           # the minutes and their unit, from the row's right; "Due" takes the unit's place
 TRAINS = 24                         # train markers on the map, made by tube.h
 PAGER_X, PAGER_Y, PAGER_H = 1238, 250, 44
 LABEL_W = 220                       # the box a centred or right-aligned map label is set in
@@ -85,14 +89,14 @@ def departure_card(v, y):
         rows.append(box(12, ROW_Y + ROW_H * r, CARDS_W - 24, ROW_H, radius=16, id=f'{p}_r{r}', bg_opa='TRANSP', children=[
             label('', 10, 7, 'f20m', id=f'{p}_r{r}_dest', width=232, long_mode='DOT'),
             muted('', 10, 35, 'f16', id=f'{p}_r{r}_note', width=232, long_mode='DOT'),
-            label('', -48, 6, 'f36', id=f'{p}_r{r}_mins', align='TOP_RIGHT'),
-            muted('', -10, 26, 'f16', id=f'{p}_r{r}_unit', align='TOP_RIGHT'),
+            label('', MINS_X, 6, 'f36', id=f'{p}_r{r}_mins', align='TOP_RIGHT'),
+            muted('', UNIT_X, 26, 'f16', id=f'{p}_r{r}_unit', align='TOP_RIGHT'),
         ]))
     halves = [{'button': dict(id=f'{p}_dir{k}', x=DIR_W * k, y=0, width=DIR_W, height=42, radius=0, border_width=0,
                               shadow_width=0, pad_all=0, bg_opa='COVER', **taps(f'tab5_tube::set_direction({k});'),
                               widgets=[label('', 0, 0, 'f16m', id=f'{p}_dir{k}_label', align='CENTER')])}
               for k in range(2)]
-    station = {'button': dict(id=f'{p}_station', x=STATION_X, y=20, width=DIRS_X - 8 - STATION_X, height=44, radius=14,
+    station = {'button': dict(id=f'{p}_station', x=STATION_X, y=20, width=DIRS_X - STATION_GAP - STATION_X, height=44, radius=14,
                               styles='b_tile', border_width=1, shadow_width=0, pad_all=0,
                               pressed={'styles': 'b_tile_pressed'}, **taps('tab5_tube::next_stop();'),
                               widgets=[label('', 12, 0, 'f16m', id=f'{p}_station_label', align='LEFT_MID',
@@ -228,7 +232,6 @@ def firmware():
 
 
 # ------------------------------------------------------------------ Home Assistant (home-assistant/tab5-tube.yaml)
-PANEL = 'm5stack_tab5'  # the node's entity prefix, as in automation.yaml
 
 
 def ha_package(notice):
@@ -270,13 +273,13 @@ automation:
     mode: single
     triggers:
       - trigger: state
-        entity_id: binary_sensor.{PANEL}_tube_shown
+        entity_id: binary_sensor.{NODE}_tube_shown
         to: "on"
       - trigger: time_pattern
         seconds: "/30"
     conditions:
       - condition: state
-        entity_id: binary_sensor.{PANEL}_tube_shown
+        entity_id: binary_sensor.{NODE}_tube_shown
         state: "on"{condition}
     actions:
 {chr(10).join(calls)}
@@ -315,7 +318,7 @@ automation:
       # Nothing answered: send nothing, so the panel says how long it has been.
       - condition: template
         value_template: "{{{{ answered | int > 0 }}}}"
-      - action: esphome.{PANEL}_panel_tube
+      - action: esphome.{NODE}_panel_tube
         data:
           stops: "{{{{ trains | map(attribute='stop') | list }}}}"
           lines: "{{{{ trains | map(attribute='line') | list }}}}"

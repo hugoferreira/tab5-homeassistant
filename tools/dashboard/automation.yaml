@@ -4,7 +4,7 @@ alias: Tab5 Dashboard
 description: Route Tab5 controls to specific devices and supply forecasts, contact and presence times and plug states.
 triggers:
   - trigger: state
-    entity_id: event.m5stack_tab5_panel_command
+    entity_id: event.${node}_panel_command
     not_to:
       - unavailable
       - unknown
@@ -80,7 +80,7 @@ actions:
                   {% set result.entries = result.entries + [(key, reading)] %}
                 {% endfor %}
                 {{ dict(result.entries) }}
-          - action: esphome.m5stack_tab5_panel_contacts
+          - action: esphome.${node}_panel_contacts
             continue_on_error: true
             data:
               ${contact_data}
@@ -171,7 +171,7 @@ actions:
                       {% endif %}
                     {% endfor %}
                     {{ found.index }}
-              - action: esphome.m5stack_tab5_panel_forecast
+              - action: esphome.${node}_panel_forecast
                 continue_on_error: true
                 data:
                   summary: >-
@@ -199,7 +199,7 @@ actions:
               light_group: ${light_group}
               brightness: ${brightness}
               tone: ${tone}
-              speed: {fan_low: 33, fan_medium: 67, fan_high: 100}
+              speed: ${speed}
               toggles:
                 ${toggles}
           - choose:
@@ -254,7 +254,7 @@ actions:
                 continue_on_timeout: true
   - if: "{{ command in ['refresh_info', 'plug_states'] or command.startswith('plug_') }}"
     then:
-      - action: esphome.m5stack_tab5_panel_plugs
+      - action: esphome.${node}_panel_plugs
         continue_on_error: true
         data:
           switches: >-

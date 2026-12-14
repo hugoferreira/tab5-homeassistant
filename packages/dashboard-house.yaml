@@ -48,32 +48,6 @@ text_sensor:
 
 sensor:
   - platform: homeassistant
-    id: tv_brightness_source
-    entity_id: ${dashboard_entity.main_light}
-    attribute: brightness
-    internal: true
-    on_value:
-      - lambda: |-
-          const float value = x * 100.0f / 255.0f;
-          lv_label_set_text(id(tv_brightness_value), std::isfinite(x) ? str_sprintf("%.0f%%", value).c_str() : "--");
-          static constexpr float STEPS[] = {25.0f, 50.0f, 75.0f, 100.0f};
-          lv_obj_t *const buttons[] = {id(light_level_25), id(light_level_50), id(light_level_75), id(light_level_100)};
-          const int chosen = std::isfinite(value) ? tab5_dashboard::nearest(value, STEPS) : -1;
-          for (int i = 0; i < 4; i++) tab5_dashboard::check(buttons[i], i == chosen);
-  - platform: homeassistant
-    id: tv_tone_source
-    entity_id: ${dashboard_entity.main_light}
-    attribute: color_temp_kelvin
-    internal: true
-    on_value:
-      - lambda: |-
-          const float value = x;
-          lv_label_set_text(id(tv_tone_value), std::isfinite(x) ? str_sprintf("%.0f K", x).c_str() : "--");
-          static constexpr float STEPS[] = {2300.0f, 3100.0f, 4000.0f};
-          lv_obj_t *const buttons[] = {id(light_tone_warm), id(light_tone_neutral), id(light_tone_cool)};
-          const int chosen = std::isfinite(value) ? tab5_dashboard::nearest(value, STEPS) : -1;
-          for (int i = 0; i < 3; i++) tab5_dashboard::check(buttons[i], i == chosen);
-  - platform: homeassistant
     id: living_temperature_source
     entity_id: "${dashboard_entity.living_temperature}"
     internal: true
@@ -324,6 +298,37 @@ script:
           // The cards take their own up and down swipes, and pass left and right on (tube.py).
           lv_obj_set_gesture_bubble(id(tube_cards), false);
           tab5_tube::s.bound = true;
+          tab5_panes::s.controls.light = {id(home_lights_button), id(tv_group_toggle), id(light_level_25), id(light_level_50), id(light_level_75), id(light_level_100), id(light_tone_warm), id(light_tone_neutral), id(light_tone_cool)};
+          tab5_panes::s.controls.levels = {id(light_level_25), id(light_level_50), id(light_level_75), id(light_level_100)};
+          tab5_panes::s.controls.tones = {id(light_tone_warm), id(light_tone_neutral), id(light_tone_cool)};
+          tab5_panes::s.controls.fan = {id(home_fan_button), id(fan_off_button), id(fan_low_button), id(fan_medium_button), id(fan_high_button)};
+          tab5_panes::s.controls.speeds = {id(fan_low_button), id(fan_medium_button), id(fan_high_button)};
+          tab5_panes::s.controls.fan_off = id(fan_off_button);
+          tab5_panes::s.controls.media = {id(tv_play_button)};
+          tab5_panes::s.controls.savers = {id(saver_0), id(saver_1), id(saver_2), id(saver_3)};
+          tab5_panes::s.controls.themes = {{id(theme_auto), id(theme_auto_icon)}, {id(theme_light), id(theme_light_icon)}, {id(theme_dark), id(theme_dark_icon)}};
+          tab5_forecast::s.hours[0] = {id(fc_h0_time), id(fc_h0_icon), id(fc_h0_temp), id(fc_h0_bar), id(fc_h0_rain)};
+          tab5_forecast::s.hours[1] = {id(fc_h1_time), id(fc_h1_icon), id(fc_h1_temp), id(fc_h1_bar), id(fc_h1_rain)};
+          tab5_forecast::s.hours[2] = {id(fc_h2_time), id(fc_h2_icon), id(fc_h2_temp), id(fc_h2_bar), id(fc_h2_rain)};
+          tab5_forecast::s.hours[3] = {id(fc_h3_time), id(fc_h3_icon), id(fc_h3_temp), id(fc_h3_bar), id(fc_h3_rain)};
+          tab5_forecast::s.hours[4] = {id(fc_h4_time), id(fc_h4_icon), id(fc_h4_temp), id(fc_h4_bar), id(fc_h4_rain)};
+          tab5_forecast::s.hours[5] = {id(fc_h5_time), id(fc_h5_icon), id(fc_h5_temp), id(fc_h5_bar), id(fc_h5_rain)};
+          tab5_forecast::s.hours[6] = {id(fc_h6_time), id(fc_h6_icon), id(fc_h6_temp), id(fc_h6_bar), id(fc_h6_rain)};
+          tab5_forecast::s.hours[7] = {id(fc_h7_time), id(fc_h7_icon), id(fc_h7_temp), id(fc_h7_bar), id(fc_h7_rain)};
+          tab5_forecast::s.hours[8] = {id(fc_h8_time), id(fc_h8_icon), id(fc_h8_temp), id(fc_h8_bar), id(fc_h8_rain)};
+          tab5_forecast::s.hours[9] = {id(fc_h9_time), id(fc_h9_icon), id(fc_h9_temp), id(fc_h9_bar), id(fc_h9_rain)};
+          tab5_forecast::s.hours[10] = {id(fc_h10_time), id(fc_h10_icon), id(fc_h10_temp), id(fc_h10_bar), id(fc_h10_rain)};
+          tab5_forecast::s.hours[11] = {id(fc_h11_time), id(fc_h11_icon), id(fc_h11_temp), id(fc_h11_bar), id(fc_h11_rain)};
+          tab5_forecast::s.days[0] = {id(fc_d0_day), id(fc_d0_icon), id(fc_d0_rain), id(fc_d0_low), id(fc_d0_range), id(fc_d0_high)};
+          tab5_forecast::s.days[1] = {id(fc_d1_day), id(fc_d1_icon), id(fc_d1_rain), id(fc_d1_low), id(fc_d1_range), id(fc_d1_high)};
+          tab5_forecast::s.days[2] = {id(fc_d2_day), id(fc_d2_icon), id(fc_d2_rain), id(fc_d2_low), id(fc_d2_range), id(fc_d2_high)};
+          tab5_forecast::s.days[3] = {id(fc_d3_day), id(fc_d3_icon), id(fc_d3_rain), id(fc_d3_low), id(fc_d3_range), id(fc_d3_high)};
+          tab5_forecast::s.days[4] = {id(fc_d4_day), id(fc_d4_icon), id(fc_d4_rain), id(fc_d4_low), id(fc_d4_range), id(fc_d4_high)};
+          tab5_forecast::s.days[5] = {id(fc_d5_day), id(fc_d5_icon), id(fc_d5_rain), id(fc_d5_low), id(fc_d5_range), id(fc_d5_high)};
+          tab5_forecast::s.icons = {{"cloud", id(img_wx_cloud)->get_lv_image_dsc()}, {"sun", id(img_wx_sun)->get_lv_image_dsc()}, {"part", id(img_wx_part)->get_lv_image_dsc()}, {"rain", id(img_wx_rain)->get_lv_image_dsc()}, {"moon", id(img_wx_moon)->get_lv_image_dsc()}, {"mooncloud", id(img_wx_mooncloud)->get_lv_image_dsc()}, {"snow", id(img_wx_snow)->get_lv_image_dsc()}, {"fog", id(img_wx_fog)->get_lv_image_dsc()}, {"storm", id(img_wx_storm)->get_lv_image_dsc()}};
+          tab5_forecast::s.w = {id(today_forecast), id(today_forecast_fs), id(fc_summary), id(fc_rain), id(fc_daylight),
+                                   id(fc_rain_caption), id(fc_updated), id(fc_now_marker)};
+          tab5_forecast::s.bound = true;
           tab5_panes::s.w = {id(watts_total), id(home_alert), id(home_alert_bar), id(alerts_count), id(plug_confirm),
                              id(plug_confirm_title), id(plug_confirm_body), id(plug_confirm_ok_label)};
           tab5_panes::s.bound = true;  // last: panes.h ignores calls until its lists are in
