@@ -17,7 +17,7 @@ def widgets(st):
     ids = {
         'sky': 'home_sky', 'stars': 'sky_stars', 'moon': 'home_moon', 'sun': 'sky_sun', 'halo': 'sky_halo',
         'cloud_back': 'sky_back', 'cloud_front': 'sky_front', 'cloud_far': 'sky_far', 'rain': 'sky_rain',
-        'snow': 'sky_snow', 'bolt': 'sky_bolt', 'roof_snow': 'sky_roof_snow',
+        'snow': 'sky_snow', 'rain_near': 'sky_rain_near', 'snow_near': 'sky_snow_near', 'bolt': 'sky_bolt', 'roof_snow': 'sky_roof_snow',
         'fog': [f'sky_fog_{i}' for i in range(len(st.fog))],
         'pine_snow': [f'sky_pine_snow_{i}' for i in range(len(st.pines))],
         'puddles': [f'sky_puddle_{i}' for i in range(len(st.puddles))],

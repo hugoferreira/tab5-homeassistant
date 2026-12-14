@@ -81,6 +81,8 @@ struct Widgets {  // a list a stage has fewer of ends in nullptr
   lv_obj_t * cloud_far{nullptr};
   lv_obj_t * rain{nullptr};
   lv_obj_t * snow{nullptr};
+  lv_obj_t * rain_near{nullptr};
+  lv_obj_t * snow_near{nullptr};
   lv_obj_t * bolt{nullptr};
   lv_obj_t * roof_snow{nullptr};
   lv_obj_t * fog[5]{};

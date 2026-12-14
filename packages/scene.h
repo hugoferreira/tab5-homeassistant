@@ -198,10 +198,14 @@ inline void update_sky() {
   tint(w.cloud_front, sky == Sky::STORM ? t.dark : sky == Sky::RAIN ? t.mid : t.pale,
        sky == Sky::FOG ? OPA_FOG_CLOUD : static_cast<lv_opa_t>(LV_OPA_COVER));
   tint(w.cloud_far, t.pale, OPA_FAR_CLOUD);
-  show(w.rain, sky == Sky::RAIN || sky == Sky::STORM);
-  tint(w.rain, t.rain, OPA_RAIN);
-  show(w.snow, sky == Sky::SNOW);
-  tint(w.snow, SNOWFLAKES, OPA_SNOW);
+  for (lv_obj_t *rain : {w.rain, w.rain_near}) {  // far, behind the land, and near, in front of it
+    show(rain, sky == Sky::RAIN || sky == Sky::STORM);
+    tint(rain, t.rain, OPA_RAIN);
+  }
+  for (lv_obj_t *snow : {w.snow, w.snow_near}) {
+    show(snow, sky == Sky::SNOW);
+    tint(snow, SNOWFLAKES, OPA_SNOW);
+  }
   show(w.bolt, sky == Sky::STORM);
   tint(w.bolt, BOLT);
   for (lv_obj_t *band : w.fog) {

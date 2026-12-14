@@ -1918,14 +1918,14 @@
         image_recolor_opa: COVER
     - image:
         x: 631
-        y: 207
+        y: 193
         src: img_sky_rain_fs
         id: sky_rain_fs
         hidden: true
         image_recolor_opa: COVER
     - image:
-        x: 492
-        y: 207
+        x: 631
+        y: 193
         src: img_sky_snow_fs
         id: sky_snow_fs
         hidden: true
@@ -2120,7 +2120,7 @@
             image_recolor_opa: COVER
     - image:
         x: 0
-        y: 360
+        y: 327
         src: img_home_land_fs
         id: home_land_fs
     - obj:
@@ -2456,6 +2456,20 @@
             clickable: false
             scrollable: false
             bg_color: 14478325
+    - image:
+        x: 526
+        y: 312
+        src: img_sky_rain_near_fs
+        id: sky_rain_near_fs
+        hidden: true
+        image_recolor_opa: COVER
+    - image:
+        x: 526
+        y: 312
+        src: img_sky_snow_near_fs
+        id: sky_snow_near_fs
+        hidden: true
+        image_recolor_opa: COVER
     - obj:
         x: 0
         y: 0
