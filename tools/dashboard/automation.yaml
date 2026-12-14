@@ -106,7 +106,7 @@ actions:
                   days_raw: >-
                     {% set kept = namespace(days=[]) %}
                     {% for d in (daily | default({})).get('${weather}', {}).get('forecast', []) %}
-                      {% if kept.days | count < 7 and as_local(as_datetime(d.datetime)).date() >= now().date() %}
+                      {% if kept.days | count < 6 and as_local(as_datetime(d.datetime)).date() >= now().date() %}
                         {% set kept.days = kept.days + [d] %}
                       {% endif %}
                     {% endfor %}
