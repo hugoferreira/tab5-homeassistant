@@ -20,6 +20,7 @@
 #include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 #include "lvgl.h"
+#include "dashboard-format.h"
 #include "dashboard-panes.h"
 #include "dashboard-theme.h"
 
@@ -44,6 +45,7 @@ struct Line {
   char axis[2];                  // the card's direction switch: 'W','E' or 'N','S'
   std::vector<lv_point_t> path;  // map pixels; empty if the line isn't drawn
   std::vector<Station> stations;  // longest name first (so "Stratford International" wins over "Stratford")
+  float length{-1};               // of the path, once measured
   lv_obj_t *layer, *chip, *chip_label;
   bool on{true};
 };
@@ -67,6 +69,7 @@ struct Row {
 struct View {  // 0: the active card; 1: the next one, peeking below
   lv_obj_t *box, *bar, *bar2, *name, *station, *station_label, *dir[2], *dir_label[2];
   std::array<Row, ROWS> rows;
+  const char *laid_out{nullptr};  // the line name the station button was last placed beside
 };
 
 struct Arrival {
@@ -74,11 +77,13 @@ struct Arrival {
   char dir;
   std::string dest, where, vehicle;
   int secs;  // to the stop, when it was received
+  std::string where_lower;  // `where` in lower case, to match station names
 };
 
 struct Marker {  // a train on the map
   lv_obj_t *obj, *text, *arrow;
   lv_point_precise_t points[3];
+  std::string drawn;  // what it shows now (position, text, look), so an unchanged marker is left alone
 };
 
 struct Widgets {
@@ -132,17 +137,17 @@ inline void make_markers(int count, const lv_font_t *font) {
     lv_obj_remove_style_all(m.obj);
     lv_obj_set_clickable(m.obj, false);
     lv_obj_set_scrollable(m.obj, false);
-    lv_obj_set_style_bg_opa(m.obj, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_border_width(m.obj, 3, LV_PART_MAIN);
+    tab5_dashboard::style_bg_opa(m.obj, LV_OPA_COVER, LV_PART_MAIN);
+    tab5_dashboard::style_border_width(m.obj, 3, LV_PART_MAIN);
     lv_obj_set_hidden(m.obj, true);
     m.arrow = lv_line_create(m.obj);
     lv_obj_set_size(m.arrow, 10, 10);
     lv_obj_set_style_line_width(m.arrow, 2, LV_PART_MAIN);
     lv_obj_set_style_line_rounded(m.arrow, true, LV_PART_MAIN);
-    lv_obj_set_style_line_color(m.arrow, lv_color_hex(WHITE), LV_PART_MAIN);
+    tab5_dashboard::style_line_color(m.arrow, lv_color_hex(WHITE), LV_PART_MAIN);
     m.text = lv_label_create(m.obj);
     lv_obj_set_style_text_font(m.text, font, LV_PART_MAIN);
-    lv_obj_set_style_text_color(m.text, lv_color_hex(WHITE), LV_PART_MAIN);
+    tab5_dashboard::style_text_color(m.text, lv_color_hex(WHITE), LV_PART_MAIN);
   }
 }
 
@@ -158,7 +163,8 @@ void receive(const Texts &stops, const Texts &lines, const Texts &dirs, const Te
   for (size_t i = 0; i < n; i++) {
     const int stop = index_of(stops[i].c_str(), false), line = index_of(lines[i].c_str(), true);
     if (stop < 0 || line < 0 || dirs[i].empty()) continue;
-    s.arrivals.push_back({stop, line, dirs[i][0], dests[i], wheres[i], vehicles[i], static_cast<int>(secs[i])});
+    s.arrivals.push_back({stop, line, dirs[i][0], dests[i], wheres[i], vehicles[i], static_cast<int>(secs[i]),
+                          lower(wheres[i])});
   }
   s.received = millis();
   s.received_at = clock;
@@ -237,18 +243,20 @@ inline float station_along(const Line &line, const char *name) {
   return -1;
 }
 
-inline float path_length(const Line &line) {
-  float total = 0;
-  for (size_t i = 0; i + 1 < line.path.size(); i++)
-    total += std::hypot(line.path[i + 1].x - line.path[i].x, line.path[i + 1].y - line.path[i].y);
-  return total;
+inline float path_length(Line &line) {
+  if (line.length < 0) {
+    line.length = 0;
+    for (size_t i = 0; i + 1 < line.path.size(); i++)
+      line.length += std::hypot(line.path[i + 1].x - line.path[i].x, line.path[i + 1].y - line.path[i].y);
+  }
+  return line.length;
 }
 
 // Where TfL says a train is, on this line's path; false when it is off the map. The train heads for `target`
 // (its stop); one at the stop leaves it the way its direction points, or by the path's only way out.
-inline bool locate(const Line &line, const Arrival &a, float target, Place *out) {
+inline bool locate(Line &line, const Arrival &a, float target, Place *out) {
   if (line.path.empty() || target < 0) return false;
-  const auto text = lower(a.where);
+  const auto &text = a.where_lower;
   float along = -1, towards = target;
   if (text.rfind("between ", 0) == 0) {  // "Between A and B": from A, half way to B
     size_t end = 0;
@@ -284,15 +292,21 @@ inline void place(Marker &m, const Line &line, const Place &p, const char *text,
   lv_obj_t *obj = m.obj;
   const bool badge = listed;
   const int w = !badge ? 22 : text[0] == 'D' ? 58 : std::strlen(text) < 2 ? 44 : 52, h = badge ? 28 : 22;
+  const long x = std::lround(p.x - w / 2.0f), y = std::lround(p.y - h / 2.0f);
+  const int heading = static_cast<int>(std::lround(p.angle * 36 / M_PI));  // in 5° steps
+  auto drawn = str_sprintf("%ld,%ld,%d,%s,%d%d%d,%u,%u,%d", x, y, heading, text, badge, catchable, faded,
+                           static_cast<unsigned>(line.colour), static_cast<unsigned>(c(SURFACE)), dark_mode);
+  if (drawn == m.drawn && !lv_obj_is_hidden(obj)) return;
+  m.drawn = std::move(drawn);
   lv_obj_set_size(obj, w, h);
-  lv_obj_set_pos(obj, std::lround(p.x - w / 2.0f), std::lround(p.y - h / 2.0f));
-  lv_obj_set_style_radius(obj, h / 2, LV_PART_MAIN);
-  lv_obj_set_style_border_color(obj, lv_color_hex(badge ? line.colour : c(SURFACE)), LV_PART_MAIN);
-  lv_obj_set_style_bg_color(obj, lv_color_hex(!badge ? line.colour : catchable ? c(ACCENT) : c(INK)), LV_PART_MAIN);
-  lv_obj_set_style_opa(obj, faded ? LV_OPA_40 : LV_OPA_COVER, LV_PART_MAIN);
+  lv_obj_set_pos(obj, x, y);
+  tab5_dashboard::style_radius(obj, h / 2, LV_PART_MAIN);
+  tab5_dashboard::style_border_color(obj, lv_color_hex(badge ? line.colour : c(SURFACE)), LV_PART_MAIN);
+  tab5_dashboard::style_bg_color(obj, lv_color_hex(!badge ? line.colour : catchable ? c(ACCENT) : c(INK)), LV_PART_MAIN);
+  tab5_dashboard::style_opa(obj, faded ? LV_OPA_40 : LV_OPA_COVER, LV_PART_MAIN);
   const uint32_t ink = badge && !catchable ? c(SURFACE) : WHITE;
-  lv_obj_set_style_text_color(m.text, lv_color_hex(ink), LV_PART_MAIN);
-  lv_obj_set_style_line_color(m.arrow, lv_color_hex(ink), LV_PART_MAIN);
+  tab5_dashboard::style_text_color(m.text, lv_color_hex(ink), LV_PART_MAIN);
+  tab5_dashboard::style_line_color(m.arrow, lv_color_hex(ink), LV_PART_MAIN);
   // The arrow: a chevron in a 10 px square, turned to the direction of travel.
   static const float CHEVRON[3][2] = {{-2.5f, -3.5f}, {2.0f, 0.0f}, {-2.5f, 3.5f}};
   const float cs = std::cos(p.angle), sn = std::sin(p.angle);
@@ -301,7 +315,7 @@ inline void place(Marker &m, const Line &line, const Place &p, const char *text,
     m.points[i].y = 5 + CHEVRON[i][0] * sn + CHEVRON[i][1] * cs;
   }
   lv_line_set_points(m.arrow, m.points, 3);
-  lv_label_set_text(m.text, badge ? text : "");
+  tab5_dashboard::label_text(m.text, badge ? text : "");
   lv_obj_align(m.arrow, badge ? LV_ALIGN_LEFT_MID : LV_ALIGN_CENTER, badge ? 4 : 0, 0);
   lv_obj_align(m.text, LV_ALIGN_CENTER, 6, 0);
   lv_obj_set_hidden(m.text, !badge);
@@ -313,7 +327,7 @@ inline void render_map() {
   for (auto &line : s.lines) {
     if (line.layer == nullptr) continue;
     lv_obj_set_hidden(line.layer, !line.on);
-    lv_obj_set_style_opa(line.layer, &line == &s.lines[active.line] ? LV_OPA_COVER : LV_OPA_30, LV_PART_MAIN);
+    tab5_dashboard::style_opa(line.layer, &line == &s.lines[active.line] ? LV_OPA_COVER : LV_OPA_30, LV_PART_MAIN);
   }
   const auto listed = trains(active);
   const int catching = catch_index(active, listed);
@@ -321,7 +335,7 @@ inline void render_map() {
   std::vector<std::pair<int, std::string>> seen;  // (line, vehicle): one marker per train
   auto draw = [&](const Arrival &a, bool in_list, bool is_catch) {
     if (used >= s.markers.size()) return;
-    const Line &line = s.lines[a.line];
+    Line &line = s.lines[a.line];
     if (!line.on) return;
     if (!a.vehicle.empty()) {
       for (const auto &[l, v] : seen) if (l == a.line && v == a.vehicle) return;
@@ -341,35 +355,38 @@ inline void render_map() {
 // ------------------------------------------------------------------ cards
 
 inline void paint_direction(lv_obj_t *button, lv_obj_t *label, bool on, bool unavailable) {
-  lv_obj_set_style_bg_opa(button, unavailable ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
-  lv_obj_set_style_bg_color(button, lv_color_hex(on ? c(ACCENT) : c(SURFACE)), LV_PART_MAIN);
-  lv_obj_set_style_text_color(label, lv_color_hex(on ? WHITE : unavailable ? c(DOT) : c(INK)), LV_PART_MAIN);
-  lv_obj_set_style_text_decor(label, unavailable ? LV_TEXT_DECOR_STRIKETHROUGH : LV_TEXT_DECOR_NONE, LV_PART_MAIN);
+  tab5_dashboard::style_bg_opa(button, unavailable ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
+  tab5_dashboard::style_bg_color(button, lv_color_hex(on ? c(ACCENT) : c(SURFACE)), LV_PART_MAIN);
+  tab5_dashboard::style_text_color(label, lv_color_hex(on ? WHITE : unavailable ? c(DOT) : c(INK)), LV_PART_MAIN);
+  tab5_dashboard::style_text_decor(label, unavailable ? LV_TEXT_DECOR_STRIKETHROUGH : LV_TEXT_DECOR_NONE, LV_PART_MAIN);
 }
 
 inline void render_card(View &v, const Card &card) {
   const Line &line = s.lines[card.line];
   const Stop &stop = s.stops[card.stop];
   // The line's mark: a slim bar, or twin bars.
-  lv_obj_set_style_bg_color(v.bar, lv_color_hex(line.colour), LV_PART_MAIN);
-  lv_obj_set_style_bg_color(v.bar2, lv_color_hex(line.colour), LV_PART_MAIN);
+  tab5_dashboard::style_bg_color(v.bar, lv_color_hex(line.colour), LV_PART_MAIN);
+  tab5_dashboard::style_bg_color(v.bar2, lv_color_hex(line.colour), LV_PART_MAIN);
   lv_obj_set_width(v.bar, line.twin ? 4 : 6);
-  lv_obj_set_style_radius(v.bar, line.twin ? 0 : 3, LV_PART_MAIN);
+  tab5_dashboard::style_radius(v.bar, line.twin ? 0 : 3, LV_PART_MAIN);
   lv_obj_set_hidden(v.bar2, !line.twin);
-  lv_label_set_text(v.name, line.name);
-  lv_label_set_text(v.station_label, stop.short_name);
+  tab5_dashboard::label_text(v.name, line.name);
+  tab5_dashboard::label_text(v.station_label, stop.short_name);
   // The station button starts right of the name and ends before the direction switch.
-  lv_obj_update_layout(v.name);
-  const int32_t left = std::max<int32_t>(lv_obj_get_x(v.name) + lv_obj_get_width(v.name) + 10, 110);
-  const int32_t right = lv_obj_get_x(lv_obj_get_parent(v.dir[0])) - 8;
-  lv_obj_set_x(v.station, left);
-  lv_obj_set_width(v.station, right - left);
-  lv_obj_set_width(v.station_label, right - left - 40);
+  if (v.laid_out != line.name) {  // the name's width needs a layout pass: only when it changes
+    v.laid_out = line.name;
+    lv_obj_update_layout(v.name);
+    const int32_t left = std::max<int32_t>(lv_obj_get_x(v.name) + lv_obj_get_width(v.name) + 10, 110);
+    const int32_t right = lv_obj_get_x(lv_obj_get_parent(v.dir[0])) - 8;
+    lv_obj_set_x(v.station, left);
+    lv_obj_set_width(v.station, right - left);
+    lv_obj_set_width(v.station_label, right - left - 40);
+  }
   const char only = only_direction(card);
   for (int k = 0; k < 2; k++) {
     const char d = line.axis[k];
     const char text[2] = {d, 0};
-    lv_label_set_text(v.dir_label[k], text);
+    tab5_dashboard::label_text(v.dir_label[k], text);
     paint_direction(v.dir[k], v.dir_label[k], d == card.dir, only != 0 && d != only);
   }
   const auto list = trains(card);
@@ -378,25 +395,25 @@ inline void render_card(View &v, const Card &card) {
     const Row &row = v.rows[r];
     const bool known = r < static_cast<int>(list.size());
     const bool soon = known && stop.walk > 0 && minutes(*list[r]) < stop.walk, is_catch = r == catching;
-    lv_obj_set_style_bg_opa(row.box, is_catch ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(row.box, lv_color_hex(c(SAGE)), LV_PART_MAIN);
+    tab5_dashboard::style_bg_opa(row.box, is_catch ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
+    tab5_dashboard::style_bg_color(row.box, lv_color_hex(c(SAGE)), LV_PART_MAIN);
     if (!known) {
-      lv_label_set_text(row.dest, r == 0 ? (s.received ? "No trains listed" : "Waiting for trains") : "");
-      lv_obj_set_style_text_color(row.dest, lv_color_hex(c(MUTED)), LV_PART_MAIN);
-      for (auto *label : {row.note, row.mins, row.unit}) lv_label_set_text(label, "");
+      tab5_dashboard::label_text(row.dest, r == 0 ? (s.received ? "No trains listed" : "Waiting for trains") : "");
+      tab5_dashboard::style_text_color(row.dest, lv_color_hex(c(MUTED)), LV_PART_MAIN);
+      for (auto *label : {row.note, row.mins, row.unit}) tab5_dashboard::label_text(label, "");
       continue;
     }
     const Arrival &a = *list[r];
     const int m = minutes(a);
-    lv_label_set_text(row.dest, a.dest.c_str());
-    lv_obj_set_style_text_color(row.dest, lv_color_hex(soon ? c(MUTED) : c(INK)), LV_PART_MAIN);
-    lv_obj_set_style_text_color(row.mins, lv_color_hex(soon ? c(MUTED) : c(INK)), LV_PART_MAIN);
+    tab5_dashboard::label_text(row.dest, a.dest.c_str());
+    tab5_dashboard::style_text_color(row.dest, lv_color_hex(soon ? c(MUTED) : c(INK)), LV_PART_MAIN);
+    tab5_dashboard::style_text_color(row.mins, lv_color_hex(soon ? c(MUTED) : c(INK)), LV_PART_MAIN);
     const std::string note = soon ? std::string("Too soon to catch")
                              : is_catch ? str_sprintf("Leave in %d min", m - stop.walk) : a.where;
-    lv_label_set_text(row.note, note.c_str());
-    lv_obj_set_style_text_color(row.note, lv_color_hex(is_catch ? c(ACCENT_INK) : c(MUTED)), LV_PART_MAIN);
-    lv_label_set_text(row.mins, m == 0 ? "Due" : std::to_string(m).c_str());
-    lv_label_set_text(row.unit, m == 0 ? "" : "min");
+    tab5_dashboard::label_text(row.note, note.c_str());
+    tab5_dashboard::style_text_color(row.note, lv_color_hex(is_catch ? c(ACCENT_INK) : c(MUTED)), LV_PART_MAIN);
+    tab5_dashboard::label_text(row.mins, m == 0 ? "Due" : std::to_string(m).c_str());
+    tab5_dashboard::label_text(row.unit, m == 0 ? "" : "min");
     lv_obj_set_x(row.mins, m == 0 ? -10 : -48);
   }
 }
@@ -408,19 +425,19 @@ inline void render_header() {
   std::string text = !s.received ? std::string("Waiting for trains")
                      : stale ? str_sprintf("No update for %u min", static_cast<unsigned>(age / 60000))
                              : "Updated " + s.received_at;
-  lv_label_set_text(s.w.updated, text.c_str());
-  lv_obj_set_style_bg_opa(s.w.updated, stale ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
-  lv_obj_set_style_bg_color(s.w.updated, lv_color_hex(c(ALERT)), LV_PART_MAIN);
-  lv_obj_set_style_text_color(s.w.updated, lv_color_hex(stale ? c(ALERT_INK) : c(MUTED)), LV_PART_MAIN);
+  tab5_dashboard::label_text(s.w.updated, text.c_str());
+  tab5_dashboard::style_bg_opa(s.w.updated, stale ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
+  tab5_dashboard::style_bg_color(s.w.updated, lv_color_hex(c(ALERT)), LV_PART_MAIN);
+  tab5_dashboard::style_text_color(s.w.updated, lv_color_hex(stale ? c(ALERT_INK) : c(MUTED)), LV_PART_MAIN);
 }
 
 inline void render() {
-  if (!s.bound || s.cards.empty()) return;
+  if (!s.bound || s.cards.empty() || !s.shown) return;  // shown(true) renders on arrival
   render_header();
   for (auto &line : s.lines) {
     if (line.chip == nullptr) continue;
-    lv_obj_set_style_bg_opa(line.chip, line.on ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_set_style_text_color(line.chip_label, lv_color_hex(line.on ? c(INK) : c(MUTED)), LV_PART_MAIN);
+    tab5_dashboard::style_bg_opa(line.chip, line.on ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
+    tab5_dashboard::style_text_color(line.chip_label, lv_color_hex(line.on ? c(INK) : c(MUTED)), LV_PART_MAIN);
   }
   render_card(s.views[0], s.cards[s.active]);
   const bool more = s.cards.size() > 1;
@@ -429,7 +446,7 @@ inline void render() {
   for (size_t i = 0; i < s.dots.size(); i++) {
     const bool on = static_cast<int>(i) == s.active;
     lv_obj_set_height(s.dots[i], on ? 36 : 10);
-    lv_obj_set_style_bg_color(s.dots[i], lv_color_hex(on ? c(ACCENT) : c(DOT)), LV_PART_MAIN);
+    tab5_dashboard::style_bg_color(s.dots[i], lv_color_hex(on ? c(ACCENT) : c(DOT)), LV_PART_MAIN);
   }
   render_map();
 }
