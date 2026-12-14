@@ -18,6 +18,9 @@ FONTS = [  # id, size, weight, extra keys; glyphs default to the full set (a YAM
     ('f24', 24, 400, ''), ('f26', 26, 400, ''), ('f18m', 18, 500, ''), ('f16m', 16, 500, ''), ('f20m', 20, 500, ''),
     ('f26m', 26, 500, ''), ('f36', 36, 600, ''), ('f48', 48, 500, ''), ('f64', 64, 500, ''),
     ('f96', 96, 500, ', glyphs: ["0123456789.,%-– "]'), ('f128', 128, 500, ', glyphs: ["0123456789:-°"]'),
+    # The screensaver's text: the hero's at its scale (sky.FULL_K).
+    ('f30', 30, 400, ''), ('f36r', 36, 400, ''), ('f88', 88, 500, ', glyphs: ["0123456789-°"]'),
+    ('f176', 176, 500, ', glyphs: ["0123456789:-"]'),
 ]
 # Every picture is stored LZ4-compressed through components/lz4_image (an image platform; LVGL decompresses each
 # into its image cache when first drawn). Should ESPHome's file platform gain compression, change IMAGE_PLATFORM.
@@ -35,6 +38,11 @@ IMAGES = [(n, n, 'alpha') for n in ['home_land', 'home_land_night']] + \
     [(f'golden_{p}_{i}',) * 2 + ('alpha',) for p, (_, n, _, _) in golden.POSES.items() for i in range(n)] + \
     [(name,) * 2 + ('mask',) for name in [*sky.MASKS, *festive.MASKS]] + \
     [(name,) * 2 + ('alpha',) for name in festive.SPRITES]
+# The screensaver's pictures (sky.FULL): the scene's, drawn again at its scale.
+IMAGES += [(f'{n}_fs',) * 2 + ('alpha',) for n in ['home_land', 'home_land_night', *[f'moon_{i}' for i in range(8)]]] + \
+    [(f'golden_{p}_{i}_fs',) * 2 + ('alpha',) for p, (_, n, _, _) in golden.POSES.items() for i in range(n)] + \
+    [(f'{name}_fs',) * 2 + ('mask',) for name in [*sky.masks(sky.FULL), 'xmas_star', *festive.MASKS]] + \
+    [(f'{name}_fs',) * 2 + ('alpha',) for name in festive.SPRITES]
 POLLED = ('tube',)
 SWIPE = '''  styles: b_canvas
   bg_opa: COVER

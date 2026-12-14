@@ -171,7 +171,7 @@ api:
             else if (note.rfind("Rain from ", 0) == 0) note = "Rain at " + note.substr(10);
             const std::string home_line = note.empty() ? std::string(summary.c_str())
                 : std::string(summary.c_str()) + " · " + note;
-            lv_label_set_text(id(today_forecast), home_line.c_str());
+            set_text({id(today_forecast), id(today_forecast_fs)}, home_line.c_str());
             lv_label_set_text(id(fc_summary), summary.c_str());
             lv_label_set_text(id(fc_rain), rain_chip.c_str());
             lv_label_set_text(id(fc_daylight), daylight.c_str());
@@ -283,7 +283,8 @@ api:
             tab5_panes::set_plug_states(states);
         - script.execute: update_power
 
-# Ten minutes after the last touch, show Home, then alternate Home and Forecast every five minutes.
+# Ten minutes after the last touch, show Home, then alternate Home and Forecast every five minutes. The screensaver
+# (screensaver.yaml) covers the panes when it shows; the rotation then leaves them alone.
 lvgl:
   on_idle:
     - timeout: 10min
@@ -297,6 +298,7 @@ script:
       - lvgl.widget.hide: tab5_details
       - lvgl.widget.hide: plug_confirm
       - lambda: |-
+          if (tab5_scene::shown == tab5_scene::FULL) return;
           if (id(home_panel).get_current_page() > 1) {
             ESP_LOGI("idle", "Idle: showing Home");
             id(home_panel).show_page(0, LV_SCREEN_LOAD_ANIM_NONE, 0);
@@ -308,7 +310,9 @@ script:
             - delay: 5min
             - if:
                 condition:
-                  lvgl.is_idle: {timeout: 10min}
+                  and:
+                    - lvgl.is_idle: {timeout: 10min}
+                    - lambda: return tab5_scene::shown == tab5_scene::HERO;
                 then:
                   - wait_until:
                       condition:
@@ -376,7 +380,7 @@ script:
       - lambda: |-
           auto now = id(panel_time).now();
           if (now.is_valid()) {
-            lv_label_set_text(id(clock_time), now.strftime("%H:%M").c_str());
+            tab5_dashboard::set_text({id(clock_time), id(clock_time_fs)}, now.strftime("%H:%M").c_str());
             lv_label_set_text(id(clock_date), now.strftime("%A, %d %B").c_str());
           }
       - script.execute: update_scene
@@ -467,6 +471,9 @@ script:
             check(choice.button, chosen);
             lv_obj_set_style_image_recolor(choice.icon, lv_color_hex(chosen ? 0xFFFEFA : c(INK)), LV_PART_MAIN);
           }
+          const std::string saver(id(screensaver_delay).current_option());
+          lv_obj_t *const savers[] = {id(saver_0), id(saver_1), id(saver_2), id(saver_3)};
+          for (int i = 0; i < 4; i++) check(savers[i], saver == lv_label_get_text(lv_obj_get_child(savers[i], 0)));
 
   - id: choose_theme
     parameters:

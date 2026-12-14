@@ -23,6 +23,21 @@ ESPHome's main loop, LVGL included, runs on core 1; core 0 is almost idle. Measu
 | Home with the Christmas lights twinkling | ~13 % | 3–7 % |
 | Home with New Year's Eve fireworks | 22–26 % | 2–7 % |
 
+The screensaver, measured the same way on 14 December 2026, with Home's hero alongside on the same firmware (profiling build, logger at debug level):
+
+| On screen | Main loop | Screen rotated per update | Rotation per update |
+| --- | --- | --- | --- |
+| Home by day, nothing animating but Yoshi | 6–8 % | 1–7 % | 2–5 ms |
+| Home at night with the Christmas lights | 11–13 % | 4–6 % | ~5 ms |
+| Home with New Year's Eve fireworks | 13–15 % | 2–3 % | 2–3 ms |
+| Screensaver by day | ~7 % | 2 % | 2.5 ms |
+| Screensaver at night | 7–8 % | 7–11 % | 4–6 ms |
+| Screensaver at night with the Christmas lights | 18–19 % | 7–12 % in 15–16 rectangles | 6–8 ms |
+| Screensaver with New Year's Eve fireworks | ~24 % | 3–4 % | ~3 ms |
+| Screensaver in sleep mode, at night | ~10 % | 2–11 % | 5.5–18 ms |
+
+Full screen, the lights and fireworks cost about one and a half times what they cost in the hero: the lights run along a roof and pines 1.4 times larger, and the bursts are larger. Sleep mode's red filter runs over every rotated pixel, so its rotation time follows the share of the screen that changed. Showing the screensaver redraws the whole screen in one LVGL pass of 260–380 ms (the first time also decompressing its pictures), which LVGL's watchdog reports as "took a long time"; leaving it redraws Home in about 100 ms.
+
 Nearly all of it is LVGL: deciding what to redraw and drawing it. Wi-Fi, the Home Assistant connection, sensors and the festive animation code each take about 1 % or less.
 
 Changes that got here, measured before and after:
@@ -34,6 +49,7 @@ Changes that got here, measured before and after:
 | Read the charger's status pin every 250 ms instead of over I²C on every loop pass | ~1.2 % of the loop; 250 ms still catches the ~2 Hz blinking that means no battery |
 | LVGL's shadow cache, and one opacity change per bulb for the twinkle | The bulbs' identical glows are copied rather than blurred again |
 | Festive motion and the twinkle only while Home shows, still in sleep mode | No work for a scene nobody sees |
+| Only the scene's view on show is kept up to date (hero or screensaver); the other's Yoshi is stopped | No redraws behind the screensaver |
 
 Tried and left out: rendering with two LVGL draw units on both cores (with LVGL's FreeRTOS layer). The draw threads took about 10 % of a core while the main loop fell only from ~14 % to ~12.5 %, and frames were no faster, because most of the loop's time is LVGL's own bookkeeping rather than drawing.
 
@@ -54,3 +70,12 @@ With the Christmas lights twinkling the main loop measured 10–13 % of a core, 
 Home's landscape used to be cut into three strips per picture (transparent top and bottom, an opaque RGB565 middle) to save the alpha plane in flash. Compressed, the opaque middle's alpha plane costs almost nothing, so each landscape is now one picture.
 
 The fonts (about 220 KiB) are left as ESPHome generates them.
+
+The screensaver's pictures are a second, larger set, and its four fonts (176 and 88 px digits, 36 and 30 px text) come with it. Measured on the compiled firmware:
+
+| | Firmware | App partition | Image cache (`LV_CACHE_DEF_SIZE`) |
+| --- | --- | --- | --- |
+| Without the screensaver | 1,987,767 bytes | 24.5 % | 3,496,606 bytes |
+| With it | 2,401,271 bytes | 29.5 % | 12,107,465 bytes |
+
+A picture is only decompressed when first drawn, so the cache fills only once the screensaver has shown it. Free PSRAM after boot, with Home drawn, was 20,354 KiB; after the screensaver by day 18,483 KiB, and after it by night as well 16,768 KiB. Free internal RAM stayed at 441–443 KiB throughout. Since then the near rain and snow (four masks, about 0.8 MB decompressed) and the far ridge's lower line have taken the firmware to 2,440,535 bytes (30.0 %) and the image cache to 12,613,396 bytes.
