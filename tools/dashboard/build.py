@@ -139,6 +139,19 @@ inline uint32_t c(Shade shade) {{ return dark_mode ? DARK[shade] : LIGHT[shade];
 '''
 
 
+def panes_header():
+    """Counts and sizes that both the generated widgets and the hand-written C++ depend on."""
+    return f'''// {NOTICE}
+#pragma once
+
+namespace tab5_layout {{
+
+inline constexpr int TUBE_ROWS = {tube.ROWS};  // trains on a Tube card (tube.py)
+
+}}  // namespace tab5_layout
+'''
+
+
 def page_list(pages):
     out = []
     for i, page in enumerate(pages):
@@ -161,6 +174,7 @@ def files():
             'packages/panes/definitions.yaml': page_list(pages),
             'packages/dashboard-ui.yaml': dashboard_ui(),
             'packages/dashboard-theme.h': theme_header(),
+            'packages/dashboard-panes.h': panes_header(),
             'packages/dashboard-art.h': vector.header(),
             'packages/dashboard-scene.h': scene.header(),
             'packages/dashboard-entities.yaml': entities.entities_yaml(NOTICE),

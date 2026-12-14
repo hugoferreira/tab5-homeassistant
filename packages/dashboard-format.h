@@ -2,6 +2,7 @@
 
 #include <cctype>
 #include <cmath>
+#include <cstddef>
 #include <initializer_list>
 #include <string>
 #include <string_view>
@@ -68,6 +69,14 @@ inline void paint(lv_obj_t *widget, uint32_t background, uint32_t text) {
 }
 
 inline void check(lv_obj_t *widget, bool checked) { lv_obj_set_state(widget, LV_STATE_CHECKED, checked); }
+
+// The index of the step closest to value: which of a row of preset buttons a reading matches.
+template<size_t N> int nearest(float value, const float (&steps)[N]) {
+  int best = 0;
+  for (size_t i = 1; i < N; i++)
+    if (std::fabs(value - steps[i]) < std::fabs(value - steps[best])) best = static_cast<int>(i);
+  return best;
+}
 
 inline const char *contact(std::string_view state, const char *active, const char *inactive) {
   if (state == "on") {

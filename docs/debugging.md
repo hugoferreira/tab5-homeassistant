@@ -19,7 +19,7 @@ Call them from Home Assistant (**Developer tools › Actions**, `esphome.m5stack
 
 | Action | Parameter | Effect |
 | --- | --- | --- |
-| `debug_show_page` | `page`: 0 Home … 5 Doors & Alerts | Shows a pane without a swipe |
+| `debug_show_page` | `page`: 0 Home, then the panes in house.yaml's order | Shows a pane without a swipe |
 | `debug_golden_pose` | `pose`: a pose name in `golden.py` | Shows a pose until the next five-second refresh |
 | `debug_golden_shuffle` | | Yoshi wakes, circles and settles in a new night spot |
 | `debug_sky` | `state`: a Home Assistant weather state, such as `rainy` or `fog` | Draws that weather in the Home sky until the weather entity changes |

@@ -185,14 +185,14 @@ template<typename Time> void refresh_presence(const Time &now) {
   for (const auto &room : s.presence) {
     const bool known = room.sensor->has_state();
     const bool occupied = known && room.sensor->state;
-    // Minutes since the last change, when Home Assistant sent it as HH:MM today.
+    // Minutes since the last change, when Home Assistant sent it as HH:MM (a change today when it was sent; an
+    // earlier time of day than now means it was sent before midnight).
     std::string duration;
     int hour = 0, minute = 0;
     if (now.is_valid() && room.since.size() == 5 && sscanf(room.since.c_str(), "%d:%d", &hour, &minute) == 2) {
-      const int minutes = now.hour * 60 + now.minute - (hour * 60 + minute);
-      if (minutes >= 0) {
-        duration = minutes < 60 ? str_sprintf(" · %d min", minutes) : str_sprintf(" · %d h", minutes / 60);
-      }
+      int minutes = now.hour * 60 + now.minute - (hour * 60 + minute);
+      if (minutes < 0) minutes += 24 * 60;
+      duration = minutes < 60 ? str_sprintf(" · %d min", minutes) : str_sprintf(" · %d h", minutes / 60);
     }
     const char *word = !known ? "Unavailable" : occupied ? "Occupied" : "Clear";
     if (room.label != nullptr) {

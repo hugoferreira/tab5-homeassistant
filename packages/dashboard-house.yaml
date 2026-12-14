@@ -48,6 +48,32 @@ text_sensor:
 
 sensor:
   - platform: homeassistant
+    id: tv_brightness_source
+    entity_id: ${dashboard_entity.main_light}
+    attribute: brightness
+    internal: true
+    on_value:
+      - lambda: |-
+          const float value = x * 100.0f / 255.0f;
+          lv_label_set_text(id(tv_brightness_value), std::isfinite(x) ? str_sprintf("%.0f%%", value).c_str() : "--");
+          static constexpr float STEPS[] = {25.0f, 50.0f, 75.0f, 100.0f};
+          lv_obj_t *const buttons[] = {id(light_level_25), id(light_level_50), id(light_level_75), id(light_level_100)};
+          const int chosen = std::isfinite(value) ? tab5_dashboard::nearest(value, STEPS) : -1;
+          for (int i = 0; i < 4; i++) tab5_dashboard::check(buttons[i], i == chosen);
+  - platform: homeassistant
+    id: tv_tone_source
+    entity_id: ${dashboard_entity.main_light}
+    attribute: color_temp_kelvin
+    internal: true
+    on_value:
+      - lambda: |-
+          const float value = x;
+          lv_label_set_text(id(tv_tone_value), std::isfinite(x) ? str_sprintf("%.0f K", x).c_str() : "--");
+          static constexpr float STEPS[] = {2300.0f, 3100.0f, 4000.0f};
+          lv_obj_t *const buttons[] = {id(light_tone_warm), id(light_tone_neutral), id(light_tone_cool)};
+          const int chosen = std::isfinite(value) ? tab5_dashboard::nearest(value, STEPS) : -1;
+          for (int i = 0; i < 3; i++) tab5_dashboard::check(buttons[i], i == chosen);
+  - platform: homeassistant
     id: living_temperature_source
     entity_id: "${dashboard_entity.living_temperature}"
     internal: true

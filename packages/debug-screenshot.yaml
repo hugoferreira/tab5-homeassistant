@@ -24,7 +24,7 @@ interval:
                                    id(tab5_display).visible_frame(), id(tab5_display).panel_width(),
                                    id(tab5_display).panel_height());
 
-# Lets a capture script step through the panes: 0 Home … 5 Doors & Alerts.
+# Lets a capture script step through the panes, numbered in house.yaml's order from 0 (Home).
 api:
   actions:
     - action: debug_show_page

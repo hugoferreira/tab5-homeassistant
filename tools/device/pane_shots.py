@@ -1,4 +1,4 @@
-# Captures panes in given themes: python pane_shots.py <outdir> <theme>:<page> ...   (theme Light/Dark, page 0-5)
+# Captures panes in given themes: python pane_shots.py <outdir> <theme>:<page> ...   (theme Light/Dark, page from 0 in house.yaml's order)
 import asyncio, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from common import connect, shot
