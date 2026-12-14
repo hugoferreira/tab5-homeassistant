@@ -1,0 +1,1599 @@
+- label:
+    x: 48
+    y: 30
+    text: Tube
+    text_font: f36
+    styles: t_ink
+- label:
+    x: -222
+    y: 32
+    text: Waiting for trains
+    text_font: f20
+    styles: t_muted
+    id: tube_updated
+    align: TOP_RIGHT
+    radius: 22
+    pad_left: 16
+    pad_right: 16
+    pad_top: 9
+    pad_bottom: 9
+    bg_opa: TRANSP
+- label:
+    id: link_tube
+    align: TOP_RIGHT
+    x: -48
+    y: 32
+    height: 44
+    text: Connecting
+    text_font: f20m
+    styles:
+    - b_sage
+    - t_accent
+    bg_opa: COVER
+    radius: 22
+    pad_left: 38
+    pad_right: 18
+    pad_top: 9
+    pad_bottom: 9
+    widgets:
+    - obj:
+        x: -22
+        y: 0
+        width: 12
+        height: 12
+        bg_opa: COVER
+        radius: 6
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_accent
+        align: LEFT_MID
+- obj:
+    x: 48
+    y: 100
+    width: 776
+    height: 520
+    bg_opa: COVER
+    radius: 32
+    border_width: 1
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    styles: b_card
+    id: tube_map
+    widgets:
+    - obj:
+        x: 410
+        y: 190
+        width: 120
+        height: 120
+        bg_opa: COVER
+        radius: 60
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_neutral
+    - obj:
+        x: 446
+        y: 86
+        width: 88
+        height: 88
+        bg_opa: COVER
+        radius: 44
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_sage
+    - obj:
+        x: 0
+        y: 0
+        width: 776
+        height: 520
+        bg_opa: TRANSP
+        radius: 0
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        id: tube_line_jubilee
+        widgets:
+        - line:
+            points:
+            - - 450
+              - 250
+            - - 450
+              - 440
+            - - 410
+              - 480
+            - - -20
+              - 480
+            line_width: 10
+            line_color: '0x838D93'
+            line_rounded: true
+        - line:
+            points:
+            - - 360
+              - 480
+            - - 360
+              - 466
+            line_width: 4
+            line_color: '0x838D93'
+        - label:
+            x: 250
+            y: 442
+            text: North Greenwich
+            text_font: f16
+            styles: t_muted
+            width: 220
+            text_align: CENTER
+        - line:
+            points:
+            - - 220
+              - 480
+            - - 220
+              - 466
+            line_width: 4
+            line_color: '0x838D93'
+        - label:
+            x: 110
+            y: 442
+            text: Canary Wharf
+            text_font: f16
+            styles: t_muted
+            width: 220
+            text_align: CENTER
+        - line:
+            points:
+            - - 90
+              - 480
+            - - 90
+              - 466
+            line_width: 4
+            line_color: '0x838D93'
+        - label:
+            x: -20
+            y: 442
+            text: Canada Water
+            text_font: f16
+            styles: t_muted
+            width: 220
+            text_align: CENTER
+    - obj:
+        x: 0
+        y: 0
+        width: 776
+        height: 520
+        bg_opa: TRANSP
+        radius: 0
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        id: tube_line_dlr
+        widgets:
+        - line:
+            points: &id001
+            - - 490
+              - 130
+            - - 490
+              - 440
+            - - 530
+              - 480
+            - - 800
+              - 480
+            line_width: 10
+            line_color: '0x00AFAD'
+            line_rounded: true
+        - line:
+            points: *id001
+            line_width: 3
+            styles: l_surface
+            line_rounded: true
+        - line:
+            points:
+            - - 490
+              - 320
+            - - 504
+              - 320
+            line_width: 4
+            line_color: '0x00AFAD'
+        - label:
+            x: 524
+            y: 310
+            text: Stratford High Street
+            text_font: f16
+            styles: t_muted
+        - line:
+            points:
+            - - 490
+              - 350
+            - - 504
+              - 350
+            line_width: 4
+            line_color: '0x00AFAD'
+        - label:
+            x: 524
+            y: 340
+            text: Abbey Road
+            text_font: f16
+            styles: t_muted
+        - line:
+            points:
+            - - 490
+              - 410
+            - - 504
+              - 410
+            line_width: 4
+            line_color: '0x00AFAD'
+        - label:
+            x: 524
+            y: 400
+            text: Star Lane
+            text_font: f16
+            styles: t_muted
+        - label:
+            x: 536
+            y: 452
+            text: to Woolwich Arsenal
+            text_font: f16
+            styles: t_muted
+            width: 220
+            text_align: RIGHT
+    - obj:
+        x: 0
+        y: 0
+        width: 776
+        height: 520
+        bg_opa: TRANSP
+        radius: 0
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        id: tube_line_elizabeth
+        widgets:
+        - line:
+            points:
+            - - -20
+              - 270
+            - - 800
+              - 270
+            line_width: 10
+            line_color: '0x60399E'
+            line_rounded: true
+        - line:
+            points:
+            - - 300
+              - 270
+            - - 300
+              - 284
+            line_width: 4
+            line_color: '0x60399E'
+        - label:
+            x: 190
+            y: 286
+            text: Whitechapel
+            text_font: f16
+            styles: t_muted
+            width: 220
+            text_align: CENTER
+        - line:
+            points:
+            - - 580
+              - 270
+            - - 580
+              - 284
+            line_width: 4
+            line_color: '0x60399E'
+        - label:
+            x: 470
+            y: 286
+            text: Maryland
+            text_font: f16
+            styles: t_muted
+            width: 220
+            text_align: CENTER
+        - line:
+            points:
+            - - 690
+              - 270
+            - - 690
+              - 284
+            line_width: 4
+            line_color: '0x60399E'
+        - label:
+            x: 580
+            y: 286
+            text: Forest Gate
+            text_font: f16
+            styles: t_muted
+            width: 220
+            text_align: CENTER
+    - obj:
+        x: 0
+        y: 0
+        width: 776
+        height: 520
+        bg_opa: TRANSP
+        radius: 0
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        id: tube_line_central
+        widgets:
+        - line:
+            points:
+            - - -20
+              - 230
+            - - 520
+              - 230
+            - - 740
+              - 10
+            line_width: 10
+            line_color: '0xDC241F'
+            line_rounded: true
+        - line:
+            points:
+            - - 60
+              - 230
+            - - 60
+              - 216
+            line_width: 4
+            line_color: '0xDC241F'
+        - label:
+            x: -50
+            y: 192
+            text: Bank
+            text_font: f16
+            styles: t_muted
+            width: 220
+            text_align: CENTER
+        - line:
+            points:
+            - - 265
+              - 230
+            - - 265
+              - 216
+            line_width: 4
+            line_color: '0xDC241F'
+        - label:
+            x: 155
+            y: 192
+            text: Bethnal Green
+            text_font: f16
+            styles: t_muted
+            width: 220
+            text_align: CENTER
+        - line:
+            points:
+            - - 370
+              - 230
+            - - 370
+              - 216
+            line_width: 4
+            line_color: '0xDC241F'
+        - label:
+            x: 260
+            y: 192
+            text: Mile End
+            text_font: f16
+            styles: t_muted
+            width: 220
+            text_align: CENTER
+        - line:
+            points:
+            - - 590
+              - 160
+            - - 580
+              - 150
+            line_width: 4
+            line_color: '0xDC241F'
+        - label:
+            x: 354
+            y: 130
+            text: Leyton
+            text_font: f16
+            styles: t_muted
+            width: 220
+            text_align: RIGHT
+        - line:
+            points:
+            - - 660
+              - 90
+            - - 650
+              - 80
+            line_width: 4
+            line_color: '0xDC241F'
+        - label:
+            x: 424
+            y: 60
+            text: Leytonstone
+            text_font: f16
+            styles: t_muted
+            width: 220
+            text_align: RIGHT
+    - obj:
+        x: 138
+        y: 216
+        width: 24
+        height: 68
+        bg_opa: COVER
+        radius: 12
+        border_width: 4
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_station
+    - label:
+        x: 40
+        y: 188
+        text: Liverpool Street
+        text_font: f16
+        styles: t_muted
+        width: 220
+        text_align: CENTER
+    - obj:
+        x: 438
+        y: 216
+        width: 64
+        height: 68
+        bg_opa: COVER
+        radius: 22
+        border_width: 4
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_station
+    - label:
+        x: 512
+        y: 238
+        text: Stratford
+        text_font: f18m
+        styles: t_ink
+    - obj:
+        x: 438
+        y: 370
+        width: 64
+        height: 20
+        bg_opa: COVER
+        radius: 10
+        border_width: 4
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_station
+    - label:
+        x: 524
+        y: 370
+        text: West Ham
+        text_font: f16
+        styles: t_muted
+    - obj:
+        x: 438
+        y: 430
+        width: 64
+        height: 20
+        bg_opa: COVER
+        radius: 10
+        border_width: 4
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_station
+    - label:
+        x: 524
+        y: 430
+        text: Canning Town
+        text_font: f16
+        styles: t_muted
+    - obj:
+        x: 478
+        y: 118
+        width: 24
+        height: 24
+        bg_opa: COVER
+        radius: 12
+        border_width: 4
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_station
+    - label:
+        x: 250
+        y: 116
+        text: Stratford International
+        text_font: f18m
+        styles: t_ink
+        width: 220
+        text_align: RIGHT
+    - obj:
+        x: 0
+        y: 0
+        width: 776
+        height: 520
+        bg_opa: TRANSP
+        radius: 0
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        id: tube_trains
+    - button:
+        id: tube_chip_central
+        x: 20
+        y: 18
+        width: 113
+        height: 40
+        radius: 20
+        styles: b_tile
+        border_width: 1
+        shadow_width: 0
+        pad_all: 0
+        pressed:
+          styles: b_tile_pressed
+        on_click:
+        - lambda: tab5_tube::toggle_line(0);
+        widgets:
+        - obj:
+            x: 10
+            y: 14
+            width: 24
+            height: 12
+            bg_opa: COVER
+            radius: 6
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            bg_color: '0xDC241F'
+        - label:
+            x: 42
+            y: 0
+            text: Central
+            text_font: f16m
+            styles: t_ink
+            id: tube_chip_central_label
+            align: LEFT_MID
+    - button:
+        id: tube_chip_jubilee
+        x: 141
+        y: 18
+        width: 113
+        height: 40
+        radius: 20
+        styles: b_tile
+        border_width: 1
+        shadow_width: 0
+        pad_all: 0
+        pressed:
+          styles: b_tile_pressed
+        on_click:
+        - lambda: tab5_tube::toggle_line(1);
+        widgets:
+        - obj:
+            x: 10
+            y: 14
+            width: 24
+            height: 12
+            bg_opa: COVER
+            radius: 6
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            bg_color: '0x838D93'
+        - label:
+            x: 42
+            y: 0
+            text: Jubilee
+            text_font: f16m
+            styles: t_ink
+            id: tube_chip_jubilee_label
+            align: LEFT_MID
+    - button:
+        id: tube_chip_elizabeth
+        x: 262
+        y: 18
+        width: 131
+        height: 40
+        radius: 20
+        styles: b_tile
+        border_width: 1
+        shadow_width: 0
+        pad_all: 0
+        pressed:
+          styles: b_tile_pressed
+        on_click:
+        - lambda: tab5_tube::toggle_line(2);
+        widgets:
+        - obj:
+            x: 10
+            y: 14
+            width: 24
+            height: 12
+            bg_opa: COVER
+            radius: 6
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            bg_color: '0x60399E'
+        - label:
+            x: 42
+            y: 0
+            text: Elizabeth
+            text_font: f16m
+            styles: t_ink
+            id: tube_chip_elizabeth_label
+            align: LEFT_MID
+    - button:
+        id: tube_chip_dlr
+        x: 401
+        y: 18
+        width: 77
+        height: 40
+        radius: 20
+        styles: b_tile
+        border_width: 1
+        shadow_width: 0
+        pad_all: 0
+        pressed:
+          styles: b_tile_pressed
+        on_click:
+        - lambda: tab5_tube::toggle_line(3);
+        widgets:
+        - obj:
+            x: 10
+            y: 14
+            width: 24
+            height: 4
+            bg_opa: COVER
+            radius: 0
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            bg_color: '0x00AFAD'
+        - obj:
+            x: 10
+            y: 22
+            width: 24
+            height: 4
+            bg_opa: COVER
+            radius: 0
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            bg_color: '0x00AFAD'
+        - label:
+            x: 42
+            y: 0
+            text: DLR
+            text_font: f16m
+            styles: t_ink
+            id: tube_chip_dlr_label
+            align: LEFT_MID
+- obj:
+    x: 848
+    y: 100
+    width: 384
+    height: 520
+    bg_opa: TRANSP
+    radius: 0
+    border_width: 0
+    pad_all: 0
+    clickable: true
+    scrollable: false
+    id: tube_cards
+    on_swipe_up:
+    - &id002
+      lambda: lv_indev_wait_release(lv_indev_active());
+    - lambda: tab5_tube::next_card(1);
+    on_swipe_down:
+    - *id002
+    - lambda: tab5_tube::next_card(-1);
+    on_swipe_left:
+    - *id002
+    - script.execute:
+        id: slide_pane
+        forward: true
+    on_swipe_right:
+    - *id002
+    - script.execute:
+        id: slide_pane
+        forward: false
+    widgets:
+    - obj:
+        x: 0
+        y: 0
+        width: 384
+        height: 344
+        bg_opa: COVER
+        radius: 28
+        border_width: 1
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_card
+        id: tube_c0
+        widgets:
+        - obj:
+            x: 22
+            y: 28
+            width: 6
+            height: 28
+            bg_opa: COVER
+            radius: 3
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            id: tube_c0_bar
+        - obj:
+            x: 28
+            y: 28
+            width: 4
+            height: 28
+            bg_opa: COVER
+            radius: 0
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            id: tube_c0_bar2
+            hidden: true
+        - label:
+            x: 38
+            y: 29
+            text: ''
+            text_font: f20m
+            styles: t_ink
+            id: tube_c0_name
+        - button:
+            id: tube_c0_station
+            x: 124
+            y: 20
+            width: 148
+            height: 44
+            radius: 14
+            styles: b_tile
+            border_width: 1
+            shadow_width: 0
+            pad_all: 0
+            pressed:
+              styles: b_tile_pressed
+            on_click:
+            - lambda: tab5_tube::next_stop();
+            widgets:
+            - label:
+                x: 12
+                y: 0
+                text: ''
+                text_font: f16m
+                styles: t_ink
+                id: tube_c0_station_label
+                align: LEFT_MID
+                long_mode: DOT
+            - line:
+                points:
+                - - 0
+                  - 0
+                - - 5
+                  - 5
+                - - 10
+                  - 0
+                line_width: 3
+                styles: l_muted
+                line_rounded: true
+                align: RIGHT_MID
+                x: -12
+        - obj:
+            x: 280
+            y: 20
+            width: 82
+            height: 44
+            bg_opa: COVER
+            radius: 14
+            border_width: 1
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            styles: b_tile
+            clip_corner: true
+            widgets:
+            - button:
+                id: tube_c0_dir0
+                x: 0
+                y: 0
+                width: 40
+                height: 42
+                radius: 0
+                border_width: 0
+                shadow_width: 0
+                pad_all: 0
+                bg_opa: COVER
+                on_click:
+                - lambda: tab5_tube::set_direction(0);
+                widgets:
+                - label:
+                    x: 0
+                    y: 0
+                    text: ''
+                    text_font: f16m
+                    styles: t_ink
+                    id: tube_c0_dir0_label
+                    align: CENTER
+            - button:
+                id: tube_c0_dir1
+                x: 40
+                y: 0
+                width: 40
+                height: 42
+                radius: 0
+                border_width: 0
+                shadow_width: 0
+                pad_all: 0
+                bg_opa: COVER
+                on_click:
+                - lambda: tab5_tube::set_direction(1);
+                widgets:
+                - label:
+                    x: 0
+                    y: 0
+                    text: ''
+                    text_font: f16m
+                    styles: t_ink
+                    id: tube_c0_dir1_label
+                    align: CENTER
+        - obj:
+            x: 12
+            y: 74
+            width: 360
+            height: 62
+            bg_opa: TRANSP
+            radius: 16
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            id: tube_c0_r0
+            widgets:
+            - label:
+                x: 10
+                y: 7
+                text: ''
+                text_font: f20m
+                styles: t_ink
+                id: tube_c0_r0_dest
+                width: 232
+                long_mode: DOT
+            - label:
+                x: 10
+                y: 35
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c0_r0_note
+                width: 232
+                long_mode: DOT
+            - label:
+                x: -48
+                y: 6
+                text: ''
+                text_font: f36
+                styles: t_ink
+                id: tube_c0_r0_mins
+                align: TOP_RIGHT
+            - label:
+                x: -10
+                y: 26
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c0_r0_unit
+                align: TOP_RIGHT
+        - obj:
+            x: 12
+            y: 136
+            width: 360
+            height: 62
+            bg_opa: TRANSP
+            radius: 16
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            id: tube_c0_r1
+            widgets:
+            - label:
+                x: 10
+                y: 7
+                text: ''
+                text_font: f20m
+                styles: t_ink
+                id: tube_c0_r1_dest
+                width: 232
+                long_mode: DOT
+            - label:
+                x: 10
+                y: 35
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c0_r1_note
+                width: 232
+                long_mode: DOT
+            - label:
+                x: -48
+                y: 6
+                text: ''
+                text_font: f36
+                styles: t_ink
+                id: tube_c0_r1_mins
+                align: TOP_RIGHT
+            - label:
+                x: -10
+                y: 26
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c0_r1_unit
+                align: TOP_RIGHT
+        - obj:
+            x: 12
+            y: 198
+            width: 360
+            height: 62
+            bg_opa: TRANSP
+            radius: 16
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            id: tube_c0_r2
+            widgets:
+            - label:
+                x: 10
+                y: 7
+                text: ''
+                text_font: f20m
+                styles: t_ink
+                id: tube_c0_r2_dest
+                width: 232
+                long_mode: DOT
+            - label:
+                x: 10
+                y: 35
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c0_r2_note
+                width: 232
+                long_mode: DOT
+            - label:
+                x: -48
+                y: 6
+                text: ''
+                text_font: f36
+                styles: t_ink
+                id: tube_c0_r2_mins
+                align: TOP_RIGHT
+            - label:
+                x: -10
+                y: 26
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c0_r2_unit
+                align: TOP_RIGHT
+        - obj:
+            x: 12
+            y: 260
+            width: 360
+            height: 62
+            bg_opa: TRANSP
+            radius: 16
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            id: tube_c0_r3
+            widgets:
+            - label:
+                x: 10
+                y: 7
+                text: ''
+                text_font: f20m
+                styles: t_ink
+                id: tube_c0_r3_dest
+                width: 232
+                long_mode: DOT
+            - label:
+                x: 10
+                y: 35
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c0_r3_note
+                width: 232
+                long_mode: DOT
+            - label:
+                x: -48
+                y: 6
+                text: ''
+                text_font: f36
+                styles: t_ink
+                id: tube_c0_r3_mins
+                align: TOP_RIGHT
+            - label:
+                x: -10
+                y: 26
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c0_r3_unit
+                align: TOP_RIGHT
+    - obj:
+        x: 0
+        y: 360
+        width: 384
+        height: 344
+        bg_opa: COVER
+        radius: 28
+        border_width: 1
+        pad_all: 0
+        clickable: true
+        scrollable: false
+        styles: b_card
+        id: tube_c1
+        on_click:
+        - lambda: tab5_tube::open_peek();
+        widgets:
+        - obj:
+            x: 22
+            y: 28
+            width: 6
+            height: 28
+            bg_opa: COVER
+            radius: 3
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            id: tube_c1_bar
+        - obj:
+            x: 28
+            y: 28
+            width: 4
+            height: 28
+            bg_opa: COVER
+            radius: 0
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            id: tube_c1_bar2
+            hidden: true
+        - label:
+            x: 38
+            y: 29
+            text: ''
+            text_font: f20m
+            styles: t_ink
+            id: tube_c1_name
+        - button:
+            id: tube_c1_station
+            x: 124
+            y: 20
+            width: 148
+            height: 44
+            radius: 14
+            styles: b_tile
+            border_width: 1
+            shadow_width: 0
+            pad_all: 0
+            pressed:
+              styles: b_tile_pressed
+            clickable: false
+            widgets:
+            - label:
+                x: 12
+                y: 0
+                text: ''
+                text_font: f16m
+                styles: t_ink
+                id: tube_c1_station_label
+                align: LEFT_MID
+                long_mode: DOT
+            - line:
+                points:
+                - - 0
+                  - 0
+                - - 5
+                  - 5
+                - - 10
+                  - 0
+                line_width: 3
+                styles: l_muted
+                line_rounded: true
+                align: RIGHT_MID
+                x: -12
+        - obj:
+            x: 280
+            y: 20
+            width: 82
+            height: 44
+            bg_opa: COVER
+            radius: 14
+            border_width: 1
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            styles: b_tile
+            clip_corner: true
+            widgets:
+            - button:
+                id: tube_c1_dir0
+                x: 0
+                y: 0
+                width: 40
+                height: 42
+                radius: 0
+                border_width: 0
+                shadow_width: 0
+                pad_all: 0
+                bg_opa: COVER
+                clickable: false
+                widgets:
+                - label:
+                    x: 0
+                    y: 0
+                    text: ''
+                    text_font: f16m
+                    styles: t_ink
+                    id: tube_c1_dir0_label
+                    align: CENTER
+            - button:
+                id: tube_c1_dir1
+                x: 40
+                y: 0
+                width: 40
+                height: 42
+                radius: 0
+                border_width: 0
+                shadow_width: 0
+                pad_all: 0
+                bg_opa: COVER
+                clickable: false
+                widgets:
+                - label:
+                    x: 0
+                    y: 0
+                    text: ''
+                    text_font: f16m
+                    styles: t_ink
+                    id: tube_c1_dir1_label
+                    align: CENTER
+        - obj:
+            x: 12
+            y: 74
+            width: 360
+            height: 62
+            bg_opa: TRANSP
+            radius: 16
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            id: tube_c1_r0
+            widgets:
+            - label:
+                x: 10
+                y: 7
+                text: ''
+                text_font: f20m
+                styles: t_ink
+                id: tube_c1_r0_dest
+                width: 232
+                long_mode: DOT
+            - label:
+                x: 10
+                y: 35
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c1_r0_note
+                width: 232
+                long_mode: DOT
+            - label:
+                x: -48
+                y: 6
+                text: ''
+                text_font: f36
+                styles: t_ink
+                id: tube_c1_r0_mins
+                align: TOP_RIGHT
+            - label:
+                x: -10
+                y: 26
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c1_r0_unit
+                align: TOP_RIGHT
+        - obj:
+            x: 12
+            y: 136
+            width: 360
+            height: 62
+            bg_opa: TRANSP
+            radius: 16
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            id: tube_c1_r1
+            widgets:
+            - label:
+                x: 10
+                y: 7
+                text: ''
+                text_font: f20m
+                styles: t_ink
+                id: tube_c1_r1_dest
+                width: 232
+                long_mode: DOT
+            - label:
+                x: 10
+                y: 35
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c1_r1_note
+                width: 232
+                long_mode: DOT
+            - label:
+                x: -48
+                y: 6
+                text: ''
+                text_font: f36
+                styles: t_ink
+                id: tube_c1_r1_mins
+                align: TOP_RIGHT
+            - label:
+                x: -10
+                y: 26
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c1_r1_unit
+                align: TOP_RIGHT
+        - obj:
+            x: 12
+            y: 198
+            width: 360
+            height: 62
+            bg_opa: TRANSP
+            radius: 16
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            id: tube_c1_r2
+            widgets:
+            - label:
+                x: 10
+                y: 7
+                text: ''
+                text_font: f20m
+                styles: t_ink
+                id: tube_c1_r2_dest
+                width: 232
+                long_mode: DOT
+            - label:
+                x: 10
+                y: 35
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c1_r2_note
+                width: 232
+                long_mode: DOT
+            - label:
+                x: -48
+                y: 6
+                text: ''
+                text_font: f36
+                styles: t_ink
+                id: tube_c1_r2_mins
+                align: TOP_RIGHT
+            - label:
+                x: -10
+                y: 26
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c1_r2_unit
+                align: TOP_RIGHT
+        - obj:
+            x: 12
+            y: 260
+            width: 360
+            height: 62
+            bg_opa: TRANSP
+            radius: 16
+            border_width: 0
+            pad_all: 0
+            clickable: false
+            scrollable: false
+            id: tube_c1_r3
+            widgets:
+            - label:
+                x: 10
+                y: 7
+                text: ''
+                text_font: f20m
+                styles: t_ink
+                id: tube_c1_r3_dest
+                width: 232
+                long_mode: DOT
+            - label:
+                x: 10
+                y: 35
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c1_r3_note
+                width: 232
+                long_mode: DOT
+            - label:
+                x: -48
+                y: 6
+                text: ''
+                text_font: f36
+                styles: t_ink
+                id: tube_c1_r3_mins
+                align: TOP_RIGHT
+            - label:
+                x: -10
+                y: 26
+                text: ''
+                text_font: f16
+                styles: t_muted
+                id: tube_c1_r3_unit
+                align: TOP_RIGHT
+- button:
+    id: tube_page_0
+    x: 1238
+    y: 250
+    width: 36
+    height: 44
+    bg_opa: TRANSP
+    border_width: 0
+    shadow_width: 0
+    pad_all: 0
+    on_click:
+    - lambda: tab5_tube::pick(0);
+    widgets:
+    - obj:
+        x: 0
+        y: 0
+        width: 10
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_dot
+        id: tube_dot_0
+        align: CENTER
+- button:
+    id: tube_page_1
+    x: 1238
+    y: 294
+    width: 36
+    height: 44
+    bg_opa: TRANSP
+    border_width: 0
+    shadow_width: 0
+    pad_all: 0
+    on_click:
+    - lambda: tab5_tube::pick(1);
+    widgets:
+    - obj:
+        x: 0
+        y: 0
+        width: 10
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_dot
+        id: tube_dot_1
+        align: CENTER
+- button:
+    id: tube_page_2
+    x: 1238
+    y: 338
+    width: 36
+    height: 44
+    bg_opa: TRANSP
+    border_width: 0
+    shadow_width: 0
+    pad_all: 0
+    on_click:
+    - lambda: tab5_tube::pick(2);
+    widgets:
+    - obj:
+        x: 0
+        y: 0
+        width: 10
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_dot
+        id: tube_dot_2
+        align: CENTER
+- button:
+    id: tube_page_3
+    x: 1238
+    y: 382
+    width: 36
+    height: 44
+    bg_opa: TRANSP
+    border_width: 0
+    shadow_width: 0
+    pad_all: 0
+    on_click:
+    - lambda: tab5_tube::pick(3);
+    widgets:
+    - obj:
+        x: 0
+        y: 0
+        width: 10
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_dot
+        id: tube_dot_3
+        align: CENTER
+- button:
+    id: tube_page_4
+    x: 1238
+    y: 426
+    width: 36
+    height: 44
+    bg_opa: TRANSP
+    border_width: 0
+    shadow_width: 0
+    pad_all: 0
+    on_click:
+    - lambda: tab5_tube::pick(4);
+    widgets:
+    - obj:
+        x: 0
+        y: 0
+        width: 10
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_dot
+        id: tube_dot_4
+        align: CENTER
+- obj:
+    align: BOTTOM_MID
+    y: -34
+    width: 172
+    height: 10
+    bg_opa: TRANSP
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    widgets:
+    - obj:
+        x: 0
+        y: 0
+        width: 10
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_dot
+    - obj:
+        x: 22
+        y: 0
+        width: 10
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_dot
+    - obj:
+        x: 44
+        y: 0
+        width: 10
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_dot
+    - obj:
+        x: 66
+        y: 0
+        width: 10
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_dot
+    - obj:
+        x: 88
+        y: 0
+        width: 10
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_dot
+    - obj:
+        x: 110
+        y: 0
+        width: 10
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_dot
+    - obj:
+        x: 132
+        y: 0
+        width: 40
+        height: 10
+        bg_opa: COVER
+        radius: 5
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        styles: b_accent

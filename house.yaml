@@ -13,6 +13,7 @@ panes:
   - {kind: air, title: Air & Comfort}
   - {kind: power, title: Power}
   - {kind: alerts, title: Doors & Alerts}
+  - {kind: tube, title: Tube}             # optional; needs `tube` below
 
 weather: weather.forecast_home
 
@@ -142,3 +143,84 @@ alerts:
       - [745, hall_n, 800, hall_n]       # bathroom
       - [185, ensuite_s, 240, ensuite_s] # en-suite
       - [bed, 478, bed, 536]             # hall to bedroom 1
+
+# Live departures and a schematic map of the lines near home (the Tube pane). Home Assistant polls TfL every 30 s
+# while the pane shows (home-assistant/tab5-tube.yaml) and sends the panel the next trains at each stop.
+tube:
+  when: zone.home        # optional: poll only while this entity is on, home or above 0
+  # `key` is TfL's line id. `axis`: the directions the card's switch offers, WE or NS. `twin`: drawn as twin
+  # bars, as TfL's map draws the DLR and the Overground. `directions`: for stops whose platform names carry no
+  # "Westbound"/"Eastbound"..., which direction TfL's inbound and outbound are. Colours: TfL's digital standard.
+  lines:
+    - {key: central, name: Central, colour: 0xDC241F, axis: WE}
+    - {key: jubilee, name: Jubilee, colour: 0x838D93, axis: WE}
+    - {key: elizabeth, name: Elizabeth, colour: 0x60399E, axis: WE, directions: {inbound: W, outbound: E}}
+    - {key: dlr, name: DLR, colour: 0x00AFAD, axis: NS, twin: true, directions: {inbound: N, outbound: S}}
+  # Stops: `naptan` is TfL's stop id (a station has one per mode), `walk` the minutes from home (0: no
+  # "leave in" hint), `ends` the one direction a line runs from a stop where it starts.
+  stops:
+    - {key: stratford, name: Stratford, naptan: 940GZZLUSTD, lines: [central, jubilee], walk: 7, ends: {jubilee: W}}
+    - {key: stratford_el, name: Stratford, naptan: 910GSTFD, lines: [elizabeth], walk: 7}
+    - {key: stratford_intl, name: Stratford International, short: Stratford Intl, naptan: 940GZZDLSIT,
+       lines: [dlr], walk: 3, ends: {dlr: S}}
+    - {key: bank, name: Bank, naptan: 940GZZLUBNK, lines: [central], walk: 0}
+  # The cards beside the map, swiped up and down. Each card's stop and direction can be changed on the panel.
+  cards:
+    - {line: dlr, stop: stratford_intl, direction: S}
+    - {line: central, stop: stratford, direction: W}
+    - {line: elizabeth, stop: stratford_el, direction: W}
+    - {line: jubilee, stop: stratford, direction: W}
+    - {line: central, stop: bank, direction: E}
+  # The schematic, in the map card's pixels (776 x 520). Lines back to front; each `path` runs through its
+  # `stations` ([x, y] on the path), which is how a train "At Leyton" or "Between Leyton and Stratford" is placed.
+  # `tick`: a short bar off the line towards [dx, dy]. `label`: [x, y, left|centre|right], y the text's top.
+  map:
+    areas:                                         # soft discs behind the interchanges
+      - {at: [470, 250], r: 60, shade: neutral}
+      - {at: [490, 130], r: 44, shade: sage}
+    lines:
+      jubilee:
+        path: [[450, 250], [450, 440], [410, 480], [-20, 480]]
+        stations:
+          - {name: Stratford, at: [450, 250]}
+          - {name: West Ham, at: [450, 380]}
+          - {name: Canning Town, at: [450, 440]}
+          - {name: North Greenwich, at: [360, 480], tick: [0, -1], label: [360, 442, centre]}
+          - {name: Canary Wharf, at: [220, 480], tick: [0, -1], label: [220, 442, centre]}
+          - {name: Canada Water, at: [90, 480], tick: [0, -1], label: [90, 442, centre]}
+      dlr:
+        path: [[490, 130], [490, 440], [530, 480], [800, 480]]
+        stations:
+          - {name: Stratford International, at: [490, 130]}
+          - {name: Stratford, at: [490, 250]}
+          - {name: Stratford High Street, at: [490, 320], tick: [1, 0], label: [524, 310, left]}
+          - {name: Abbey Road, at: [490, 350], tick: [1, 0], label: [524, 340, left]}
+          - {name: West Ham, at: [490, 380]}
+          - {name: Star Lane, at: [490, 410], tick: [1, 0], label: [524, 400, left]}
+          - {name: Canning Town, at: [490, 440]}
+        notes: [[to Woolwich Arsenal, 756, 452, right]]
+      elizabeth:
+        path: [[-20, 270], [800, 270]]
+        stations:
+          - {name: Liverpool Street, at: [150, 270]}
+          - {name: Whitechapel, at: [300, 270], tick: [0, 1], label: [300, 286, centre]}
+          - {name: Stratford, at: [470, 270]}
+          - {name: Maryland, at: [580, 270], tick: [0, 1], label: [580, 286, centre]}
+          - {name: Forest Gate, at: [690, 270], tick: [0, 1], label: [690, 286, centre]}
+      central:
+        path: [[-20, 230], [520, 230], [740, 10]]
+        stations:
+          - {name: Bank, at: [60, 230], tick: [0, -1], label: [60, 192, centre]}
+          - {name: Liverpool Street, at: [150, 230]}
+          - {name: Bethnal Green, at: [265, 230], tick: [0, -1], label: [265, 192, centre]}
+          - {name: Mile End, at: [370, 230], tick: [0, -1], label: [370, 192, centre]}
+          - {name: Stratford, at: [470, 230]}
+          - {name: Leyton, at: [590, 160], tick: [-0.71, -0.71], label: [574, 130, right]}
+          - {name: Leytonstone, at: [660, 90], tick: [-0.71, -0.71], label: [644, 60, right]}
+    # Interchanges, drawn over the lines: `box` [x, y, w, h] or `circle` [x, y, r]; `main` sets the name in bold.
+    interchanges:
+      - {name: Liverpool Street, box: [138, 216, 24, 68], label: [150, 188, centre]}
+      - {name: Stratford, box: [438, 216, 64, 68], label: [512, 238, left], main: true}
+      - {name: West Ham, box: [438, 370, 64, 20], label: [524, 370, left]}
+      - {name: Canning Town, box: [438, 430, 64, 20], label: [524, 430, left]}
+      - {name: Stratford International, circle: [490, 130, 12], label: [470, 116, right], main: true}

@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PATH = Path(os.environ.get('TAB5_HOUSE', ROOT / 'house.yaml'))
 MASKS = ROOT / 'images'
 KINDS = ('home', 'forecast', 'lights', 'air', 'power', 'alerts')
+OPTIONAL_KINDS = ('tube',)  # after the six, in this order, each only with its section (tube: `tube`)
 KEY = re.compile(r'[a-z][a-z0-9_]*\Z')
 # What each pane's layout has room for (see panes.py).
 # Air-quality readings the Air & Comfort cards can grade: key -> (format, measure in panes.h).
@@ -197,19 +198,159 @@ def _plan(alerts):
             plan['at'] = point(plan['at'], f'alerts.leaks[{i}].plan.at')
 
 
+TUBE_MAP = (776, 520)  # the map card (panes.py: tube)
+TUBE_CARDS = (1, 8)    # the pager's dots fit eight
+DIRECTIONS = {'WE': 'WE', 'NS': 'NS'}
+SHADES = ('neutral', 'sage')
+
+
+def _tube(tube):
+    """The Tube pane: lines, stops, cards and the schematic. Map points are checked against their line's path, and
+    each station gets `s`, its distance along the path (what the firmware places trains with)."""
+    _fields(tube, 'tube', ('lines', 'stops', 'cards', 'map'), ('when',))
+    if 'when' in tube:
+        _entity(tube['when'], 'tube.when', 'zone', 'binary_sensor', 'input_boolean', 'person', 'group')
+
+    def line(item, path):
+        _fields(item, path, ('key', 'name', 'colour', 'axis'), ('twin', 'directions'))
+        _key(item['key'], f'{path}.key')
+        _text(item['name'], f'{path}.name')
+        if not isinstance(item['colour'], int) or not 0 <= item['colour'] <= 0xFFFFFF:
+            _fail(f'{path}.colour', 'expected a colour such as 0xDC241F')
+        if item['axis'] not in DIRECTIONS:
+            _fail(f'{path}.axis', 'expected WE or NS')
+        if not isinstance(item.get('twin', False), bool):
+            _fail(f'{path}.twin', 'expected true or false')
+        dirs = _fields(item.get('directions', {}), f'{path}.directions', (), ('inbound', 'outbound'))
+        for k, v in dirs.items():
+            if v not in item['axis']:
+                _fail(f'{path}.directions.{k}', f'expected one of {", ".join(item["axis"])}')
+    _items(tube['lines'], 'tube.lines', line)
+    lines = {item['key']: item for item in tube['lines']}
+
+    def stop(item, path):
+        _fields(item, path, ('key', 'name', 'naptan', 'lines', 'walk'), ('short', 'ends'))
+        _key(item['key'], f'{path}.key')
+        _text(item['name'], f'{path}.name')
+        _text(item.get('short', item['name']), f'{path}.short')
+        if not re.fullmatch(r'[0-9A-Z]+', str(item['naptan'])):
+            _fail(f'{path}.naptan', f'{item["naptan"]!r} is not a TfL stop id such as 940GZZLUSTD')
+        if not isinstance(item['lines'], list) or not item['lines']:
+            _fail(f'{path}.lines', 'expected a list of line keys')
+        for i, key in enumerate(item['lines']):
+            if key not in lines:
+                _fail(f'{path}.lines[{i}]', f'{key!r} is not a key in tube.lines')
+        if isinstance(item['walk'], bool) or not isinstance(item['walk'], int) or not 0 <= item['walk'] <= 60:
+            _fail(f'{path}.walk', 'expected whole minutes, 0 to 60')
+        for key, d in _fields(item.get('ends', {}), f'{path}.ends', (), item['lines']).items():
+            if d not in lines[key]['axis']:
+                _fail(f'{path}.ends.{key}', f'expected one of {", ".join(lines[key]["axis"])}')
+    _items(tube['stops'], 'tube.stops', stop)
+    stops = {item['key']: item for item in tube['stops']}
+
+    cards = tube['cards']
+    if not isinstance(cards, list) or not TUBE_CARDS[0] <= len(cards) <= TUBE_CARDS[1]:
+        _fail('tube.cards', f'expected {TUBE_CARDS[0]} to {TUBE_CARDS[1]} cards')
+    for i, item in enumerate(cards):
+        path = f'tube.cards[{i}]'
+        _fields(item, path, ('line', 'stop', 'direction'))
+        if item['line'] not in lines:
+            _fail(f'{path}.line', f'{item["line"]!r} is not a key in tube.lines')
+        if item['stop'] not in stops or item['line'] not in stops[item['stop']]['lines']:
+            _fail(f'{path}.stop', f'{item["stop"]!r} is not a stop in tube.stops that serves {item["line"]}')
+        if item['direction'] not in lines[item['line']]['axis']:
+            _fail(f'{path}.direction', f'expected one of {", ".join(lines[item["line"]]["axis"])}')
+
+    m = _fields(tube['map'], 'tube.map', ('lines', 'interchanges'), ('areas',))
+    w, h = TUBE_MAP
+
+    def xy(node, path, n=2):
+        if not isinstance(node, list) or len(node) != n or not all(
+                isinstance(v, (int, float)) and not isinstance(v, bool) for v in node):
+            _fail(path, f'expected {n} numbers')
+        return node
+
+    def label(node, path):
+        if not (isinstance(node, list) and len(node) == 3 and node[2] in ('left', 'centre', 'right')):
+            _fail(path, 'expected [x, y, left|centre|right]')
+        xy(node[:2], path)
+
+    for i, area in enumerate(m.get('areas', [])):
+        path = f'tube.map.areas[{i}]'
+        _fields(area, path, ('at', 'r', 'shade'))
+        xy(area['at'], f'{path}.at')
+        _number(area['r'], f'{path}.r')
+        if area['shade'] not in SHADES:
+            _fail(f'{path}.shade', f'expected one of {", ".join(SHADES)}')
+    drawn = _fields(m['lines'], 'tube.map.lines', (), lines)
+    for key, ml in drawn.items():
+        path = f'tube.map.lines.{key}'
+        _fields(ml, path, ('path', 'stations'), ('notes',))
+        if not isinstance(ml['path'], list) or len(ml['path']) < 2:
+            _fail(f'{path}.path', 'expected two or more [x, y]')
+        pts = [xy(p, f'{path}.path[{j}]') for j, p in enumerate(ml['path'])]
+        for j, st in enumerate(ml['stations']):
+            sp = f'{path}.stations[{j}]'
+            _fields(st, sp, ('name', 'at'), ('tick', 'label'))
+            _text(st['name'], f'{sp}.name')
+            x, y = xy(st['at'], f'{sp}.at')
+            if not (0 <= x <= w and 0 <= y <= h):
+                _fail(f'{sp}.at', f'outside the {w} x {h} map')
+            st['s'] = _along(pts, x, y, f'{sp}.at')
+            if 'tick' in st:
+                xy(st['tick'], f'{sp}.tick')
+            if 'label' in st:
+                label(st['label'], f'{sp}.label')
+        for j, note in enumerate(ml.get('notes', [])):
+            if not (isinstance(note, list) and len(note) == 4 and isinstance(note[0], str)):
+                _fail(f'{path}.notes[{j}]', 'expected [text, x, y, left|centre|right]')
+            label(note[1:], f'{path}.notes[{j}]')
+    for i, ic in enumerate(m['interchanges']):
+        path = f'tube.map.interchanges[{i}]'
+        _fields(ic, path, ('name', 'label'), ('box', 'circle', 'main'))
+        _text(ic['name'], f'{path}.name')
+        if ('box' in ic) == ('circle' in ic):
+            _fail(path, 'expected one of box or circle')
+        xy(ic['box'], f'{path}.box', 4) if 'box' in ic else xy(ic['circle'], f'{path}.circle', 3)
+        label(ic['label'], f'{path}.label')
+    for i, item in enumerate(cards):
+        if item['line'] in drawn and stops[item['stop']]['name'] not in [s['name'] for s in drawn[item['line']]['stations']]:
+            _fail(f'tube.cards[{i}]', f'{stops[item["stop"]]["name"]!r} is not a station of {item["line"]} on the map')
+
+
+def _along(points, x, y, path):
+    """Distance along the polyline to the point nearest (x, y), which must lie on it (within 2 px)."""
+    best, s0 = None, 0.0
+    for (ax, ay), (bx, by) in zip(points, points[1:]):
+        dx, dy = bx - ax, by - ay
+        length = (dx * dx + dy * dy) ** 0.5
+        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (length * length))) if length else 0.0
+        d = ((ax + t * dx - x) ** 2 + (ay + t * dy - y) ** 2) ** 0.5
+        if best is None or d < best[0]:
+            best = (d, s0 + t * length)
+        s0 += length
+    if best[0] > 2:
+        _fail(path, f'{x}, {y} is {best[0]:.0f} px off the line\'s path')
+    return round(best[1], 1)
+
+
 def check(house):
-    _fields(house, 'top level', ('panes', 'weather', 'home', 'lights', 'purifier', 'rooms', 'power', 'alerts'))
+    _fields(house, 'top level', ('panes', 'weather', 'home', 'lights', 'purifier', 'rooms', 'power', 'alerts'),
+            ('tube',))
     panes = house['panes']
     if not isinstance(panes, list) or not panes:
         _fail('panes', 'expected a list of panes')
     for i, pane in enumerate(panes):
         _fields(pane, f'panes[{i}]', ('kind', 'title'))
-        if pane['kind'] not in KINDS:
-            _fail(f'panes[{i}].kind', f'{pane["kind"]!r} is not one of {", ".join(KINDS)}')
+        if pane['kind'] not in KINDS + OPTIONAL_KINDS:
+            _fail(f'panes[{i}].kind', f'{pane["kind"]!r} is not one of {", ".join(KINDS + OPTIONAL_KINDS)}')
         _text(pane['title'], f'panes[{i}].title')
     kinds = [p['kind'] for p in panes]
-    if kinds != list(KINDS):  # the idle rotation and Home's links still assume this order (dashboard-state.yaml)
-        _fail('panes', f'must be {", ".join(KINDS)} in that order for now')
+    extra = [k for k in OPTIONAL_KINDS if k in kinds]
+    if kinds != list(KINDS) + extra:  # the idle rotation and Home's links still assume this order (dashboard-state.yaml)
+        _fail('panes', f'must be {", ".join(KINDS)} in that order for now, then any of {", ".join(OPTIONAL_KINDS)}')
+    if ('tube' in kinds) != ('tube' in house):
+        _fail('tube' if 'tube' in house else 'panes', 'the tube pane and the tube section go together')
 
     _entity(house['weather'], 'weather', 'weather')
 
@@ -252,6 +393,8 @@ def check(house):
             if 'low' in item and not isinstance(item['low'], (int, float)):
                 _fail(f'alerts.{group}[{i}].low', 'expected a number')
     _plan(alerts)
+    if 'tube' in house:
+        _tube(house['tube'])
     return house
 
 
