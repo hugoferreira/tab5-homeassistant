@@ -120,7 +120,7 @@
     x: 48
     y: 132
     width: 640
-    height: 272
+    height: 194
     bg_opa: COVER
     radius: 0
     border_width: 0
@@ -130,6 +130,41 @@
     id: sky_stars
     hidden: true
     bg_color: 1254202
+- obj:
+    x: 48
+    y: 326
+    width: 60
+    height: 78
+    bg_opa: COVER
+    radius: 0
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_stars_left
+    hidden: true
+    bg_color: 1254202
+- obj:
+    x: 408
+    y: 326
+    width: 280
+    height: 78
+    bg_opa: COVER
+    radius: 0
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_stars_right
+    hidden: true
+    bg_color: 1254202
+- image:
+    x: 108
+    y: 326
+    src: img_sky_star_roof
+    id: sky_stars_roof
+    hidden: true
+    image_recolor_opa: COVER
 - image:
     x: 558
     y: 128

@@ -61,7 +61,8 @@ def dashboard_ui():
     circling_ms = ms * len(order)
     sky_subs = '\n'.join(f'  sky_{k}: "{v}"' for k, v in dict(
         sun_x=sky.SUN['clear'][0], sun_y=sky.SUN['clear'][1], sun_r=sky.SUN['clear'][2], part_x=sky.SUN['part'][0],
-        part_y=sky.SUN['part'][1], part_r=sky.SUN['part'][2], text_right=sky.EDGE[0] - 10).items())
+        part_y=sky.SUN['part'][1], part_r=sky.SUN['part'][2], text_right=sky.EDGE[0] - 10,
+        night_sky=f'0x{sky.NIGHT_SKY:06X}').items())
     spot_list = [spot for spot, weight in golden.NIGHT_SPOTS.items() for _ in range(weight)]
     spots = ', '.join(f'"{spot}"' for spot in spot_list)
     fonts = '\n'.join(f'  - {{id: {i}, file: {OUTFIT % w}, size: {s}, bpp: 4'

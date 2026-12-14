@@ -9,6 +9,7 @@ substitutions:
   sky_part_y: "70"
   sky_part_r: "40"
   sky_text_right: "556"
+  sky_night_sky: "0x13233A"
 
 globals:
   # Yoshi's sleeping spot tonight (golden_new_spot picks it; dashboard-state plays it at night).
@@ -131,6 +132,7 @@ image:
   - {platform: file, id: img_sky_snow, file: "${images}/sky_snow.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: file, id: img_sky_bolt, file: "${images}/sky_bolt.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: file, id: img_sky_roof_snow, file: "${images}/sky_roof_snow.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: file, id: img_sky_star_roof, file: "${images}/sky_star_roof.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: file, id: img_sky_pine_snow_0, file: "${images}/sky_pine_snow_0.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: file, id: img_sky_pine_snow_1, file: "${images}/sky_pine_snow_1.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: file, id: img_sky_pine_snow_2, file: "${images}/sky_pine_snow_2.png", type: GRAYSCALE, transparency: alpha_channel}

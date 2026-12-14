@@ -24,10 +24,15 @@ def sky_widgets(r):
         return image(f'img_{src}', x + bx, y + by, id=id, hidden=True, image_recolor_opa='COVER')
 
     night_sky = dict(hidden=True, bg_color=sky.NIGHT_SKY)
+    roof_x, roof_y, roof_w, band = sky.STAR_ROOF
     return [
-            # A cloudy night hides the stars; the moon (top right, beside the clock) draws over the cover.
+            # A cloudy night hides the stars; the moon (top right, beside the clock) draws over the cover. Around the
+            # roof and the chimney the cover is a mask, so the house keeps its peak.
             box(x, y, r.w, 2 * RADIUS, radius=RADIUS, id='sky_stars_top', **night_sky),
-            box(x, y + RADIUS, r.w, sky.STAR_COVER - RADIUS, id='sky_stars', **night_sky),
+            box(x, y + RADIUS, r.w, roof_y - RADIUS, id='sky_stars', **night_sky),
+            box(x, y + roof_y, roof_x, band, id='sky_stars_left', **night_sky),
+            box(x + roof_x + roof_w, y + roof_y, r.w - roof_x - roof_w, band, id='sky_stars_right', **night_sky),
+            mask('sky_stars_roof', 'sky_star_roof', roof_x, roof_y),
             image('img_moon_0', x + 510, y + 28, id='home_moon', hidden=True),
             # The shade dims the whole scene under rain, snow or a storm; the weather and Yoshi draw over it.
             box(x, y, r.w, r.h, radius=RADIUS, id='sky_shade', hidden=True, bg_opa='TRANSP'),

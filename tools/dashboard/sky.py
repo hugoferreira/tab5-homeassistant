@@ -37,9 +37,11 @@ BOLT_PATH = 'M34 2 L4 66 H28 L12 120 L64 42 H38 L56 2 Z'  # in the bolt's own bo
 FOG = [(0, 360, 80), (360, 344, 280), (400, 390, 240), (0, 410, 80), (380, 440, 200)]
 
 
-# A cloudy night hides the stars (drawn at y <= 302 in the night hero): two sky-coloured boxes, the first for the
-# card's rounded top corners. Stops above the tallest pine (y 310).
+# A cloudy night hides the stars (drawn at y <= 302 in the night hero) under sky-coloured boxes, down to y 304, above
+# the tallest pine (y 310). The roof and the chimney rise above that line, so around them the cover is a mask that
+# stops just clear of the roof's dark edge: STAR_ROOF (x, y, width, height); above it plain boxes.
 STAR_COVER = 304
+STAR_ROOF = (60, 226, 300, 78)
 NIGHT_SKY = 0x13233A
 
 # Snow on the roof (the house is drawn at 3x from (90, 222)): the ridge line's centre and the chimney's cap.
@@ -89,6 +91,21 @@ def pine_snow_svg(i):
     return bw, bh, f'<path d="{cap}{" " + band if h > 60 else ""}" fill="#000000"/>'  # small pines: the cap alone
 
 
+def star_roof_svg():
+    """The sky around the roof's peak and the chimney, down to STAR_COVER: one polygon traced round them."""
+    ox, oy, w, h = STAR_ROOF
+    (lx, ly), (ax, ay), (rx, ry) = RIDGE
+    k = (ly - ay) / (ax - lx)  # the slope's rise per pixel
+    apex = ay - 10.6 / math.cos(math.atan(k))  # just clear of the roof's dark edge (10.5 px), measured upright
+    half = (STAR_COVER - apex) / k  # the roof's half width where the cover ends
+    cx, cy, cw, _ = CHIMNEY_CAP
+    left, right, top = cx - 2, cx + cw + 2, cy - 2  # the chimney with a 2 px margin
+    pts = [(ox, oy), (ox + w, oy), (ox + w, STAR_COVER), (right, STAR_COVER), (right, top), (left, top),
+           (left, apex + (left - ax) * k), (ax, apex), (ax - half, STAR_COVER), (ox, STAR_COVER)]
+    d = 'M' + ' L'.join(f'{x - ox:.1f} {y - oy:.1f}' for x, y in pts) + ' Z'
+    return w, h, f'<path d="{d}" fill="#000000"/>'
+
+
 def puff_box(name):
     """Where the cloud's mask sits: (x, y, width, height), cropped at the hero's right edge."""
     cx, cy, w = PUFFS[name]
@@ -134,4 +151,5 @@ def bolt_svg():
 MASKS = {'sky_puff_back': lambda: puff_svg('back'), 'sky_puff_front': lambda: puff_svg('front'),
          'sky_puff_far': lambda: puff_svg('far'), 'sky_rain': rain_svg, 'sky_snow': snow_svg, 'sky_bolt': bolt_svg,
          'sky_roof_snow': roof_snow_svg,
+         'sky_star_roof': star_roof_svg,
          **{f'sky_pine_snow_{i}': (lambda i=i: pine_snow_svg(i)) for i in range(len(PINES))}}
