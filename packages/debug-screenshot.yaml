@@ -58,12 +58,14 @@ api:
         pose: string
       then:
         - lambda: tab5_scene::set_pose(pose.c_str());
-    # The Home hero's sky for a Home Assistant weather state ("rainy", "fog", …) until the weather changes.
+    # The Home hero's sky for a Home Assistant weather state ("rainy", "fog", …) until the weather changes; empty
+    # follows the weather again.
     - action: debug_sky
       variables:
         state: string
       then:
-        - lambda: tab5_scene::set_weather(state);
+        - lambda: |-
+            tab5_scene::set_weather(state.empty() ? id(outside_condition_source).state : state);
     # Home's day or night art regardless of the sun (-1 follows the sun again, 0 day, 1 night).
     - action: debug_daylight
       variables:
