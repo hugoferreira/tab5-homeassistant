@@ -15,7 +15,7 @@ ESPHome + LVGL 9.6 ── widgets, scripts, packages/scene.h ──────�
         └── components/mipi_dsi ── changed areas rotated by the PPA ──▶ DPI framebuffers ──▶ panel
 ```
 
-- **One source for entities.** `entities.py` maps each Home Assistant entity once. The firmware reads it as `${dashboard_entity.<key>}` substitutions; the automation is `automation.yaml` with its `${...}` placeholders filled from the same table.
+- **One source for the home.** `house.yaml` names each pane, room and device and maps each Home Assistant entity once; `house.py` checks it before anything is generated. The pane layouts read names and counts from it, the firmware reads entities as `${dashboard_entity.<key>}` substitutions (`entities.py`), and the automation is `automation.yaml` with its `${...}` placeholders filled from the same file.
 - **One source for geometry.** Positions, colours, poses and festivity data live in Python. `lay_out_panes.py` turns them into YAML and C++ constants; `render.py` draws the pictures from the same values, so a picture and the widget that places it cannot disagree.
 - **Behaviour in C++.** The Home scene's logic is `packages/scene.h` (namespace `tab5_scene`), called from short lambdas in `packages/scene.yaml`. Other panes still use ESPHome scripts in `packages/dashboard-state.yaml`.
 - **Boot order.** LVGL creates every widget during setup. Sensors can publish during setup too, before `on_boot` runs. At priority −100, `home-assistant.yaml` attaches the display, runs `bind_scene` (generated: it hands the scene its widgets and pictures and sets `s.bound` last), then `update_scene`. Anything in the scene called earlier returns at once.

@@ -1,0 +1,87 @@
+# The home this panel shows: its panes, rooms and devices, and the Home Assistant entity behind each.
+# tools/lay_out_panes.py reads this file and generates the panes, the entity mappings and the Home Assistant
+# automation from it; docs/house-config.md describes every key.
+#
+# A `key` names an item in IDs, entity substitutions and panel commands (letters, digits and _). `id`, where
+# given, replaces the key in widget IDs only. `icon` names a mask picture (images/mask_<icon>.png).
+
+# Swipe order. `kind` picks the layout; `title` is the pane's heading.
+panes:
+  - {kind: home, title: Home}
+  - {kind: forecast, title: Forecast}
+  - {kind: lights, title: Lights & TV}
+  - {kind: air, title: Air & Comfort}
+  - {kind: power, title: Power}
+  - {kind: alerts, title: Doors & Alerts}
+
+weather: weather.forecast_home
+
+home:
+  room: living          # the temperature card; its tiles are lights.main and the purifier
+
+lights:
+  # The large control: on/off, brightness levels and white tones.
+  main:
+    key: tv_lights
+    name: TV Lights
+    entity: light.texas_instruments_cc2531_z_stack_home_1_2_build_20211115_tv_lights_zha_group_0x0002
+  # On/off rows under "Other lights" (at most 2).
+  others:
+    - {key: tv_shelf, name: TV Shelf, entity: light.wled}
+    - {key: office_shelf, name: Office Shelf, entity: light.shelf_light_3}
+  media: {key: television, name: Family Room TV, entity: media_player.family_room_tv}
+
+purifier:
+  key: purifier
+  name: Purifier                              # on the Home tile
+  caption: Living Room Purifier · Core 200S   # on the Air & Comfort card
+  entity: fan.purifier
+
+# Air & Comfort cards, left to right (1 to 4). `quality` is an optional air-quality reading; its widget and
+# entity key is <room key>_<quality key>.
+rooms:
+  - key: living
+    name: Living Room
+    icon: sofa_room
+    temperature: sensor.xiaomi_lywsd03mmc1_temperature
+    humidity: sensor.xiaomi_lywsd03mmc1_humidity
+    quality: {key: pm, label: PM2.5, entity: sensor.ikea_of_sweden_vindstyrka_pm2_5}
+  - key: office
+    name: Office
+    icon: desk_room
+    temperature: sensor.alpstuga_air_quality_monitor_temperature
+    humidity: sensor.alpstuga_air_quality_monitor_humidity
+    quality: {key: co2, label: CO₂, entity: sensor.alpstuga_air_quality_monitor_carbon_dioxide}
+  - key: bedroom
+    name: Bedroom
+    icon: bed_room
+    temperature: sensor.xiaomi_lywsd03mmc_z_temperature_3
+    humidity: sensor.xiaomi_lywsd03mmc_z_humidity_3
+
+power:
+  energy: sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_consumption
+  cost: sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_cost
+  # Rows of the Power pane, top to bottom (1 to 5). Tapping a row's icon switches the plug that the power
+  # sensor belongs to; a `locked` plug asks for a double tap and a confirmation (at most one).
+  plugs:
+    - {key: tv, name: TV, icon: dev_tv, power: sensor.power_plug_4_power}
+    - {key: server, name: Server, icon: dev_server, power: sensor.tz3000_okaz9tjs_ts011f_power, locked: true}
+    - {key: hugo, name: Hugo’s desk, icon: dev_bolt, power: sensor.power_plug_3_power}
+    - {key: mafalda, name: Mafalda’s desk, icon: dev_bolt, power: sensor.power_plug_1_power}
+    - {key: printer, name: 3D printer, icon: dev_printer, power: sensor.power_plug_2_power}
+
+# Doors & Alerts, listed in this order under Presence, Doors and windows, Leaks and batteries.
+alerts:
+  presence:   # entity key <key>_presence
+    - {key: bedroom, name: Bedroom 1, entity: binary_sensor.sonoff_snzb_06p}
+    - {key: living, name: Kitchen & Living, entity: binary_sensor.sonoff_snzb_06p_occupancy}
+  contacts:
+    - {key: entrance, id: entrance_door, name: Entrance Door, entity: binary_sensor.door_window_sensor_3eb3_opening}
+    - {key: office_door, name: Office Door, entity: binary_sensor.door_window_sensor_6866_opening}
+    - {key: office_window, name: Office Window, entity: binary_sensor.office_window_opening}
+    - {key: kitchen_window, name: Kitchen Window, entity: binary_sensor.kitchen_window_opening_2}
+  leaks:
+    - {key: kitchen_leak, name: Kitchen sink, entity: binary_sensor.ikea_of_sweden_badring_water_leakage_sensor}
+    - {key: storage_leak, name: Storage cabinet, entity: binary_sensor.ikea_of_sweden_badring_water_leakage_sensor_2}
+  batteries:
+    - {key: office_door_battery, name: Office Door, entity: sensor.office_door_battery}
