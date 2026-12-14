@@ -271,6 +271,7 @@ automation:
     alias: Tab5 Tube
     description: Sends the Tab5 panel the next trains at its stops while its Tube pane shows.
     mode: single
+    max_exceeded: silent  # a slow TfL reply can outlast the 30 s: skip that poll rather than warn
     triggers:
       - trigger: state
         entity_id: binary_sensor.{NODE}_tube_shown
@@ -288,7 +289,7 @@ automation:
           stops:{stop_table}
           # Direction from the platform's name ("Westbound - Platform 1"), else from TfL's inbound or outbound.
           directions:{direction_table}
-          # Per stop, line and direction, the next four trains, leaving out those that end at the stop.
+          # Per stop, line and direction, the next {ROWS} trains, leaving out those that end at the stop.
           trains: >-
             {{% set out = namespace(rows=[], seen={{}}) %}}
             {{% for key, stop in stops.items() %}}
