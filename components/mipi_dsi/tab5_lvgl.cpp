@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #ifdef USE_ESP32_VARIANT_ESP32P4
 #include "mipi_dsi.h"
+#include "red_filter.h"
 
 #ifdef USE_LVGL
 #include <algorithm>
@@ -99,7 +100,6 @@ void MipiDsi::attach_lvgl(lv_display_t *display) {
   }
 
   this->lvgl_display_ = display;
-  this->original_flush_ = lv_display_get_flush_cb(display);
   lv_display_set_driver_data(display, this);
   lv_display_set_flush_cb(display, flush_lvgl);
   lv_display_add_event_cb(display, defer_lvgl_refresh, LV_EVENT_REFR_REQUEST, this);
@@ -136,8 +136,8 @@ void MipiDsi::mark_all_stale_except_(uint8_t index) {
 void MipiDsi::defer_lvgl_refresh(lv_event_t *event) {
   auto *self = static_cast<MipiDsi *>(lv_event_get_user_data(event));
   if (self->slide_state_ == SlideState::PLAYING) {
-    self->refresh_after_slide_ = true;
-    // LVGL's built-in refresh-request handler resumes its timer when an area is invalidated.
+    // LVGL's built-in refresh-request handler resumes its timer when an area is invalidated. Keep it paused: the
+    // invalidated areas wait in LVGL's list, and stop_slide_ resumes the timer to draw them.
     lv_timer_pause(lv_display_get_refr_timer(self->lvgl_display_));
   }
 }
@@ -145,7 +145,8 @@ void MipiDsi::defer_lvgl_refresh(lv_event_t *event) {
 void MipiDsi::flush_lvgl(lv_display_t *display, const lv_area_t *area, uint8_t *pixels) {
   auto *self = static_cast<MipiDsi *>(lv_display_get_driver_data(display));
   if (self->slide_state_ == SlideState::PLAYING) {
-    // Even a forced refresh must leave both snapshots unchanged.
+    // Even a forced refresh must leave both snapshots unchanged. LVGL has drawn these areas and forgotten them,
+    // so the whole pane is redrawn once the slide ends.
     self->refresh_after_slide_ = true;
     lv_display_flush_ready(display);
     return;
@@ -167,15 +168,22 @@ bool MipiDsi::wait_for_swap_() {
     ESP_LOGW(TAG, "DPI framebuffer switch timed out");
     return false;
   }
+  if (this->queued_buffer_ != this->visible_buffer_) this->previous_buffer_ = this->visible_buffer_;
   this->visible_buffer_ = this->queued_buffer_;
   this->swap_pending_ = false;
   this->has_presented_ = true;
   return true;
 }
 
+// Outside a slide, the buffer just taken off screen: its stale list holds two frames of changes (the one on
+// screen and this one). Cycling through all three would repair three. A slide keeps the outgoing pane in its
+// buffer, so it uses whichever is neither on screen nor outgoing.
 uint8_t MipiDsi::writable_buffer_() const {
+  if (!this->is_sliding()) {
+    return this->previous_buffer_;
+  }
   uint8_t next = (this->visible_buffer_ + 1) % SYNC_BUFFER_COUNT;
-  if (this->is_sliding() && next == this->outgoing_buffer_) {
+  if (next == this->outgoing_buffer_) {
     next = (next + 1) % SYNC_BUFFER_COUNT;
   }
   return next;
@@ -187,11 +195,12 @@ bool MipiDsi::queue_buffer_(uint8_t index) {
     ESP_LOGE(TAG, "Could not queue the DPI framebuffer: %s", esp_err_to_name(error));
     return false;
   }
-  // The next DMA re-arm after queuing retires the previously visible buffer.
+  // The next DMA re-arm after queuing retires the previously visible buffer. Don't wait for it here: whoever
+  // writes a framebuffer next waits first (wait_for_swap_), and by then the panel has usually switched.
   xSemaphoreTake(this->frame_done_, 0);
   this->queued_buffer_ = index;
   this->swap_pending_ = true;
-  return this->wait_for_swap_();
+  return true;
 }
 
 void MipiDsi::rotate_area_(const uint8_t *pixels, const lv_area_t &area, void *destination) {
@@ -242,28 +251,9 @@ void MipiDsi::rotate_area_(const uint8_t *pixels, const lv_area_t &area, void *d
   }
 }
 
-// Brightness of each pixel (sRGB Rec. 709 weights) as a shade of red, darkest tones pushed to black:
-// red = clamp(1.2 * luma - 0.1), the same mapping as the design canvas. Runs row by row over the
-// rotated area in the destination, after the PPA has written it.
+// Sleep mode's red (red_filter.h), row by row over the rotated area in the destination, after the PPA has
+// written it.
 void MipiDsi::apply_red_(const lv_area_t &area, void *destination, bool written_by_dma) {
-  static uint8_t luma_r[32], luma_g[64], luma_b[32];
-  static uint16_t red_of[256];
-  static bool tables = false;
-  if (!tables) {
-    for (int i = 0; i < 32; i++) {
-      luma_r[i] = (i * 255 / 31 * 2126 + 5000) / 10000;
-      luma_b[i] = (i * 255 / 31 * 722 + 5000) / 10000;
-    }
-    for (int i = 0; i < 64; i++) {
-      luma_g[i] = (i * 255 / 63 * 7152 + 5000) / 10000;
-    }
-    for (int l = 0; l < 256; l++) {
-      int red = (l * 12 - 255) / 10;
-      red = red < 0 ? 0 : red > 255 ? 255 : red;
-      red_of[l] = static_cast<uint16_t>((red >> 3) << 11);
-    }
-    tables = true;
-  }
   const int32_t first_row = this->height_ - 1 - area.x2, last_row = this->height_ - 1 - area.x1;
   auto *base = static_cast<uint16_t *>(destination);
   // The PPA wrote memory directly; drop any cached copy before reading it (cache-line aligned).
@@ -277,7 +267,7 @@ void MipiDsi::apply_red_(const lv_area_t &area, void *destination, bool written_
   if (written_by_dma) {
     esp_cache_msync(reinterpret_cast<void *>(start), end - start, ESP_CACHE_MSYNC_FLAG_DIR_M2C | ESP_CACHE_MSYNC_FLAG_TYPE_DATA);
   }
-  auto red = [](uint32_t v) -> uint32_t { return red_of[luma_r[(v >> 11) & 0x1F] + luma_g[(v >> 5) & 0x3F] + luma_b[v & 0x1F]]; };
+  auto red = [](uint32_t v) -> uint32_t { return red565(v); };
   for (int32_t row = first_row; row <= last_row; row++) {
     uint16_t *p = base + row * this->width_ + area.y1;
     int32_t n = area.y2 - area.y1 + 1;
@@ -464,7 +454,7 @@ void MipiDsi::advance_slide_() {
   this->last_displacement_ = displacement;
   this->slide_frames_++;
   if (finished) {
-    ESP_LOGI(TAG, "Slide presented %u frames over %u ms (copy and scanout %u ms/frame)",
+    ESP_LOGI(TAG, "Slide presented %u frames over %u ms (copy %u ms/frame)",
              static_cast<unsigned>(this->slide_frames_), static_cast<unsigned>(millis() - this->slide_started_ms_),
              static_cast<unsigned>(this->slide_copy_ms_ / this->slide_frames_));
     this->stop_slide_();
@@ -475,13 +465,15 @@ void MipiDsi::stop_slide_() {
   this->cancel_timeout("tab5_slide_render");
   this->cancel_interval("tab5_slide_frame");
   this->slide_state_ = SlideState::IDLE;
-  // Only the buffer on screen holds the finished pane; the others still show older frames.
-  this->mark_all_stale_except_(this->visible_buffer_);
+  // Only the buffer on screen (or queued for it) holds the finished pane; the others still show older frames.
+  this->mark_all_stale_except_(this->swap_pending_ ? this->queued_buffer_ : this->visible_buffer_);
   if (this->refresh_after_slide_) {
     this->refresh_after_slide_ = false;
-    ESP_LOGD(TAG, "Refreshing pane after deferred LVGL updates");
+    ESP_LOGD(TAG, "Refreshing pane after a dropped flush");
     lv_obj_invalidate(lv_display_get_screen_active(this->lvgl_display_));
   }
+  // Draw what was invalidated during the slide (the timer pauses itself again when nothing is left).
+  lv_timer_resume(lv_display_get_refr_timer(this->lvgl_display_));
 }
 
 }  // namespace esphome::mipi_dsi

@@ -9,6 +9,7 @@ panes:
   - {kind: alerts, title: Doors & Alerts}
 
 weather: weather.home
+timezone: Europe/Lisbon
 
 home:
   room: lounge

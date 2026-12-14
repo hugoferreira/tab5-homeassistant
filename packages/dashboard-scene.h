@@ -39,6 +39,7 @@ inline constexpr int SPARK = 4, SPARK_FALL = 10;
 inline constexpr int16_t BURST_ZONES[2][2][4] = {{{440, 36, 620, 220}, {60, 250, 620, 320}}, {{440, 36, 904, 220}, {60, 250, 904, 320}}};  // [view]
 inline constexpr uint32_t FIREWORK_COLOURS[] = {0xF0C75E, 0xE5484D, 0x4C8DD6, 0x46A758, 0xE38FD8, 0xFFFEFA};
 inline constexpr int LANTERNS = 7, BATS = 3;
+inline constexpr int LANTERN_RISE_LOW = 300, LANTERN_RISE_HIGH = 352;  // they start behind the hills
 
 // ---- Yoshi (golden.py)
 struct Pose { const char *name; uint8_t frames; uint16_t ms; uint8_t order[13]; int16_t hat_x, hat_y, hat_deg; };

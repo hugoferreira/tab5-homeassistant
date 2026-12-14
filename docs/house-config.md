@@ -22,8 +22,9 @@ A `key` names an item in IDs, entity substitutions and panel commands: lower-cas
 
 | Key | Holds | Limits |
 | --- | --- | --- |
-| `panes` | `kind` and `title` of each pane, in swipe order | All six kinds, in the order home, forecast, lights, air, power, alerts (the idle rotation and Home's links assume it), then optionally `tube` |
+| `panes` | `kind` and `title` of each pane, in swipe order: `home`, `forecast`, `lights`, `air`, `power`, `alerts`, `tube` | `home` first; any of the others, each at most once, in any order. The idle rotation alternates Home with Forecast when there is one |
 | `weather` | The `weather.` entity for Home's hero and Forecast | |
+| `timezone` | The clock's time zone (an IANA name, such as `Europe/London`): the clock, the festivities' dates and the sleep schedule | Optional; `Europe/London` when left out |
 | `home.room` | The room on Home's temperature card (a key in `rooms`) | Its tiles are `lights.main` and the purifier |
 | `lights.main` | The large control: `key`, `name`, `entity`. Its key names the commands (`tv_lights_50`) | Brightness 25–100 % and three white tones (`entities.py`) |
 | `lights.others` | On/off rows under "Other lights": `key`, `name`, `entity` | 0 to 2 |
@@ -67,11 +68,12 @@ The Tube pane shows TfL's live arrivals at the stops listed here, on a schematic
 
 A train is placed from TfL's `currentLocation`: "At X" at X, "Between X and Y" half way, "Left X" just past X towards the stop, "At Platform" at the stop. Station names are matched without case, the longest first; a train at a station not on the map is listed on its card but not drawn. Each train's arrow points along the path towards its stop, or, at the stop, the way its direction runs.
 
-`home-assistant/tab5-tube.yaml` is a Home Assistant package: a `rest_command` that asks TfL's `Line/{lines}/Arrivals/{stop}` (no key needed for this much use) and an automation that, while the panel's **Tube Shown** sensor is on and `when` (a zone above 0, or an entity that is on or home) allows, asks for each stop every 30 seconds and sends the panel the next four trains per stop, line and direction. Put it in Home Assistant's packages folder, or copy its two parts into your configuration.
+`home-assistant/tab5-tube.yaml` is a Home Assistant package: a `rest_command` that asks TfL's `Line/{lines}/Arrivals/{stop}` (no key needed for this much use) and an automation that, while the panel's **Tube Shown** sensor is on and `when` (a zone above 0, or an entity that is on or home) allows, asks for each stop every 30 seconds and sends the panel as many trains per stop, line and direction as a card has rows (four). Put it in Home Assistant's packages folder, or copy its two parts into your configuration.
 
 ## Not covered yet
 
-- Panes cannot be left out or reordered (only Tube is optional, and last); a home without a purifier or a media player still gets their controls.
+- A pane left out keeps its section in `house.yaml`: Home still shows the main light, purifier and alerts from it. A home without a purifier or a media player still gets their controls on Home.
+- Text is English, and dates are formatted the English way, whatever the time zone.
 - TfL's arrivals for the Elizabeth line and the DLR have not been checked against these settings: their platform names may carry no direction, so `directions` may need adjusting from live data.
 - Layouts are for the Tab5's 1280 × 720 screen.
 - A new kind of air-quality reading needs its format in `house.py` (`QUALITY`) and its grades in `panes.h`.

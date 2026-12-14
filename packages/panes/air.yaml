@@ -27,26 +27,25 @@
         y: 0
         width: 12
         height: 12
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_accent
         radius: 6
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_accent
         align: LEFT_MID
 - obj:
     x: 48
     y: 100
     width: 380
     height: 300
-    bg_opa: COVER
+    styles:
+    - s_box
+    - b_card
     radius: 32
-    border_width: 1
-    pad_all: 0
     clickable: false
     scrollable: false
-    styles: b_card
+    border_width: 1
     widgets:
     - label:
         x: 28
@@ -58,8 +57,9 @@
         x: -22
         y: 22
         src: img_mask_sofa_room
-        styles: i_teal
-        image_recolor_opa: COVER
+        styles:
+        - i_teal
+        - s_mask
         align: TOP_RIGHT
     - label:
         x: 26
@@ -87,13 +87,11 @@
         y: 236
         width: 324
         height: 1
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles:
+        - s_box
+        - b_line
         clickable: false
         scrollable: false
-        styles: b_line
     - label:
         x: 28
         y: 254
@@ -128,13 +126,13 @@
     y: 100
     width: 380
     height: 300
-    bg_opa: COVER
+    styles:
+    - s_box
+    - b_card
     radius: 32
-    border_width: 1
-    pad_all: 0
     clickable: false
     scrollable: false
-    styles: b_card
+    border_width: 1
     widgets:
     - label:
         x: 28
@@ -146,8 +144,9 @@
         x: -22
         y: 22
         src: img_mask_desk_room
-        styles: i_teal
-        image_recolor_opa: COVER
+        styles:
+        - i_teal
+        - s_mask
         align: TOP_RIGHT
     - label:
         x: 26
@@ -175,13 +174,11 @@
         y: 236
         width: 324
         height: 1
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles:
+        - s_box
+        - b_line
         clickable: false
         scrollable: false
-        styles: b_line
     - label:
         x: 28
         y: 254
@@ -216,13 +213,13 @@
     y: 100
     width: 380
     height: 300
-    bg_opa: COVER
+    styles:
+    - s_box
+    - b_card
     radius: 32
-    border_width: 1
-    pad_all: 0
     clickable: false
     scrollable: false
-    styles: b_card
+    border_width: 1
     widgets:
     - label:
         x: 28
@@ -234,8 +231,9 @@
         x: -22
         y: 22
         src: img_mask_bed_room
-        styles: i_teal
-        image_recolor_opa: COVER
+        styles:
+        - i_teal
+        - s_mask
         align: TOP_RIGHT
     - label:
         x: 26
@@ -263,13 +261,11 @@
         y: 236
         width: 324
         height: 1
-        bg_opa: COVER
-        radius: 0
-        border_width: 0
-        pad_all: 0
+        styles:
+        - s_box
+        - b_line
         clickable: false
         scrollable: false
-        styles: b_line
     - label:
         x: 28
         y: 254
@@ -281,10 +277,8 @@
     y: 424
     width: 1184
     height: 196
-    bg_opa: COVER
+    styles: s_box
     radius: 32
-    border_width: 0
-    pad_all: 0
     clickable: false
     scrollable: false
     bg_color: '0x1F4F53'
@@ -295,10 +289,7 @@
         y: 0
         width: 300
         height: 196
-        bg_opa: TRANSP
-        border_width: 0
-        pad_all: 0
-        radius: 0
+        styles: s_plain
         clickable: false
         scrollable: false
     - label:
@@ -321,21 +312,13 @@
         width: 131
         height: 80
         pad_all: 0
-        radius: 22
-        border_width: 1
-        border_color: '0x4D8A8C'
-        bg_color: '0x1F4F53'
-        bg_opa: COVER
-        shadow_width: 0
-        text_color: '0xF2FAF9'
+        styles: look_choice_teal
         pressed: &id001
-          bg_color: '0x2E6E73'
+          styles: look_choice_teal_pressed
         checked: &id002
-          bg_color: '0xF2FAF9'
-          border_color: '0xF2FAF9'
-          text_color: '0x1F4F53'
+          styles: look_choice_teal_checked
         disabled: &id003
-          text_color: '0x7FA7A8'
+          styles: look_choice_teal_disabled
         state:
           disabled: true
         on_click:
@@ -364,13 +347,7 @@
         width: 131
         height: 80
         pad_all: 0
-        radius: 22
-        border_width: 1
-        border_color: '0x4D8A8C'
-        bg_color: '0x1F4F53'
-        bg_opa: COVER
-        shadow_width: 0
-        text_color: '0xF2FAF9'
+        styles: look_choice_teal
         pressed: *id001
         checked: *id002
         disabled: *id003
@@ -402,13 +379,7 @@
         width: 131
         height: 80
         pad_all: 0
-        radius: 22
-        border_width: 1
-        border_color: '0x4D8A8C'
-        bg_color: '0x1F4F53'
-        bg_opa: COVER
-        shadow_width: 0
-        text_color: '0xF2FAF9'
+        styles: look_choice_teal
         pressed: *id001
         checked: *id002
         disabled: *id003
@@ -440,13 +411,7 @@
         width: 131
         height: 80
         pad_all: 0
-        radius: 22
-        border_width: 1
-        border_color: '0x4D8A8C'
-        bg_color: '0x1F4F53'
-        bg_opa: COVER
-        shadow_width: 0
-        text_color: '0xF2FAF9'
+        styles: look_choice_teal
         pressed: *id001
         checked: *id002
         disabled: *id003
@@ -476,9 +441,7 @@
     y: -34
     width: 172
     height: 10
-    bg_opa: TRANSP
-    border_width: 0
-    pad_all: 0
+    styles: s_plain
     clickable: false
     scrollable: false
     widgets:
@@ -487,82 +450,75 @@
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 22
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 44
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 66
         y: 0
         width: 40
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_accent
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_accent
     - obj:
         x: 118
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 140
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 162
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot

@@ -39,12 +39,12 @@ event:
 text_sensor:
   - !include {file: widgets/ha-light.yaml, vars: {entity: "${dashboard_entity.tv_shelf}", widget: tv_shelf_state, button: tv_shelf_button}}
   - !include {file: widgets/ha-light.yaml, vars: {entity: "${dashboard_entity.office_shelf}", widget: office_shelf_state, button: office_shelf_button}}
-  - !include {file: widgets/ha-contact.yaml, vars: {source: entrance_source, entity: "${dashboard_entity.entrance}", widget: entrance_door_state, active: Open, inactive: Closed}}
-  - !include {file: widgets/ha-contact.yaml, vars: {source: office_door_source, entity: "${dashboard_entity.office_door}", widget: office_door_state, active: Open, inactive: Closed}}
-  - !include {file: widgets/ha-contact.yaml, vars: {source: office_window_source, entity: "${dashboard_entity.office_window}", widget: office_window_state, active: Open, inactive: Closed}}
-  - !include {file: widgets/ha-contact.yaml, vars: {source: kitchen_window_source, entity: "${dashboard_entity.kitchen_window}", widget: kitchen_window_state, active: Open, inactive: Closed}}
-  - !include {file: widgets/ha-contact.yaml, vars: {source: kitchen_leak_source, entity: "${dashboard_entity.kitchen_leak}", widget: kitchen_leak_state, active: Leak, inactive: Dry}}
-  - !include {file: widgets/ha-contact.yaml, vars: {source: storage_leak_source, entity: "${dashboard_entity.storage_leak}", widget: storage_leak_state, active: Leak, inactive: Dry}}
+  - !include {file: widgets/ha-contact.yaml, vars: {source: entrance_source, entity: "${dashboard_entity.entrance}"}}
+  - !include {file: widgets/ha-contact.yaml, vars: {source: office_door_source, entity: "${dashboard_entity.office_door}"}}
+  - !include {file: widgets/ha-contact.yaml, vars: {source: office_window_source, entity: "${dashboard_entity.office_window}"}}
+  - !include {file: widgets/ha-contact.yaml, vars: {source: kitchen_window_source, entity: "${dashboard_entity.kitchen_window}"}}
+  - !include {file: widgets/ha-contact.yaml, vars: {source: kitchen_leak_source, entity: "${dashboard_entity.kitchen_leak}"}}
+  - !include {file: widgets/ha-contact.yaml, vars: {source: storage_leak_source, entity: "${dashboard_entity.storage_leak}"}}
 
 sensor:
   - platform: homeassistant
@@ -62,7 +62,7 @@ sensor:
     internal: true
     on_value:
       - lambda: |-
-          lv_label_set_text(id(living_humidity), std::isfinite(x) ? str_sprintf("%.0f %%", x).c_str() : "--");
+          tab5_dashboard::label_text(id(living_humidity), std::isfinite(x) ? str_sprintf("%.0f %%", x).c_str() : "--");
           lv_label_set_text(id(home_humidity), std::isfinite(x) ? str_sprintf("%.0f %% humidity", x).c_str() : "");
   - platform: homeassistant
     id: living_pm_source
@@ -100,10 +100,6 @@ sensor:
     entity_id: "${dashboard_entity.office_door_battery}"
     internal: true
     on_value:
-      - lvgl.label.update:
-          id: office_door_battery
-          text: !lambda |-
-            return std::isfinite(x) ? str_sprintf("%.0f %%", x) : std::string("Unavailable");
       - script.execute: refresh_alert
 
 binary_sensor:
@@ -298,6 +294,38 @@ script:
           // The cards take their own up and down swipes, and pass left and right on (tube.py).
           lv_obj_set_gesture_bubble(id(tube_cards), false);
           tab5_tube::s.bound = true;
+          tab5_panes::s.controls.light = {id(home_lights_button), id(tv_group_toggle), id(light_level_25), id(light_level_50), id(light_level_75), id(light_level_100), id(light_tone_warm), id(light_tone_neutral), id(light_tone_cool)};
+          tab5_panes::s.controls.levels = {id(light_level_25), id(light_level_50), id(light_level_75), id(light_level_100)};
+          tab5_panes::s.controls.tones = {id(light_tone_warm), id(light_tone_neutral), id(light_tone_cool)};
+          tab5_panes::s.controls.fan = {id(home_fan_button), id(fan_off_button), id(fan_low_button), id(fan_medium_button), id(fan_high_button)};
+          tab5_panes::s.controls.speeds = {id(fan_low_button), id(fan_medium_button), id(fan_high_button)};
+          tab5_panes::s.controls.fan_off = id(fan_off_button);
+          tab5_panes::s.controls.media = {id(tv_play_button)};
+          tab5_panes::s.labels = {id(fc_condition), id(fc_now), id(fc_wind), id(fc_humidity), id(fc_updated), id(air_fan_state), id(tv_brightness_value), id(tv_tone_value), id(tv_group_state), id(tv_group_toggle), id(tv_media_state)};
+          tab5_panes::s.controls.savers = {id(saver_0), id(saver_1), id(saver_2), id(saver_3)};
+          tab5_panes::s.controls.themes = {{id(theme_auto), id(theme_auto_icon)}, {id(theme_light), id(theme_light_icon)}, {id(theme_dark), id(theme_dark_icon)}};
+          tab5_forecast::s.hours[0] = {id(fc_h0_time), id(fc_h0_icon), id(fc_h0_temp), id(fc_h0_bar), id(fc_h0_rain)};
+          tab5_forecast::s.hours[1] = {id(fc_h1_time), id(fc_h1_icon), id(fc_h1_temp), id(fc_h1_bar), id(fc_h1_rain)};
+          tab5_forecast::s.hours[2] = {id(fc_h2_time), id(fc_h2_icon), id(fc_h2_temp), id(fc_h2_bar), id(fc_h2_rain)};
+          tab5_forecast::s.hours[3] = {id(fc_h3_time), id(fc_h3_icon), id(fc_h3_temp), id(fc_h3_bar), id(fc_h3_rain)};
+          tab5_forecast::s.hours[4] = {id(fc_h4_time), id(fc_h4_icon), id(fc_h4_temp), id(fc_h4_bar), id(fc_h4_rain)};
+          tab5_forecast::s.hours[5] = {id(fc_h5_time), id(fc_h5_icon), id(fc_h5_temp), id(fc_h5_bar), id(fc_h5_rain)};
+          tab5_forecast::s.hours[6] = {id(fc_h6_time), id(fc_h6_icon), id(fc_h6_temp), id(fc_h6_bar), id(fc_h6_rain)};
+          tab5_forecast::s.hours[7] = {id(fc_h7_time), id(fc_h7_icon), id(fc_h7_temp), id(fc_h7_bar), id(fc_h7_rain)};
+          tab5_forecast::s.hours[8] = {id(fc_h8_time), id(fc_h8_icon), id(fc_h8_temp), id(fc_h8_bar), id(fc_h8_rain)};
+          tab5_forecast::s.hours[9] = {id(fc_h9_time), id(fc_h9_icon), id(fc_h9_temp), id(fc_h9_bar), id(fc_h9_rain)};
+          tab5_forecast::s.hours[10] = {id(fc_h10_time), id(fc_h10_icon), id(fc_h10_temp), id(fc_h10_bar), id(fc_h10_rain)};
+          tab5_forecast::s.hours[11] = {id(fc_h11_time), id(fc_h11_icon), id(fc_h11_temp), id(fc_h11_bar), id(fc_h11_rain)};
+          tab5_forecast::s.days[0] = {id(fc_d0_day), id(fc_d0_icon), id(fc_d0_rain), id(fc_d0_low), id(fc_d0_range), id(fc_d0_high)};
+          tab5_forecast::s.days[1] = {id(fc_d1_day), id(fc_d1_icon), id(fc_d1_rain), id(fc_d1_low), id(fc_d1_range), id(fc_d1_high)};
+          tab5_forecast::s.days[2] = {id(fc_d2_day), id(fc_d2_icon), id(fc_d2_rain), id(fc_d2_low), id(fc_d2_range), id(fc_d2_high)};
+          tab5_forecast::s.days[3] = {id(fc_d3_day), id(fc_d3_icon), id(fc_d3_rain), id(fc_d3_low), id(fc_d3_range), id(fc_d3_high)};
+          tab5_forecast::s.days[4] = {id(fc_d4_day), id(fc_d4_icon), id(fc_d4_rain), id(fc_d4_low), id(fc_d4_range), id(fc_d4_high)};
+          tab5_forecast::s.days[5] = {id(fc_d5_day), id(fc_d5_icon), id(fc_d5_rain), id(fc_d5_low), id(fc_d5_range), id(fc_d5_high)};
+          tab5_forecast::s.icons = {{"cloud", id(img_wx_cloud)->get_lv_image_dsc()}, {"sun", id(img_wx_sun)->get_lv_image_dsc()}, {"part", id(img_wx_part)->get_lv_image_dsc()}, {"rain", id(img_wx_rain)->get_lv_image_dsc()}, {"moon", id(img_wx_moon)->get_lv_image_dsc()}, {"mooncloud", id(img_wx_mooncloud)->get_lv_image_dsc()}, {"snow", id(img_wx_snow)->get_lv_image_dsc()}, {"fog", id(img_wx_fog)->get_lv_image_dsc()}, {"storm", id(img_wx_storm)->get_lv_image_dsc()}};
+          tab5_forecast::s.w = {id(today_forecast), id(today_forecast_fs), id(fc_summary), id(fc_rain), id(fc_daylight),
+                                   id(fc_rain_caption), id(fc_updated), id(fc_now_marker)};
+          tab5_forecast::s.bound = true;
           tab5_panes::s.w = {id(watts_total), id(home_alert), id(home_alert_bar), id(alerts_count), id(plug_confirm),
                              id(plug_confirm_title), id(plug_confirm_body), id(plug_confirm_ok_label)};
           tab5_panes::s.bound = true;  // last: panes.h ignores calls until its lists are in

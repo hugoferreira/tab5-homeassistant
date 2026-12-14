@@ -22,6 +22,7 @@ script:
       - if:
           condition:
             and:
+              - lambda: return !id(backlight_touch_boost);  # already up: the idle timer alone brings it down
               - api.connected: {state_subscription_only: true}
               - text_sensor.state: {id: sun_state, state: above_horizon}
               - light.is_on: display_backlight

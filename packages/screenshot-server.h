@@ -11,6 +11,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "lvgl.h"
+#include "esphome/components/mipi_dsi/red_filter.h"
 #include "lwip/sockets.h"
 
 namespace tab5_screenshot {
@@ -18,9 +19,11 @@ namespace tab5_screenshot {
 static const char *const TAG = "screenshot";
 static constexpr uint16_t PORT = 8765;
 
+// One capture at a time, handed between the server task and the main loop. Each side touches `frame` only in
+// the states it owns: the main loop in CAPTURING, the server task in READY.
+enum State : uint8_t { IDLE, REQUESTED, CAPTURING, READY };
+inline std::atomic<uint8_t> state{IDLE};
 inline std::atomic<bool> running{false};
-inline std::atomic<bool> capture_requested{false};
-inline std::atomic<bool> capture_ready{false};
 inline std::atomic<bool> capture_panel{false};
 inline uint8_t *frame = nullptr;
 inline uint32_t frame_w = 0, frame_h = 0;
@@ -29,8 +32,8 @@ inline TaskHandle_t task = nullptr;
 // Call from the main loop: copies the complete LVGL draw buffer when a client asked for it.
 inline void service(lv_display_t *display, bool red = false, const void *panel = nullptr, uint32_t panel_w = 0,
                     uint32_t panel_h = 0) {
-  if (!capture_requested.load() || capture_ready.load()) return;
-  capture_requested = false;
+  uint8_t expected = REQUESTED;
+  if (!state.compare_exchange_strong(expected, CAPTURING)) return;
   if (capture_panel.load() && panel != nullptr) {
     frame_w = panel_w;
     frame_h = panel_h;
@@ -39,13 +42,13 @@ inline void service(lv_display_t *display, bool red = false, const void *panel =
     esp_cache_msync(const_cast<void *>(panel), size, ESP_CACHE_MSYNC_FLAG_DIR_M2C);
     frame = static_cast<uint8_t *>(heap_caps_malloc(size, MALLOC_CAP_SPIRAM));
     if (frame != nullptr) std::memcpy(frame, panel, size);
-    capture_ready = true;
+    state = READY;
     return;
   }
   auto *buf = display == nullptr ? nullptr : lv_display_get_buf_active(display);
   if (buf == nullptr || buf->data == nullptr || buf->header.cf != LV_COLOR_FORMAT_RGB565) {
     ESP_LOGW(TAG, "No RGB565 LVGL buffer to capture");
-    capture_ready = true;
+    state = READY;
     return;
   }
   frame_w = buf->header.w;
@@ -58,17 +61,12 @@ inline void service(lv_display_t *display, bool red = false, const void *panel =
     }
     if (red) {  // Match what the panel shows in sleep mode (same mapping as the display's red filter).
       auto *px = reinterpret_cast<uint16_t *>(frame);
-      for (size_t i = 0; i < frame_w * frame_h; i++) {
-        const uint32_t r = px[i] >> 11, g = (px[i] >> 5) & 0x3F, b = px[i] & 0x1F;
-        int32_t v = ((307 * ((447 * r + 741 * g + 152 * b) >> 8)) >> 8) - 26;
-        v = v < 0 ? 0 : v > 255 ? 255 : v;
-        px[i] = static_cast<uint16_t>((v >> 3) << 11);
-      }
+      for (size_t i = 0; i < frame_w * frame_h; i++) px[i] = esphome::mipi_dsi::red565(px[i]);
     }
   } else {
     ESP_LOGW(TAG, "No memory for a %ux%u capture", (unsigned) frame_w, (unsigned) frame_h);
   }
-  capture_ready = true;
+  state = READY;
 }
 
 inline bool send_all(int fd, const void *data, size_t size) {
@@ -93,10 +91,14 @@ inline void serve_client(int fd) {
   request[got > 0 ? got : 0] = 0;
   capture_panel = std::strstr(request, "GET /panel") != nullptr;
 
-  capture_ready = false;
-  capture_requested = true;
-  for (int i = 0; i < 200 && !capture_ready.load(); i++) vTaskDelay(pdMS_TO_TICKS(10));
-  if (!capture_ready.load() || frame == nullptr) {
+  state = REQUESTED;
+  // The main loop copies the frame within a few of its 50 ms passes. Give up after 2 s unless it has started.
+  for (int i = 0; i < 200 && state.load() != READY; i++) vTaskDelay(pdMS_TO_TICKS(10));
+  uint8_t expected = REQUESTED;
+  if (!state.compare_exchange_strong(expected, IDLE)) {
+    while (state.load() != READY) vTaskDelay(pdMS_TO_TICKS(10));  // started copying: it finishes
+  }
+  if (state.load() != READY || frame == nullptr) {
     static const char busy[] = "HTTP/1.0 503 Service Unavailable\r\nContent-Length: 0\r\n\r\n";
     send_all(fd, busy, sizeof(busy) - 1);
   } else {
@@ -124,14 +126,14 @@ inline void serve_client(int fd) {
     ESP_LOGI(TAG, "Sent %ux%u screenshot (%s, %u ms)", (unsigned) frame_w, (unsigned) frame_h, ok ? "ok" : "failed",
              (unsigned) pdTICKS_TO_MS(xTaskGetTickCount() - started));
   }
-  if (frame != nullptr) {
-    heap_caps_free(frame);
+  if (state.load() == READY) {
+    heap_caps_free(frame);  // nullptr when the copy failed
     frame = nullptr;
+    state = IDLE;
   }
-  capture_ready = false;
 }
 
-inline void server_task(void *) {
+inline int open_listener() {
   const int listener = lwip_socket(AF_INET, SOCK_STREAM, 0);
   sockaddr_in address{};
   address.sin_family = AF_INET;
@@ -144,23 +146,40 @@ inline void server_task(void *) {
   if (listener < 0 || lwip_bind(listener, reinterpret_cast<sockaddr *>(&address), sizeof(address)) != 0 ||
       lwip_listen(listener, 1) != 0) {
     ESP_LOGE(TAG, "Could not listen on port %u", PORT);
-  } else {
-    ESP_LOGI(TAG, "Screenshot server listening on port %u", PORT);
-    while (running.load()) {
-      const int client = lwip_accept(listener, nullptr, nullptr);  // Returns every second to check `running`.
-      if (client < 0) continue;
-      serve_client(client);
-      lwip_close(client);
-    }
+    if (listener >= 0) lwip_close(listener);
+    return -1;
   }
-  if (listener >= 0) lwip_close(listener);
-  ESP_LOGI(TAG, "Screenshot server stopped");
-  task = nullptr;
-  vTaskDelete(nullptr);
+  ESP_LOGI(TAG, "Screenshot server listening on port %u", PORT);
+  return listener;
+}
+
+// Started once and never deleted, so turning the switch off and on again quickly cannot lose the task: it
+// listens while `running` and closes the port while not.
+inline void server_task(void *) {
+  int listener = -1;
+  for (;;) {
+    if (!running.load()) {
+      if (listener >= 0) {
+        lwip_close(listener);
+        listener = -1;
+        ESP_LOGI(TAG, "Screenshot server stopped");
+      }
+      vTaskDelay(pdMS_TO_TICKS(500));
+      continue;
+    }
+    if (listener < 0 && (listener = open_listener()) < 0) {
+      running = false;
+      continue;
+    }
+    const int client = lwip_accept(listener, nullptr, nullptr);  // Returns every second to check `running`.
+    if (client < 0) continue;
+    serve_client(client);
+    lwip_close(client);
+  }
 }
 
 inline void start() {
-  if (running.exchange(true)) return;
+  running = true;
   if (task == nullptr) xTaskCreate(server_task, "screenshot", 4096, nullptr, 3, &task);
 }
 

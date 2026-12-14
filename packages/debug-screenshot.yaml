@@ -24,7 +24,7 @@ interval:
                                    id(tab5_display).visible_frame(), id(tab5_display).panel_width(),
                                    id(tab5_display).panel_height());
 
-# Lets a capture script step through the panes: 0 Home … 5 Doors & Alerts.
+# Lets a capture script step through the panes, numbered in house.yaml's order from 0 (Home).
 api:
   actions:
     - action: debug_show_page
@@ -33,6 +33,7 @@ api:
       then:
         - script.execute: leave_screensaver
         - lambda: |-
+            lv_display_trigger_activity(nullptr);  // as a touch would: no screensaver or idle rotation right after
             lv_obj_set_hidden(id(tab5_details), true);
             lv_obj_set_hidden(id(plug_confirm), true);
             id(home_panel).show_page(page, LV_SCREEN_LOAD_ANIM_NONE, 0);
@@ -57,12 +58,14 @@ api:
         pose: string
       then:
         - lambda: tab5_scene::set_pose(pose.c_str());
-    # The Home hero's sky for a Home Assistant weather state ("rainy", "fog", …) until the weather changes.
+    # The Home hero's sky for a Home Assistant weather state ("rainy", "fog", …) until the weather changes; empty
+    # follows the weather again.
     - action: debug_sky
       variables:
         state: string
       then:
-        - lambda: tab5_scene::set_weather(state);
+        - lambda: |-
+            tab5_scene::set_weather(state.empty() ? id(outside_condition_source).state : state);
     # Home's day or night art regardless of the sun (-1 follows the sun again, 0 day, 1 night).
     - action: debug_daylight
       variables:
@@ -93,3 +96,10 @@ api:
       then:
         - lambda: tab5_scene::s.fest_override = tab5_scene::festivity_named(name);
         - script.execute: update_scene
+    # A pane slide, as a swipe would start it (forward: to the next pane), to measure the slide path.
+    - action: debug_slide
+      variables:
+        forward: bool
+      then:
+        - lambda: lv_display_trigger_activity(nullptr);
+        - script.execute: {id: slide_pane, forward: !lambda return forward;}

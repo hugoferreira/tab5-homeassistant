@@ -2,3 +2,5 @@
 /secrets.yaml
 __pycache__/
 /tools/.esphome/
+/.venv/
+.pytest_cache/

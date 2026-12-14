@@ -27,13 +27,12 @@
         y: 0
         width: 12
         height: 12
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_accent
         radius: 6
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_accent
         align: LEFT_MID
 - obj:
     id: art_power_hero
@@ -41,10 +40,7 @@
     y: 100
     width: 460
     height: 520
-    bg_opa: TRANSP
-    border_width: 0
-    pad_all: 0
-    radius: 0
+    styles: s_plain
     clickable: false
     scrollable: false
 - label:
@@ -84,13 +80,13 @@
     y: 100
     width: 700
     height: 520
-    bg_opa: COVER
+    styles:
+    - s_box
+    - b_card
     radius: 32
-    border_width: 1
-    pad_all: 0
     clickable: false
     scrollable: false
-    styles: b_card
+    border_width: 1
     widgets:
     - label:
         x: 32
@@ -111,13 +107,12 @@
         y: 100
         width: 52
         height: 52
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_warm_chip
         radius: 16
-        border_width: 0
-        pad_all: 0
         clickable: true
         scrollable: false
-        styles: b_warm_chip
         id: watts_tv_chip
         ext_click_area: 12
         pressed:
@@ -129,8 +124,9 @@
             x: 0
             y: 0
             src: img_mask_dev_tv
-            styles: i_warm
-            image_recolor_opa: COVER
+            styles:
+            - i_warm
+            - s_mask
             align: CENTER
             id: watts_tv_icon
     - label:
@@ -167,13 +163,12 @@
         y: 176
         width: 52
         height: 52
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_warm_chip
         radius: 16
-        border_width: 0
-        pad_all: 0
         clickable: true
         scrollable: false
-        styles: b_warm_chip
         id: watts_server_chip
         ext_click_area: 12
         pressed:
@@ -187,8 +182,9 @@
             x: 0
             y: 0
             src: img_mask_dev_server
-            styles: i_warm
-            image_recolor_opa: COVER
+            styles:
+            - i_warm
+            - s_mask
             align: CENTER
             id: watts_server_icon
     - label:
@@ -225,35 +221,34 @@
         y: 210
         width: 24
         height: 24
-        bg_opa: COVER
-        radius: 12
-        border_width: 2
-        pad_all: 0
-        clickable: false
-        scrollable: false
         styles:
+        - s_box
         - b_card
         - border_plan
+        radius: 12
+        clickable: false
+        scrollable: false
+        border_width: 2
         widgets:
         - image:
             x: 0
             y: 0
             src: img_mask_lock
-            styles: i_muted
-            image_recolor_opa: COVER
+            styles:
+            - i_muted
+            - s_mask
             align: CENTER
     - obj:
         x: 32
         y: 252
         width: 52
         height: 52
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_warm_chip
         radius: 16
-        border_width: 0
-        pad_all: 0
         clickable: true
         scrollable: false
-        styles: b_warm_chip
         id: watts_hugo_chip
         ext_click_area: 12
         pressed:
@@ -265,8 +260,9 @@
             x: 0
             y: 0
             src: img_mask_dev_bolt
-            styles: i_warm
-            image_recolor_opa: COVER
+            styles:
+            - i_warm
+            - s_mask
             align: CENTER
             id: watts_hugo_icon
     - label:
@@ -303,13 +299,12 @@
         y: 328
         width: 52
         height: 52
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_warm_chip
         radius: 16
-        border_width: 0
-        pad_all: 0
         clickable: true
         scrollable: false
-        styles: b_warm_chip
         id: watts_mafalda_chip
         ext_click_area: 12
         pressed:
@@ -321,8 +316,9 @@
             x: 0
             y: 0
             src: img_mask_dev_bolt
-            styles: i_warm
-            image_recolor_opa: COVER
+            styles:
+            - i_warm
+            - s_mask
             align: CENTER
             id: watts_mafalda_icon
     - label:
@@ -359,13 +355,12 @@
         y: 404
         width: 52
         height: 52
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_warm_chip
         radius: 16
-        border_width: 0
-        pad_all: 0
         clickable: true
         scrollable: false
-        styles: b_warm_chip
         id: watts_printer_chip
         ext_click_area: 12
         pressed:
@@ -377,8 +372,9 @@
             x: 0
             y: 0
             src: img_mask_dev_printer
-            styles: i_warm
-            image_recolor_opa: COVER
+            styles:
+            - i_warm
+            - s_mask
             align: CENTER
             id: watts_printer_icon
     - label:
@@ -415,9 +411,7 @@
     y: -34
     width: 172
     height: 10
-    bg_opa: TRANSP
-    border_width: 0
-    pad_all: 0
+    styles: s_plain
     clickable: false
     scrollable: false
     widgets:
@@ -426,82 +420,75 @@
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 22
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 44
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 66
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 88
         y: 0
         width: 40
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_accent
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_accent
     - obj:
         x: 140
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot
     - obj:
         x: 162
         y: 0
         width: 10
         height: 10
-        bg_opa: COVER
+        styles:
+        - s_box
+        - b_dot
         radius: 5
-        border_width: 0
-        pad_all: 0
         clickable: false
         scrollable: false
-        styles: b_dot

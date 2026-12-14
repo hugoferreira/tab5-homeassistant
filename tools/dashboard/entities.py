@@ -43,9 +43,21 @@ CONTACT_TIMES = [c['key'] for c in HOUSE['alerts']['contacts']] + \
 # firmware's KEYS and event types in dashboard-state.yaml use the same keys in the same order.
 PLUGS = {p['key']: f"watts_{p['key']}" for p in HOUSE['power']['plugs']}
 
-# The main light's brightness steps (%) and white tones (kelvin); the Lights pane has a button for each.
+# The main light's brightness steps (%) and white tones (kelvin), and the purifier's speeds (%): the panes have a
+# button for each, checked for the step nearest the device's state.
 LEVELS = [25, 50, 75, 100]
 TONES = {'warm': 2300, 'neutral': 3100, 'cool': 4000}
+FAN_SPEEDS = {'low': 33, 'medium': 67, 'high': 100}
+
+
+def _node():
+    """The ESPHome node's name as Home Assistant prefixes its entities and actions (tab5.yaml's device_name, with
+    hyphens as underscores): event.<node>_panel_command, esphome.<node>_panel_forecast."""
+    text = (Path(__file__).resolve().parents[2] / 'tab5.yaml').read_text()
+    return re.search(r'^\s+device_name:\s*"?([\w-]+)', text, re.M)[1].replace('-', '_')
+
+
+NODE = _node()
 
 TEMPLATE = Path(__file__).with_name('automation.yaml')
 PLACEHOLDER = re.compile(r'\$\{(\w+)\}')
@@ -53,7 +65,9 @@ PLACEHOLDER = re.compile(r'\$\{(\w+)\}')
 
 def entities_yaml(notice):
     lines = ''.join(f'    {key}: {entity}\n' for key, entity in ENTITIES.items())
-    return f'# {notice}\n# Source: tools/dashboard/entities.py.\nsubstitutions:\n  dashboard_entity:\n{lines}'
+    zone = HOUSE.get('timezone', 'Europe/London')
+    return (f'# {notice}\n# Source: tools/dashboard/entities.py.\nsubstitutions:\n  house_timezone: {zone}\n'
+            f'  dashboard_entity:\n{lines}')
 
 
 def values():
@@ -65,11 +79,12 @@ def values():
     tones = {f"{main['key']}_{t}": k for t, k in TONES.items()}
     toggles = {f"{main['key']}_toggle": '"{{ light_group }}"', **{f"{o['key']}_toggle": o['entity'] for o in others}}
     commands = [f"{main['key']}_toggle", *levels, *tones, *list(toggles)[1:], 'tv_play_pause',
-                *[f'fan_{s}' for s in ('toggle', 'off', 'low', 'medium', 'high')]]
+                *[f'fan_{s}' for s in ('toggle', 'off', *FAN_SPEEDS)]]
     inline = lambda d: '{' + ', '.join(f'{k}: {v}' for k, v in d.items()) + '}'
     return {'weather': HOUSE['weather'],
             'light_group': main['entity'], 'media': HOUSE['lights']['media']['entity'],
-            'fan': HOUSE['purifier']['entity'],
+            'fan': HOUSE['purifier']['entity'], 'node': NODE,
+            'speed': inline({f'fan_{k}': v for k, v in FAN_SPEEDS.items()}),
             'device_commands': repr(commands), 'brightness': inline(levels), 'tone': inline(tones),
             'toggles': toggles,
             'contact_entity_ids': [ENTITIES[k] for k in CONTACT_TIMES],

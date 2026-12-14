@@ -1,14 +1,23 @@
 # Hero crops for the docs: python doc_shots.py <outdir> kind:tod:value ...  (kind: sky | fest)
-import asyncio, sys, os
+import asyncio
+import os
+import sys
+
 sys.path.insert(0, os.path.dirname(__file__))
-from common import connect, shot, TMP
-from PIL import Image
+from PIL import Image  # noqa: E402
+from common import TMP, session, shot  # noqa: E402
+
+
 async def main():
-    out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-    c, svc, by, states = await connect()
-    sleep_was = states[by['sleep_mode'].key].state
-    c.switch_command(by['sleep_mode'].key, False)
-    c.switch_command(by['screenshot_server'].key, True); await asyncio.sleep(1.5)
+    out = sys.argv[1]
+    os.makedirs(out, exist_ok=True)
+    async with session(screenshots=True) as p:
+        await capture(p, out)
+    print('ok')
+
+
+async def capture(p, out):
+    c, svc = p.c, p.svc
     await c.execute_service(svc['debug_show_page'], {'page': 0})
     for arg in sys.argv[2:]:
         kind, tod, value = arg.split(':')
@@ -34,10 +43,5 @@ async def main():
                 best, best_score = im, score
             await asyncio.sleep(0.3)
         best.resize((400, 325), Image.LANCZOS).save(f'{out}/{tod}-{value}.png', optimize=True)
-    for name, args in [('debug_festivity', {'name': ''}), ('debug_xmas', {'mode': -1}), ('debug_daylight', {'mode': -1}),
-                       ('debug_sky', {'state': 'cloudy'})]:
-        await c.execute_service(svc[name], args)
-    c.switch_command(by['sleep_mode'].key, sleep_was)
-    c.switch_command(by['screenshot_server'].key, False)
-    await asyncio.sleep(1); await c.disconnect(); print('ok')
+
 asyncio.run(main())
