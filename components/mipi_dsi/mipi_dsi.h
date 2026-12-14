@@ -142,6 +142,8 @@ class MipiDsi final : public display::Display {
   uint32_t repair_frames_{0};
   uint64_t repair_pixels_{0};
   uint32_t repair_us_{0};
+  uint32_t repair_wait_us_{0};   // blocked on the previous swap or copy
+  uint32_t repair_started_ms_{0};
   SlideState slide_state_{SlideState::IDLE};
   bool refresh_after_slide_{false};
   bool slide_left_{false};

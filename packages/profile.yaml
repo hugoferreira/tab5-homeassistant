@@ -1,0 +1,44 @@
+# CPU profiling, off by default: include it from tab5.yaml while measuring.
+# - runtime_stats: time each ESPHome component spends in its loop, logged every 30 s.
+# - FreeRTOS run-time stats: each task's share of a core over the last 30 s (two cores: the shares add up to 200 %).
+# - The display logs its partial-redraw stats (frame rate, rotation, waiting for the panel) at debug level.
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS: y
+      CONFIG_FREERTOS_USE_TRACE_FACILITY: y
+
+logger:
+  level: DEBUG
+  logs:
+    sensor: INFO
+    text_sensor: INFO
+    homeassistant.sensor: INFO
+    homeassistant.text_sensor: INFO
+    lvgl: INFO
+
+runtime_stats:
+  log_interval: 30s
+
+interval:
+  - interval: 30s
+    then:
+      - lambda: |-
+          static std::map<TaskHandle_t, uint32_t> previous;
+          static uint32_t previous_total = 0;
+          std::vector<TaskStatus_t> tasks(uxTaskGetNumberOfTasks() + 4);
+          uint32_t total = 0;
+          tasks.resize(uxTaskGetSystemState(tasks.data(), tasks.size(), &total));
+          const uint32_t span = total - previous_total;
+          previous_total = total;
+          std::vector<std::pair<uint32_t, const TaskStatus_t *>> used;
+          for (const auto &task : tasks) {
+            used.emplace_back(task.ulRunTimeCounter - previous[task.xHandle], &task);
+            previous[task.xHandle] = task.ulRunTimeCounter;
+          }
+          std::sort(used.begin(), used.end(), [](const auto &a, const auto &b) { return a.first > b.first; });
+          std::string line = "CPU over the last 30 s, % of one core:";
+          for (size_t i = 0; i < used.size() && i < 12; i++) {
+            line += str_sprintf(" %s %.1f;", used[i].second->pcTaskName, span ? used[i].first * 100.0f / span : 0.0f);
+          }
+          ESP_LOGI("profile", "%s", line.c_str());

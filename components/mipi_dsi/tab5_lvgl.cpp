@@ -288,7 +288,10 @@ void MipiDsi::set_red_filter(bool on) {
 }
 
 void MipiDsi::render_lvgl_frame_(const uint8_t *pixels, const lv_area_t &dirty) {
-  if (!this->wait_for_copy_() || !this->wait_for_swap_()) {
+  const uint32_t waiting = micros();
+  const bool ready = this->wait_for_copy_() && this->wait_for_swap_();
+  this->repair_wait_us_ += micros() - waiting;
+  if (!ready) {
     this->mark_stale_(dirty);
     return;
   }
@@ -303,14 +306,20 @@ void MipiDsi::render_lvgl_frame_(const uint8_t *pixels, const lv_area_t &dirty) 
       this->stale_any_[index] = false;
     }
     this->queue_buffer_(index);
+    if (this->repair_frames_ == 0) {
+      this->repair_started_ms_ = millis();
+    }
     if (++this->repair_frames_ == 64) {
-      ESP_LOGD(TAG, "Partial redraw: %u frames, %u%% of the screen and %u us rotation per frame on average",
-               static_cast<unsigned>(this->repair_frames_),
+      const uint32_t elapsed = std::max<uint32_t>(1, millis() - this->repair_started_ms_);
+      ESP_LOGD(TAG, "Partial redraw: 64 frames in %u ms (%.1f fps), %u%% of the screen, per frame %u us rotation "
+               "and %u us waiting for the panel",
+               static_cast<unsigned>(elapsed), 64000.0f / elapsed,
                static_cast<unsigned>(this->repair_pixels_ * 100 / (64ULL * this->width_ * this->height_)),
-               static_cast<unsigned>(this->repair_us_ / 64));
+               static_cast<unsigned>(this->repair_us_ / 64), static_cast<unsigned>(this->repair_wait_us_ / 64));
       this->repair_frames_ = 0;
       this->repair_pixels_ = 0;
       this->repair_us_ = 0;
+      this->repair_wait_us_ = 0;
     }
     return;
   }
