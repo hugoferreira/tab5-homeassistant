@@ -1,0 +1,58 @@
+# The screensaver: Home's scene full screen (the FULL view in scene.h; its widgets are screensaver() in
+# tools/dashboard/panes.py). It shows after the Screensaver delay without a touch, or on a double tap on Home's hero,
+# over whichever pane was showing and with Home under it; a touch goes back to Home.
+select:
+  - platform: template
+    id: screensaver_delay
+    name: Screensaver
+    icon: mdi:image-filter-hdr
+    options: ["Off", 5 min, 10 min, 30 min]  # panes.py's SCREENSAVER, the Status dialog's buttons
+    initial_option: 10 min
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: sync_status_controls
+
+script:
+  - id: enter_screensaver
+    mode: single
+    then:
+      - lvgl.widget.hide: tab5_details
+      - lvgl.widget.hide: plug_confirm
+      - wait_until:
+          condition:
+            lambda: return !id(slide_pane).is_running() && !id(tab5_display).is_sliding();
+          timeout: 2s
+      - lambda: |-
+          if (tab5_scene::shown == tab5_scene::FULL) return;
+          ESP_LOGI("screensaver", "Screensaver on");
+          if (id(home_panel).get_current_page() != 0) id(home_panel).show_page(0, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          tab5_scene::show_view(tab5_scene::FULL);
+      - script.execute: update_scene
+
+  - id: leave_screensaver
+    then:
+      - lambda: |-
+          if (tab5_scene::shown == tab5_scene::HERO) return;
+          ESP_LOGI("screensaver", "Screensaver off");
+          tab5_scene::show_view(tab5_scene::HERO);
+      - script.execute: update_scene
+
+  - id: choose_screensaver
+    parameters:
+      option: string
+    then:
+      - lambda: id(screensaver_delay).make_call().set_option(option).perform();
+
+# The delay counts from the last touch (LVGL's inactivity time). "Off" reads as 0 minutes: only a double tap shows it.
+interval:
+  - interval: 5s
+    then:
+      - if:
+          condition:
+            lambda: |-
+              const int minutes = atoi(std::string(id(screensaver_delay).current_option()).c_str());
+              return minutes > 0 && tab5_scene::shown == tab5_scene::HERO &&
+                     lv_display_get_inactive_time(id(home_panel).get_disp()) >= static_cast<uint32_t>(minutes) * 60000;
+          then:
+            - script.execute: enter_screensaver

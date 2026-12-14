@@ -8,7 +8,7 @@
 - Bonfire Night (5 Nov): a bonfire on the hill and fireworks, from dusk to 23:00.
 - Valentine's Day (14 Feb): hearts in the windows.
 
-Coordinates are in the hero (640 x 520), like sky.py. images/render.py draws the masks and sprites listed at
+Coordinates are in the hero (640 x 520), like sky.py; what depends on the stage's width (sky.Stage) takes the stage. images/render.py draws the masks and sprites listed at
 the bottom; the rest are LVGL boxes and lines. Sky pieces (fireworks, lanterns, bats) sit behind the landscape.
 """
 import math
@@ -27,6 +27,10 @@ SPARK = 4
 SPARK_FALL = 10       # how far the sparks drop as a burst fades
 BURST_R = 40           # final radius of a burst, px
 BURST_ZONES = [(440, 36, 620, 220), (60, 250, 620, 320)]  # clear of the clock and the text
+
+
+def burst_zones(st):  # as far right as the stage goes
+    return [(x0, y0, st.right - 20 if x1 == 620 else x1, y1) for x0, y0, x1, y1 in BURST_ZONES]
 FIREWORK_COLOURS = [0xF0C75E, 0xE5484D, 0x4C8DD6, 0x46A758, 0xE38FD8, 0xFFFEFA]
 
 # ------------------------------------------------------------------ São João
@@ -69,6 +73,7 @@ def bunting():
 
 # ------------------------------------------------------------------ Easter
 EGGS = [(452, 468), (500, 490), (562, 478), (606, 500), (382, 496), (118, 498)]
+FULL_EGGS = [(836, 486), (888, 476)]  # full screen: two more by the far pines
 EGG = (14, 18)
 EGG_COLOURS = [0xF2A7C3, 0x9FD3E6, 0xF7DD72, 0xA8D98A, 0xC6A7F0, 0xF4B183]
 
@@ -88,14 +93,19 @@ BONFIRE_AT = (396, 430)
 CONFETTI_COLOURS = [0xF0C75E, 0xE5484D, 0x4C8DD6, 0x46A758, 0xE38FD8]
 
 
-def confetti():
-    """(x, y, w, h, colour) pieces lying on the grass, clear of Yoshi and the path."""
+def eggs(st):
+    return EGGS + (FULL_EGGS if st.w > sky.HERO_W else [])
+
+
+def confetti(st):
+    """(x, y, w, h, colour) pieces lying on the grass, clear of Yoshi, the path and the pond."""
     import random
     rnd = random.Random(2027)
     out = []
-    while len(out) < 34:
-        x, y = rnd.uniform(10, 630), rnd.uniform(452, 508)
-        if 150 < x < 380:   # the path and Yoshi
+    pond = sky.POND
+    while len(out) < round(34 * st.w / sky.HERO_W):
+        x, y = rnd.uniform(10, st.right - 10), rnd.uniform(452, 508)
+        if 150 < x < 380 or (abs(x - pond[0]) < pond[2] + 6 and y > pond[1] - pond[3] - 6):  # the path, Yoshi, the pond
             continue
         w, h = rnd.choice([(5, 3), (3, 5), (4, 4)])
         out.append((round(x), round(y), w, h, CONFETTI_COLOURS[len(out) % len(CONFETTI_COLOURS)]))

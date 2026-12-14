@@ -20,6 +20,7 @@ packages:
   dashboard_house: !include packages/dashboard-house.yaml
   dashboard_state: !include packages/dashboard-state.yaml
   scene: !include packages/scene.yaml
+  screensaver: !include packages/screensaver.yaml
   audio: !include packages/audio.yaml
   backlight: !include packages/backlight.yaml
   # Debug only: screen captures over HTTP (off until the Screenshot server switch is on).

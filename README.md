@@ -4,7 +4,7 @@ ESPHome firmware for the M5Stack Tab5 with a Home Assistant touchscreen panel. I
 
 | Document | What it covers |
 | --- | --- |
-| [Home scene](docs/home-scene.md) | The illustrated hero on Home: its layers, the weather in the sky, night, and Yoshi's animations |
+| [Home scene](docs/home-scene.md) | The illustrated hero on Home: its layers, the weather in the sky, night, Yoshi's animations, and the screensaver |
 | [Festivities](docs/festivities.md) | Christmas lights and the six other festivities the scene celebrates |
 | [Design language](docs/design-language.md) | Layout, colour roles, typography and touch controls |
 | [Performance](docs/performance.md) | How the display path is built for speed, and what the CPU spends its time on |
@@ -14,7 +14,7 @@ ESPHome firmware for the M5Stack Tab5 with a Home Assistant touchscreen panel. I
 
 ## Panes
 
-The panel has six panes in a loop, and a seventh, **Tube**, for a home that lists its stations in `house.yaml`. Swipe left for the next pane and right for the previous one; the dots at the bottom show the position. Every pane has a light and a dark theme. **Theme** in the Status dialog sets Light, Dark or Auto, which follows sunset and sunrise. Ten minutes after the last touch the panel shows **Home**, then alternates **Home** and **Forecast** every five minutes until it is touched again. The screenshots below were captured from the Tab5 itself with live data.
+The panel has six panes in a loop, and a seventh, **Tube**, for a home that lists its stations in `house.yaml`. Swipe left for the next pane and right for the previous one; the dots at the bottom show the position. Every pane has a light and a dark theme. **Theme** in the Status dialog sets Light, Dark or Auto, which follows sunset and sunrise. Ten minutes after the last touch the panel shows **Home**, then alternates **Home** and **Forecast** every five minutes until it is touched again, or until the screensaver starts. The screenshots below were captured from the Tab5 itself with live data.
 
 ### 1. Home
 
@@ -93,6 +93,10 @@ A floor plan of the flat shows door and window sensors as bars on the walls (gre
 The left two thirds are a schematic of the lines near home with their trains, placed from TfL's live predictions ("At Leyton", "Between Leytonstone and Leyton") and pointing the way they travel. The right third holds one card per stop, line and direction: the next four trains, with the minutes to each. The first train due after the walk to the stop is highlighted with **Leave in N min**; earlier ones are dimmed as too soon to catch. Swipe the cards up and down (left and right still change pane), or tap the dots beside them or the card peeking below. The active card's line is drawn at full strength on the map and its trains carry their minutes; the train to catch is green. Tap a card's station to cycle through the stops that line serves, and its direction switch to turn it round; at a stop where the line starts, the other way is struck through. The chips over the map show and hide lines. **Updated** says when Home Assistant last sent trains, and turns into **No update for N min** when it stops.
 
 Home Assistant asks TfL every 30 seconds, only while the pane shows (and someone is home), through the generated [Tab5 Tube package](home-assistant/tab5-tube.yaml); see [House configuration](docs/house-config.md#tube).
+
+### Screensaver
+
+The screensaver shows Home's scene full screen: the clock, the weather and Yoshi at 1280 × 720, with the landscape going on to the right (a far ridge, more pines and a pond) and the weather spread over the wider sky. A double tap on Home's picture starts it, and so does a spell without touches: **Screensaver** in the Status dialog (or the Screensaver select in Home Assistant) sets Off, 5, 10 or 30 minutes; Off leaves only the double tap. A touch anywhere goes back to Home. See [Home scene](docs/home-scene.md#screensaver).
 
 ### Sleep mode
 
