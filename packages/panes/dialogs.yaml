@@ -506,3 +506,39 @@
                 text: Cancel
                 text_font: f22
                 text_color: '0xFFFEFA'
+- obj:
+    x: 0
+    y: 0
+    width: 1280
+    height: 720
+    bg_opa: COVER
+    radius: 0
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: update_screen
+    hidden: true
+    bg_color: 0
+    widgets:
+    - image:
+        x: 0
+        y: -80
+        src: img_golden_asleep_0
+        id: update_yoshi
+        align: CENTER
+    - label:
+        x: 0
+        y: 130
+        text: Updating
+        text_font: f48
+        text_color: '0xFFFEFA'
+        align: CENTER
+    - label:
+        x: 0
+        y: 196
+        text: Starting
+        text_font: f24
+        text_color: '0xB9CDBE'
+        id: update_progress
+        align: CENTER

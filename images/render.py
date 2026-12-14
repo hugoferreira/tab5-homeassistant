@@ -34,14 +34,9 @@ def save(name, svg):
     cairosvg.svg2png(bytestring=svg.encode(), write_to=str(OUT / f'{name}.png'))
 
 
-# Pines: far ones small on the back hill, the others on the front hill behind the house: (x, base, half width, height).
-FAR_PINES = [(30, 368, 10, 36), (404, 382, 10, 36), (436, 382, 8, 28), (606, 348, 10, 38)]
-MID_PINES = [(520, 444, 26, 128), (588, 428, 20, 100)]
-
-
 def pines(far, mid):
     out = ''
-    for (x, base, w, h), fill in [(t, far) for t in FAR_PINES] + [(t, mid) for t in MID_PINES]:
+    for (x, base, w, h), fill in [(t, far) for t in sky.FAR_PINES] + [(t, mid) for t in sky.MID_PINES]:
         tw, th = max(4, round(w / 2.5)), round(h * 0.18)
         out += (f'<path d="M{x - w} {base} L{x} {base - h} L{x + w} {base} Z" fill="{fill}"/>'
                 f'<rect x="{x - tw / 2}" y="{base}" width="{tw}" height="{th}" fill="{fill}"/>')

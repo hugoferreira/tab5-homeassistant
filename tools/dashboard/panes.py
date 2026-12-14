@@ -23,14 +23,25 @@ def sky_widgets(r):
     def mask(id, src, bx, by):
         return image(f'img_{src}', x + bx, y + by, id=id, hidden=True, image_recolor_opa='COVER')
 
-    # The shade dims the whole scene under rain, snow or a storm; the weather and Yoshi draw over it.
-    return [box(x, y, r.w, r.h, radius=RADIUS, id='sky_shade', hidden=True, bg_opa='TRANSP'),
+    night_sky = dict(hidden=True, bg_color=sky.NIGHT_SKY)
+    return [
+            # A cloudy night hides the stars; the moon (top right, beside the clock) draws over the cover.
+            box(x, y, r.w, 2 * RADIUS, radius=RADIUS, id='sky_stars_top', **night_sky),
+            box(x, y + RADIUS, r.w, sky.STAR_COVER - RADIUS, id='sky_stars', **night_sky),
+            image('img_moon_0', x + 510, y + 28, id='home_moon', hidden=True),
+            # The shade dims the whole scene under rain, snow or a storm; the weather and Yoshi draw over it.
+            box(x, y, r.w, r.h, radius=RADIUS, id='sky_shade', hidden=True, bg_opa='TRANSP'),
             disc('sky_halo', *sky.HALO, bg_opa='14%'), disc('sky_sun', *sky.SUN['clear']),
             *[mask(f'sky_{n}', f'sky_puff_{n}', *sky.puff_box(n)[:2]) for n in ('back', 'front', 'far')],
             mask('sky_rain', 'sky_rain', *sky.RAIN[:2]), mask('sky_snow', 'sky_snow', *sky.SNOW[:2]),
             mask('sky_bolt', 'sky_bolt', *sky.BOLT[:2]),
             *[box(x + fx, y + fy, fw, 18, radius=9, id=f'sky_fog_{i}', hidden=True, bg_opa='26%')
-              for i, (fx, fy, fw) in enumerate(sky.FOG)]]
+              for i, (fx, fy, fw) in enumerate(sky.FOG)],
+            mask('sky_roof_snow', 'sky_roof_snow', *sky.ROOF_SNOW[:2]),
+            *[mask(f'sky_pine_snow_{i}', f'sky_pine_snow_{i}', *sky.pine_snow_box(i)[:2]) for i in range(len(sky.PINES))],
+            *[box(x + px, y + py, pw, ph, radius=ph // 2, id=f'sky_puddle_{i}', hidden=True, bg_opa='55%',
+                  children=[box(pw // 5, ph // 4, pw * 2 // 5, 3, radius=1, bg_color=0xDCEBF5, bg_opa='60%')])
+              for i, (px, py, pw, ph) in enumerate(sky.PUDDLES)]]
 
 
 def home(position):
@@ -47,7 +58,6 @@ def home(position):
                                      muted('Waiting', 24, 170, id=state, width=200, long_mode='DOT')]
     return chrome('Home', 'link_home', position, [
         hero('home_hero', left, id='home_hero'),
-        image('img_moon_0', x + 510, y + 28, id='home_moon', hidden=True),  # beside the clock, top right
         *sky_widgets(left),
         {'animimg': dict(id='golden', x=x + 232, y=y + 415, auto_start=True,  # by the door; set_golden_pose
                          src=[f'img_golden_awake_{f}' for f in golden.POSES['awake'][2]],
@@ -343,5 +353,11 @@ def dialogs():
                             radius=32, border_width=0, shadow_width=0, styles='b_accent', pressed={'bg_opa': '80%'},
                             on_click=[hide('plug_confirm')],  # Cancel: the filled default, where the thumb lands
                             widgets=[caption('Cancel', text_color=fixed('white'))])},
+        ]),
+        # Shown while an over-the-air update writes flash (tab5.yaml's ota triggers), so the panel doesn't look hung.
+        box(0, 0, 1280, 720, id='update_screen', hidden=True, bg_color=0x000000, children=[
+            image('img_golden_asleep_0', 0, -80, id='update_yoshi', align='CENTER'),
+            label('Updating', 0, 130, 'f48', 'white', align='CENTER'),
+            label('Starting', 0, 196, 'f24', 'on_green', id='update_progress', align='CENTER'),
         ]),
     ]

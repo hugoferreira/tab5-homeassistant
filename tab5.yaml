@@ -63,6 +63,21 @@ api:
 ota:
   - platform: esphome
     encryption:
+    # Writing flash stalls the UI: draw the update screen first, then redraw it at every 5 %.
+    on_begin:
+      - lambda: id(show_update_screen)->execute(std::string("Starting"));
+    on_progress:
+      - lambda: |-
+          static int shown = -1;
+          const int step = static_cast<int>(x) / 5 * 5;
+          if (step != shown) {
+            shown = step;
+            id(show_update_screen)->execute(str_sprintf("%d %%", step));
+          }
+    on_end:
+      - lambda: id(show_update_screen)->execute(std::string("Restarting"));
+    on_error:
+      - lambda: lv_obj_set_hidden(id(update_screen), true);
 
 wifi:
   ssid: !secret wifi_ssid

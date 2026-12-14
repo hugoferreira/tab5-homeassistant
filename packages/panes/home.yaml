@@ -102,6 +102,34 @@
         y: 488
         src: img_home_hero_bot
         id: home_hero_bot
+- obj:
+    x: 48
+    y: 100
+    width: 640
+    height: 64
+    bg_opa: COVER
+    radius: 32
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_stars_top
+    hidden: true
+    bg_color: 1254202
+- obj:
+    x: 48
+    y: 132
+    width: 640
+    height: 272
+    bg_opa: COVER
+    radius: 0
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_stars
+    hidden: true
+    bg_color: 1254202
 - image:
     x: 558
     y: 128
@@ -256,6 +284,159 @@
     scrollable: false
     id: sky_fog_4
     hidden: true
+- image:
+    x: 92
+    y: 328
+    src: img_sky_roof_snow
+    id: sky_roof_snow
+    hidden: true
+    image_recolor_opa: COVER
+- image:
+    x: 68
+    y: 430
+    src: img_sky_pine_snow_0
+    id: sky_pine_snow_0
+    hidden: true
+    image_recolor_opa: COVER
+- image:
+    x: 442
+    y: 444
+    src: img_sky_pine_snow_1
+    id: sky_pine_snow_1
+    hidden: true
+    image_recolor_opa: COVER
+- image:
+    x: 476
+    y: 452
+    src: img_sky_pine_snow_2
+    id: sky_pine_snow_2
+    hidden: true
+    image_recolor_opa: COVER
+- image:
+    x: 644
+    y: 408
+    src: img_sky_pine_snow_3
+    id: sky_pine_snow_3
+    hidden: true
+    image_recolor_opa: COVER
+- image:
+    x: 542
+    y: 414
+    src: img_sky_pine_snow_4
+    id: sky_pine_snow_4
+    hidden: true
+    image_recolor_opa: COVER
+- image:
+    x: 616
+    y: 426
+    src: img_sky_pine_snow_5
+    id: sky_pine_snow_5
+    hidden: true
+    image_recolor_opa: COVER
+- obj:
+    x: 500
+    y: 576
+    width: 76
+    height: 15
+    bg_opa: 55%
+    radius: 7
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_puddle_0
+    hidden: true
+    widgets:
+    - obj:
+        x: 15
+        y: 3
+        width: 30
+        height: 3
+        bg_opa: 60%
+        radius: 1
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 14478325
+- obj:
+    x: 594
+    y: 566
+    width: 58
+    height: 13
+    bg_opa: 55%
+    radius: 6
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_puddle_1
+    hidden: true
+    widgets:
+    - obj:
+        x: 11
+        y: 3
+        width: 23
+        height: 3
+        bg_opa: 60%
+        radius: 1
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 14478325
+- obj:
+    x: 644
+    y: 590
+    width: 42
+    height: 11
+    bg_opa: 55%
+    radius: 5
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_puddle_2
+    hidden: true
+    widgets:
+    - obj:
+        x: 8
+        y: 2
+        width: 16
+        height: 3
+        bg_opa: 60%
+        radius: 1
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 14478325
+- obj:
+    x: 444
+    y: 598
+    width: 50
+    height: 11
+    bg_opa: 55%
+    radius: 5
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_puddle_3
+    hidden: true
+    widgets:
+    - obj:
+        x: 10
+        y: 2
+        width: 20
+        height: 3
+        bg_opa: 60%
+        radius: 1
+        border_width: 0
+        pad_all: 0
+        clickable: false
+        scrollable: false
+        bg_color: 14478325
 - animimg:
     id: golden
     x: 280

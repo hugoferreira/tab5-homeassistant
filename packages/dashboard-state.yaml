@@ -575,6 +575,32 @@ script:
             show(band, sky == FOG);
             lv_obj_set_style_bg_color(band, lv_color_hex(night ? 0xC9D2D8 : 0xE3ECE0), LV_PART_MAIN);
           }
+          // A cloudy night has no stars.
+          show(id(sky_stars_top), night && sky >= CLOUD);
+          show(id(sky_stars), night && sky >= CLOUD);
+          // Snow settles on the roof and the pines (sky.PINES, in order); puddles gather by the pines in the rain.
+          for (auto *cover : {id(sky_roof_snow), id(sky_pine_snow_0), id(sky_pine_snow_1), id(sky_pine_snow_2),
+                              id(sky_pine_snow_3), id(sky_pine_snow_4), id(sky_pine_snow_5)}) {
+            show(cover, sky == SNOW);
+            tint(cover, night ? 0xC9D2D8 : 0xFFFEFA);
+          }
+          for (auto *puddle : {id(sky_puddle_0), id(sky_puddle_1), id(sky_puddle_2), id(sky_puddle_3)}) {
+            show(puddle, sky == RAIN || sky == STORM);
+            lv_obj_set_style_bg_color(puddle, lv_color_hex(night ? 0x4E6E96 : 0x9FC3E6), LV_PART_MAIN);
+          }
+
+  # The update screen: Yoshi asleep at 3x on black, with the progress underneath. It renders at once, since
+  # the loop that would normally draw it is busy writing flash.
+  - id: show_update_screen
+    parameters:
+      message: string
+    then:
+      - lambda: |-
+          lv_obj_set_hidden(id(update_screen), false);
+          lv_image_set_scale(id(update_yoshi), 768);
+          lv_image_set_antialias(id(update_yoshi), true);
+          lv_label_set_text(id(update_progress), message.c_str());
+          lv_refr_now(nullptr);
 
   # The condition and forecast lines start right of the temperature, however wide it is, and stop short
   # of the rain beside the longest line.

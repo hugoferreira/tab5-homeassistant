@@ -55,3 +55,11 @@ api:
       then:
         - lambda: id(daylight_override) = mode;
         - script.execute: update_daylight
+    # The update screen with a sample progress, or hidden again with an empty text.
+    - action: debug_update_screen
+      variables:
+        message: string
+      then:
+        - lambda: |-
+            if (message.empty()) lv_obj_set_hidden(id(update_screen), true);
+            else id(show_update_screen)->execute(message);
