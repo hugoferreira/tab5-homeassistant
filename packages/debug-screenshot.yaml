@@ -39,11 +39,11 @@ api:
     # The screensaver on (true) or off (false), as a double tap or a touch would.
     - action: debug_screensaver
       variables:
-        on: bool
+        show: bool
       then:
         - if:
             condition:
-              lambda: return on;
+              lambda: return show;
             then:
               - script.execute: enter_screensaver
             else:
