@@ -2120,7 +2120,7 @@
             image_recolor_opa: COVER
     - image:
         x: 0
-        y: 277
+        y: 360
         src: img_home_land_fs
         id: home_land_fs
     - obj:

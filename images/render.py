@@ -85,7 +85,8 @@ def pond(water, shine, rim, reeds):
 # the hills continued, more pines and a pond.
 HILLS = ('M0 380 C120 320 220 350 320 372 C430 396 520 330 640 344', 'M0 430 C140 392 260 420 380 440 C470 455 560 420 640 414')
 HILLS_ON = (' C720 353 800 326 860 322 C890 320 910 324 924.5 328', ' C700 409.5 780 432 850 428 C880 426 905 420 924.5 418')
-RIDGE = 'M0 322 C90 300 170 314 250 304 C340 292 400 266 480 272 C560 278 610 246 690 230 C760 216 840 244 924.5 232'
+# Low enough that rain and snow, which fall behind the landscape, still show down to about the far pines.
+RIDGE = 'M0 326 C90 306 170 318 250 310 C340 300 400 282 480 288 C560 294 610 280 690 272 C760 264 840 284 924.5 278'
 
 
 def landscape(st, hills, pines_far, pines_mid, wall, ink, door, road_opacity, glow='', ridge='', water=()):

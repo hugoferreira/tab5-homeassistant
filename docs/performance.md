@@ -78,4 +78,4 @@ The screensaver's pictures are a second, larger set, and its four fonts (176 and
 | Without the screensaver | 1,987,767 bytes | 24.5 % | 3,496,606 bytes |
 | With it | 2,401,271 bytes | 29.5 % | 12,107,465 bytes |
 
-A picture is only decompressed when first drawn, so the cache fills only once the screensaver has shown it. Free PSRAM after boot, with Home drawn, was 20,354 KiB; after the screensaver by day 18,483 KiB, and after it by night as well 16,768 KiB. Free internal RAM stayed at 441–443 KiB throughout.
+A picture is only decompressed when first drawn, so the cache fills only once the screensaver has shown it. Free PSRAM after boot, with Home drawn, was 20,354 KiB; after the screensaver by day 18,483 KiB, and after it by night as well 16,768 KiB. Free internal RAM stayed at 441–443 KiB throughout. Since then the full-screen landscapes start lower (1280 × 360 instead of 1280 × 443, for the lower far ridge), which takes about 0.6 MiB off the cache and the PSRAM figures above.
