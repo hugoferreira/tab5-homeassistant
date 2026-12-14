@@ -5,7 +5,7 @@ offsets from the card's corner, and cards come from splitting CONTENT with colum
 """
 from . import floorplan, golden, sky
 from .theme import fixed
-from .ui import (CONTENT, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
+from .ui import (CONTENT, MARGIN, GAP, RADIUS, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
                  check_only, chip, columns, dialog, fixed_box, fixed_card, header, hero, image, label, markers, muted,
                  rule, set_text, stack, switch, text_button, toggled, turning)
 
@@ -14,15 +14,18 @@ def chrome(title, link, position, body, *extra):
     return [*header(title, link, *extra), *body, markers(position, len(PANES))]
 
 
-def sky_widgets(x, y):
+def sky_widgets(r):
     """The weather in the hero's sky, all hidden until update_sky picks the condition (see sky.py)."""
+    x, y = r.x, r.y
     def disc(id, cx, cy, r, **kw):
         return box(x + cx - r, y + cy - r, 2 * r, 2 * r, radius=r, id=id, hidden=True, bg_color=0xF0C75E, **kw)
 
     def mask(id, src, bx, by):
         return image(f'img_{src}', x + bx, y + by, id=id, hidden=True, image_recolor_opa='COVER')
 
-    return [disc('sky_halo', *sky.HALO, bg_opa='14%'), disc('sky_sun', *sky.SUN['clear']),
+    # The shade dims the whole scene under rain, snow or a storm; the weather and Yoshi draw over it.
+    return [box(x, y, r.w, r.h, radius=RADIUS, id='sky_shade', hidden=True, bg_opa='TRANSP'),
+            disc('sky_halo', *sky.HALO, bg_opa='14%'), disc('sky_sun', *sky.SUN['clear']),
             *[mask(f'sky_{n}', f'sky_puff_{n}', *sky.puff_box(n)[:2]) for n in ('back', 'front', 'far')],
             mask('sky_rain', 'sky_rain', *sky.RAIN[:2]), mask('sky_snow', 'sky_snow', *sky.SNOW[:2]),
             mask('sky_bolt', 'sky_bolt', *sky.BOLT[:2]),
@@ -45,7 +48,7 @@ def home(position):
     return chrome('Home', 'link_home', position, [
         hero('home_hero', left, id='home_hero'),
         image('img_moon_0', x + 510, y + 28, id='home_moon', hidden=True),  # beside the clock, top right
-        *sky_widgets(x, y),
+        *sky_widgets(left),
         {'animimg': dict(id='golden', x=x + 232, y=y + 415, auto_start=True,  # by the door; set_golden_pose
                          src=[f'img_golden_awake_{f}' for f in golden.POSES['awake'][2]],
                          duration=f"{golden.POSES['awake'][3] * len(golden.POSES['awake'][2])}ms")},

@@ -48,3 +48,10 @@ api:
       then:
         - lambda: id(sky_state) = state;
         - script.execute: update_sky
+    # Home's day or night art regardless of the sun (-1 follows the sun again, 0 day, 1 night).
+    - action: debug_daylight
+      variables:
+        mode: int
+      then:
+        - lambda: id(daylight_override) = mode;
+        - script.execute: update_daylight

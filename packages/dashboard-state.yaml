@@ -47,6 +47,9 @@ globals:
   - id: sky_state  # Home Assistant's weather state, drawn in the Home hero's sky
     type: std::string
     initial_value: '""'
+  - id: daylight_override  # debug_daylight: -1 follows the sun, 0 forces day, 1 forces night (Home art only)
+    type: int
+    initial_value: '-1'
   - id: bedroom_presence_since
     type: std::string
   - id: living_presence_since
@@ -483,7 +486,8 @@ script:
   - id: update_daylight
     then:
       - lambda: |-
-          const bool night = id(sun_state).state == "below_horizon";
+          const bool night = id(daylight_override) >= 0 ? id(daylight_override) == 1
+                                                        : id(sun_state).state == "below_horizon";
           int phase = id(shown_moon);
           auto now = id(panel_time).now();
           if (now.is_valid()) {
@@ -535,6 +539,14 @@ script:
           // The moon is behind the clouds on a cloudy night and hidden by rain, snow and storms.
           show(id(home_moon), night && id(shown_moon) >= 0 && (sky == CLEAR || sky == PART || sky == CLOUD ||
                                                                sky == FOG || sky == NONE));
+          // Rain, snow and storms dim the whole scene (snow lightens it): one translucent layer, no extra art.
+          struct Shade { uint32_t colour; lv_opa_t opa; };
+          const Shade shade = sky == RAIN ? (night ? Shade{0x050B14, 77} : Shade{0x4A5A63, 97})
+              : sky == SNOW ? (night ? Shade{0xC9D2D8, 20} : Shade{0xE6EDF0, 31})
+              : sky == STORM ? (night ? Shade{0x000000, 102} : Shade{0x1E2830, 122}) : Shade{0, LV_OPA_TRANSP};
+          show(id(sky_shade), shade.opa != LV_OPA_TRANSP);
+          lv_obj_set_style_bg_color(id(sky_shade), lv_color_hex(shade.colour), LV_PART_MAIN);
+          lv_obj_set_style_bg_opa(id(sky_shade), shade.opa, LV_PART_MAIN);
           const bool sun = !night && (sky == CLEAR || sky == PART || sky == FOG);
           show(id(sky_sun), sun);
           show(id(sky_halo), !night && sky == CLEAR);

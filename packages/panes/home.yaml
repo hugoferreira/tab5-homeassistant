@@ -109,6 +109,19 @@
     id: home_moon
     hidden: true
 - obj:
+    x: 48
+    y: 100
+    width: 640
+    height: 520
+    bg_opa: TRANSP
+    radius: 32
+    border_width: 0
+    pad_all: 0
+    clickable: false
+    scrollable: false
+    id: sky_shade
+    hidden: true
+- obj:
     x: 526
     y: 104
     width: 156
