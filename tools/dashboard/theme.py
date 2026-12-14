@@ -14,9 +14,9 @@ DARK = dict(canvas='#111714', surface='#1A221E', ink='#E8EEE9', muted='#9DAEA4',
             tile_off='#1E2622', bar='#2A342F', rain='#7DB2E0', neutral_pressed='#2E3A33')
 
 # "role colour [colour]": the prefix picks the properties (b_ background then border, border_ border,
-# t_ text, i_ image recolour, a_ arc).
+# t_ text, i_ image recolour, a_ arc, l_ line).
 PROPS = dict(b=('bg_color', 'border_color'), border=('border_color',), t=('text_color',), i=('image_recolor',),
-             a=('arc_color',))
+             a=('arc_color',), l=('line_color',))
 ROLES = {role: dict(zip(PROPS[role.split('_')[0]], colours)) for role, *colours in map(str.split, '''
     b_canvas canvas; b_card surface line; b_surface surface; b_line line; b_neutral neutral; b_bar bar; b_dot dot;
     b_accent accent; b_ink ink surface; b_sage sage; b_alert alert; b_alert_ink alert_ink; b_open open;
@@ -25,7 +25,7 @@ ROLES = {role: dict(zip(PROPS[role.split('_')[0]], colours)) for role, *colours 
     b_fan_on teal_chip teal; b_switch_off switch_off; b_rain rain; border_plan plan; border_dot dot;
     border_accent accent; t_ink ink; t_muted muted; t_accent accent_ink; t_alert alert_ink;
     t_disabled disabled_ink; t_rain rain; i_ink ink; i_teal teal; i_muted muted; i_warm warm_ink; i_dot dot;
-    i_alert alert_ink; i_accent accent_ink; a_track sage'''.split(';'))}
+    i_alert alert_ink; i_accent accent_ink; a_track sage; b_station surface ink; l_surface surface; l_muted muted'''.split(';'))}
 
 FIXED = dict(gold='#F0C75E', amber='#E9A23B', amber_soft='#E9C99A', amber_text='#FFF6E6', brown='#2B2219',  # lights
              brown_line='#5A4A36', brown_raised='#3A2E20', brown_disabled='#8C7B66', tone_warm='#F5B963',

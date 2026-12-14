@@ -525,8 +525,7 @@ script:
       - lambda: |-
           using namespace tab5_dashboard;
           id(panel_online) = online;
-          auto labels = {id(link_home), id(link_forecast), id(link_lights), id(link_air), id(link_power), id(link_alerts)};
-          for (auto *label : labels) {
+          for (auto *label : tab5_panes::s.links) {
             lv_label_set_text(label, online ? "Online" : "Offline");
             paint(label, c(online ? SAGE : NEUTRAL), c(online ? ACCENT_INK : MUTED));
             lv_obj_set_style_bg_color(lv_obj_get_child(label, 0), lv_color_hex(c(online ? ACCENT : DOT)), LV_PART_MAIN);

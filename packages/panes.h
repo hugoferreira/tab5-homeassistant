@@ -87,6 +87,7 @@ struct State {
   std::vector<Battery> batteries;
   std::vector<Quality> quality;
   std::vector<lv_obj_t *> switches;  // the other lights' switches, disabled while Home Assistant is away
+  std::vector<lv_obj_t *> links;     // each pane's connection pill
   Widgets w;
 };
 inline State s;

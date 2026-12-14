@@ -14,7 +14,7 @@ ESPHome firmware for the M5Stack Tab5 with a Home Assistant touchscreen panel. I
 
 ## Panes
 
-The panel has six panes in a loop. Swipe left for the next pane and right for the previous one; the dots at the bottom show the position. Every pane has a light and a dark theme. **Theme** in the Status dialog sets Light, Dark or Auto, which follows sunset and sunrise. Ten minutes after the last touch the panel shows **Home**, then alternates **Home** and **Forecast** every five minutes until it is touched again, or until the screensaver starts. The screenshots below were captured from the Tab5 itself with live data.
+The panel has six panes in a loop, and a seventh, **Tube**, for a home that lists its stations in `house.yaml`. Swipe left for the next pane and right for the previous one; the dots at the bottom show the position. Every pane has a light and a dark theme. **Theme** in the Status dialog sets Light, Dark or Auto, which follows sunset and sunrise. Ten minutes after the last touch the panel shows **Home**, then alternates **Home** and **Forecast** every five minutes until it is touched again, or until the screensaver starts. The screenshots below were captured from the Tab5 itself with live data.
 
 ### 1. Home
 
@@ -88,6 +88,12 @@ The left card shows today's grid energy and its cost. The right card lists each 
 
 A floor plan of the flat shows door and window sensors as bars on the walls (green closed, orange open, with a swing arc for an open door), leak sensors as drops, and presence sensors as a pulse in the occupied room. The list on the right gives each sensor's state and the time of its last change; the chip next to the title counts what needs attention. A leak and an offline leak sensor are shown differently.
 
+### 7. Tube
+
+The left two thirds are a schematic of the lines near home with their trains, placed from TfL's live predictions ("At Leyton", "Between Leytonstone and Leyton") and pointing the way they travel. The right third holds one card per stop, line and direction: the next four trains, with the minutes to each. The first train due after the walk to the stop is highlighted with **Leave in N min**; earlier ones are dimmed as too soon to catch. Swipe the cards up and down (left and right still change pane), or tap the dots beside them or the card peeking below. The active card's line is drawn at full strength on the map and its trains carry their minutes; the train to catch is green. Tap a card's station to cycle through the stops that line serves, and its direction switch to turn it round; at a stop where the line starts, the other way is struck through. The chips over the map show and hide lines. **Updated** says when Home Assistant last sent trains, and turns into **No update for N min** when it stops.
+
+Home Assistant asks TfL every 30 seconds, only while the pane shows (and someone is home), through the generated [Tab5 Tube package](home-assistant/tab5-tube.yaml); see [House configuration](docs/house-config.md#tube).
+
 ### Screensaver
 
 The screensaver shows Home's scene full screen: the clock, the weather and Yoshi at 1280 × 720, with the landscape going on to the right (a far ridge, more pines and a pond) and the weather spread over the wider sky. A double tap on Home's picture starts it, and so does a spell without touches: **Screensaver** in the Status dialog (or the Screensaver select in Home Assistant) sets Off, 5, 10 or 30 minutes; Off leaves only the double tap. A touch anywhere goes back to Home. See [Home scene](docs/home-scene.md#screensaver).
@@ -137,7 +143,7 @@ make flash DEVICE=m5stack-tab5.local
 
 Use `esphome -s panel st7123 compile tab5.yaml` to build another profile without editing the file. Each profile writes `firmware.factory.bin` for USB installation and `firmware.ota.bin` for updates under `.esphome/build/m5stack-tab5-<panel>/build/`.
 
-The panes are generated: `make generate` (`python3 tools/lay_out_panes.py`) writes `packages/panes/*.yaml`, `packages/dashboard-ui.yaml`, `packages/dashboard-theme.h`, `packages/dashboard-art.h` (vector heroes), `packages/dashboard-scene.h` (Home scene constants), `packages/dashboard-entities.yaml` (entity mappings), `packages/dashboard-house.yaml` (the listed devices) and `home-assistant/tab5-dashboard.yaml` (the automation) from `house.yaml` and `tools/dashboard/`, and `--check` reports whether they are up to date. `make images` (`python3 images/render.py images`) redraws every picture (it needs `cairosvg`). The firmware stores pictures LZ4-compressed through `components/lz4_image`, so the ESPHome environment that compiles it needs Python's `lz4` package (`pip install lz4`).
+The panes are generated: `make generate` (`python3 tools/lay_out_panes.py`) writes `packages/panes/*.yaml`, `packages/dashboard-ui.yaml`, `packages/dashboard-theme.h`, `packages/dashboard-art.h` (vector heroes), `packages/dashboard-scene.h` (Home scene constants), `packages/dashboard-entities.yaml` (entity mappings), `packages/dashboard-house.yaml` (the listed devices) `home-assistant/tab5-dashboard.yaml` (the automation) and, for a home with a Tube pane, `home-assistant/tab5-tube.yaml` from `house.yaml` and `tools/dashboard/`, and `--check` reports whether they are up to date. `make images` (`python3 images/render.py images`) redraws every picture (it needs `cairosvg`). The firmware stores pictures LZ4-compressed through `components/lz4_image`, so the ESPHome environment that compiles it needs Python's `lz4` package (`pip install lz4`).
 
 On every push and pull request, [`.github/workflows/check.yml`](.github/workflows/check.yml) runs the generator's `--check`, pyflakes over `tools`, `images` and `components`, `esphome config` for each of the three panel profiles, and the same for `house.example.yaml`. It validates the configuration only; it does not compile the firmware.
 

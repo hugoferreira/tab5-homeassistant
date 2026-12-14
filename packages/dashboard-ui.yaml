@@ -298,6 +298,13 @@ lvgl:
       image_recolor: 0x22523D
     - id: a_track
       arc_color: 0xE3ECE0
+    - id: b_station
+      bg_color: 0xFFFEFA
+      border_color: 0x1C2B25
+    - id: l_surface
+      line_color: 0xFFFEFA
+    - id: l_muted
+      line_color: 0x4D6157
 
   pages: !include panes/definitions.yaml
   top_layer:
@@ -358,8 +365,13 @@ script:
             lv_style_set_image_recolor(id(i_alert), lv_color_hex(dark ? 0xF0C597 : 0x683511));
             lv_style_set_image_recolor(id(i_accent), lv_color_hex(dark ? 0x9ED8B4 : 0x22523D));
             lv_style_set_arc_color(id(a_track), lv_color_hex(dark ? 0x1F3529 : 0xE3ECE0));
+            lv_style_set_bg_color(id(b_station), lv_color_hex(dark ? 0x1A221E : 0xFFFEFA));
+            lv_style_set_border_color(id(b_station), lv_color_hex(dark ? 0xE8EEE9 : 0x1C2B25));
+            lv_style_set_line_color(id(l_surface), lv_color_hex(dark ? 0x1A221E : 0xFFFEFA));
+            lv_style_set_line_color(id(l_muted), lv_color_hex(dark ? 0x9DAEA4 : 0x4D6157));
           lv_obj_report_style_change(nullptr);
       - script.execute: repaint_dynamic
+      - lambda: tab5_tube::render();
 
   # The Home scene's widgets and pictures for packages/scene.h, and the shapes' draw callbacks (dashboard-art.h).
   - id: bind_scene
