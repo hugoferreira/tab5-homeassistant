@@ -3,7 +3,7 @@
 The time and the text keep the hero's left column; the sky on the right shows the current condition at the
 scene's scale. Each piece is a widget over the hero, shown and coloured by `update_sky`, so one picture
 serves every condition: clouds, rain, snow, the bolt and the snow on the roof and pines are A8 masks
-recoloured in code; the sun, its halo, the fog, the puddles and the cover over the stars are plain boxes. Coordinates are in the hero (640 x 520); `images/render.py` draws the
+recoloured in code; the sky, the stars, the sun, its halo, the fog and the puddles are plain boxes. Coordinates are in the hero (640 x 520); `images/render.py` draws the
 masks from the same numbers that place them.
 """
 import math
@@ -22,11 +22,11 @@ PUFFS = {'back': (560, 82, 176), 'front': (498, 116, 156), 'far': (608, 274, 66)
 SUN = {'clear': (556, 82, 46), 'part': (578, 70, 40)}  # (cx, cy, r); fog uses the clear sun without its halo
 HALO = (556, 82, 78)
 
-# Rain and snow fall right of the text column, beside its longest line and under it.
+# Rain and snow fall right of the text column, beside its longest line and under it, behind the landscape.
 EDGE = (566, 156, 640, 232)
-RIGHT = (462, 232, 640, 320)
+RIGHT = (462, 232, 640, 344)
 BAND = (364, 250, 462, 330)  # snow only: between the text and the hills, clear of the roof
-RAIN = (456, 150, 184, 190)  # mask origin and size
+RAIN = (456, 150, 184, 212)  # mask origin and size
 SNOW = (356, 150, 284, 196)
 STREAK = 16
 
@@ -37,12 +37,20 @@ BOLT_PATH = 'M34 2 L4 66 H28 L12 120 L64 42 H38 L56 2 Z'  # in the bolt's own bo
 FOG = [(0, 360, 80), (360, 344, 280), (400, 390, 240), (0, 410, 80), (380, 440, 200)]
 
 
-# A cloudy night hides the stars (drawn at y <= 302 in the night hero) under sky-coloured boxes, down to y 304, above
-# the tallest pine (y 310). The roof and the chimney rise above that line, so around them the cover is a mask that
-# stops just clear of the roof's dark edge: STAR_ROOF (x, y, width, height); above it plain boxes.
-STAR_COVER = 304
-STAR_ROOF = (60, 226, 300, 78)
-NIGHT_SKY = 0x13233A
+# The hero is composed in layers, back to front: the sky's colour and its stars, the weather in the sky, the
+# landscape (hills, pines and the house, one picture for day and one for night), then what lies on the land (fog,
+# snow on the roof and pines, puddles) and Yoshi. The landscape starts at the chimney's top; below LAND_SPLIT it is
+# opaque down to the card's rounded bottom corners.
+LAND_Y = 236
+LAND_SPLIT = 384
+SKY = {'day': 0x22523D, 'night': 0x13233A}
+STAR_COVER_H = 304  # the stars lie above this line
+
+# Night stars: small discs, hidden by clouds. (x, y, diameter, opacity 0-255)
+_rnd = random.Random(7)
+STARS = [(round(_rnd.uniform(10, 630)), round(_rnd.uniform(8, 300)), _rnd.choice([1.2, 1.6, 2.2, 1.2, 1.2]),
+          round(_rnd.uniform(0.45, 1) * 255)) for _ in range(70)]
+STARS = [(x, y, max(2, round(2 * r)), opa) for x, y, r, opa in STARS]
 
 # Snow on the roof (the house is drawn at 3x from (90, 222)): the ridge line's centre and the chimney's cap.
 RIDGE = [(72, 372), (210, 252), (348, 372)]
@@ -91,21 +99,6 @@ def pine_snow_svg(i):
     return bw, bh, f'<path d="{cap}{" " + band if h > 60 else ""}" fill="#000000"/>'  # small pines: the cap alone
 
 
-def star_roof_svg():
-    """The sky around the roof's peak and the chimney, down to STAR_COVER: one polygon traced round them."""
-    ox, oy, w, h = STAR_ROOF
-    (lx, ly), (ax, ay), (rx, ry) = RIDGE
-    k = (ly - ay) / (ax - lx)  # the slope's rise per pixel
-    apex = ay - 10.6 / math.cos(math.atan(k))  # just clear of the roof's dark edge (10.5 px), measured upright
-    half = (STAR_COVER - apex) / k  # the roof's half width where the cover ends
-    cx, cy, cw, _ = CHIMNEY_CAP
-    left, right, top = cx - 2, cx + cw + 2, cy - 2  # the chimney with a 2 px margin
-    pts = [(ox, oy), (ox + w, oy), (ox + w, STAR_COVER), (right, STAR_COVER), (right, top), (left, top),
-           (left, apex + (left - ax) * k), (ax, apex), (ax - half, STAR_COVER), (ox, STAR_COVER)]
-    d = 'M' + ' L'.join(f'{x - ox:.1f} {y - oy:.1f}' for x, y in pts) + ' Z'
-    return w, h, f'<path d="{d}" fill="#000000"/>'
-
-
 def puff_box(name):
     """Where the cloud's mask sits: (x, y, width, height), cropped at the hero's right edge."""
     cx, cy, w = PUFFS[name]
@@ -151,5 +144,4 @@ def bolt_svg():
 MASKS = {'sky_puff_back': lambda: puff_svg('back'), 'sky_puff_front': lambda: puff_svg('front'),
          'sky_puff_far': lambda: puff_svg('far'), 'sky_rain': rain_svg, 'sky_snow': snow_svg, 'sky_bolt': bolt_svg,
          'sky_roof_snow': roof_snow_svg,
-         'sky_star_roof': star_roof_svg,
          **{f'sky_pine_snow_{i}': (lambda i=i: pine_snow_svg(i)) for i in range(len(PINES))}}

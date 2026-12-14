@@ -21,7 +21,7 @@ FONTS = [  # id, size, weight, extra keys; glyphs default to the full set (a YAM
 KINDS = dict(alpha='type: RGB565, transparency: alpha_channel', opaque='type: RGB565',
              mask='type: GRAYSCALE, transparency: alpha_channel')  # mask: LVGL A8, recoloured by the theme
 IMAGES = [(f'{n}_{p}', f'{n}_{p}', 'opaque' if p == 'mid' else 'alpha')
-          for n in ['home_hero', 'home_night', 'lights_hero', 'power_hero', 'forecast_hero', 'purifier_art']
+          for n in ['home_land', 'home_land_night', 'lights_hero', 'power_hero', 'forecast_hero', 'purifier_art']
           for p in ['top', 'mid', 'bot']] + \
     [('tv_art', 'tv_art', 'opaque'), ('thermo', 'icon_thermo', 'alpha'), ('play', 'icon_play', 'alpha')] + \
     [(f'moon_{i}', f'moon_{i}', 'alpha') for i in range(8)] + \
@@ -62,7 +62,7 @@ def dashboard_ui():
     sky_subs = '\n'.join(f'  sky_{k}: "{v}"' for k, v in dict(
         sun_x=sky.SUN['clear'][0], sun_y=sky.SUN['clear'][1], sun_r=sky.SUN['clear'][2], part_x=sky.SUN['part'][0],
         part_y=sky.SUN['part'][1], part_r=sky.SUN['part'][2], text_right=sky.EDGE[0] - 10,
-        night_sky=f'0x{sky.NIGHT_SKY:06X}').items())
+        day_sky=f'0x{sky.SKY["day"]:06X}', night_sky=f'0x{sky.SKY["night"]:06X}').items())
     spot_list = [spot for spot, weight in golden.NIGHT_SPOTS.items() for _ in range(weight)]
     spots = ', '.join(f'"{spot}"' for spot in spot_list)
     fonts = '\n'.join(f'  - {{id: {i}, file: {OUTFIT % w}, size: {s}, bpp: 4'

@@ -121,9 +121,11 @@ esphome:
       - script.wait: shoot
       - script.execute: {id: apply_theme, dark: true}
       - lambda: |-
-          lv_image_set_src(id(home_hero_top), id(img_home_night_top)->get_lv_image_dsc());
-          lv_image_set_src(id(home_hero_mid), id(img_home_night_mid)->get_lv_image_dsc());
-          lv_image_set_src(id(home_hero_bot), id(img_home_night_bot)->get_lv_image_dsc());
+          lv_image_set_src(id(home_land_top), id(img_home_land_night_top)->get_lv_image_dsc());
+          lv_image_set_src(id(home_land_mid), id(img_home_land_night_mid)->get_lv_image_dsc());
+          lv_image_set_src(id(home_land_bot), id(img_home_land_night_bot)->get_lv_image_dsc());
+          lv_obj_set_style_bg_color(id(home_sky), lv_color_hex(0x13233A), LV_PART_MAIN);
+          lv_obj_set_hidden(id(sky_stars), false);
           lv_image_set_src(id(home_moon), id(img_moon_3)->get_lv_image_dsc());
           lv_obj_set_hidden(id(home_moon), false);
           lv_label_set_text(id(clock_time), "22:40");

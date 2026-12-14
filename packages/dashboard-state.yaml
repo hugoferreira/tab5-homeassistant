@@ -502,9 +502,9 @@ script:
           }
           id(shown_night) = night;
           id(shown_moon) = phase;
-          lv_image_set_src(id(home_hero_top), (night ? id(img_home_night_top) : id(img_home_hero_top))->get_lv_image_dsc());
-          lv_image_set_src(id(home_hero_mid), (night ? id(img_home_night_mid) : id(img_home_hero_mid))->get_lv_image_dsc());
-          lv_image_set_src(id(home_hero_bot), (night ? id(img_home_night_bot) : id(img_home_hero_bot))->get_lv_image_dsc());
+          lv_image_set_src(id(home_land_top), (night ? id(img_home_land_night_top) : id(img_home_land_top))->get_lv_image_dsc());
+          lv_image_set_src(id(home_land_mid), (night ? id(img_home_land_night_mid) : id(img_home_land_mid))->get_lv_image_dsc());
+          lv_image_set_src(id(home_land_bot), (night ? id(img_home_land_night_bot) : id(img_home_land_bot))->get_lv_image_dsc());
           image::Image *moons[] = {id(img_moon_0), id(img_moon_1), id(img_moon_2), id(img_moon_3),
                                    id(img_moon_4), id(img_moon_5), id(img_moon_6), id(img_moon_7)};
           if (phase >= 0) {
@@ -539,21 +539,25 @@ script:
           // The moon is behind the clouds on a cloudy night and hidden by rain, snow and storms.
           show(id(home_moon), night && id(shown_moon) >= 0 && (sky == CLEAR || sky == PART || sky == CLOUD ||
                                                                sky == FOG || sky == NONE));
-          // Rain, snow and storms dim the whole scene (snow lightens it): one translucent layer, no extra art.
+          // Rain, snow and storms dim the sky and the landscape (snow lightens them); the weather, the snow on the
+          // land, the puddles and Yoshi stay crisp.
           struct Shade { uint32_t colour; lv_opa_t opa; };
           const Shade shade = sky == RAIN ? (night ? Shade{0x050B14, 77} : Shade{0x4A5A63, 97})
               : sky == SNOW ? (night ? Shade{0xC9D2D8, 20} : Shade{0xE6EDF0, 31})
               : sky == STORM ? (night ? Shade{0x000000, 102} : Shade{0x1E2830, 122}) : Shade{0, LV_OPA_TRANSP};
-          show(id(sky_shade), shade.opa != LV_OPA_TRANSP);
-          lv_obj_set_style_bg_color(id(sky_shade), lv_color_hex(shade.colour), LV_PART_MAIN);
-          lv_obj_set_style_bg_opa(id(sky_shade), shade.opa, LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(home_sky), lv_color_mix(lv_color_hex(shade.colour),
+                                    lv_color_hex(night ? ${sky_night_sky} : ${sky_day_sky}), shade.opa), LV_PART_MAIN);
+          for (auto *land : {id(home_land_top), id(home_land_mid), id(home_land_bot)}) {
+            lv_obj_set_style_image_recolor(land, lv_color_hex(shade.colour), LV_PART_MAIN);
+            lv_obj_set_style_image_recolor_opa(land, shade.opa, LV_PART_MAIN);
+          }
           const bool sun = !night && (sky == CLEAR || sky == PART || sky == FOG);
           show(id(sky_sun), sun);
           show(id(sky_halo), !night && sky == CLEAR);
           if (sun) {
             const int cx = sky == PART ? ${sky_part_x} : ${sky_sun_x}, cy = sky == PART ? ${sky_part_y} : ${sky_sun_y};
             const int r = sky == PART ? ${sky_part_r} : ${sky_sun_r};
-            lv_obj_set_pos(id(sky_sun), lv_obj_get_x(lv_obj_get_parent(id(home_hero_top))) + cx - r, lv_obj_get_y(lv_obj_get_parent(id(home_hero_top))) + cy - r);
+            lv_obj_set_pos(id(sky_sun), lv_obj_get_x(id(home_sky)) + cx - r, lv_obj_get_y(id(home_sky)) + cy - r);
             lv_obj_set_size(id(sky_sun), 2 * r, 2 * r);
             lv_obj_set_style_radius(id(sky_sun), r, LV_PART_MAIN);
           }
@@ -576,11 +580,7 @@ script:
             lv_obj_set_style_bg_color(band, lv_color_hex(night ? 0xC9D2D8 : 0xE3ECE0), LV_PART_MAIN);
           }
           // A cloudy night has no stars.
-          for (auto *cover : {id(sky_stars_top), id(sky_stars), id(sky_stars_left), id(sky_stars_right),
-                              id(sky_stars_roof)}) {
-            show(cover, night && sky >= CLOUD);
-          }
-          tint(id(sky_stars_roof), ${sky_night_sky});
+          show(id(sky_stars), night && sky < CLOUD);
           // Snow settles on the roof and the pines (sky.PINES, in order); puddles gather by the pines in the rain.
           for (auto *cover : {id(sky_roof_snow), id(sky_pine_snow_0), id(sky_pine_snow_1), id(sky_pine_snow_2),
                               id(sky_pine_snow_3), id(sky_pine_snow_4), id(sky_pine_snow_5)}) {
@@ -612,7 +612,7 @@ script:
       - lambda: |-
           lv_obj_update_layout(id(outside_temperature));
           const int32_t left = lv_obj_get_x(id(outside_temperature)) + lv_obj_get_width(id(outside_temperature)) + 36;
-          const int32_t right = lv_obj_get_x(lv_obj_get_parent(id(home_hero_top))) + ${sky_text_right};
+          const int32_t right = lv_obj_get_x(id(home_sky)) + ${sky_text_right};
           for (auto *line : {id(outside_condition), id(today_forecast)}) {
             lv_obj_set_x(line, left);
             lv_obj_set_width(line, right - left);

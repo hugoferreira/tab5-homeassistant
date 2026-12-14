@@ -3,7 +3,10 @@
 Cards have transparent corners so they sit on either theme's canvas; masks are white and recoloured on the panel."""
 import sys
 from pathlib import Path
+import io
+
 import cairosvg
+from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
 from dashboard import golden, sky  # noqa: E402
@@ -54,13 +57,20 @@ def house(wall, ink, door, road_opacity):
             f'<path d="M15 54 V68 M8 61 H22 M65 54 V68 M58 61 H72" stroke="{wall}" stroke-width="1.6"/></g>')
 
 
-# The sky stays empty: the weather is drawn over it by widgets (tools/dashboard/sky.py).
-save('home_hero', card(640, 520, '#22523D', '''
-<path d="M0 380 C120 320 220 350 320 372 C430 396 520 330 640 344 L640 520 L0 520 Z" fill="#2E6648"/>
-<path d="M0 430 C140 392 260 420 380 440 C470 455 560 420 640 414 L640 520 L0 520 Z" fill="#3A7A57"/>
-''' + pines('#1B4631', '#163C2B') + '''
-''' + house('#FFFEFA', '#163C2B', '#22523D', 0.35) + '''
-'''))
+# Home's landscape: hills, pines and the house on a transparent sky, so the sky's colour, its stars and the
+# weather can sit behind it (tools/dashboard/sky.py). Split into strips below, as the other heroes are.
+def landscape(hills, pines_far, pines_mid, wall, ink, door, road_opacity, glow=''):
+    body = (f'<path d="M0 380 C120 320 220 350 320 372 C430 396 520 330 640 344 L640 520 L0 520 Z" fill="{hills[0]}"/>'
+            f'<path d="M0 430 C140 392 260 420 380 440 C470 455 560 420 640 414 L640 520 L0 520 Z" fill="{hills[1]}"/>'
+            + pines(pines_far, pines_mid) + glow + house(wall, ink, door, road_opacity))
+    svg = card(640, 520, 'none', body)
+    full = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg.encode()))).convert('RGBA')
+    return full.crop((0, sky.LAND_Y, 640, 520))
+
+
+GLOW = '<circle cx="135" cy="405" r="68" fill="#F0C75E" opacity="0.10"/><circle cx="285" cy="405" r="68" fill="#F0C75E" opacity="0.10"/>'
+LANDS = {'home_land': landscape(('#2E6648', '#3A7A57'), '#1B4631', '#163C2B', '#FFFEFA', '#163C2B', '#22523D', 0.35),
+         'home_land_night': landscape(('#1B3324', '#224030'), '#0F2016', '#0B1811', '#CFC9B4', '#0E1E15', '#1B3324', 0.5, GLOW)}
 
 save('lights_hero', card(640, 520, '#2B2219', '''
 <path d="M470 96 L300 520 L640 520 L640 150 L540 96 Z" fill="#F0C75E" opacity="0.07"/>
@@ -105,22 +115,6 @@ print('\n'.join(sorted(p.name for p in OUT.iterdir())))
 
 # ---------------------------------------------------------------- Night, moon, forecast (added with dark mode)
 import math
-import random
-
-rng = random.Random(7)
-stars = ''.join(
-    f'<circle cx="{rng.uniform(10, 630):.0f}" cy="{rng.uniform(8, 300):.0f}" r="{rng.choice([1.2, 1.6, 2.2, 1.2, 1.2]):.1f}" '
-    f'fill="#F3F1DE" opacity="{rng.uniform(0.45, 1):.2f}"/>'
-    for _ in range(70) if True)
-save('home_night', card(640, 520, '#13233A', f'''
-{stars}
-<path d="M0 380 C120 320 220 350 320 372 C430 396 520 330 640 344 L640 520 L0 520 Z" fill="#1B3324"/>
-<path d="M0 430 C140 392 260 420 380 440 C470 455 560 420 640 414 L640 520 L0 520 Z" fill="#224030"/>
-{pines('#0F2016', '#0B1811')}
-<circle cx="135" cy="405" r="68" fill="#F0C75E" opacity="0.10"/><circle cx="285" cy="405" r="68" fill="#F0C75E" opacity="0.10"/>
-{house('#CFC9B4', '#0E1E15', '#1B3324', 0.5)}
-'''))
-
 
 def moon_svg(phase, size=98):  # the height of the clock digits, top right
     """phase 0..1 (0 new, 0.5 full); lit side on the right while waxing (northern hemisphere)."""
@@ -213,9 +207,15 @@ for pose, (_, frames, _, _) in golden.POSES.items():
 
 # Hero cards: only the rounded corners are transparent, so keep alpha in the top and bottom strips
 # and store the middle as opaque RGB565 (two bytes a pixel instead of three).
-from PIL import Image
 STRIP = 32
-for hero in ['home_hero', 'home_night', 'lights_hero', 'power_hero', 'forecast_hero', 'purifier_art']:
+for name, land in LANDS.items():  # alpha above the hills and in the bottom corners, opaque between
+    split = sky.LAND_SPLIT - sky.LAND_Y
+    land.crop((0, 0, 640, split)).save(OUT / f'{name}_top.png')
+    middle = land.crop((0, split, 640, land.height - STRIP))
+    assert middle.split()[-1].getextrema()[0] == 255, name
+    middle.convert('RGB').save(OUT / f'{name}_mid.png')
+    land.crop((0, land.height - STRIP, 640, land.height)).save(OUT / f'{name}_bot.png')
+for hero in ['lights_hero', 'power_hero', 'forecast_hero', 'purifier_art']:
     full = Image.open(OUT / f'{hero}.png').convert('RGBA')
     w, h = full.size
     full.crop((0, 0, w, STRIP)).save(OUT / f'{hero}_top.png')

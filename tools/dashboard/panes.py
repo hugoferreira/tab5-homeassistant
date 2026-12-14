@@ -14,39 +14,39 @@ def chrome(title, link, position, body, *extra):
     return [*header(title, link, *extra), *body, markers(position, len(PANES))]
 
 
-def sky_widgets(r):
-    """The weather in the hero's sky, all hidden until update_sky picks the condition (see sky.py)."""
+def hero_layers(r):
+    """Home's hero, back to front (see sky.py): the sky and its stars, the weather in the sky, the landscape, then
+    what lies on the land. The weather starts hidden; update_daylight and update_sky choose what shows."""
     x, y = r.x, r.y
+
     def disc(id, cx, cy, r, **kw):
         return box(x + cx - r, y + cy - r, 2 * r, 2 * r, radius=r, id=id, hidden=True, bg_color=0xF0C75E, **kw)
 
     def mask(id, src, bx, by):
         return image(f'img_{src}', x + bx, y + by, id=id, hidden=True, image_recolor_opa='COVER')
 
-    night_sky = dict(hidden=True, bg_color=sky.NIGHT_SKY)
-    roof_x, roof_y, roof_w, band = sky.STAR_ROOF
+    split = sky.LAND_SPLIT - sky.LAND_Y
+    land = lambda part, at: image(f'img_home_land_{part}', 0, at, id=f'home_land_{part}')
     return [
-            # A cloudy night hides the stars; the moon (top right, beside the clock) draws over the cover. Around the
-            # roof and the chimney the cover is a mask, so the house keeps its peak.
-            box(x, y, r.w, 2 * RADIUS, radius=RADIUS, id='sky_stars_top', **night_sky),
-            box(x, y + RADIUS, r.w, roof_y - RADIUS, id='sky_stars', **night_sky),
-            box(x, y + roof_y, roof_x, band, id='sky_stars_left', **night_sky),
-            box(x + roof_x + roof_w, y + roof_y, r.w - roof_x - roof_w, band, id='sky_stars_right', **night_sky),
-            mask('sky_stars_roof', 'sky_star_roof', roof_x, roof_y),
-            image('img_moon_0', x + 510, y + 28, id='home_moon', hidden=True),
-            # The shade dims the whole scene under rain, snow or a storm; the weather and Yoshi draw over it.
-            box(x, y, r.w, r.h, radius=RADIUS, id='sky_shade', hidden=True, bg_opa='TRANSP'),
-            disc('sky_halo', *sky.HALO, bg_opa='14%'), disc('sky_sun', *sky.SUN['clear']),
-            *[mask(f'sky_{n}', f'sky_puff_{n}', *sky.puff_box(n)[:2]) for n in ('back', 'front', 'far')],
-            mask('sky_rain', 'sky_rain', *sky.RAIN[:2]), mask('sky_snow', 'sky_snow', *sky.SNOW[:2]),
-            mask('sky_bolt', 'sky_bolt', *sky.BOLT[:2]),
-            *[box(x + fx, y + fy, fw, 18, radius=9, id=f'sky_fog_{i}', hidden=True, bg_opa='26%')
-              for i, (fx, fy, fw) in enumerate(sky.FOG)],
-            mask('sky_roof_snow', 'sky_roof_snow', *sky.ROOF_SNOW[:2]),
-            *[mask(f'sky_pine_snow_{i}', f'sky_pine_snow_{i}', *sky.pine_snow_box(i)[:2]) for i in range(len(sky.PINES))],
-            *[box(x + px, y + py, pw, ph, radius=ph // 2, id=f'sky_puddle_{i}', hidden=True, bg_opa='55%',
-                  children=[box(pw // 5, ph // 4, pw * 2 // 5, 3, radius=1, bg_color=0xDCEBF5, bg_opa='60%')])
-              for i, (px, py, pw, ph) in enumerate(sky.PUDDLES)]]
+        box(x, y, r.w, r.h, radius=RADIUS, id='home_sky', bg_color=sky.SKY['day']),
+        box(x, y, r.w, sky.STAR_COVER_H, id='sky_stars', hidden=True, bg_opa='TRANSP', children=[
+            box(sx - d // 2, sy - d // 2, d, d, radius=d // 2, bg_color=0xF3F1DE, bg_opa=f'{round(opa / 2.55)}%')
+            for sx, sy, d, opa in sky.STARS]),
+        image('img_moon_0', x + 510, y + 28, id='home_moon', hidden=True),  # beside the clock, top right
+        disc('sky_halo', *sky.HALO, bg_opa='14%'), disc('sky_sun', *sky.SUN['clear']),
+        *[mask(f'sky_{n}', f'sky_puff_{n}', *sky.puff_box(n)[:2]) for n in ('back', 'front', 'far')],
+        mask('sky_rain', 'sky_rain', *sky.RAIN[:2]), mask('sky_snow', 'sky_snow', *sky.SNOW[:2]),
+        mask('sky_bolt', 'sky_bolt', *sky.BOLT[:2]),
+        # The landscape: alpha above the hills and in the rounded corners, opaque between.
+        box(x, y + sky.LAND_Y, r.w, r.h - sky.LAND_Y, bg_opa='TRANSP', children=[
+            land('top', 0), land('mid', split), land('bot', r.h - sky.LAND_Y - 32)]),
+        *[box(x + fx, y + fy, fw, 18, radius=9, id=f'sky_fog_{i}', hidden=True, bg_opa='26%')
+          for i, (fx, fy, fw) in enumerate(sky.FOG)],
+        mask('sky_roof_snow', 'sky_roof_snow', *sky.ROOF_SNOW[:2]),
+        *[mask(f'sky_pine_snow_{i}', f'sky_pine_snow_{i}', *sky.pine_snow_box(i)[:2]) for i in range(len(sky.PINES))],
+        *[box(x + px, y + py, pw, ph, radius=ph // 2, id=f'sky_puddle_{i}', hidden=True, bg_opa='55%',
+              children=[box(pw // 5, ph // 4, pw * 2 // 5, 3, radius=1, bg_color=0xDCEBF5, bg_opa='60%')])
+          for i, (px, py, pw, ph) in enumerate(sky.PUDDLES)]]
 
 
 def home(position):
@@ -62,8 +62,7 @@ def home(position):
     tile_text = lambda name, state: [label(name, 24, 132, 'f26m'),
                                      muted('Waiting', 24, 170, id=state, width=200, long_mode='DOT')]
     return chrome('Home', 'link_home', position, [
-        hero('home_hero', left, id='home_hero'),
-        *sky_widgets(left),
+        *hero_layers(left),
         {'animimg': dict(id='golden', x=x + 232, y=y + 415, auto_start=True,  # by the door; set_golden_pose
                          src=[f'img_golden_awake_{f}' for f in golden.POSES['awake'][2]],
                          duration=f"{golden.POSES['awake'][3] * len(golden.POSES['awake'][2])}ms")},

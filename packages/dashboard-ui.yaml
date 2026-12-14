@@ -9,6 +9,7 @@ substitutions:
   sky_part_y: "70"
   sky_part_r: "40"
   sky_text_right: "556"
+  sky_day_sky: "0x22523D"
   sky_night_sky: "0x13233A"
 
 globals:
@@ -35,12 +36,12 @@ font:
   - {id: f128, file: {type: gfonts, family: Outfit, weight: 500}, size: 128, bpp: 4, glyphs: ["0123456789:-°"]}
 
 image:
-  - {platform: file, id: img_home_hero_top, file: "${images}/home_hero_top.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_home_hero_mid, file: "${images}/home_hero_mid.png", type: RGB565}
-  - {platform: file, id: img_home_hero_bot, file: "${images}/home_hero_bot.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_home_night_top, file: "${images}/home_night_top.png", type: RGB565, transparency: alpha_channel}
-  - {platform: file, id: img_home_night_mid, file: "${images}/home_night_mid.png", type: RGB565}
-  - {platform: file, id: img_home_night_bot, file: "${images}/home_night_bot.png", type: RGB565, transparency: alpha_channel}
+  - {platform: file, id: img_home_land_top, file: "${images}/home_land_top.png", type: RGB565, transparency: alpha_channel}
+  - {platform: file, id: img_home_land_mid, file: "${images}/home_land_mid.png", type: RGB565}
+  - {platform: file, id: img_home_land_bot, file: "${images}/home_land_bot.png", type: RGB565, transparency: alpha_channel}
+  - {platform: file, id: img_home_land_night_top, file: "${images}/home_land_night_top.png", type: RGB565, transparency: alpha_channel}
+  - {platform: file, id: img_home_land_night_mid, file: "${images}/home_land_night_mid.png", type: RGB565}
+  - {platform: file, id: img_home_land_night_bot, file: "${images}/home_land_night_bot.png", type: RGB565, transparency: alpha_channel}
   - {platform: file, id: img_lights_hero_top, file: "${images}/lights_hero_top.png", type: RGB565, transparency: alpha_channel}
   - {platform: file, id: img_lights_hero_mid, file: "${images}/lights_hero_mid.png", type: RGB565}
   - {platform: file, id: img_lights_hero_bot, file: "${images}/lights_hero_bot.png", type: RGB565, transparency: alpha_channel}
@@ -132,7 +133,6 @@ image:
   - {platform: file, id: img_sky_snow, file: "${images}/sky_snow.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: file, id: img_sky_bolt, file: "${images}/sky_bolt.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: file, id: img_sky_roof_snow, file: "${images}/sky_roof_snow.png", type: GRAYSCALE, transparency: alpha_channel}
-  - {platform: file, id: img_sky_star_roof, file: "${images}/sky_star_roof.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: file, id: img_sky_pine_snow_0, file: "${images}/sky_pine_snow_0.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: file, id: img_sky_pine_snow_1, file: "${images}/sky_pine_snow_1.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: file, id: img_sky_pine_snow_2, file: "${images}/sky_pine_snow_2.png", type: GRAYSCALE, transparency: alpha_channel}
