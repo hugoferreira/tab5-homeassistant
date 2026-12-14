@@ -15,6 +15,7 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/helpers.h"
 #include "lvgl.h"
+#include "dashboard-format.h"
 #include "dashboard-scene.h"
 
 namespace tab5_scene {
@@ -65,18 +66,18 @@ inline void show(lv_obj_t *obj, bool on) {
 }
 
 inline void set_bg(lv_obj_t *obj, uint32_t colour) {
-  if (obj != nullptr) lv_obj_set_style_bg_color(obj, lv_color_hex(colour), LV_PART_MAIN);
+  if (obj != nullptr) tab5_dashboard::style_bg_color(obj, lv_color_hex(colour), LV_PART_MAIN);
 }
 
 inline void tint(lv_obj_t *obj, uint32_t colour, lv_opa_t opa = LV_OPA_COVER) {
   if (obj == nullptr) return;
-  lv_obj_set_style_image_recolor(obj, lv_color_hex(colour), LV_PART_MAIN);
-  lv_obj_set_style_image_opa(obj, opa, LV_PART_MAIN);
+  tab5_dashboard::style_image_recolor(obj, lv_color_hex(colour), LV_PART_MAIN);
+  tab5_dashboard::style_image_opa(obj, opa, LV_PART_MAIN);
 }
 
 inline void darken_at_night(lv_obj_t *obj) {
-  lv_obj_set_style_image_recolor(obj, lv_color_black(), LV_PART_MAIN);
-  lv_obj_set_style_image_recolor_opa(obj, s.night ? NIGHT_DARKEN : static_cast<lv_opa_t>(LV_OPA_TRANSP), LV_PART_MAIN);
+  tab5_dashboard::style_image_recolor(obj, lv_color_black(), LV_PART_MAIN);
+  tab5_dashboard::style_image_recolor_opa(obj, s.night ? NIGHT_DARKEN : static_cast<lv_opa_t>(LV_OPA_TRANSP), LV_PART_MAIN);
 }
 
 // Days since the new moon of 2000-01-06 18:14 UTC, over the mean synodic month, in eighths.
@@ -100,7 +101,7 @@ inline void place_hat() {
   }
   const lv_image_dsc_t *src = which == HAT_PARTY ? pic.hat_party : pic.hat_witch;
   const int hat_w = src->header.w, hat_h = src->header.h;  // HAT_W x HAT_H at the view's scale
-  lv_image_set_src(hat, src);
+  tab5_dashboard::image_src(hat, src);
   lv_obj_set_pos(hat, lv_obj_get_x(w.yoshi) + g.px(s.pose->hat_x) - hat_w / 2,
                  lv_obj_get_y(w.yoshi) + g.px(s.pose->hat_y) - hat_h + g.px(3));
   lv_image_set_pivot(hat, hat_w / 2, hat_h);
@@ -186,10 +187,10 @@ inline void update_sky() {
   // Rain, snow and storms tint the sky and the landscape; the weather, the land's snow, puddles and Yoshi stay crisp.
   const Shade shade = sky == Sky::RAIN ? SHADE_RAIN[night] : sky == Sky::SNOW ? SHADE_SNOW[night]
                       : sky == Sky::STORM ? SHADE_STORM[night] : Shade{0, LV_OPA_TRANSP};
-  lv_obj_set_style_bg_color(w.sky, lv_color_mix(lv_color_hex(shade.colour), lv_color_hex(night ? SKY_NIGHT : SKY_DAY),
+  tab5_dashboard::style_bg_color(w.sky, lv_color_mix(lv_color_hex(shade.colour), lv_color_hex(night ? SKY_NIGHT : SKY_DAY),
                                                 shade.opa), LV_PART_MAIN);
-  lv_obj_set_style_image_recolor(w.land, lv_color_hex(shade.colour), LV_PART_MAIN);
-  lv_obj_set_style_image_recolor_opa(w.land, shade.opa, LV_PART_MAIN);
+  tab5_dashboard::style_image_recolor(w.land, lv_color_hex(shade.colour), LV_PART_MAIN);
+  tab5_dashboard::style_image_recolor_opa(w.land, shade.opa, LV_PART_MAIN);
   const bool sun = !night && (sky == Sky::CLEAR || sky == Sky::PART || sky == Sky::FOG);
   show(w.sun, sun);
   show(w.halo, !night && sky == Sky::CLEAR);
@@ -198,7 +199,7 @@ inline void update_sky() {
     const int r = g.px(d.r);
     lv_obj_set_pos(w.sun, lv_obj_get_x(w.sky) + g.px(d.cx) - r, lv_obj_get_y(w.sky) + g.px(d.cy) - r);
     lv_obj_set_size(w.sun, 2 * r, 2 * r);
-    lv_obj_set_style_radius(w.sun, r, LV_PART_MAIN);
+    tab5_dashboard::style_radius(w.sun, r, LV_PART_MAIN);
   }
   show(w.cloud_back, sky == Sky::CLOUD || sky == Sky::RAIN || sky == Sky::SNOW || sky == Sky::STORM);
   show(w.cloud_front, sky >= Sky::PART);
@@ -276,11 +277,11 @@ inline void update_festivity(const Date &d) {
   show(w.valentine, fest == VALENTINE);
   show(w.newyear, fest == NEWYEAR);
   // Halloween: the pumpkin is lit and glows at night; the bars of the orange windows take the wall's colour.
-  lv_image_set_src(w.pumpkin, night ? pic.pumpkin_lit : pic.pumpkin);
+  tab5_dashboard::image_src(w.pumpkin, night ? pic.pumpkin_lit : pic.pumpkin);
   show(w.pumpkin_glow, night);
   show(w.bonfire_glow, night);
   for (lv_obj_t *bar : w.window_bars) set_bg(bar, night ? WALL_NIGHT : WALL_DAY);
-  lv_label_set_text(w.year, esphome::str_sprintf("%d", d.valid ? d.year : 2027).c_str());
+  tab5_dashboard::label_text(w.year, esphome::str_sprintf("%d", d.valid ? d.year : 2027).c_str());
   place_hat();
 }
 
@@ -299,8 +300,8 @@ inline void update(bool night_by_sun, const Date &d) {
     s.drawn = true;
     s.night = night;
     s.moon = moon;
-    lv_image_set_src(w.land, night ? pic.land_night : pic.land_day);
-    if (moon >= 0) lv_image_set_src(w.moon, pic.moon[moon]);
+    tab5_dashboard::image_src(w.land, night ? pic.land_night : pic.land_day);
+    if (moon >= 0) tab5_dashboard::image_src(w.moon, pic.moon[moon]);
     darken_at_night(w.yoshi);
   }
   update_sky();
@@ -333,7 +334,7 @@ inline void show_update_screen(const char *message) {
   show(u.screen, true);
   lv_image_set_scale(u.yoshi, static_cast<uint32_t>(std::lround(3 * LV_SCALE_NONE / LAYOUTS[FULL].k)));
   lv_image_set_antialias(u.yoshi, true);
-  lv_label_set_text(u.progress, message);
+  tab5_dashboard::label_text(u.progress, message);
   lv_refr_now(nullptr);
 }
 
@@ -481,7 +482,7 @@ inline void twinkle(bool sleeping) {
   static bool phase = false;
   phase = !phase;
   for (int i = 0; i < XMAS_BULBS; i++)
-    lv_obj_set_style_opa(lv_obj_get_child(w.xmas, XMAS_WIRES + i), (i % 2 == 0) == phase ? LV_OPA_COVER : 110, LV_PART_MAIN);
+    tab5_dashboard::style_opa(lv_obj_get_child(w.xmas, XMAS_WIRES + i), (i % 2 == 0) == phase ? LV_OPA_COVER : 110, LV_PART_MAIN);
 }
 
 // ------------------------------------------------------------------ views

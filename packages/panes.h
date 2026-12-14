@@ -116,15 +116,15 @@ inline void update_power() {
     const bool off = plug.state == "off";
     const bool known = std::isfinite(watts);
     const bool active = !off && known && watts >= 0.5f;
-    lv_label_set_text(plug.value, off ? "Off" : known ? str_sprintf("%.0f W", watts).c_str() : "--");
+    tab5_dashboard::label_text(plug.value, off ? "Off" : known ? str_sprintf("%.0f W", watts).c_str() : "--");
     lv_bar_set_value(plug.bar, active && peak > 0 ? std::lround(watts * 100 / peak) : 0, LV_ANIM_OFF);
     const auto ink = lv_color_hex(c(active ? INK : MUTED));
-    lv_obj_set_style_text_color(plug.value, ink, LV_PART_MAIN);
-    lv_obj_set_style_text_color(plug.name, ink, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(plug.chip, lv_color_hex(c(active ? WARM_CHIP : NEUTRAL)), LV_PART_MAIN);
-    lv_obj_set_style_image_recolor(plug.icon, lv_color_hex(c(active ? WARM_INK : MUTED)), LV_PART_MAIN);
+    tab5_dashboard::style_text_color(plug.value, ink, LV_PART_MAIN);
+    tab5_dashboard::style_text_color(plug.name, ink, LV_PART_MAIN);
+    tab5_dashboard::style_bg_color(plug.chip, lv_color_hex(c(active ? WARM_CHIP : NEUTRAL)), LV_PART_MAIN);
+    tab5_dashboard::style_image_recolor(plug.icon, lv_color_hex(c(active ? WARM_INK : MUTED)), LV_PART_MAIN);
   }
-  lv_label_set_text(s.w.watts_total, any ? str_sprintf("%.0f W", total).c_str() : "--");
+  tab5_dashboard::label_text(s.w.watts_total, any ? str_sprintf("%.0f W", total).c_str() : "--");
 }
 
 // Switch states from Home Assistant, in row order.
@@ -162,14 +162,14 @@ inline Tap tap_plug(int index, bool double_tap) {
     return Tap::NONE;
   }
   const bool on = plug.state == "on";
-  lv_label_set_text(s.w.confirm_title, str_sprintf("Turn %s the %s?", on ? "off" : "on", plug.noun).c_str());
-  lv_label_set_text(s.w.confirm_body,
+  tab5_dashboard::label_text(s.w.confirm_title, str_sprintf("Turn %s the %s?", on ? "off" : "on", plug.noun).c_str());
+  tab5_dashboard::label_text(s.w.confirm_body,
                     (on ? str_sprintf("The %s plug is locked. Turning it off cuts power to everything plugged into it.",
                                       plug.noun)
                         : str_sprintf("The %s plug is off. Turning it on powers everything plugged into it.", plug.noun))
                         .c_str());
-  lv_label_set_text(s.w.confirm_ok, on ? "Turn off" : "Turn on");
-  lv_obj_set_style_text_color(s.w.confirm_ok, lv_color_hex(c(on ? ALERT_INK : INK)), LV_PART_MAIN);
+  tab5_dashboard::label_text(s.w.confirm_ok, on ? "Turn off" : "Turn on");
+  tab5_dashboard::style_text_color(s.w.confirm_ok, lv_color_hex(c(on ? ALERT_INK : INK)), LV_PART_MAIN);
   lv_obj_set_hidden(s.w.confirm, false);
   return Tap::CONFIRM;
 }
@@ -196,31 +196,31 @@ template<typename Time> void refresh_presence(const Time &now) {
     }
     const char *word = !known ? "Unavailable" : occupied ? "Occupied" : "Clear";
     if (room.label != nullptr) {
-      lv_label_set_text(room.label, (std::string(word) + (known ? duration : std::string())).c_str());
-      lv_obj_set_style_text_color(room.label, lv_color_hex(c(occupied ? ACCENT_INK : MUTED)), LV_PART_MAIN);
+      tab5_dashboard::label_text(room.label, (std::string(word) + (known ? duration : std::string())).c_str());
+      tab5_dashboard::style_text_color(room.label, lv_color_hex(c(occupied ? ACCENT_INK : MUTED)), LV_PART_MAIN);
     }
     if (room.tile != nullptr) {
-      lv_obj_set_style_bg_color(room.tile, lv_color_hex(c(occupied ? OCCUPIED : ROOM)), LV_PART_MAIN);
-      lv_obj_set_style_border_color(room.tile, lv_color_hex(c(ACCENT)), LV_PART_MAIN);
-      lv_obj_set_style_border_width(room.tile, occupied ? 2 : 0, LV_PART_MAIN);
+      tab5_dashboard::style_bg_color(room.tile, lv_color_hex(c(occupied ? OCCUPIED : ROOM)), LV_PART_MAIN);
+      tab5_dashboard::style_border_color(room.tile, lv_color_hex(c(ACCENT)), LV_PART_MAIN);
+      tab5_dashboard::style_border_width(room.tile, occupied ? 2 : 0, LV_PART_MAIN);
     }
     hide(room.glow1, !occupied);
     hide(room.glow2, !occupied);
     if (room.badge != nullptr) {
-      lv_obj_set_style_border_color(room.badge, lv_color_hex(c(occupied ? ACCENT : DOT)), LV_PART_MAIN);
-      lv_obj_set_style_bg_opa(room.badge, occupied ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
+      tab5_dashboard::style_border_color(room.badge, lv_color_hex(c(occupied ? ACCENT : DOT)), LV_PART_MAIN);
+      tab5_dashboard::style_bg_opa(room.badge, occupied ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
     }
     if (room.person != nullptr) {
-      lv_obj_set_style_image_recolor(room.person, lv_color_hex(c(occupied ? ACCENT_INK : DOT)), LV_PART_MAIN);
+      tab5_dashboard::style_image_recolor(room.person, lv_color_hex(c(occupied ? ACCENT_INK : DOT)), LV_PART_MAIN);
     }
-    lv_label_set_text(room.chip, word);
+    tab5_dashboard::label_text(room.chip, word);
     if (occupied) {
       paint(room.chip, c(ACCENT), 0xFFFEFA);
     } else {
       paint(room.chip, c(NEUTRAL), c(MUTED));
     }
     const std::string when = room.since.empty() ? std::string("--") : occupied ? "since " + room.since : room.since;
-    lv_label_set_text(room.time, when.c_str());
+    tab5_dashboard::label_text(room.time, when.c_str());
   }
 }
 
@@ -241,7 +241,7 @@ inline void refresh_alert() {
   for (const auto &leak : s.leaks)
     if (alert == nullptr && !leak.sensor->state.empty() && !available(leak.sensor->state)) alert = leak.offline;
   if (alert != nullptr) {
-    lv_label_set_text(s.w.home_alert, alert);
+    tab5_dashboard::label_text(s.w.home_alert, alert);
   }
   lv_obj_set_hidden(s.w.home_alert_bar, alert == nullptr);
 
@@ -263,14 +263,14 @@ inline void refresh_alert() {
     }
     const bool swung = open && contact.leaf != nullptr;
     for (auto *marker : contact.marks) {
-      lv_obj_set_style_bg_color(marker, lv_color_hex(c(mark)), LV_PART_MAIN);
+      tab5_dashboard::style_bg_color(marker, lv_color_hex(c(mark)), LV_PART_MAIN);
       lv_obj_set_hidden(marker, swung);
     }
     if (contact.leaf != nullptr) {
       lv_obj_set_hidden(contact.leaf, !swung);
       lv_obj_set_hidden(contact.swing, !swung);
-      lv_obj_set_style_bg_color(contact.leaf, lv_color_hex(c(OPEN)), LV_PART_MAIN);
-      lv_obj_set_style_arc_color(contact.swing, lv_color_hex(c(OPEN)), LV_PART_MAIN);
+      tab5_dashboard::style_bg_color(contact.leaf, lv_color_hex(c(OPEN)), LV_PART_MAIN);
+      tab5_dashboard::style_arc_color(contact.swing, lv_color_hex(c(OPEN)), LV_PART_MAIN);
     }
   }
   // Leak sensors: a leak and an offline sensor are different problems, with different words and colours.
@@ -278,27 +278,27 @@ inline void refresh_alert() {
     const auto &state = leak.sensor->state;
     Shade fill = NEUTRAL, border = DOT, ink = DOT;
     if (state == "off") {
-      lv_label_set_text(leak.chip, "Dry");
+      tab5_dashboard::label_text(leak.chip, "Dry");
       paint(leak.chip, c(SAGE), c(ACCENT_INK));
       fill = SAGE;
       border = ink = ACCENT_INK;
     } else if (state == "on") {
-      lv_label_set_text(leak.chip, "Leak");
+      tab5_dashboard::label_text(leak.chip, "Leak");
       paint(leak.chip, c(ALERT_INK), c(SURFACE));
       fill = ALERT;
       border = ink = ALERT_INK;
       attention++;
     } else if (!state.empty()) {
-      lv_label_set_text(leak.chip, "Offline");
+      tab5_dashboard::label_text(leak.chip, "Offline");
       paint(leak.chip, c(NEUTRAL), c(MUTED));
       attention++;
     } else {
       paint(leak.chip, c(NEUTRAL), c(MUTED));
     }
     if (leak.marker != nullptr) {
-      lv_obj_set_style_bg_color(leak.marker, lv_color_hex(c(fill)), LV_PART_MAIN);
-      lv_obj_set_style_border_color(leak.marker, lv_color_hex(c(border)), LV_PART_MAIN);
-      lv_obj_set_style_image_recolor(leak.drop, lv_color_hex(c(ink)), LV_PART_MAIN);
+      tab5_dashboard::style_bg_color(leak.marker, lv_color_hex(c(fill)), LV_PART_MAIN);
+      tab5_dashboard::style_border_color(leak.marker, lv_color_hex(c(border)), LV_PART_MAIN);
+      tab5_dashboard::style_image_recolor(leak.drop, lv_color_hex(c(ink)), LV_PART_MAIN);
     }
   }
   for (const auto &battery : s.batteries) {
@@ -311,7 +311,7 @@ inline void refresh_alert() {
     }
   }
   if (attention > 0) {
-    lv_label_set_text(s.w.alerts_count, attention == 1 ? "1 needs attention"
+    tab5_dashboard::label_text(s.w.alerts_count, attention == 1 ? "1 needs attention"
                                                        : str_sprintf("%d need attention", attention).c_str());
   }
   lv_obj_set_hidden(s.w.alerts_count, attention == 0);
@@ -323,7 +323,7 @@ inline void refresh_alert() {
 inline void update_levels() {
   if (!s.bound) return;
   auto level = [](lv_obj_t *chip, const char *text, Shade background, Shade ink) {
-    lv_label_set_text(chip, text);
+    tab5_dashboard::label_text(chip, text);
     paint(chip, c(background), c(ink));
   };
   for (const auto &q : s.quality) {
