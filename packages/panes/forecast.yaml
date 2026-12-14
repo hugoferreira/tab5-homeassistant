@@ -914,19 +914,19 @@
     widgets:
     - label:
         x: 28
-        y: 18
+        y: 19
         text: --
         text_font: f22
         styles: t_ink
         id: fc_d0_day
     - image:
         x: 126
-        y: 11
+        y: 12
         src: img_wx_cloud
         id: fc_d0_icon
     - label:
         x: 182
-        y: 22
+        y: 23
         text: ''
         text_font: f18
         styles: t_muted
@@ -934,7 +934,7 @@
         width: 70
     - label:
         x: 262
-        y: 18
+        y: 19
         text: ''
         text_font: f22
         styles: t_muted
@@ -943,7 +943,7 @@
         text_align: RIGHT
     - obj:
         x: 316
-        y: 27
+        y: 28
         width: 302
         height: 8
         bg_opa: COVER
@@ -984,7 +984,7 @@
             hidden: true
     - label:
         x: 632
-        y: 18
+        y: 19
         text: ''
         text_font: f22
         styles: t_ink
@@ -992,19 +992,19 @@
         width: 48
     - label:
         x: 28
-        y: 52
+        y: 59
         text: --
         text_font: f22
         styles: t_ink
         id: fc_d1_day
     - image:
         x: 126
-        y: 45
+        y: 52
         src: img_wx_cloud
         id: fc_d1_icon
     - label:
         x: 182
-        y: 56
+        y: 63
         text: ''
         text_font: f18
         styles: t_muted
@@ -1012,7 +1012,7 @@
         width: 70
     - label:
         x: 262
-        y: 52
+        y: 59
         text: ''
         text_font: f22
         styles: t_muted
@@ -1021,7 +1021,7 @@
         text_align: RIGHT
     - obj:
         x: 316
-        y: 61
+        y: 68
         width: 302
         height: 8
         bg_opa: COVER
@@ -1048,7 +1048,7 @@
             id: fc_d1_range
     - label:
         x: 632
-        y: 52
+        y: 59
         text: ''
         text_font: f22
         styles: t_ink
@@ -1056,19 +1056,19 @@
         width: 48
     - label:
         x: 28
-        y: 86
+        y: 99
         text: --
         text_font: f22
         styles: t_ink
         id: fc_d2_day
     - image:
         x: 126
-        y: 79
+        y: 92
         src: img_wx_cloud
         id: fc_d2_icon
     - label:
         x: 182
-        y: 90
+        y: 103
         text: ''
         text_font: f18
         styles: t_muted
@@ -1076,7 +1076,7 @@
         width: 70
     - label:
         x: 262
-        y: 86
+        y: 99
         text: ''
         text_font: f22
         styles: t_muted
@@ -1085,7 +1085,7 @@
         text_align: RIGHT
     - obj:
         x: 316
-        y: 95
+        y: 108
         width: 302
         height: 8
         bg_opa: COVER
@@ -1112,7 +1112,7 @@
             id: fc_d2_range
     - label:
         x: 632
-        y: 86
+        y: 99
         text: ''
         text_font: f22
         styles: t_ink
@@ -1120,19 +1120,19 @@
         width: 48
     - label:
         x: 28
-        y: 120
+        y: 139
         text: --
         text_font: f22
         styles: t_ink
         id: fc_d3_day
     - image:
         x: 126
-        y: 113
+        y: 132
         src: img_wx_cloud
         id: fc_d3_icon
     - label:
         x: 182
-        y: 124
+        y: 143
         text: ''
         text_font: f18
         styles: t_muted
@@ -1140,7 +1140,7 @@
         width: 70
     - label:
         x: 262
-        y: 120
+        y: 139
         text: ''
         text_font: f22
         styles: t_muted
@@ -1149,7 +1149,7 @@
         text_align: RIGHT
     - obj:
         x: 316
-        y: 129
+        y: 148
         width: 302
         height: 8
         bg_opa: COVER
@@ -1176,7 +1176,7 @@
             id: fc_d3_range
     - label:
         x: 632
-        y: 120
+        y: 139
         text: ''
         text_font: f22
         styles: t_ink
@@ -1184,19 +1184,19 @@
         width: 48
     - label:
         x: 28
-        y: 154
+        y: 179
         text: --
         text_font: f22
         styles: t_ink
         id: fc_d4_day
     - image:
         x: 126
-        y: 147
+        y: 172
         src: img_wx_cloud
         id: fc_d4_icon
     - label:
         x: 182
-        y: 158
+        y: 183
         text: ''
         text_font: f18
         styles: t_muted
@@ -1204,7 +1204,7 @@
         width: 70
     - label:
         x: 262
-        y: 154
+        y: 179
         text: ''
         text_font: f22
         styles: t_muted
@@ -1213,7 +1213,7 @@
         text_align: RIGHT
     - obj:
         x: 316
-        y: 163
+        y: 188
         width: 302
         height: 8
         bg_opa: COVER
@@ -1240,7 +1240,7 @@
             id: fc_d4_range
     - label:
         x: 632
-        y: 154
+        y: 179
         text: ''
         text_font: f22
         styles: t_ink
@@ -1248,19 +1248,19 @@
         width: 48
     - label:
         x: 28
-        y: 188
+        y: 219
         text: --
         text_font: f22
         styles: t_ink
         id: fc_d5_day
     - image:
         x: 126
-        y: 181
+        y: 212
         src: img_wx_cloud
         id: fc_d5_icon
     - label:
         x: 182
-        y: 192
+        y: 223
         text: ''
         text_font: f18
         styles: t_muted
@@ -1268,7 +1268,7 @@
         width: 70
     - label:
         x: 262
-        y: 188
+        y: 219
         text: ''
         text_font: f22
         styles: t_muted
@@ -1277,7 +1277,7 @@
         text_align: RIGHT
     - obj:
         x: 316
-        y: 197
+        y: 228
         width: 302
         height: 8
         bg_opa: COVER
@@ -1304,75 +1304,11 @@
             id: fc_d5_range
     - label:
         x: 632
-        y: 188
+        y: 219
         text: ''
         text_font: f22
         styles: t_ink
         id: fc_d5_high
-        width: 48
-    - label:
-        x: 28
-        y: 222
-        text: --
-        text_font: f22
-        styles: t_ink
-        id: fc_d6_day
-    - image:
-        x: 126
-        y: 215
-        src: img_wx_cloud
-        id: fc_d6_icon
-    - label:
-        x: 182
-        y: 226
-        text: ''
-        text_font: f18
-        styles: t_muted
-        id: fc_d6_rain
-        width: 70
-    - label:
-        x: 262
-        y: 222
-        text: ''
-        text_font: f22
-        styles: t_muted
-        id: fc_d6_low
-        width: 40
-        text_align: RIGHT
-    - obj:
-        x: 316
-        y: 231
-        width: 302
-        height: 8
-        bg_opa: COVER
-        radius: 4
-        border_width: 0
-        pad_all: 0
-        clickable: false
-        scrollable: false
-        styles: b_bar
-        id: fc_d6_track
-        widgets:
-        - obj:
-            x: 0
-            y: 0
-            width: 0
-            height: 8
-            bg_opa: COVER
-            radius: 4
-            border_width: 0
-            pad_all: 0
-            clickable: false
-            scrollable: false
-            bg_color: '0xD9A42E'
-            id: fc_d6_range
-    - label:
-        x: 632
-        y: 222
-        text: ''
-        text_font: f22
-        styles: t_ink
-        id: fc_d6_high
         width: 48
 - obj:
     align: BOTTOM_MID
