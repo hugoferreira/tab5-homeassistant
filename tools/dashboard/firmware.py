@@ -65,8 +65,38 @@ def home_room(room):
           lv_label_set_text(id(home_humidity), std::isfinite(x) ? str_sprintf("%.0f %% humidity", x).c_str() : "");''']
 
 
+def main_light():
+    """The main light's brightness and white tone: the Lights pane checks the nearest button (LEVELS, TONES)."""
+    def nearest(table, widgets):
+        return (f'          static constexpr float STEPS[] = {{{", ".join(f"{v}.0f" for v in table)}}};\n'
+                f'          lv_obj_t *const buttons[] = {{{", ".join(f"id({w})" for w in widgets)}}};\n'
+                '          const int chosen = std::isfinite(value) ? tab5_dashboard::nearest(value, STEPS) : -1;\n'
+                f'          for (int i = 0; i < {len(table)}; i++) tab5_dashboard::check(buttons[i], i == chosen);')
+    levels = nearest(LEVELS, [f'light_level_{p}' for p in LEVELS])
+    tones = nearest(TONES.values(), [f'light_tone_{t}' for t in TONES])
+    return [f'''  - platform: homeassistant
+    id: tv_brightness_source
+    entity_id: ${{dashboard_entity.main_light}}
+    attribute: brightness
+    internal: true
+    on_value:
+      - lambda: |-
+          const float value = x * 100.0f / 255.0f;
+          lv_label_set_text(id(tv_brightness_value), std::isfinite(x) ? str_sprintf("%.0f%%", value).c_str() : "--");
+{levels}''', f'''  - platform: homeassistant
+    id: tv_tone_source
+    entity_id: ${{dashboard_entity.main_light}}
+    attribute: color_temp_kelvin
+    internal: true
+    on_value:
+      - lambda: |-
+          const float value = x;
+          lv_label_set_text(id(tv_tone_value), std::isfinite(x) ? str_sprintf("%.0f K", x).c_str() : "--");
+{tones}''']
+
+
 def sensors():
-    out = []
+    out = main_light()
     for room in HOUSE['rooms']:
         k, w = room['key'], wid(room)
         if k == HOUSE['home']['room']:

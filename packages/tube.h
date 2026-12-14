@@ -20,6 +20,7 @@
 #include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 #include "lvgl.h"
+#include "dashboard-panes.h"
 #include "dashboard-theme.h"
 
 namespace tab5_tube {
@@ -27,7 +28,7 @@ namespace tab5_tube {
 using namespace esphome;
 using namespace tab5_dashboard;
 
-constexpr int ROWS = 4;               // trains on a card
+constexpr int ROWS = tab5_layout::TUBE_ROWS;  // trains on a card (tube.py)
 constexpr uint32_t STALE_MS = 180000;  // no update for this long while the pane shows: say so in the header
 constexpr uint32_t WHITE = 0xFFFEFA;
 
@@ -437,7 +438,13 @@ inline void render() {
 
 inline void shown(bool on) {
   s.shown = on;
-  if (on) render();
+  if (!on) return;
+  // Home Assistant polls only while the pane shows: trains from an earlier visit are gone, not late.
+  if (s.received && millis() - s.received > STALE_MS) {
+    s.arrivals.clear();
+    s.received = 0;
+  }
+  render();
 }
 
 inline void tick() {  // every few seconds: minutes count down, trains move on

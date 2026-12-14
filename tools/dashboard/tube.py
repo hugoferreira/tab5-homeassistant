@@ -300,7 +300,7 @@ automation:
                        else directions.get(p.lineId, {{}}).get(p.direction | default(''), '')) %}}
                 {{% set feed = key ~ '|' ~ p.lineId ~ '|' ~ dir %}}
                 {{% set count = out.seen.get(feed, 0) %}}
-                {{% if dir and count < 4 and p.destinationNaptanId | default('') != stop.naptan %}}
+                {{% if dir and count < {ROWS} and p.destinationNaptanId | default('') != stop.naptan %}}
                   {{% set out.seen = dict(out.seen, **{{feed: count + 1}}) %}}
                   {{% set out.rows = out.rows + [{{'stop': key, 'line': p.lineId, 'dir': dir,
                      'dest': (p.destinationName | default(p.towards | default('')))

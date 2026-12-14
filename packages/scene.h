@@ -145,18 +145,27 @@ struct Senses {
 // spot), someone home (lying down), else sitting by the door.
 inline void refresh_yoshi(const Senses &now) {
   if (!s.bound) return;
-  static uint32_t happy_until = 0, stretch_until = 0;
+  // A pose held for a while after an event. The deadline counts only while armed: millis() wraps after 49.7 days,
+  // and an old deadline compared against it would read as in the future again for half of that.
+  struct Hold {
+    uint32_t until{0};
+    bool armed{false};
+    void start(uint32_t ms, uint32_t length) { until = ms + length, armed = true; }
+    bool active(uint32_t ms) { return armed = armed && static_cast<int32_t>(until - ms) > 0; }
+  };
+  static Hold happy, stretch;
   static bool was_home = false, was_night = true;
   const uint32_t ms = esphome::millis();
-  const bool settled = ms > 60000;  // no greeting for states restored at boot
-  if (now.home && !was_home && settled) happy_until = ms + 30000;
-  if (!now.night && was_night && settled && now.sun_known) stretch_until = ms + 6000;
+  static bool settled = false;  // no greeting for states restored at boot; latched, as millis() wraps
+  settled = settled || ms > 60000;
+  if (now.home && !was_home && settled) happy.start(ms, 30000);
+  if (!now.night && was_night && settled && now.sun_known) stretch.start(ms, 6000);
   was_home = now.home;
   was_night = now.night;
   set_pose(now.leak ? "sniffing"
            : now.entrance_open ? "alert"
-           : static_cast<int32_t>(happy_until - ms) > 0 ? "happy"
-           : static_cast<int32_t>(stretch_until - ms) > 0 ? "stretch"
+           : happy.active(ms) ? "happy"
+           : stretch.active(ms) ? "stretch"
            : now.night ? s.night_pose
            : now.home ? "lying" : "awake");
 }

@@ -13,8 +13,11 @@ globals:
   - id: sleep_scheduled
     type: int
     initial_value: '-1'
+  # Whether sleep mode muted the speaker, so waking unmutes only what it muted. Kept across a restart: the
+  # media player keeps its mute, and a restart during sleep would otherwise leave the speaker muted for good.
   - id: sleep_muted_speaker
     type: bool
+    restore_value: true
     initial_value: 'false'
 
 select:
@@ -88,8 +91,8 @@ switch:
       - script.execute: apply_theme_mode
       - lambda: |-
           auto *player = id(tab5_speaker_player);
-          id(sleep_muted_speaker) = !player->is_muted();
-          if (id(sleep_muted_speaker)) {
+          if (!player->is_muted()) {  // already muted: by the user, or by sleep mode before a restart (kept)
+            id(sleep_muted_speaker) = true;
             player->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_MUTE).perform();
           }
           ESP_LOGI("sleep", "Sleep mode on%s", id(sleep_muted_speaker) ? "; speaker muted" : "");
@@ -125,6 +128,7 @@ api:
           api.connected:
             state_subscription_only: true
         then:
+          - script.execute: {id: update_connection, online: true}
           - event.trigger: {id: panel_command, event_type: refresh_info}
     - delay: 30s
     - if:
@@ -428,6 +432,11 @@ script:
             } else {
               asleep = id(sun_state).state == "below_horizon";
             }
+          }
+          if (!asleep && !id(sleep_mode).state && id(sleep_muted_speaker)) {
+            // Restarted during sleep, and it is now after dawn: no turn-off follows, so unmute here.
+            id(tab5_speaker_player)->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_UNMUTE).perform();
+            id(sleep_muted_speaker) = false;
           }
           if (asleep == (id(sleep_scheduled) == 1)) return;
           id(sleep_scheduled) = asleep ? 1 : 0;
