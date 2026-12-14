@@ -63,18 +63,34 @@ Coordinates are pixels of the plan it was traced from (`images/floorplan-source.
 The Tube pane shows TfL's live arrivals at the stops listed here, on a schematic drawn from `map`. Its logic is [`packages/tube.h`](../packages/tube.h); `bind_panes` hands it the lines, stops and cards at boot.
 
 - `lines`: `key` is TfL's line id (`central`, `elizabeth`, `dlr`, `london-overground`...), `name`, `colour`, `axis` (`WE` or `NS`: the two directions a card's switch offers), optional `twin` (drawn as twin bars, as TfL's map draws the DLR and the Overground) and `directions`. A train's direction comes from its platform's name ("Westbound - Platform 3"); where the name carries none, `directions: {inbound: W, outbound: E}` says which way TfL's `inbound` and `outbound` run at your stops.
-- `stops`: `key`, `name` (as on the map), optional `short` (on the card), `naptan` (TfL's stop id: one per mode, so Stratford is `940GZZLUSTD` for the Underground, `910GSTFD` for the Elizabeth line), `lines` it serves, `walk` (minutes from home; 0 for no "Leave in" hint) and `ends`: at a stop where a line starts, the one direction it runs (`{jubilee: W}`). Trains that end at the stop are left out.
+- `stops`: `key`, `name` (as on the map), optional `short` (on the card), `naptan` (TfL's stop ID for the mode), `lines` it serves, and `walk` (minutes from home, or 0 to hide the walking hint). At a terminus, `ends` sets the only departure direction, such as `{jubilee: W}`.
+- `departure_board` selects TfL's rail departure board for a single-line stop. Its `destinations` maps destination NaPTAN IDs to a direction. Its `platforms` supplies a direction for other destinations when TfL names the platform. Stratford's Elizabeth line board uses both because the arrivals feed labels trains in both directions as outbound.
+- `journeys` maps a terminating Underground line to its next stop's NaPTAN ID. The package asks TfL's Journey Planner for direct trips on that line, labels those departures `(plan)`, and uses the live incoming trains only for map markers. The planner's times use Europe/London. Stratford's Jubilee line uses West Ham as the next stop.
 - `cards`: `line`, `stop` and `direction` of each card, in swipe order. On the panel a card's stop cycles through the stops that serve its line, and its direction turns round; neither is kept across a restart.
 - `map`, in the pixels of the map card (776 × 520): `areas` (soft discs behind the interchanges: `at`, `r`, `shade` neutral or sage), `lines` (back to front: a `path` of [x, y] points and the `stations` on it, each `at` a point on the path, with an optional `tick` direction [dx, dy] and `label` [x, y, left|centre|right], y the text's top; `notes` are extra labels [text, x, y, align]) and `interchanges` (drawn over the lines: `box` [x, y, w, h] or `circle` [x, y, r], `label`, `main` for a bold name).
 
-A train is placed from TfL's `currentLocation`: "At X" at X, "Between X and Y" half way, "Left X" just past X towards the stop, "At Platform" at the stop. Station names are matched without case, the longest first; a train at a station not on the map is listed on its card but not drawn. Each train's arrow points along the path towards its stop, or, at the stop, the way its direction runs.
+The map places trains from TfL's `currentLocation`. “Between X and Y” places a train halfway between two mapped stations, and “At Platform” places it at the destination stop. A train needs a usable position within the schematic to get a marker. The Elizabeth and DLR feeds used here supply times for the cards and leave their positions blank.
 
-`home-assistant/tab5-tube.yaml` is a Home Assistant package: a `rest_command` that asks TfL's `Line/{lines}/Arrivals/{stop}` (no key needed for this much use) and an automation that, while the panel's **Tube Shown** sensor is on and `when` (a zone above 0, or an entity that is on or home) allows, asks for each stop every 30 seconds and sends the panel as many trains per stop, line and direction as a card has rows (four). Put it in Home Assistant's packages folder, or copy its two parts into your configuration.
+`home-assistant/tab5-tube.yaml` polls every 30 seconds while **Tube Shown** is on and `when` allows it. Each update carries up to four rows per stop, line and direction. Times are computed from TfL's timestamps so a cached response cannot reset the countdown. The package sends the responding feeds during a partial outage and lets the panel's previous update age if all requests fail. Put the generated file in Home Assistant's packages folder. Set Home Assistant's time zone to Europe/London when using `journeys`.
+
+Run the Python feed script from the repository root to inspect a live payload, capture a response set or replay one. The unit tests run without a device, Home Assistant, or network access.
+
+```sh
+python3 -m tools.dashboard.tfl_feed --capture /tmp/tab5-tfl.json
+python3 -m tools.dashboard.tfl_feed --replay tests/fixtures/tfl-stratford.json
+python3 -m unittest discover -s tests -v
+```
+
+The generated automation can also be replayed through a disposable Home Assistant Core container. The script supplies a local HTTP fixture and records the ESPHome action for comparison with the Python output.
+
+```sh
+docker run --rm -v "$PWD:/repo:ro" -w /repo -e PYTHONPATH=/repo \
+  --entrypoint python ghcr.io/home-assistant/home-assistant:2026.12.2 tests/verify_tfl_automation.py
+```
 
 ## Not covered yet
 
 - A pane left out keeps its section in `house.yaml`: Home still shows the main light, purifier and alerts from it. A home without a purifier or a media player still gets their controls on Home.
 - Text is English, and dates are formatted the English way, whatever the time zone.
-- TfL's arrivals for the Elizabeth line and the DLR have not been checked against these settings: their platform names may carry no direction, so `directions` may need adjusting from live data.
 - Layouts are for the Tab5's 1280 × 720 screen.
 - A new kind of air-quality reading needs its format in `house.py` (`QUALITY`) and its grades in `panes.h`.

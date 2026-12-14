@@ -161,13 +161,38 @@ tube:
   lines:
     - {key: central, name: Central, colour: 0xDC241F, axis: WE}
     - {key: jubilee, name: Jubilee, colour: 0x838D93, axis: WE}
-    - {key: elizabeth, name: Elizabeth, colour: 0x60399E, axis: WE, directions: {inbound: W, outbound: E}}
+    - {key: elizabeth, name: Elizabeth, colour: 0x60399E, axis: WE}
     - {key: dlr, name: DLR, colour: 0x00AFAD, axis: NS, twin: true, directions: {inbound: N, outbound: S}}
   # Stops: `naptan` is TfL's stop id (a station has one per mode), `walk` the minutes from home (0: no
   # "leave in" hint), `ends` the one direction a line runs from a stop where it starts.
   stops:
-    - {key: stratford, name: Stratford, naptan: 940GZZLUSTD, lines: [central, jubilee], walk: 7, ends: {jubilee: W}}
-    - {key: stratford_el, name: Stratford, naptan: 910GSTFD, lines: [elizabeth], walk: 7}
+    - {key: stratford, name: Stratford, naptan: 940GZZLUSTD, lines: [central, jubilee], walk: 7,
+       ends: {jubilee: W}, journeys: {jubilee: 940GZZLUWHM}}
+    - key: stratford_el
+      name: Stratford
+      naptan: 910GSTFD
+      lines: [elizabeth]
+      walk: 7
+      departure_board:
+        platforms: {Platform 5: W, Platform 8: E}
+        destinations:
+          # TfL's board sometimes has no platform. These are geographically
+          # east and west of Stratford on the Elizabeth line's route.
+          910GSHENFLD: E
+          910GILFORD: E
+          910GROMFORD: E
+          910GLIVST: W
+          910GLIVSTLL: W
+          910GPADTLL: W
+          910GPADTON: W
+          910GHTRWAPT: W
+          910GHTRWTM4: W
+          910GHTRWTM5: W
+          910GMDNHEAD: W
+          910GRDNGSTN: W
+          910GEALINGB: W
+          910GACTONML: W
+          910GWCHAPXR: W
     - {key: stratford_intl, name: Stratford International, short: Stratford Intl, naptan: 940GZZDLSIT,
        lines: [dlr], walk: 3, ends: {dlr: S}}
     - {key: bank, name: Bank, naptan: 940GZZLUBNK, lines: [central], walk: 0}

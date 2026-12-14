@@ -1,0 +1,98 @@
+{# Keep this conversion in parity with tfl_feed.snapshot. #}
+{%- macro text(value) -%}
+  {{ value if value is string else '' }}
+{%- endmacro -%}
+{%- macro stamp(value, local=false) -%}
+  {%- set dt = as_datetime(value, none) if value is string else none -%}
+  {%- if dt is not none and (dt.tzinfo is not none or local) -%}
+    {{ as_timestamp(as_local(dt) if dt.tzinfo is none else dt) }}
+  {%- endif -%}
+{%- endmacro -%}
+{%- set result = namespace(valid=false, candidates=[], rows=[], seen={}) -%}
+{%- for key, source in feed_plan.items() -%}
+  {%- set reply = replies.get(key, {}) -%}
+  {%- set body = reply.get('content') if reply is mapping and reply.get('status') == 200 else none -%}
+  {%- if source.kind == 'journey' -%}
+    {%- set body = body.get('journeys') if body is mapping else none -%}
+  {%- endif -%}
+  {%- if body is list -%}
+    {%- set result.valid = true -%}
+    {%- for p in body if p is mapping -%}
+      {%- set train = namespace(line=source.get('line'), dir=none, dest='', where='', vehicle='', suffix='', at=none, identity=none) -%}
+      {%- if source.kind == 'arrivals' and p.get('naptanId') == source.naptan and text(p.get('lineId')) in source.lines -%}
+        {%- set train.line = p.lineId -%}
+        {%- set train.dest = text(p.get('destinationName')) or text(p.get('towards')) -%}
+        {%- set train.where = text(p.get('currentLocation')) | regex_replace(platform_suffix, '\\1') -%}
+        {%- set train.vehicle = text(p.get('vehicleId')) -%}
+        {%- set train.at = stamp(p.get('expectedArrival')) | float(none) -%}
+        {%- set train.identity = train.vehicle or (train.dest, train.at) -%}
+        {%- set ending = p.get('destinationNaptanId') == source.naptan -%}
+        {%- set end = source.terminal.get(train.line) -%}
+        {%- if train.line in source.journeys -%}
+          {%- if ending and train.where -%}
+            {%- set train.dir = opposite[end] -%}
+          {%- endif -%}
+        {%- elif not ending -%}
+          {%- set platform = text(p.get('platformName')).split(' ', 1)[0] | lower -%}
+          {%- set train.dir = end or cardinals.get(platform) or source.directions[train.line].get(text(p.get('direction'))) -%}
+        {%- endif -%}
+        {%- if train.dir is not none and train.dir not in source.lines[train.line] -%}
+          {%- set train.dir = none -%}
+        {%- endif -%}
+      {%- elif source.kind == 'board' and p.get('naptanId') == source.naptan
+               and text(p.get('departureStatus')) | lower not in ['cancelled', 'canceled'] -%}
+        {%- set dest_id = text(p.get('destinationNaptanId')) -%}
+        {%- if dest_id and dest_id != source.naptan -%}
+          {%- set train.dir = source.destinations.get(dest_id) or source.platforms.get(text(p.get('platformName'))) -%}
+          {%- set train.dest = text(p.get('destinationName')) -%}
+          {%- set scheduled = stamp(p.get('scheduledTimeOfDeparture')) | float(none) -%}
+          {%- set estimated = stamp(p.get('estimatedTimeOfDeparture')) | float(none) -%}
+          {%- set train.at = scheduled if estimated is none else estimated -%}
+          {%- set train.suffix = ' (plan)' if estimated is none else '' -%}
+          {%- set train.identity = (dest_id, train.at if scheduled is none else scheduled) -%}
+        {%- endif -%}
+      {%- elif source.kind == 'journey' -%}
+        {%- set legs = p.get('legs') -%}
+        {%- if legs is list and legs | count == 1 and legs[0] is mapping -%}
+          {%- set leg = legs[0] -%}
+          {%- set mode = leg.get('mode') -%}
+          {%- set start = leg.get('departurePoint') -%}
+          {%- set end = leg.get('arrivalPoint') -%}
+          {%- set options = leg.get('routeOptions') -%}
+          {%- if mode is mapping and mode.get('id') == 'tube'
+                 and start is mapping and start.get('naptanId') == source.naptan
+                 and end is mapping and end.get('naptanId') == source.target
+                 and not leg.get('isDisrupted') and options is list -%}
+            {%- set train.at = stamp(leg.get('departureTime'), true) | float(none) -%}
+            {%- for option in options if option is mapping and not train.dest -%}
+              {%- set line = option.get('lineIdentifier') -%}
+              {%- set names = option.get('directions') -%}
+              {%- if line is mapping and line.get('id') == source.line and names is list -%}
+                {%- set train.dest = names | select('string') | select | first | default('') -%}
+                {%- set train.dir = source.direction -%}
+                {%- set train.where = 'TfL Journey Planner' -%}
+                {%- set train.suffix = ' (plan)' -%}
+                {%- set train.identity = train.at -%}
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endif -%}
+        {%- endif -%}
+      {%- endif -%}
+      {%- if train.dir and train.dest and train.at is not none and train.at >= snapshot_time -%}
+        {%- set dest = (train.dest | regex_replace(dest_suffix, '')) ~ train.suffix -%}
+        {%- set data = dict(stop=source.stop, line=train.line, dir=train.dir, dest=dest,
+                            where=train.where, secs=(train.at - snapshot_time) | int, vehicle=train.vehicle) -%}
+        {%- set result.candidates = result.candidates + [dict(at=train.at, identity=train.identity, data=data)] -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- for item in result.candidates | sort(attribute='at') -%}
+  {%- set group = item.data.stop ~ '|' ~ item.data.line ~ '|' ~ item.data.dir -%}
+  {%- set seen = result.seen.get(group, []) -%}
+  {%- if item.identity not in seen and seen | count < row_limit -%}
+    {%- set result.seen = dict(result.seen, **{group: seen + [item.identity]}) -%}
+    {%- set result.rows = result.rows + [item.data] -%}
+  {%- endif -%}
+{%- endfor -%}
+{{ {'valid': result.valid, 'rows': result.rows if result.valid else []} }}

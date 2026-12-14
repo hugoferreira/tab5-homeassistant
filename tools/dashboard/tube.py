@@ -3,6 +3,11 @@
 Everything named here comes from house.yaml's `tube` section (checked in house.py). The map, its labels and the
 cards' widgets are laid out here; packages/tube.h fills them: it places the trains, picks the card, counts down.
 """
+import json
+from pathlib import Path
+from textwrap import indent
+
+from . import tfl_feed
 from .entities import NODE
 from .house import HOUSE
 from .ui import CONTENT, GAP, MARGIN, PILL_Y, box, card, columns, label, muted
@@ -10,7 +15,7 @@ from .ui import CONTENT, GAP, MARGIN, PILL_Y, box, card, columns, label, muted
 TUBE = HOUSE.get('tube')
 MAP_W, MAP_H, CARDS_W = 776, 520, 384
 CARD_H, PEEK_GAP = 344, 16          # the active card, and the gap above the next one peeking below it
-ROWS, ROW_Y, ROW_H = 4, 74, 62      # trains per card, first row's top, row height
+ROWS, ROW_Y, ROW_H = tfl_feed.CARD_ROWS, 74, 62      # trains per card, first row's top, row height
 STATION_X = 124                     # tube.h moves the station button right of a longer line name
 DIRS_X, DIR_W = 280, 40             # the direction switch: two halves
 STATION_GAP, STATION_MIN_X = 8, 110  # around the station button; tube.h's leftmost place for it
@@ -235,36 +240,39 @@ def firmware():
 
 
 def ha_package(notice):
-    """A Home Assistant package: the REST command that asks TfL, and the automation that sends the panel its
-    trains. One request per stop (TfL's Line/{lines}/Arrivals/{stop}), every 30 s while the pane shows."""
-    lines = {line['key']: line for line in TUBE['lines']}
-    stops = TUBE['stops']
-    when = TUBE.get('when')
+    """Generate the poll automation and inline its tested feed conversion."""
+    plan = tfl_feed.sources(TUBE)
     calls = []
-    for stop in stops:
-        calls += ["      - action: rest_command.tab5_tfl_arrivals",
-                  "        continue_on_error: true",
-                  f"        data: {{lines: \"{','.join(stop['lines'])}\", stop: {stop['naptan']}}}",
-                  f"        response_variable: reply_{stop['key']}"]
-    replies = ', '.join(f"'{s['key']}': reply_{s['key']} | default({{}})" for s in stops)
-    stop_table = ''.join(f"\n            {s['key']}: {{naptan: {s['naptan']}, ends: {dict(s.get('ends', {}))}}}"
-                         for s in stops)
-    direction_table = ''.join(f"\n            {k}: {dict(l.get('directions', {}))}" for k, l in lines.items())
+    replies = {}
+    for index, (key, source) in enumerate(plan.items()):
+        response = f'reply_{index}'
+        calls += ['      - action: rest_command.tab5_tfl_feed',
+                  '        continue_on_error: true',
+                  f'        data: {{path: {json.dumps(source["path"].lstrip("/"))}}}',
+                  f'        response_variable: {response}']
+        replies[key] = response
+    joined_replies = ', '.join(f"'{key}': {response} | default({{}})" for key, response in replies.items())
+    feed_plan = '\n'.join(f'            {key}: {json.dumps({k: v for k, v in source.items() if k != "path"})}'
+                          for key, source in plan.items())
+    bindings = dict(cardinals=tfl_feed.CARDINALS, opposite=tfl_feed.OPPOSITE,
+                    dest_suffix=tfl_feed.DEST_SUFFIX, platform_suffix=tfl_feed.PLATFORM_SUFFIX,
+                    row_limit=tfl_feed.CARD_ROWS)
+    variables = '\n'.join(f'          {key}: {json.dumps(value)}' for key, value in bindings.items())
+    convert = indent(Path(__file__).with_name('tfl_feed.jinja').read_text().rstrip(), '            ')
+    payload = '\n'.join(f'          {name}: "{{{{ snapshot.rows | map(attribute=\'{field}\') | list }}}}"'
+                        for name, field in zip(tfl_feed.ACTION_FIELDS, tfl_feed.FIELDS))
+    when = TUBE.get('when')
     condition = f'''
       - condition: template
-        value_template: "{{{{ states('{when}') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}}}"''' \
-        if when else ''
+        value_template: "{{{{ states('{when}') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}}}"''' if when else ''
     return f'''# {notice}
-# Source: house.yaml (tube), through tools/dashboard/tube.py.
-#
-# A Home Assistant package for the Tube pane: save it in the packages folder (homeassistant: packages:) or copy
-# the rest_command and the automation into your configuration. TfL's API needs no key for this much use; for a
-# key, add "?app_key=..." to the URL from secrets.yaml.
+# Sources: house.yaml and tools/dashboard/tfl_feed.jinja.
+# Include this file as a Home Assistant package.
 rest_command:
-  tab5_tfl_arrivals:
-    url: "https://api.tfl.gov.uk/Line/{{{{ lines }}}}/Arrivals/{{{{ stop }}}}"
+  tab5_tfl_feed:
+    url: "https://api.tfl.gov.uk/{{{{ path }}}}"
     method: GET
-    timeout: 10
+    timeout: 5
 
 automation:
   - id: tab5_tube
@@ -285,47 +293,21 @@ automation:
     actions:
 {chr(10).join(calls)}
       - variables:
-          replies: "{{{{ {{{replies}}} }}}}"
-          stops:{stop_table}
-          # Direction from the platform's name ("Westbound - Platform 1"), else from TfL's inbound or outbound.
-          directions:{direction_table}
-          # Per stop, line and direction, the next {ROWS} trains, leaving out those that end at the stop.
-          trains: >-
-            {{% set out = namespace(rows=[], seen={{}}) %}}
-            {{% for key, stop in stops.items() %}}
-              {{% set reply = replies[key] %}}
-              {{% set items = reply.content if reply is mapping and reply.status | default(0) == 200
-                 and reply.content is list else [] %}}
-              {{% for p in items | sort(attribute='timeToStation') %}}
-                {{% set platform = p.platformName | default('') %}}
-                {{% set dir = stop.ends.get(p.lineId, '')
-                   or ('W' if 'Westbound' in platform else 'E' if 'Eastbound' in platform
-                       else 'N' if 'Northbound' in platform else 'S' if 'Southbound' in platform
-                       else directions.get(p.lineId, {{}}).get(p.direction | default(''), '')) %}}
-                {{% set feed = key ~ '|' ~ p.lineId ~ '|' ~ dir %}}
-                {{% set count = out.seen.get(feed, 0) %}}
-                {{% if dir and count < {ROWS} and p.destinationNaptanId | default('') != stop.naptan %}}
-                  {{% set out.seen = dict(out.seen, **{{feed: count + 1}}) %}}
-                  {{% set out.rows = out.rows + [{{'stop': key, 'line': p.lineId, 'dir': dir,
-                     'dest': (p.destinationName | default(p.towards | default('')))
-                             | regex_replace(' (Underground|DLR|Rail) Station$', ''),
-                     'where': p.currentLocation | default(''), 'secs': p.timeToStation | int(0),
-                     'vehicle': p.vehicleId | default('')}}] %}}
-                {{% endif %}}
-              {{% endfor %}}
-            {{% endfor %}}
-            {{{{ out.rows }}}}
-          answered: "{{{{ replies.values() | selectattr('status', 'defined') | selectattr('status', 'eq', 200) | list | count }}}}"
-      # Nothing answered: send nothing, so the panel says how long it has been.
+          feed_plan:
+{feed_plan}
+{variables}
+          snapshot_time: "{{{{ as_timestamp(now()) }}}}"
+          snapshot: >-
+            {{%- set replies = {{{joined_replies}}} -%}}
+{convert}
+      # Keep polling healthy lines through a partial outage. If nothing
+      # answered, let the previous snapshot age without refreshing its clock.
       - condition: template
-        value_template: "{{{{ answered | int > 0 }}}}"
+        value_template: "{{{{ snapshot.valid }}}}"
+      - condition: state
+        entity_id: binary_sensor.{NODE}_tube_shown
+        state: "on"{condition}
       - action: esphome.{NODE}_panel_tube
         data:
-          stops: "{{{{ trains | map(attribute='stop') | list }}}}"
-          lines: "{{{{ trains | map(attribute='line') | list }}}}"
-          dirs: "{{{{ trains | map(attribute='dir') | list }}}}"
-          dests: "{{{{ trains | map(attribute='dest') | list }}}}"
-          wheres: "{{{{ trains | map(attribute='where') | list }}}}"
-          secs: "{{{{ trains | map(attribute='secs') | list }}}}"
-          vehicles: "{{{{ trains | map(attribute='vehicle') | list }}}}"
+{payload}
 '''

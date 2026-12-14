@@ -246,7 +246,7 @@ def _tube(tube):
     lines = {item['key']: item for item in tube['lines']}
 
     def stop(item, path):
-        _fields(item, path, ('key', 'name', 'naptan', 'lines', 'walk'), ('short', 'ends'))
+        _fields(item, path, ('key', 'name', 'naptan', 'lines', 'walk'), ('short', 'ends', 'departure_board', 'journeys'))
         _key(item['key'], f'{path}.key')
         _text(item['name'], f'{path}.name')
         _text(item.get('short', item['name']), f'{path}.short')
@@ -262,6 +262,23 @@ def _tube(tube):
         for key, d in _fields(item.get('ends', {}), f'{path}.ends', (), item['lines']).items():
             if d not in lines[key]['axis']:
                 _fail(f'{path}.ends.{key}', f'expected one of {", ".join(lines[key]["axis"])}')
+        journeys = _fields(item.get('journeys', {}), f'{path}.journeys', (), item.get('ends', {}))
+        for key, target in journeys.items():
+            if (not str(item['naptan']).startswith('940GZZLU') or not isinstance(target, str)
+                    or not re.fullmatch(r'940GZZLU[A-Z0-9]+', target) or target == item['naptan']):
+                _fail(f'{path}.journeys.{key}', 'expected two different London Underground stop ids')
+        if 'departure_board' in item:
+            if len(item['lines']) != 1 or journeys:
+                _fail(f'{path}.departure_board', 'expected one line and no Journey Planner lookup')
+            axis = lines[item['lines'][0]]['axis']
+            board = _fields(item['departure_board'], f'{path}.departure_board', ('platforms', 'destinations'))
+            for field, mapping in board.items():
+                if not isinstance(mapping, dict):
+                    _fail(f'{path}.departure_board.{field}', 'expected a mapping to directions')
+                for name, direction in mapping.items():
+                    _text(name, f'{path}.departure_board.{field}')
+                    if direction not in tuple(axis):
+                        _fail(f'{path}.departure_board.{field}.{name}', f'expected one of {", ".join(axis)}')
     _items(tube['stops'], 'tube.stops', stop)
     stops = {item['key']: item for item in tube['stops']}
 
