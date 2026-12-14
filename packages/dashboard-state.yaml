@@ -1,36 +1,3 @@
-event:
-  - platform: template
-    id: panel_command
-    name: Panel Command
-    event_types:
-      - refresh_info
-      - tv_lights_toggle
-      - tv_lights_25
-      - tv_lights_50
-      - tv_lights_75
-      - tv_lights_100
-      - tv_lights_warm
-      - tv_lights_neutral
-      - tv_lights_cool
-      - tv_shelf_toggle
-      - office_shelf_toggle
-      - tv_play_pause
-      - fan_toggle
-      - fan_off
-      - fan_low
-      - fan_medium
-      - fan_high
-      - plug_tv_on
-      - plug_tv_off
-      - plug_server_on
-      - plug_server_off
-      - plug_hugo_on
-      - plug_hugo_off
-      - plug_mafalda_on
-      - plug_mafalda_off
-      - plug_printer_on
-      - plug_printer_off
-
 globals:
   - id: panel_online
     type: bool
@@ -38,17 +5,10 @@ globals:
   - id: forecast_received
     type: bool
     initial_value: 'false'
-  - id: bedroom_presence_since
-    type: std::string
-  - id: living_presence_since
-    type: std::string
-  # Plug switch states from Home Assistant, in Power-pane order: TV, Server, Hugo, Mafalda, 3D printer.
-  - id: plug_states
-    type: std::vector<std::string>
-    initial_value: '{"unknown", "unknown", "unknown", "unknown", "unknown"}'
+  # The plug the confirm dialog switches (panes.h's tap_plug opens it).
   - id: plug_confirm_index
     type: int
-    initial_value: '1'
+    initial_value: '-1'
   # Sleep schedule: last decision (-1 none yet) and whether sleep muted the speaker.
   - id: sleep_scheduled
     type: int
@@ -320,29 +280,8 @@ api:
                       (i < states.size() ? states[i] : std::string("?"));
             }
             ESP_LOGI("plugs", "Plug switches: %s", list.c_str());
-            for (size_t i = 0; i < id(plug_states).size(); i++) {
-              id(plug_states)[i] = i < states.size() ? states[i] : std::string("unknown");
-            }
+            tab5_panes::set_plug_states(states);
         - script.execute: update_power
-
-    - action: panel_contacts
-      variables:
-        entrance: string
-        office_door: string
-        office_window: string
-        kitchen_window: string
-        bedroom_presence: string
-        living_presence: string
-      then:
-        - lambda: |-
-            lv_label_set_text(id(entrance_door_time), entrance.c_str());
-            lv_label_set_text(id(office_door_time), office_door.c_str());
-            lv_label_set_text(id(office_window_time), office_window.c_str());
-            lv_label_set_text(id(kitchen_window_time), kitchen_window.c_str());
-            id(bedroom_presence_since) = bedroom_presence.c_str();
-            id(living_presence_since) = living_presence.c_str();
-        - script.execute: refresh_presence
-        - logger.log: "Received contact and presence change times"
 
 # Ten minutes after the last touch, show Home, then alternate Home and Forecast every five minutes.
 lvgl:
@@ -392,36 +331,21 @@ script:
       double_tap: bool
     then:
       - lambda: |-
-          using namespace tab5_dashboard;
-          if (index != 1) {
-            if (!double_tap) id(plug_toggle)->execute(index);
-            return;
+          switch (tab5_panes::tap_plug(index, double_tap)) {
+            case tab5_panes::Tap::TOGGLE: id(plug_toggle)->execute(index); break;
+            case tab5_panes::Tap::HINT: id(plug_locked_hint)->execute(index); break;
+            case tab5_panes::Tap::CONFIRM: id(plug_confirm_index) = index; break;
+            case tab5_panes::Tap::NONE: break;
           }
-          if (!double_tap) {
-            id(plug_locked_hint)->execute();
-            return;
-          }
-          const auto &state = id(plug_states)[index];
-          if (state != "on" && state != "off") {
-            ESP_LOGW("plugs", "Server plug state is %s; not asking to switch it", state.c_str());
-            return;
-          }
-          const bool on = state == "on";
-          id(plug_confirm_index) = index;
-          lv_label_set_text(id(plug_confirm_title), on ? "Turn off the server?" : "Turn on the server?");
-          lv_label_set_text(id(plug_confirm_body), on
-              ? "The server plug is locked. Turning it off cuts power to everything plugged into it."
-              : "The server plug is off. Turning it on powers everything plugged into it.");
-          lv_label_set_text(id(plug_confirm_ok_label), on ? "Turn off" : "Turn on");
-          lv_obj_set_style_text_color(id(plug_confirm_ok_label), lv_color_hex(c(on ? ALERT_INK : INK)), LV_PART_MAIN);
-          lv_obj_set_hidden(id(plug_confirm), false);
 
   - id: plug_locked_hint
     mode: restart
+    parameters:
+      index: int
     then:
-      - lvgl.label.update: {id: watts_server_name, text: "Double-tap"}
+      - lambda: lv_label_set_text(tab5_panes::s.plugs[index].name, "Double-tap");
       - delay: 2s
-      - lvgl.label.update: {id: watts_server_name, text: "Server"}
+      - lambda: lv_label_set_text(tab5_panes::s.plugs[index].name, tab5_panes::s.plugs[index].label);
 
   # Switch a plug, showing the new state at once; Home Assistant reports the real state afterwards.
   - id: plug_toggle
@@ -429,17 +353,8 @@ script:
       index: int
     then:
       - lambda: |-
-          static const char *const KEYS[] = {"tv", "server", "hugo", "mafalda", "printer"};
-          if (index < 0 || index >= 5) return;
-          auto &state = id(plug_states)[index];
-          if (state != "on" && state != "off") {
-            ESP_LOGW("plugs", "Plug %s state is %s; ignoring the tap", KEYS[index], state.c_str());
-            return;
-          }
-          const bool turn_on = state == "off";
-          state = turn_on ? "on" : "off";
-          id(update_power)->execute();
-          id(send_panel_command)->execute(std::string("plug_") + KEYS[index] + (turn_on ? "_on" : "_off"));
+          const auto command = tab5_panes::toggle_plug(index);
+          if (!command.empty()) id(send_panel_command)->execute(command);
 
   - id: send_panel_command
     parameters:
@@ -640,218 +555,21 @@ script:
   # PM2.5 against the US EPA 2024 AQI breakpoints, CO2 against common indoor guidance.
   - id: update_levels
     then:
-      - lambda: |-
-          using namespace tab5_dashboard;
-          auto level = [](lv_obj_t *chip, const char *text, Shade background, Shade ink) {
-            lv_label_set_text(chip, text);
-            paint(chip, c(background), c(ink));
-          };
-          const float pm = id(living_pm_source).state;
-          if (!std::isfinite(pm)) level(id(living_pm_level), "--", NEUTRAL, MUTED);
-          else if (pm <= 9.0f) level(id(living_pm_level), "Clean", SAGE, ACCENT_INK);
-          else if (pm <= 35.4f) level(id(living_pm_level), "Moderate", WARM_CHIP, WARM_INK);
-          else level(id(living_pm_level), "Poor", OPEN_CHIP, OPEN_INK);
-          const float co2 = id(office_co2_source).state;
-          if (!std::isfinite(co2)) level(id(office_co2_level), "--", NEUTRAL, MUTED);
-          else if (co2 < 800) level(id(office_co2_level), "Good", SAGE, ACCENT_INK);
-          else if (co2 < 1000) level(id(office_co2_level), "Fair", WARM_CHIP, WARM_INK);
-          else level(id(office_co2_level), co2 < 1500 ? "Stuffy" : "Poor", OPEN_CHIP, OPEN_INK);
+      - lambda: tab5_panes::update_levels();
 
   - id: refresh_presence
     then:
-      - lambda: |-
-          using namespace tab5_dashboard;
-          auto now = id(panel_time).now();
-          struct Room {
-            binary_sensor::BinarySensor *sensor;
-            const std::string &since;
-            lv_obj_t *tile, *glow1, *glow2, *badge, *person, *label, *chip, *time;
-          };
-          const Room rooms[] = {
-              {id(bedroom_presence), id(bedroom_presence_since), id(bedroom_tile), id(bedroom_glow1), id(bedroom_glow2),
-               id(bedroom_badge), id(bedroom_person), id(bedroom_presence_label), id(bedroom_presence_state),
-               id(bedroom_presence_time)},
-              {id(living_presence), id(living_presence_since), id(living_tile), id(living_glow1), id(living_glow2),
-               id(living_badge), id(living_person), id(living_presence_label), id(living_presence_state),
-               id(living_presence_time)},
-          };
-          for (const auto &room : rooms) {
-            const bool known = room.sensor->has_state();
-            const bool occupied = known && room.sensor->state;
-            // Minutes since the last change, when Home Assistant sent it as HH:MM today.
-            std::string duration;
-            int hour = 0, minute = 0;
-            if (now.is_valid() && room.since.size() == 5 && sscanf(room.since.c_str(), "%d:%d", &hour, &minute) == 2) {
-              const int minutes = now.hour * 60 + now.minute - (hour * 60 + minute);
-              if (minutes >= 0) {
-                duration = minutes < 60 ? str_sprintf(" · %d min", minutes) : str_sprintf(" · %d h", minutes / 60);
-              }
-            }
-            const char *word = !known ? "Unavailable" : occupied ? "Occupied" : "Clear";
-            lv_label_set_text(room.label, (std::string(word) + (known ? duration : std::string())).c_str());
-            lv_obj_set_style_text_color(room.label, lv_color_hex(c(occupied ? ACCENT_INK : MUTED)), LV_PART_MAIN);
-            lv_obj_set_style_bg_color(room.tile, lv_color_hex(c(occupied ? OCCUPIED : ROOM)), LV_PART_MAIN);
-            lv_obj_set_style_border_color(room.tile, lv_color_hex(c(ACCENT)), LV_PART_MAIN);
-            lv_obj_set_style_border_width(room.tile, occupied ? 2 : 0, LV_PART_MAIN);
-            lv_obj_set_hidden(room.glow1, !occupied);
-            lv_obj_set_hidden(room.glow2, !occupied);
-            lv_obj_set_style_border_color(room.badge, lv_color_hex(c(occupied ? ACCENT : DOT)), LV_PART_MAIN);
-            lv_obj_set_style_bg_opa(room.badge, occupied ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
-            lv_obj_set_style_image_recolor(room.person, lv_color_hex(c(occupied ? ACCENT_INK : DOT)), LV_PART_MAIN);
-            lv_label_set_text(room.chip, word);
-            if (occupied) {
-              paint(room.chip, c(ACCENT), 0xFFFEFA);
-            } else {
-              paint(room.chip, c(NEUTRAL), c(MUTED));
-            }
-            const std::string when = room.since.empty() ? std::string("--")
-                : occupied ? "since " + room.since : room.since;
-            lv_label_set_text(room.time, when.c_str());
-          }
+      - lambda: tab5_panes::refresh_presence(id(panel_time).now());
       - script.execute: refresh_golden
 
   - id: refresh_alert
     then:
-      - lambda: |-
-          using namespace tab5_dashboard;
-          const auto &sink = id(kitchen_leak_source).state;
-          const auto &storage = id(storage_leak_source).state;
-          const auto &entrance = id(entrance_source).state;
-          const float battery = id(office_battery_source).state;
-          const char *alert = nullptr;
-          if (sink == "on") {
-            alert = "Water detected at the kitchen sink";
-          } else if (storage == "on") {
-            alert = "Water detected in the storage cabinet";
-          } else if (entrance == "on") {
-            alert = "Entrance Door open";
-          } else if (std::isfinite(battery) && battery <= 20) {
-            alert = "Office Door battery low";
-          } else if (!sink.empty() && !available(sink)) {
-            alert = "Kitchen sink leak detector offline";
-          } else if (!storage.empty() && !available(storage)) {
-            alert = "Storage leak detector offline";
-          }
-          if (alert != nullptr) {
-            lv_label_set_text(id(home_alert), alert);
-          }
-          lv_obj_set_hidden(id(home_alert_bar), alert == nullptr);
-
-          // Doors & Alerts: state chips, floor-plan markers and the attention count.
-          int attention = 0;
-          // Doors and windows: closed shows on the wall; an open door swings its leaf into the room.
-          auto contact = [&](const std::string &state, lv_obj_t *chip, std::initializer_list<lv_obj_t *> marks,
-                             lv_obj_t *leaf = nullptr, lv_obj_t *swing = nullptr) {
-            const bool open = state == "on";
-            Shade mark = DOT;
-            if (open) {
-              paint(chip, c(OPEN_CHIP), c(OPEN_INK));
-              mark = OPEN;
-              attention++;
-            } else if (state == "off") {
-              paint(chip, c(SAGE), c(ACCENT_INK));
-              mark = ACCENT;
-            } else {
-              paint(chip, c(NEUTRAL), c(MUTED));
-            }
-            const bool swung = open && leaf != nullptr;
-            for (auto *marker : marks) {
-              lv_obj_set_style_bg_color(marker, lv_color_hex(c(mark)), LV_PART_MAIN);
-              lv_obj_set_hidden(marker, swung);
-            }
-            if (leaf != nullptr) {
-              lv_obj_set_hidden(leaf, !swung);
-              lv_obj_set_hidden(swing, !swung);
-              lv_obj_set_style_bg_color(leaf, lv_color_hex(c(OPEN)), LV_PART_MAIN);
-              lv_obj_set_style_arc_color(swing, lv_color_hex(c(OPEN)), LV_PART_MAIN);
-            }
-          };
-          // Leak sensors: a leak and an offline sensor are different problems, with different words and colours.
-          auto leak = [&](const std::string &state, lv_obj_t *chip, lv_obj_t *marker, lv_obj_t *drop) {
-            Shade fill = NEUTRAL, border = DOT, ink = DOT;
-            if (state == "off") {
-              lv_label_set_text(chip, "Dry");
-              paint(chip, c(SAGE), c(ACCENT_INK));
-              fill = SAGE;
-              border = ink = ACCENT_INK;
-            } else if (state == "on") {
-              lv_label_set_text(chip, "Leak");
-              paint(chip, c(ALERT_INK), c(SURFACE));
-              fill = ALERT;
-              border = ink = ALERT_INK;
-              attention++;
-            } else if (!state.empty()) {
-              lv_label_set_text(chip, "Offline");
-              paint(chip, c(NEUTRAL), c(MUTED));
-              attention++;
-            } else {
-              paint(chip, c(NEUTRAL), c(MUTED));
-            }
-            lv_obj_set_style_bg_color(marker, lv_color_hex(c(fill)), LV_PART_MAIN);
-            lv_obj_set_style_border_color(marker, lv_color_hex(c(border)), LV_PART_MAIN);
-            lv_obj_set_style_image_recolor(drop, lv_color_hex(c(ink)), LV_PART_MAIN);
-          };
-          contact(entrance, id(entrance_door_state), {id(entrance_door_marker)}, id(entrance_door_leaf),
-                  id(entrance_door_swing));
-          contact(id(office_door_source).state, id(office_door_state), {id(office_door_marker)}, id(office_door_leaf),
-                  id(office_door_swing));
-          contact(id(office_window_source).state, id(office_window_state),
-                  {id(office_window_marker), id(office_window_marker2)});
-          contact(id(kitchen_window_source).state, id(kitchen_window_state), {id(kitchen_window_marker)});
-          leak(sink, id(kitchen_leak_state), id(kitchen_sink_marker), id(kitchen_sink_marker_drop));
-          leak(storage, id(storage_leak_state), id(storage_marker), id(storage_marker_drop));
-          if (std::isfinite(battery) && battery <= 20) {
-            paint(id(office_door_battery), c(ALERT), c(ALERT_INK));
-            attention++;
-          } else {
-            paint(id(office_door_battery), c(NEUTRAL), c(std::isfinite(battery) ? INK : MUTED));
-          }
-          if (attention > 0) {
-            lv_label_set_text(id(alerts_count), attention == 1 ? "1 needs attention"
-                                                               : str_sprintf("%d need attention", attention).c_str());
-          }
-          lv_obj_set_hidden(id(alerts_count), attention == 0);
+      - lambda: tab5_panes::refresh_alert();
       - script.execute: refresh_golden
 
   - id: update_power
     then:
-      - lambda: |-
-          using namespace tab5_dashboard;
-          struct Row {
-            float watts;
-            lv_obj_t *bar, *value, *name, *chip, *icon;
-          };
-          const auto &plugs = id(plug_states);
-          Row rows[] = {
-              {id(watts_tv_source).state, id(watts_tv_bar), id(watts_tv), id(watts_tv_name), id(watts_tv_chip), id(watts_tv_icon)},
-              {id(watts_server_source).state, id(watts_server_bar), id(watts_server), id(watts_server_name), id(watts_server_chip), id(watts_server_icon)},
-              {id(watts_hugo_source).state, id(watts_hugo_bar), id(watts_hugo), id(watts_hugo_name), id(watts_hugo_chip), id(watts_hugo_icon)},
-              {id(watts_mafalda_source).state, id(watts_mafalda_bar), id(watts_mafalda), id(watts_mafalda_name), id(watts_mafalda_chip), id(watts_mafalda_icon)},
-              {id(watts_printer_source).state, id(watts_printer_bar), id(watts_printer), id(watts_printer_name), id(watts_printer_chip), id(watts_printer_icon)},
-          };
-          float total = 0, peak = 0;
-          bool any = false;
-          for (const auto &row : rows) {
-            if (std::isfinite(row.watts)) {
-              total += row.watts;
-              peak = std::max(peak, row.watts);
-              any = true;
-            }
-          }
-          for (size_t i = 0; i < 5; i++) {
-            const auto &row = rows[i];
-            const bool off = plugs[i] == "off";
-            const bool known = std::isfinite(row.watts);
-            const bool active = !off && known && row.watts >= 0.5f;
-            lv_label_set_text(row.value, off ? "Off" : known ? str_sprintf("%.0f W", row.watts).c_str() : "--");
-            lv_bar_set_value(row.bar, active && peak > 0 ? std::lround(row.watts * 100 / peak) : 0, LV_ANIM_OFF);
-            const auto ink = lv_color_hex(c(active ? INK : MUTED));
-            lv_obj_set_style_text_color(row.value, ink, LV_PART_MAIN);
-            lv_obj_set_style_text_color(row.name, ink, LV_PART_MAIN);
-            lv_obj_set_style_bg_color(row.chip, lv_color_hex(c(active ? WARM_CHIP : NEUTRAL)), LV_PART_MAIN);
-            lv_obj_set_style_image_recolor(row.icon, lv_color_hex(c(active ? WARM_INK : MUTED)), LV_PART_MAIN);
-          }
-          lv_label_set_text(id(watts_total), any ? str_sprintf("%.0f W", total).c_str() : "--");
+      - lambda: tab5_panes::update_power();
 
 # Until a forecast arrives, keep asking Home Assistant (the automation answers refresh_info).
 interval:
