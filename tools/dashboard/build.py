@@ -3,7 +3,7 @@ import json
 
 import yaml
 
-from . import festive, golden, sky, vector
+from . import festive, golden, scene, sky, vector
 from .panes import PANES, dialogs
 from .theme import DARK, LIGHT, ROLES, hex_literal
 
@@ -49,33 +49,7 @@ def dump(widgets):
     return yaml.safe_dump(widgets, sort_keys=False, allow_unicode=True, width=120)
 
 
-def golden_poses():
-    lines = []
-    for i, (pose, (_, _, order, ms)) in enumerate(golden.POSES.items()):
-        sets = ' '.join(f'frames[{k}] = id(img_golden_{pose}_{f})->get_lv_image_dsc();' for k, f in enumerate(order))
-        hat = golden.HAT[pose]  # the top of the head in hero pixels from the frame's corner, and the tilt
-        hx, hy, deg = (round((hat[0] + 10) * golden.SCALE), round(hat[1] * golden.SCALE), hat[2]) if hat else (-1, 0, 0)
-        lines.append(f'          {"else " if i else ""}if (pose == "{pose}") {{ {sets} n = {len(order)}; ms = {ms}; '
-                     f'id(hat_x) = {hx}; id(hat_y) = {hy}; id(hat_deg) = {deg}; }}')
-    return '\n'.join(lines)
-
-
 def dashboard_ui():
-    _, _, order, ms = golden.POSES['circling']
-    circling_ms = ms * len(order)
-    attach_lines = '\n'.join(f'          tab5_art::attach(id(art_{n}), tab5_art::{n});' for n in vector.ARTS)
-    sky_subs = '\n'.join(f'  sky_{k}: "{v}"' for k, v in dict(
-        sun_x=sky.SUN['clear'][0], sun_y=sky.SUN['clear'][1], sun_r=sky.SUN['clear'][2], part_x=sky.SUN['part'][0],
-        part_y=sky.SUN['part'][1], part_r=sky.SUN['part'][2], text_right=sky.EDGE[0] - 10,
-        day_sky=f'0x{sky.SKY["day"]:06X}', night_sky=f'0x{sky.SKY["night"]:06X}',
-        xmas_wires=len(sky.xmas()[0]), xmas_bulbs=len(sky.xmas()[1]),
-        fest_bursts=festive.FIREWORKS, fest_sparks=festive.SPARKS, fest_burst_r=festive.BURST_R,
-        fest_spark=festive.SPARK, fest_spark_fall=festive.SPARK_FALL,
-        fest_lanterns=festive.LANTERNS, fest_bats=festive.BATS, fest_hat_w=festive.HAT[0], fest_hat_h=festive.HAT[1],
-        fest_zones=', '.join(f'{{{x0}, {y0}, {x1}, {y1}}}' for x0, y0, x1, y1 in festive.BURST_ZONES),
-        fest_colours=', '.join(f'0x{c:06X}' for c in festive.FIREWORK_COLOURS)).items())
-    spot_list = [spot for spot, weight in golden.NIGHT_SPOTS.items() for _ in range(weight)]
-    spots = ', '.join(f'"{spot}"' for spot in spot_list)
     fonts = '\n'.join(f'  - {{id: {i}, file: {OUTFIT % w}, size: {s}, bpp: 4'
                       + ('' if x.startswith(', glyphs') else ', glyphs: ' + ('&glyphs ["' + GLYPHS + '"]' if n == 0 else '*glyphs'))
                       + f'{x}}}' for n, (i, s, w, x) in enumerate(FONTS))
@@ -88,14 +62,6 @@ def dashboard_ui():
     return f'''# {NOTICE}
 substitutions:
   images: images
-  golden_circling_ms: "{circling_ms}"
-{sky_subs}
-
-globals:
-  # Yoshi's sleeping spot tonight (golden_new_spot picks it; dashboard-state plays it at night).
-  - id: golden_night_pose
-    type: std::string
-    initial_value: '"asleep"'
 
 font:
 {fonts}
@@ -128,38 +94,11 @@ script:
           lv_obj_report_style_change(nullptr);
       - script.execute: repaint_dynamic
 
-  # Yoshi's pose on the Home hero: his frames in playback order (tools/dashboard/golden.py).
-  - id: golden_new_spot
+  # The Home scene's widgets and pictures for packages/scene.h, and the shapes' draw callbacks (dashboard-art.h).
+  - id: bind_scene
     then:
       - lambda: |-
-          static const char *const SPOTS[] = {{{spots}}};
-          id(golden_night_pose) = SPOTS[random_uint32() % {len(spot_list)}];
-
-  # Illustrations drawn from shapes (dashboard-art.h): each object gets its draw callback once, at boot.
-  - id: attach_art
-    then:
-      - lambda: |-
-{attach_lines}
-
-  - id: set_golden_pose
-    parameters:
-      pose: string
-    then:
-      - lambda: |-
-          static const void *frames[{max(len(o) for _, _, o, _ in golden.POSES.values())}];
-          static std::string shown;
-          size_t n = 0;
-          uint32_t ms = 0;
-          if (pose == shown) return;
-{golden_poses()}
-          else return;
-          shown = pose;
-          auto *dog = (lv_obj_t *) id(golden);
-          lv_animimg_set_src(dog, frames, n);
-          lv_animimg_set_duration(dog, ms * n);
-          lv_animimg_set_repeat_count(dog, LV_ANIM_REPEAT_INFINITE);
-          lv_animimg_start(dog);
-      - script.execute: place_hat
+{scene.bind_lines()}
 '''
 
 
@@ -206,4 +145,5 @@ def files():
             'packages/panes/definitions.yaml': page_list(pages),
             'packages/dashboard-ui.yaml': dashboard_ui(),
             'packages/dashboard-theme.h': theme_header(),
-            'packages/dashboard-art.h': vector.header()}
+            'packages/dashboard-art.h': vector.header(),
+            'packages/dashboard-scene.h': scene.header()}

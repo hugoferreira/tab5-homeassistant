@@ -37,3 +37,18 @@ Call them from Home Assistant (**Developer tools › Actions**, `esphome.m5stack
 - **`Partial redraw`** (from the display, every 64 updates): the update rate, the share of the screen rotated and in how many rectangles, the rotation time, and the time spent waiting for the panel.
 
 It also sets the logger to debug level, which costs some CPU itself, so turn it off again afterwards. [Performance](performance.md) has the latest measurements.
+
+## Device scripts
+
+[`tools/device/`](../tools/device/) drives these actions over the ESPHome API (it needs `aioesphomeapi` and Pillow, reads the API key from `secrets.yaml`, and takes the address from `TAB5_HOST`):
+
+| Script | Use |
+|---|---|
+| `doc_shots.py <outdir> kind:tod:value …` | The weather and festivity crops in `docs/` (`sky:day:rainy`, `fest:night:nye`) |
+| `pane_shots.py <outdir> Theme:page …` | Whole-pane captures for the README |
+| `fest_shots.py tod:fest …` | Full screenshots of festivities in the temporary folder |
+| `panel_check.py` | Compares what LVGL drew with what the panel shows |
+| `burst_frames.py` | Consecutive frames of a firework burst |
+| `profile.py name:sleep:page:fest:night` | Runs `profile.yaml` in a given state and prints the CPU shares |
+
+Run them from the repository root, with the screenshot package in the firmware.

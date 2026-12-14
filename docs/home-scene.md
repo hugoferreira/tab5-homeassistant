@@ -2,6 +2,14 @@
 
 The hero card on Home is an illustrated scene: a house in a green valley, pines on the hills, and Yoshi, our golden retriever, by the door. It follows the sun, the weather, what the house's sensors report and the calendar. Everything here is drawn on the panel from a few pictures and plain LVGL shapes; the geometry lives in [`tools/dashboard/sky.py`](../tools/dashboard/sky.py), Yoshi in [`tools/dashboard/golden.py`](../tools/dashboard/golden.py) and the festivities in [`tools/dashboard/festive.py`](../tools/dashboard/festive.py) (see [Festivities](festivities.md)). [`images/render.py`](../images/render.py) draws the pictures from the same numbers that place them.
 
+## Code layout
+
+- **Numbers** (positions, colours, opacities, poses, festivity dates and sizes) live only in the Python modules above. `tools/lay_out_panes.py` writes them into `packages/dashboard-scene.h` as C++ constants, and writes a `bind_scene` script that hands the scene the ESPHome widget and picture ids listed in [`tools/dashboard/scene.py`](../tools/dashboard/scene.py).
+- **Behaviour** lives in [`packages/scene.h`](../packages/scene.h) (namespace `tab5_scene`): which layers show for the sun, the weather and the date, Yoshi's poses and hat, the animations and the update screen. It holds the scene's state in one struct instead of ESPHome globals.
+- **Wiring** lives in [`packages/scene.yaml`](../packages/scene.yaml): the scripts and intervals that call into `scene.h`. Sensors call `update_scene` or `tab5_scene::set_weather`.
+
+To change how something looks, edit the Python and regenerate; to change when or how it moves, edit `scene.h`. A new widget the scene drives gets an entry in `scene.py`'s `WIDGETS`.
+
 ## Layers
 
 The scene is composed back to front, so each layer can change without redrawing the others into new pictures:

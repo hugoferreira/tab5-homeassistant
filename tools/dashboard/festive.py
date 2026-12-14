@@ -15,8 +15,10 @@ import math
 
 from . import sky
 
-# Index order matches the Fest enum in dashboard-state.yaml.
+# In this order in the firmware's Fest enum (dashboard-scene.h, generated), and the names debug_festivity takes.
 NAMES = ['none', 'nye', 'newyear', 'saojoao', 'easter', 'halloween', 'bonfire', 'valentine']
+HATS = {'nye': 'party', 'newyear': 'party', 'halloween': 'witch'}  # Yoshi's hat on those days
+WALL = {'day': 0xFFFEFA, 'night': 0xCFC9B4}  # the house's wall, for the bars of Halloween's orange windows
 
 # ------------------------------------------------------------------ fireworks (behind the landscape)
 FIREWORKS = 6          # burst slots; the volley uses all of them, an ordinary night two or three

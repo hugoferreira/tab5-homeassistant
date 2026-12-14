@@ -44,6 +44,23 @@ FOG = [(0, 360, 80), (360, 344, 280), (400, 390, 240), (0, 410, 80), (380, 440, 
 LAND_Y = 236
 LAND_SPLIT = 384
 SKY = {'day': 0x22523D, 'night': 0x13233A}
+
+# Colours the panel gives the weather (dashboard-scene.h), by day and by night. Clouds come in four greys: pale
+# when it is only cloudy, darker for rain and darkest for a storm. Rain, snow and storms also tint the sky and the
+# landscape: (colour, opacity 0-255) mixed over them.
+TINTS = {
+    'day': dict(pale=0xE3ECE0, mid=0xC9D5CC, dark=0xA9B7AE, heavy=0x7E8C85, rain=0x9FC3E6, fog=0xE3ECE0,
+                snow_cover=0xFFFEFA, puddle=0x9FC3E6),
+    'night': dict(pale=0x3A4D66, mid=0x30425A, dark=0x27384E, heavy=0x26364A, rain=0x6F8FB5, fog=0xC9D2D8,
+                  snow_cover=0xC9D2D8, puddle=0x4E6E96),
+}
+SHADES = {  # weather -> {time of day: (colour, opacity)}
+    'rain': {'day': (0x4A5A63, 97), 'night': (0x050B14, 77)},
+    'snow': {'day': (0xE6EDF0, 31), 'night': (0xC9D2D8, 20)},
+    'storm': {'day': (0x1E2830, 122), 'night': (0x000000, 102)},
+}
+SNOWFLAKES, BOLT_COLOUR = 0xFFFEFA, 0xF0C75E
+OPACITY = dict(far_cloud=166, fog_cloud=217, rain=191, snow=230)  # 0-255
 STAR_COVER_H = 304  # the stars lie above this line
 
 # Night stars: small discs, hidden by clouds. (x, y, diameter, opacity 0-255)

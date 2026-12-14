@@ -44,7 +44,7 @@ text_sensor:
     entity_id: sun.sun
     internal: true
     on_value:
-      - script.execute: update_daylight
+      - script.execute: update_scene
       - script.execute: apply_theme_mode
       - if:
           condition:
@@ -60,8 +60,7 @@ text_sensor:
       - lambda: |-
           const auto text = tab5_dashboard::weather_text(x);
           tab5_dashboard::set_text({id(outside_condition), id(fc_condition)}, text.c_str());
-          id(sky_state) = x;
-      - script.execute: update_sky
+          tab5_scene::set_weather(x);
       - script.execute: {id: update_connection, online: true}
 
   - platform: homeassistant

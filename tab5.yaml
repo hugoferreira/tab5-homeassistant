@@ -17,6 +17,7 @@ packages:
   dashboard: !include packages/dashboard-ui.yaml
   dashboard_entities: !include packages/dashboard-entities.yaml
   dashboard_state: !include packages/dashboard-state.yaml
+  scene: !include packages/scene.yaml
   audio: !include packages/audio.yaml
   backlight: !include packages/backlight.yaml
   # Debug only: screen captures over HTTP (off until the Screenshot server switch is on).

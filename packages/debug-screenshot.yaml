@@ -43,21 +43,20 @@ api:
       variables:
         pose: string
       then:
-        - lambda: id(set_golden_pose)->execute(pose);
+        - lambda: tab5_scene::set_pose(pose.c_str());
     # The Home hero's sky for a Home Assistant weather state ("rainy", "fog", …) until the weather changes.
     - action: debug_sky
       variables:
         state: string
       then:
-        - lambda: id(sky_state) = state;
-        - script.execute: update_sky
+        - lambda: tab5_scene::set_weather(state);
     # Home's day or night art regardless of the sun (-1 follows the sun again, 0 day, 1 night).
     - action: debug_daylight
       variables:
         mode: int
       then:
-        - lambda: id(daylight_override) = mode;
-        - script.execute: update_daylight
+        - lambda: tab5_scene::s.daylight_override = mode;
+        - script.execute: update_scene
     # The update screen with a sample progress, or hidden again with an empty text.
     - action: debug_update_screen
       variables:
@@ -71,18 +70,13 @@ api:
       variables:
         mode: int
       then:
-        - lambda: id(xmas_override) = mode;
-        - script.execute: update_xmas
+        - lambda: tab5_scene::s.xmas_override = mode;
+        - script.execute: update_scene
     # A festivity regardless of the date: nye, newyear, saojoao, easter, halloween, bonfire, valentine, none,
     # or empty to follow the calendar again.
     - action: debug_festivity
       variables:
         name: string
       then:
-        - lambda: |-
-            static const char *names[] = {"none", "nye", "newyear", "saojoao", "easter", "halloween", "bonfire", "valentine"};
-            id(festivity_override) = -1;
-            for (int i = 0; i < 8; i++) {
-              if (name == names[i]) id(festivity_override) = i;
-            }
-        - script.execute: update_festivity
+        - lambda: tab5_scene::s.fest_override = tab5_scene::festivity_named(name);
+        - script.execute: update_scene

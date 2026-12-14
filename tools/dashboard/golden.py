@@ -6,6 +6,7 @@ COAT, SHADE, INK, MARK, TONGUE, WATER, BELLY = ('#E9CC93', '#D3AE6C', '#2B2219',
                                                '#F4E2BC')
 VIEWBOX = '-10 0 80 60'
 SCALE = 1.6   # on the Home hero: 128 × 96 px, beside the door of the 3x house
+NIGHT_DARKEN = 38  # after sunset Yoshi (and his hat) are recoloured black at this opacity, 0-255
 
 
 def e(cx, cy, rx, ry, fill=COAT, rot=None):

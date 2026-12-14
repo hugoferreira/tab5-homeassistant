@@ -1,0 +1,73 @@
+# The Home scene (packages/scene.h): day and night, weather, Christmas lights, festivities, Yoshi and the
+# motion of fireworks, lanterns and bats. Its numbers come from dashboard-scene.h, generated from
+# tools/dashboard/{sky,festive,golden}.py; bind_scene (generated) hands it the widgets at boot.
+esphome:
+  includes: [dashboard-scene.h, scene.h]
+
+script:
+  # Day or night, tonight's moon, the weather, the calendar and Yoshi: on a change of sun, each minute and from
+  # the debug actions.
+  - id: update_scene
+    then:
+      - lambda: |-
+          tab5_scene::update(id(sun_state).state == "below_horizon", tab5_scene::date_of(id(panel_time).now()));
+      - script.execute: refresh_golden
+
+  - id: refresh_golden
+    then:
+      - lambda: |-
+          const bool night = id(sun_state).state == "below_horizon";
+          tab5_scene::refresh_yoshi({id(bedroom_presence).state || id(living_presence).state, night,
+                                     id(kitchen_leak_source).state == "on" || id(storage_leak_source).state == "on",
+                                     id(entrance_source).state == "on", id(sun_state).has_state()});
+          if (night && !id(golden_night).is_running()) id(golden_night)->execute();
+
+  # At night Yoshi sleeps in a spot picked at random (golden.NIGHT_SPOTS) and every 15-45 minutes wakes, circles
+  # and settles into a new one.
+  - id: golden_night
+    mode: single
+    then:
+      - lambda: tab5_scene::new_night_spot();
+      - script.execute: refresh_golden
+      - while:
+          condition:
+            lambda: return id(sun_state).state == "below_horizon";
+          then:
+            - delay: !lambda return 15 * 60 * 1000 + random_uint32() % (30 * 60 * 1000);
+            - script.execute: golden_shuffle
+            - script.wait: golden_shuffle
+
+  - id: golden_shuffle
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: return id(sun_state).state == "below_horizon";
+          then:
+            - lambda: tab5_scene::s.night_pose = "circling";
+            - script.execute: refresh_golden
+            - delay: !lambda return tab5_scene::CIRCLING_MS;
+            - lambda: tab5_scene::new_night_spot();
+            - script.execute: refresh_golden
+
+  - id: place_weather_text
+    then:
+      - lambda: tab5_scene::place_weather_text();
+
+  - id: show_update_screen
+    parameters:
+      message: string
+    then:
+      - lambda: tab5_scene::show_update_screen(message.c_str());
+
+interval:
+  - interval: 80ms
+    then:
+      - lambda: tab5_scene::animate(tab5_scene::date_of(id(panel_time).now()), id(sleep_mode).state);
+  - interval: 800ms
+    then:
+      - lambda: tab5_scene::twinkle(id(sleep_mode).state);
+  # Ends Yoshi's short poses (greeting, stretch) on time.
+  - interval: 5s
+    then:
+      - script.execute: refresh_golden

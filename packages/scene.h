@@ -1,0 +1,411 @@
+// The Home scene's behaviour: day and night, the weather in the sky, Christmas lights, festivities, Yoshi's
+// poses and hats, and the animation of fireworks, lanterns and bats. The numbers and the widgets come from
+// dashboard-scene.h (generated from tools/dashboard/sky.py, festive.py and golden.py); packages/scene.yaml
+// calls these functions from sensors, timers and debug actions.
+#pragma once
+
+#include <cmath>
+#include <cstring>
+#include <string>
+
+#include "esphome/core/hal.h"
+#include "esphome/core/helpers.h"
+#include "lvgl.h"
+#include "dashboard-scene.h"
+
+namespace tab5_scene {
+
+// Home Assistant's weather states fall into seven skies.
+enum class Sky : uint8_t { NONE, CLEAR, PART, CLOUD, RAIN, SNOW, FOG, STORM };
+
+inline Sky sky_of(const std::string &state) {
+  if (state == "sunny" || state == "clear-night" || state == "windy") return Sky::CLEAR;
+  if (state == "partlycloudy") return Sky::PART;
+  if (state == "cloudy" || state == "windy-variant" || state == "exceptional") return Sky::CLOUD;
+  if (state == "rainy" || state == "pouring" || state == "hail") return Sky::RAIN;
+  if (state == "snowy" || state == "snowy-rainy") return Sky::SNOW;
+  if (state == "fog") return Sky::FOG;
+  if (state == "lightning" || state == "lightning-rainy") return Sky::STORM;
+  return Sky::NONE;
+}
+
+// The local date and time, or valid = false before the clock is set.
+struct Date {
+  bool valid{false};
+  int year{0}, month{0}, day{0}, hour{0}, minute{0};
+  int64_t timestamp{0};
+};
+
+template<typename Time> Date date_of(const Time &t) {  // from ESPHome's time (ESPTime)
+  return t.is_valid() ? Date{true, t.year, t.month, t.day_of_month, t.hour, t.minute, static_cast<int64_t>(t.timestamp)} : Date{};
+}
+
+struct State {
+  bool drawn{false};
+  bool night{false};
+  int moon{-1};  // tonight's phase, 0 new … 4 full … 7
+  Sky sky{Sky::NONE};
+  int fest{NONE};
+  int fest_override{-1}, xmas_override{-1}, daylight_override{-1};  // debug: -1 follows the calendar or the sun
+  const Pose *pose{nullptr};
+  const char *night_pose{"asleep"};  // tonight's sleeping spot, or "circling" while he changes it
+};
+inline State s;
+
+inline void show(lv_obj_t *obj, bool on) { lv_obj_set_hidden(obj, !on); }
+
+inline void tint(lv_obj_t *obj, uint32_t colour, lv_opa_t opa = LV_OPA_COVER) {
+  lv_obj_set_style_image_recolor(obj, lv_color_hex(colour), LV_PART_MAIN);
+  lv_obj_set_style_image_opa(obj, opa, LV_PART_MAIN);
+}
+
+inline void darken_at_night(lv_obj_t *obj) {
+  lv_obj_set_style_image_recolor(obj, lv_color_black(), LV_PART_MAIN);
+  lv_obj_set_style_image_recolor_opa(obj, s.night ? NIGHT_DARKEN : LV_OPA_TRANSP, LV_PART_MAIN);
+}
+
+// Days since the new moon of 2000-01-06 18:14 UTC, over the mean synodic month, in eighths.
+inline int moon_phase(int64_t timestamp) {
+  constexpr double SYNODIC = 29.530588853;
+  const double days = (static_cast<double>(timestamp) - 947182440.0) / 86400.0;
+  const double age = std::fmod(std::fmod(days, SYNODIC) + SYNODIC, SYNODIC);
+  return static_cast<int>(std::floor(age / SYNODIC * 8.0 + 0.5)) % 8;
+}
+
+// ------------------------------------------------------------------ Yoshi
+inline void place_hat() {
+  lv_obj_t *hat = w.hat;
+  const Hat which = s.fest < FEST_COUNT ? HAT_OF[s.fest] : HAT_NONE;
+  if (which == HAT_NONE || s.pose == nullptr || s.pose->hat_x < 0) {
+    show(hat, false);
+    return;
+  }
+  lv_image_set_src(hat, which == HAT_PARTY ? pic.hat_party : pic.hat_witch);
+  lv_obj_set_pos(hat, lv_obj_get_x(w.yoshi) + s.pose->hat_x - HAT_W / 2, lv_obj_get_y(w.yoshi) + s.pose->hat_y - HAT_H + 3);
+  lv_image_set_pivot(hat, HAT_W / 2, HAT_H);
+  lv_image_set_rotation(hat, s.pose->hat_deg * 10);
+  darken_at_night(hat);
+  show(hat, true);
+}
+
+// Plays a pose (golden.POSES) unless it is already playing.
+inline void set_pose(const char *name) {
+  for (int p = 0; p < POSE_COUNT; p++) {
+    const Pose &pose = POSES[p];
+    if (std::strcmp(pose.name, name) != 0) continue;
+    if (s.pose == &pose) return;
+    static const void *frames[MAX_FRAMES];
+    for (int k = 0; k < pose.frames; k++) frames[k] = pic.frames[p][pose.order[k]];
+    s.pose = &pose;
+    lv_animimg_set_src(w.yoshi, frames, pose.frames);
+    lv_animimg_set_duration(w.yoshi, pose.ms * pose.frames);
+    lv_animimg_set_repeat_count(w.yoshi, LV_ANIM_REPEAT_INFINITE);
+    lv_animimg_start(w.yoshi);
+    place_hat();
+    return;
+  }
+}
+
+// What the house is doing, for Yoshi's pose.
+struct Senses {
+  bool home, night, leak, entrance_open, sun_known;
+};
+
+// Most pressing first: a leak, the entrance open, someone just arrived (30 s), sunrise (a stretch), night (tonight's
+// spot), someone home (lying down), else sitting by the door.
+inline void refresh_yoshi(const Senses &now) {
+  static uint32_t happy_until = 0, stretch_until = 0;
+  static bool was_home = false, was_night = true;
+  const uint32_t ms = esphome::millis();
+  const bool settled = ms > 60000;  // no greeting for states restored at boot
+  if (now.home && !was_home && settled) happy_until = ms + 30000;
+  if (!now.night && was_night && settled && now.sun_known) stretch_until = ms + 6000;
+  was_home = now.home;
+  was_night = now.night;
+  set_pose(now.leak ? "sniffing"
+           : now.entrance_open ? "alert"
+           : static_cast<int32_t>(happy_until - ms) > 0 ? "happy"
+           : static_cast<int32_t>(stretch_until - ms) > 0 ? "stretch"
+           : now.night ? s.night_pose
+           : now.home ? "lying" : "awake");
+}
+
+inline void new_night_spot() { s.night_pose = NIGHT_SPOTS[esphome::random_uint32() % NIGHT_SPOT_COUNT]; }
+
+// ------------------------------------------------------------------ the sky
+inline void update_sky() {
+  const bool night = s.night;
+  const Sky sky = s.sky;
+  const Tints &t = night ? TINTS_NIGHT : TINTS_DAY;
+  // The moon goes behind the clouds on a cloudy night and is hidden by rain, snow and storms.
+  show(w.moon, night && s.moon >= 0 && (sky == Sky::CLEAR || sky == Sky::PART || sky == Sky::CLOUD ||
+                                        sky == Sky::FOG || sky == Sky::NONE));
+  show(w.stars, night && (sky == Sky::NONE || sky == Sky::CLEAR || sky == Sky::PART));
+  // Rain, snow and storms tint the sky and the landscape; the weather, the land's snow, puddles and Yoshi stay crisp.
+  const Shade shade = sky == Sky::RAIN ? SHADE_RAIN[night] : sky == Sky::SNOW ? SHADE_SNOW[night]
+                      : sky == Sky::STORM ? SHADE_STORM[night] : Shade{0, LV_OPA_TRANSP};
+  lv_obj_set_style_bg_color(w.sky, lv_color_mix(lv_color_hex(shade.colour), lv_color_hex(night ? SKY_NIGHT : SKY_DAY),
+                                                shade.opa), LV_PART_MAIN);
+  for (lv_obj_t *land : w.land) {
+    lv_obj_set_style_image_recolor(land, lv_color_hex(shade.colour), LV_PART_MAIN);
+    lv_obj_set_style_image_recolor_opa(land, shade.opa, LV_PART_MAIN);
+  }
+  const bool sun = !night && (sky == Sky::CLEAR || sky == Sky::PART || sky == Sky::FOG);
+  show(w.sun, sun);
+  show(w.halo, !night && sky == Sky::CLEAR);
+  if (sun) {
+    const Disc &d = sky == Sky::PART ? SUN_PART : SUN_CLEAR;
+    lv_obj_set_pos(w.sun, lv_obj_get_x(w.sky) + d.cx - d.r, lv_obj_get_y(w.sky) + d.cy - d.r);
+    lv_obj_set_size(w.sun, 2 * d.r, 2 * d.r);
+    lv_obj_set_style_radius(w.sun, d.r, LV_PART_MAIN);
+  }
+  show(w.cloud_back, sky == Sky::CLOUD || sky == Sky::RAIN || sky == Sky::SNOW || sky == Sky::STORM);
+  show(w.cloud_front, sky >= Sky::PART);
+  show(w.cloud_far, sky == Sky::PART || sky == Sky::CLOUD);
+  tint(w.cloud_back, sky == Sky::STORM ? t.heavy : sky == Sky::RAIN ? t.dark : t.mid);
+  tint(w.cloud_front, sky == Sky::STORM ? t.dark : sky == Sky::RAIN ? t.mid : t.pale,
+       sky == Sky::FOG ? OPA_FOG_CLOUD : LV_OPA_COVER);
+  tint(w.cloud_far, t.pale, OPA_FAR_CLOUD);
+  show(w.rain, sky == Sky::RAIN || sky == Sky::STORM);
+  tint(w.rain, t.rain, OPA_RAIN);
+  show(w.snow, sky == Sky::SNOW);
+  tint(w.snow, SNOWFLAKES, OPA_SNOW);
+  show(w.bolt, sky == Sky::STORM);
+  tint(w.bolt, BOLT);
+  for (lv_obj_t *band : w.fog) {
+    show(band, sky == Sky::FOG);
+    lv_obj_set_style_bg_color(band, lv_color_hex(t.fog), LV_PART_MAIN);
+  }
+  show(w.roof_snow, sky == Sky::SNOW);
+  tint(w.roof_snow, t.snow_cover);
+  for (lv_obj_t *cover : w.pine_snow) {
+    show(cover, sky == Sky::SNOW);
+    tint(cover, t.snow_cover);
+  }
+  for (lv_obj_t *puddle : w.puddles) {
+    show(puddle, sky == Sky::RAIN || sky == Sky::STORM);
+    lv_obj_set_style_bg_color(puddle, lv_color_hex(t.puddle), LV_PART_MAIN);
+  }
+}
+
+inline void set_weather(const std::string &state) {
+  s.sky = sky_of(state);
+  if (s.drawn) update_sky();
+}
+
+// ------------------------------------------------------------------ the calendar
+inline bool is_easter(int y, int m, int d) {  // Sunday by the anonymous Gregorian algorithm, and the Monday after
+  const int a = y % 19, b = y / 100, c = y % 100, h = (19 * a + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30;
+  const int l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7, q = (a + 11 * h + 22 * l) / 451;
+  const int em = (h + l - 7 * q + 114) / 31, ed = (h + l - 7 * q + 114) % 31 + 1;
+  return (m == em && d == ed) || (em == 3 && ed == 31 ? m == 4 && d == 1 : m == em && d == ed + 1);
+}
+
+inline int festivity_on(const Date &d) {
+  if (!d.valid) return NONE;
+  const int m = d.month, day = d.day;
+  return m == 12 && day == 31 ? NYE : m == 1 && day == 1 ? NEWYEAR : m == 6 && (day == 23 || day == 24) ? SAOJOAO
+         : is_easter(d.year, m, day) ? EASTER : m == 10 && day == 31 ? HALLOWEEN : m == 11 && day == 5 ? BONFIRE
+         : m == 2 && day == 14 ? VALENTINE : NONE;
+}
+
+inline int festivity_named(const std::string &name) {  // for debug_festivity: -1 for the calendar
+  for (int i = 0; i < FEST_COUNT; i++)
+    if (name == FEST_NAMES[i]) return i;
+  return -1;
+}
+
+inline void update_festivity(const Date &d) {
+  const int fest = s.fest_override >= 0 ? s.fest_override : festivity_on(d);
+  const bool night = s.night;
+  s.fest = fest;
+  show(w.fireworks, night && (fest == NYE || fest == NEWYEAR || fest == BONFIRE));
+  show(w.lanterns, night && fest == SAOJOAO);
+  show(w.bats, night && fest == HALLOWEEN);
+  show(w.saojoao, fest == SAOJOAO);
+  show(w.easter, fest == EASTER);
+  show(w.halloween, fest == HALLOWEEN);
+  show(w.bonfire, night && fest == BONFIRE);
+  show(w.valentine, fest == VALENTINE);
+  show(w.newyear, fest == NEWYEAR);
+  // Halloween: the pumpkin is lit and glows at night; the bars of the orange windows take the wall's colour.
+  lv_image_set_src(w.pumpkin, night ? pic.pumpkin_lit : pic.pumpkin);
+  show(w.pumpkin_glow, night);
+  show(w.bonfire_glow, night);
+  for (lv_obj_t *bar : w.window_bars) lv_obj_set_style_bg_color(bar, lv_color_hex(night ? WALL_NIGHT : WALL_DAY), LV_PART_MAIN);
+  lv_label_set_text(w.year, esphome::str_sprintf("%d", d.valid ? d.year : 2027).c_str());
+  place_hat();
+}
+
+inline void update_xmas(const Date &d) {
+  show(w.xmas, s.xmas_override >= 0 ? s.xmas_override == 1 : d.valid && d.month == 12 && d.day <= 30);
+}
+
+// Day or night, tonight's moon, the weather and the calendar: call on a change of sun, each minute and from debug.
+inline void update(bool night_by_sun, const Date &d) {
+  if (w.sky == nullptr) return;  // before bind_scene
+  const bool night = s.daylight_override >= 0 ? s.daylight_override == 1 : night_by_sun;
+  const int moon = d.valid ? moon_phase(d.timestamp) : s.moon;
+  if (!s.drawn || night != s.night || moon != s.moon) {
+    s.drawn = true;
+    s.night = night;
+    s.moon = moon;
+    for (int i = 0; i < 3; i++) lv_image_set_src(w.land[i], night ? pic.land_night[i] : pic.land_day[i]);
+    if (moon >= 0) lv_image_set_src(w.moon, pic.moon[moon]);
+    darken_at_night(w.yoshi);
+  }
+  update_sky();
+  update_xmas(d);
+  update_festivity(d);
+}
+
+// ------------------------------------------------------------------ text, update screen
+// The condition and forecast lines start right of the temperature, however wide it is, and stop short of the rain.
+inline void place_weather_text() {
+  lv_obj_update_layout(w.temperature);
+  const int32_t left = lv_obj_get_x(w.temperature) + lv_obj_get_width(w.temperature) + 36;
+  const int32_t right = lv_obj_get_x(w.sky) + TEXT_RIGHT;
+  for (lv_obj_t *line : {w.condition, w.forecast}) {
+    lv_obj_set_x(line, left);
+    lv_obj_set_width(line, right - left);
+  }
+}
+
+// Yoshi asleep at 3x on black with the progress underneath, drawn at once: the loop that would normally draw it
+// is busy writing flash.
+inline void show_update_screen(const char *message) {
+  show(w.update_screen, true);
+  lv_image_set_scale(w.update_yoshi, 768);
+  lv_image_set_antialias(w.update_yoshi, true);
+  lv_label_set_text(w.update_progress, message);
+  lv_refr_now(nullptr);
+}
+
+// ------------------------------------------------------------------ motion
+// Each firework burst is one object; this draws its sparks for the burst's age, so a tick changes a number and
+// invalidates one object instead of moving a dozen.
+struct Burst {
+  int age, wait;
+  bool live;
+  uint32_t colour;
+  float spin;
+};
+inline constexpr int BURST_LIFE = 18;  // ticks of 80 ms
+inline Burst bursts[BURSTS];
+
+inline void draw_burst(lv_event_t *event) {
+  const auto *b = static_cast<const Burst *>(lv_event_get_user_data(event));
+  if (!b->live) return;
+  lv_area_t box;
+  lv_obj_get_coords(lv_event_get_target_obj(event), &box);
+  const float t = static_cast<float>(b->age) / BURST_LIFE, r = BURST_R * (1.0f - (1.0f - t) * (1.0f - t));
+  const int cx = box.x1 + BURST_R + SPARK, cy = box.y1 + BURST_R + SPARK + static_cast<int>(SPARK_FALL * t * t);
+  lv_draw_rect_dsc_t spark;
+  lv_draw_rect_dsc_init(&spark);
+  spark.bg_color = lv_color_hex(b->colour);
+  spark.bg_opa = static_cast<lv_opa_t>(t < 0.55f ? 255.0f : 255 * (1.0f - t) / 0.45f);
+  spark.radius = LV_RADIUS_CIRCLE;
+  for (int k = 0; k < SPARKS; k++) {
+    const float angle = 6.2832f * k / SPARKS + b->spin;
+    lv_area_t at;
+    at.x1 = cx + static_cast<int>(r * cosf(angle)) - SPARK / 2;
+    at.y1 = cy + static_cast<int>(r * sinf(angle)) - SPARK / 2;
+    at.x2 = at.x1 + SPARK - 1;
+    at.y2 = at.y1 + SPARK - 1;
+    lv_draw_rect(lv_event_get_layer(event), &spark, &at);
+  }
+}
+
+inline int rnd(int n) { return static_cast<int>(esphome::random_uint32() % n); }
+
+// How many bursts may be in the air, and how long a slot rests between them (ticks): sparse on New Year's Eve from
+// 21:00, a volley from 23:55 to 00:10, sparse again until 00:30; Bonfire Night until 23:00; three while debugging.
+inline void firework_rate(const Date &d, int &slots, int &pause) {
+  const int minute = d.valid ? d.hour * 60 + d.minute : 0;
+  slots = 0;
+  pause = 40;
+  if (s.fest_override >= 0) slots = 3;
+  else if (s.fest == NYE && minute >= 23 * 60 + 55) { slots = BURSTS; pause = 6; }
+  else if (s.fest == NYE && minute >= 21 * 60) slots = 2;
+  else if (s.fest == NEWYEAR && minute < 10) { slots = BURSTS; pause = 6; }
+  else if (s.fest == NEWYEAR && minute < 30) slots = 2;
+  else if (s.fest == BONFIRE && minute < 23 * 60) slots = 3;
+}
+
+inline void animate_fireworks(const Date &d) {
+  static bool hooked = false;
+  if (!hooked) {
+    hooked = true;
+    for (int i = 0; i < BURSTS; i++) lv_obj_add_event_cb(lv_obj_get_child(w.fireworks, i), draw_burst, LV_EVENT_DRAW_MAIN, &bursts[i]);
+  }
+  int slots, pause;
+  firework_rate(d, slots, pause);
+  constexpr int ZONES = sizeof(BURST_ZONES) / sizeof(BURST_ZONES[0]);
+  constexpr int COLOURS = sizeof(FIREWORK_COLOURS) / sizeof(FIREWORK_COLOURS[0]);
+  for (int i = 0; i < BURSTS; i++) {
+    lv_obj_t *burst = lv_obj_get_child(w.fireworks, i);
+    Burst &b = bursts[i];
+    if (b.live) {
+      if (++b.age >= BURST_LIFE) {
+        b.live = false;
+        b.wait = pause / 2 + rnd(pause);
+        show(burst, false);
+      } else {
+        lv_obj_invalidate(burst);
+      }
+    } else if (i < slots && --b.wait <= 0) {
+      const int16_t *zone = BURST_ZONES[rnd(ZONES)];
+      const int size = lv_obj_get_width(burst);
+      lv_obj_set_pos(burst, zone[0] + rnd(zone[2] - zone[0]) - size / 2, zone[1] + rnd(zone[3] - zone[1]) - size / 2);
+      b = Burst{0, 0, true, FIREWORK_COLOURS[rnd(COLOURS)], static_cast<float>(rnd(628)) / 100};
+      show(burst, true);
+    }
+  }
+}
+
+inline void animate_lanterns() {  // rising slowly behind the hills, swaying; back to the hills past the top
+  static float x[LANTERNS], y[LANTERNS];
+  static bool started = false;
+  static uint32_t tick = 0;
+  tick++;
+  for (int i = 0; i < LANTERNS; i++) {
+    if (!started) { x[i] = 40 + rnd(560); y[i] = 20 + rnd(330); }
+    y[i] -= 0.35f;
+    if (y[i] < -30) { x[i] = 40 + rnd(560); y[i] = 300 + rnd(52); }
+    lv_obj_set_pos(lv_obj_get_child(w.lanterns, i), x[i] + 6 * sinf(tick * 0.02f + i), y[i]);
+  }
+  started = true;
+}
+
+inline void animate_bats() {  // crossing right to left at random heights, bobbing
+  static float x[BATS], base[BATS];
+  static bool started = false;
+  static uint32_t tick = 0;
+  tick++;
+  for (int i = 0; i < BATS; i++) {
+    if (!started) { x[i] = 700 + 170 * i; base[i] = 30 + rnd(170); }
+    x[i] -= 2.2f;
+    if (x[i] < -40) { x[i] = 660 + rnd(300); base[i] = 30 + rnd(170); }
+    lv_obj_set_pos(lv_obj_get_child(w.bats, i), x[i], base[i] + 8 * sinf(tick * 0.12f + i * 2));
+  }
+  started = true;
+}
+
+// Every 80 ms. Motion only while Home shows, and held in sleep mode.
+inline void animate(const Date &d, bool sleeping) {
+  if (w.sky == nullptr || sleeping || lv_obj_get_screen(w.sky) != lv_screen_active()) return;
+  if (!lv_obj_is_hidden(w.fireworks)) animate_fireworks(d);
+  if (!lv_obj_is_hidden(w.lanterns)) animate_lanterns();
+  if (!lv_obj_is_hidden(w.bats)) animate_bats();
+}
+
+// Every 800 ms: the Christmas lights twinkle in two alternating sets (one opacity for each bulb and its glow).
+inline void twinkle(bool sleeping) {
+  if (w.xmas == nullptr || sleeping || lv_obj_is_hidden(w.xmas) || lv_obj_get_screen(w.xmas) != lv_screen_active()) return;
+  static bool phase = false;
+  phase = !phase;
+  for (int i = 0; i < XMAS_BULBS; i++)
+    lv_obj_set_style_opa(lv_obj_get_child(w.xmas, XMAS_WIRES + i), (i % 2 == 0) == phase ? LV_OPA_COVER : 110, LV_PART_MAIN);
+}
+
+}  // namespace tab5_scene
