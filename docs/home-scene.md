@@ -17,7 +17,7 @@ The scene is composed back to front, so each layer can change without redrawing 
 1. **Sky**: a rounded box in the sky's colour, and at night 70 stars as small discs.
 2. **In the sky**: the moon (tonight's phase, beside the clock), the sun and its halo, clouds, rain, snow, a lightning bolt, and the festive sky (fireworks, lanterns, bats).
 3. **Landscape**: hills, pines and the house in one picture, one for day and one for night (the night windows glow). It is transparent above the hills, so everything in the sky passes behind the house and the pines.
-4. **On the land**: fog in the valley, snow on the roof and pines, puddles, Christmas lights and the festive decorations.
+4. **On the land**: fog in the valley, snow on the roof and pines, puddles, the near rain or snow, Christmas lights and the festive decorations.
 5. **Yoshi**, with a hat on festive days, and the text.
 
 The time, temperature and condition stay in the left column; the weather fills the sky on the right. The condition and forecast lines start just right of the temperature, however wide it is, and on Home the rain outlook is shortened to "Dry" or "Rain at 15:00".
@@ -40,6 +40,7 @@ The pictures were captured from the panel with the `debug_sky` action, so the te
 
 - **Clouds, rain, snow and the bolt** are single-colour masks, coloured in code for day or night: pale clouds when cloudy, darker ones for rain and darker still for a storm.
 - **Rain, snow and storms** also tint the sky and the landscape: rain and storms darker, snow lighter. The weather, the snow on the land, the puddles and Yoshi stay crisp.
+- **Rain and snow** fall in two layers. The far layer hangs in the sky right of the text, behind the landscape: short, thin, faint streaks or small dots. The near layer falls in front of the landscape, right of the house, from below the text to the ground: longer, wider, opaque streaks that end in small splashes, or larger flakes with a few six-armed crystals among them. Each layer places one drop in each cell of a grid, at a random spot inside it and only in some of the cells, so the drops spread evenly without lining up, and thins out towards its edges ([`sky.py`](../tools/dashboard/sky.py), `Fall`). The cells are seeded by their position, so the hero and the screensaver share the drops they both cover.
 - **Snow** settles on the roof, the chimney and each pine. **Rain** leaves puddles by the pines. **Fog** lies in bands across the valley.
 - **At night** the moon shows tonight's phase, worked out on the panel. A cloudy, rainy, snowy, foggy or stormy night hides the stars, and the moon goes behind the clouds.
 
@@ -54,6 +55,30 @@ Yoshi shows what the house is doing. The first matching state wins, from top to 
 
 The poses are drawn in [`golden.py`](../tools/dashboard/golden.py), which also says where a hat sits on his head in each pose. `images/render.py` turns them into the firmware's frames and [`tools/golden_gifs.py`](../tools/golden_gifs.py) into the GIFs above.
 
+## Screensaver
+
+The screensaver is the same scene full screen, drawn by a second set of widgets and pictures on LVGL's top layer (`screensaver` in [`panes.py`](../tools/dashboard/panes.py)), above the panes and dialogs and below the update screen. Its behaviour is in [`packages/screensaver.yaml`](../packages/screensaver.yaml):
+
+- **Starting.** A double tap on Home's hero (`hero_touch`, a see-through object over it), or, every 5 s, a check of LVGL's time since the last touch against the **Screensaver** select (Off, 5, 10 or 30 minutes; kept across restarts, also in the Status dialog). Starting closes the dialogs and puts Home under the screensaver, so leaving shows Home.
+- **Leaving.** A press anywhere on it; the rest of that touch is ignored, so it presses nothing underneath.
+- **Idle rotation.** The Home and Forecast rotation leaves the panes alone while the screensaver shows.
+
+### Two stages
+
+Every position in `sky.py` and `festive.py` is in hero units (the 640 × 520 hero). A `Stage` says how the scene is drawn: `CARD` at one pixel a unit with the card's rounded corners, `FULL` at 720 / 520 ≈ 1.385 pixels a unit, square, and 1280 / 1.385 ≈ 924 units wide. The hero's 640 units therefore keep their places full screen, and what lies past x = 640 is drawn only there:
+
+- the hills go on to the right, with a low far ridge behind them (low enough that the far rain and snow, behind the landscape, still show);
+- five more far pines and four more near ones, each with its own snow in snowy weather;
+- a pond with reeds in front of the near pines;
+- a second cloud in the back and front cloud masks, and the far clouds raised above the ridge;
+- rain, snow, fog, puddles, Easter eggs, confetti, fireworks, lanterns and bats spread over the wider sky and land.
+
+The house, Yoshi, the Christmas lights, the bunting and the other decorations are the hero's, scaled. Every picture on the full stage is drawn again at its scale rather than enlarged: `images/render.py` writes `<name>_fs.png` from the same SVG (Yoshi at 177 × 133, the moon at 136 px, the landscape at 1280 × 393), and draws the sky's masks over the exact pixels they cover there (`Stage.box`), so the snow lines up with the roof and the pines. The text uses fonts at the same scale: 176 px for the clock, 88 for the temperature, 36 and 30 for the two lines.
+
+### Views in scene.h
+
+`scene.h` keeps one `View` per stage: its widgets, its pictures and a `Layout` (`k`, pixels a unit, and the width in units) that turns the hero-unit constants of `dashboard-scene.h` into its pixels. Only the view on show (`shown`) is kept up to date and moves. `show_view` stops the view left behind (Yoshi's animation, the fireworks) and resets the lanterns and bats; `update_scene` then draws the new view's sky, calendar and Yoshi. The clock and weather labels of both views are written together, so either is current when it appears.
+
 ## Update screen
 
-While an over-the-air update writes flash, the main loop that normally draws the screen is busy, so the panel would look hung. Instead it switches to a black screen with Yoshi asleep at three times his size, **Updating** underneath, and the progress in steps of 5 %, then **Restarting**. Each step is drawn at once rather than waiting for the loop.
+While an over-the-air update writes flash, the main loop that normally draws the screen is busy, so the panel would look hung. Instead it switches to a black screen with Yoshi asleep at three times his size (the screensaver's frame, enlarged the rest of the way), **Updating** underneath, and the progress in steps of 5 %, then **Restarting**. Each step is drawn at once rather than waiting for the loop.

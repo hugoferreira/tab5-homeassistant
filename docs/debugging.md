@@ -27,6 +27,7 @@ Call them from Home Assistant (**Developer tools › Actions**, `esphome.m5stack
 | `debug_xmas` | `mode`: 1 on, 0 off, -1 follow the calendar | Shows or hides the Christmas lights |
 | `debug_festivity` | `name`: `nye`, `newyear`, `saojoao`, `easter`, `halloween`, `bonfire`, `valentine`, `none`, or empty for the calendar | Shows a festivity; fireworks run at three bursts regardless of the time |
 | `debug_update_screen` | `message`: the progress text, or empty to hide it | Shows the update screen |
+| `debug_screensaver` | `show`: true or false | Starts or leaves the screensaver, as a double tap or a touch would; `debug_show_page` leaves it too |
 
 ## CPU profile
 
@@ -34,6 +35,7 @@ Call them from Home Assistant (**Developer tools › Actions**, `esphome.m5stack
 
 - **`runtime_stats`**: the time each ESPHome component spent in its loop.
 - **`profile`**: each FreeRTOS task's share of a core over those 30 seconds. With two cores the shares add up to 200 %; `IDLE0` and `IDLE1` are the idle time of each core.
+- **`Free memory`** (`profile`): free internal RAM and PSRAM, their lowest since boot, and PSRAM's largest free block. The image cache grows in PSRAM as pictures are first drawn.
 - **`Partial redraw`** (from the display, every 64 updates): the update rate, the share of the screen rotated and in how many rectangles, the rotation time, and the time spent waiting for the panel.
 
 It also sets the logger to debug level, which costs some CPU itself, so turn it off again afterwards. [Performance](performance.md) has the latest measurements.
