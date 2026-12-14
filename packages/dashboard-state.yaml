@@ -95,7 +95,7 @@ switch:
 time:
   - platform: homeassistant
     id: panel_time
-    timezone: Europe/London
+    timezone: ${house_timezone}  # house.yaml's timezone
     on_time_sync:
       - script.execute: update_clock
       - script.execute: apply_theme_mode

@@ -187,6 +187,8 @@ def tv():
 
 
 ARTS = {a.name: a for a in (lights(), power(), forecast(), purifier(), tv())}
+# The pane each is drawn on: a home without that pane has no widget to attach it to.
+PANE_OF = dict(lights_hero='lights', power_hero='power', forecast_hero='forecast', purifier_art='air', tv_art='lights')
 
 
 # ------------------------------------------------------------------ outputs

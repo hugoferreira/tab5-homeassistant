@@ -336,7 +336,9 @@ def _along(points, x, y, path):
 
 def check(house):
     _fields(house, 'top level', ('panes', 'weather', 'home', 'lights', 'purifier', 'rooms', 'power', 'alerts'),
-            ('tube',))
+            ('tube', 'timezone'))
+    if 'timezone' in house and not re.fullmatch(r'[A-Za-z_]+(/[A-Za-z0-9_+-]+)*', str(house['timezone'])):
+        _fail('timezone', f'{house["timezone"]!r} is not a time zone name such as Europe/London')
     panes = house['panes']
     if not isinstance(panes, list) or not panes:
         _fail('panes', 'expected a list of panes')
