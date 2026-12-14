@@ -228,6 +228,9 @@ def home(position):
         status)
 
 
+DAYS = 6  # today and the next five days; the weather provider did not always supply a seventh
+
+
 def forecast(position):
     left, right = columns(CONTENT, 460, 700)
     hours, week = stack(right, 236, 260)
@@ -247,7 +250,7 @@ def forecast(position):
     ], bg_opa='COVER' if i == 0 else 'TRANSP')
 
     def day(i):  # day, icon, rain, low, the range bar on the week's scale (today's marks now), high
-        y = 14 + 34 * i
+        y = 15 + 40 * i
         now = [box(0, -2, 12, 12, 'b_ink', 6, id='fc_now_marker', border_width=2, hidden=True)] if i == 0 else []
         return [label('--', 28, y + 4, id=f'fc_d{i}_day'),
                 image('img_wx_cloud', 126, y - 3, id=f'fc_d{i}_icon'),
@@ -266,7 +269,7 @@ def forecast(position):
         card(hours, [muted('Next 12 hours', 24, 20),
                      muted('Rain', -24, 20, id='fc_rain_caption', align='TOP_RIGHT'),
                      *map(hour, range(12))]),
-        card(week, [w for i in range(7) for w in day(i)]),
+        card(week, [w for i in range(DAYS) for w in day(i)]),
     ], muted('Waiting for forecast', 222, SUBTITLE_Y, id='fc_updated', width=400, long_mode='DOT'))
 
 
