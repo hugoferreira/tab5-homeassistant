@@ -1,0 +1,39 @@
+# Debugging
+
+[`packages/debug-screenshot.yaml`](../packages/debug-screenshot.yaml) adds a screenshot server and a set of API actions for checking the panel without waiting for the right time, weather or date. Remove the package from `tab5.yaml` to drop all of them from the firmware.
+
+## Screenshots
+
+Turn on the **Screenshot server** switch (diagnostic, off after every restart), then fetch the screen as a 16-bit BMP:
+
+```sh
+curl -o screen.bmp http://m5stack-tab5.local:8765/        # LVGL's frame, 1280 × 720 (red in sleep mode)
+curl -o panel.bmp http://m5stack-tab5.local:8765/panel    # the framebuffer the panel shows, 720 × 1280 portrait
+```
+
+`/panel` is what the display path actually produced, after rotation and the sleep-mode filter. Rotated by 90°, it should match `/` apart from anything that animated between the two requests.
+
+## Debug actions
+
+Call them from Home Assistant (**Developer tools › Actions**, `esphome.m5stack_tab5_<action>`) or from a script with `aioesphomeapi`. `debug_daylight`, `debug_xmas` and `debug_festivity` hold until you set them back to -1 or empty; the others last until the next real change, as the table says.
+
+| Action | Parameter | Effect |
+| --- | --- | --- |
+| `debug_show_page` | `page`: 0 Home … 5 Doors & Alerts | Shows a pane without a swipe |
+| `debug_golden_pose` | `pose`: a pose name in `golden.py` | Shows a pose until the next five-second refresh |
+| `debug_golden_shuffle` | | Yoshi wakes, circles and settles in a new night spot |
+| `debug_sky` | `state`: a Home Assistant weather state, such as `rainy` or `fog` | Draws that weather in the Home sky until the weather entity changes |
+| `debug_daylight` | `mode`: 0 day, 1 night, -1 follow the sun | Switches Home's art without waiting for the sun (Yoshi's pose still follows the sun) |
+| `debug_xmas` | `mode`: 1 on, 0 off, -1 follow the calendar | Shows or hides the Christmas lights |
+| `debug_festivity` | `name`: `nye`, `newyear`, `saojoao`, `easter`, `halloween`, `bonfire`, `valentine`, `none`, or empty for the calendar | Shows a festivity; fireworks run at three bursts regardless of the time |
+| `debug_update_screen` | `message`: the progress text, or empty to hide it | Shows the update screen |
+
+## CPU profile
+
+[`packages/profile.yaml`](../packages/profile.yaml) is off by default: uncomment its line under `packages:` in `tab5.yaml` while measuring. Every 30 seconds it logs:
+
+- **`runtime_stats`**: the time each ESPHome component spent in its loop.
+- **`profile`**: each FreeRTOS task's share of a core over those 30 seconds. With two cores the shares add up to 200 %; `IDLE0` and `IDLE1` are the idle time of each core.
+- **`Partial redraw`** (from the display, every 64 updates): the update rate, the share of the screen rotated and in how many rectangles, the rotation time, and the time spent waiting for the panel.
+
+It also sets the logger to debug level, which costs some CPU itself, so turn it off again afterwards. [Performance](performance.md) has the latest measurements.
