@@ -22,6 +22,15 @@ ROOMS = [  # name, (west, north, east, south), styles, glyph, label position, ex
      {'border_width': 2, 'bg_opa': 'TRANSP'}),
 ]
 
+# The plan's widgets for each Doors & Alerts item, by key; bind_panes hands them to panes.h, which colours them.
+# A contact: its wall bars and the door drawn swinging open (or None). A leak: its marker. Presence: the room.
+CONTACT_MARKS = {'entrance': (['entrance_door_marker'], 'entrance_door'),
+                 'office_door': (['office_door_marker'], 'office_door'),
+                 'office_window': (['office_window_marker', 'office_window_marker2'], None),
+                 'kitchen_window': (['kitchen_window_marker'], None)}
+LEAK_MARKS = {'kitchen_leak': 'kitchen_sink_marker', 'storage_leak': 'storage_marker'}
+PRESENCE_ROOMS = {'bedroom': 'bedroom', 'living': 'living'}  # presence key -> prefix of tile, glows and badge
+
 
 def px(x, y):
     return ORIGIN[0] + (x - C['west']) * SCALE, ORIGIN[1] + (y - R['north']) * SCALE

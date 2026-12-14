@@ -14,8 +14,11 @@ def _entities(h):
     """Substitution key -> entity ID, in the order dashboard-entities.yaml lists them."""
     lights, alerts = h['lights'], h['alerts']
     out = {'weather': h['weather']}
-    for device in [lights['main'], *lights['others'], h['purifier'], lights['media']]:
-        out[device['key']] = device['entity']
+    # The main light, the purifier and the media player have one place each on the panes: keyed by role.
+    out['main_light'] = lights['main']['entity']
+    for light in lights['others']:
+        out[light['key']] = light['entity']
+    out['purifier'], out['media'] = h['purifier']['entity'], lights['media']['entity']
     for room in h['rooms']:
         out[f"{room['key']}_temperature"] = room['temperature']
         out[f"{room['key']}_humidity"] = room['humidity']

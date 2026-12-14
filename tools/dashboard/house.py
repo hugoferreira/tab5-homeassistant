@@ -15,6 +15,8 @@ MASKS = ROOT / 'images'
 KINDS = ('home', 'forecast', 'lights', 'air', 'power', 'alerts')
 KEY = re.compile(r'[a-z][a-z0-9_]*\Z')
 # What each pane's layout has room for (see panes.py).
+# Air-quality readings the Air & Comfort cards can grade: key -> (format, measure in panes.h).
+QUALITY = {'pm': ('%.1f µg/m³', 'PM25'), 'co2': ('%.0f ppm', 'CO2')}
 LIMITS = {'lights.others': (0, 2), 'rooms': (1, 4), 'power.plugs': (1, 5)}
 
 
@@ -100,7 +102,8 @@ def _room(item, path):
     _entity(item['humidity'], f'{path}.humidity', 'sensor')
     if 'quality' in item:
         q = _fields(item['quality'], f'{path}.quality', ('key', 'label', 'entity'))
-        _key(q['key'], f'{path}.quality.key')
+        if q['key'] not in QUALITY:
+            _fail(f'{path}.quality.key', f'{q["key"]!r} is not one of {", ".join(QUALITY)}')
         _text(q['label'], f'{path}.quality.label')
         _entity(q['entity'], f'{path}.quality.entity', 'sensor')
 
@@ -134,17 +137,23 @@ def check(house):
     lights = _fields(house['lights'], 'lights', ('main', 'others', 'media'))
     _device(('light',))(lights['main'], 'lights.main')
     _items(lights['others'], 'lights.others', _device(('light',)))
-    _device(('media_player',))(lights['media'], 'lights.media')
+    media = _fields(lights['media'], 'lights.media', ('name', 'entity'))
+    _text(media['name'], 'lights.media.name')
+    _entity(media['entity'], 'lights.media.entity', 'media_player')
 
-    purifier = _fields(house['purifier'], 'purifier', ('key', 'name', 'caption', 'entity'))
-    _device(('fan',), 'caption')(purifier, 'purifier')
+    purifier = _fields(house['purifier'], 'purifier', ('name', 'caption', 'entity'))
+    _text(purifier['name'], 'purifier.name')
+    _text(purifier['caption'], 'purifier.caption')
+    _entity(purifier['entity'], 'purifier.entity', 'fan')
 
     _items(house['rooms'], 'rooms', _room)
     home = _fields(house['home'], 'home', ('room',))
     if home['room'] not in [r['key'] for r in house['rooms']]:
         _fail('home.room', f'{home["room"]!r} is not a key in rooms')
 
-    power = _fields(house['power'], 'power', ('energy', 'cost', 'plugs'))
+    power = _fields(house['power'], 'power', ('energy', 'cost', 'plugs'), ('currency',))
+    if 'currency' in power:
+        _text(power['currency'], 'power.currency')
     _entity(power['energy'], 'power.energy', 'sensor')
     _entity(power['cost'], 'power.cost', 'sensor')
     _items(power['plugs'], 'power.plugs', _plug)
@@ -153,9 +162,16 @@ def check(house):
 
     alerts = _fields(house['alerts'], 'alerts', ('presence', 'contacts', 'leaks', 'batteries'))
     _items(alerts['presence'], 'alerts.presence', _device(('binary_sensor',)))
-    _items(alerts['contacts'], 'alerts.contacts', _device(('binary_sensor',)))
-    _items(alerts['leaks'], 'alerts.leaks', _device(('binary_sensor',)))
-    _items(alerts['batteries'], 'alerts.batteries', _device(('sensor',)))
+    _items(alerts['contacts'], 'alerts.contacts', _device(('binary_sensor',), 'banner'))
+    _items(alerts['leaks'], 'alerts.leaks', _device(('binary_sensor',), 'banner', 'offline'))
+    _items(alerts['batteries'], 'alerts.batteries', _device(('sensor',), 'banner', 'low'))
+    for group in ('contacts', 'leaks', 'batteries'):
+        for i, item in enumerate(alerts[group]):
+            for name in ('banner', 'offline'):
+                if name in item:
+                    _text(item[name], f'alerts.{group}[{i}].{name}')
+            if 'low' in item and not isinstance(item['low'], (int, float)):
+                _fail(f'alerts.{group}[{i}].low', 'expected a number')
     return house
 
 
@@ -167,6 +183,15 @@ def load(path=PATH):
 def wid(item):
     """The stem of an item's widget IDs."""
     return item.get('id', item['key'])
+
+
+def banner(item, group):
+    """What the Home banner says for an alerts item (None: contacts without one never show)."""
+    if group == 'contacts':
+        return item.get('banner')
+    if group == 'leaks':
+        return item.get('banner', f"Water detected: {item['name']}")
+    return item.get('banner', f"{item['name']} battery low")
 
 
 HOUSE = load()

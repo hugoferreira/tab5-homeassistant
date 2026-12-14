@@ -20,7 +20,7 @@ home:
   room: living          # the temperature card; its tiles are lights.main and the purifier
 
 lights:
-  # The large control: on/off, brightness levels and white tones.
+  # The large control: on/off, brightness levels and white tones. Its key names the commands (tv_lights_50).
   main:
     key: tv_lights
     name: TV Lights
@@ -29,16 +29,15 @@ lights:
   others:
     - {key: tv_shelf, name: TV Shelf, entity: light.wled}
     - {key: office_shelf, name: Office Shelf, entity: light.shelf_light_3}
-  media: {key: television, name: Family Room TV, entity: media_player.family_room_tv}
+  media: {name: Family Room TV, entity: media_player.family_room_tv}
 
 purifier:
-  key: purifier
   name: Purifier                              # on the Home tile
   caption: Living Room Purifier · Core 200S   # on the Air & Comfort card
   entity: fan.purifier
 
-# Air & Comfort cards, left to right (1 to 4). `quality` is an optional air-quality reading; its widget and
-# entity key is <room key>_<quality key>.
+# Air & Comfort cards, left to right (1 to 4). `quality` is an optional air-quality reading, graded by its
+# key: pm (PM2.5, µg/m³) or co2 (ppm); its widget and entity key is <room key>_<quality key>.
 rooms:
   - key: living
     name: Living Room
@@ -59,6 +58,7 @@ rooms:
     humidity: sensor.xiaomi_lywsd03mmc_z_humidity_3
 
 power:
+  currency: £
   energy: sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_consumption
   cost: sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_cost
   # Rows of the Power pane, top to bottom (1 to 5). Tapping a row's icon switches the plug that the power
@@ -70,18 +70,30 @@ power:
     - {key: mafalda, name: Mafalda’s desk, icon: dev_bolt, power: sensor.power_plug_1_power}
     - {key: printer, name: 3D printer, icon: dev_printer, power: sensor.power_plug_2_power}
 
-# Doors & Alerts, listed in this order under Presence, Doors and windows, Leaks and batteries.
+# Doors & Alerts, listed in this order under Presence, Doors and windows, Leaks and batteries. `banner` is
+# what the Home banner says when the item needs attention; the most pressing shows: a leak, then an open door
+# or window that has a banner, then a low battery (at or below `low` %), then an offline leak sensor.
 alerts:
   presence:   # entity key <key>_presence
     - {key: bedroom, name: Bedroom 1, entity: binary_sensor.sonoff_snzb_06p}
     - {key: living, name: Kitchen & Living, entity: binary_sensor.sonoff_snzb_06p_occupancy}
   contacts:
-    - {key: entrance, id: entrance_door, name: Entrance Door, entity: binary_sensor.door_window_sensor_3eb3_opening}
+    - {key: entrance, id: entrance_door, name: Entrance Door, entity: binary_sensor.door_window_sensor_3eb3_opening,
+       banner: Entrance Door open}
     - {key: office_door, name: Office Door, entity: binary_sensor.door_window_sensor_6866_opening}
     - {key: office_window, name: Office Window, entity: binary_sensor.office_window_opening}
     - {key: kitchen_window, name: Kitchen Window, entity: binary_sensor.kitchen_window_opening_2}
   leaks:
-    - {key: kitchen_leak, name: Kitchen sink, entity: binary_sensor.ikea_of_sweden_badring_water_leakage_sensor}
-    - {key: storage_leak, name: Storage cabinet, entity: binary_sensor.ikea_of_sweden_badring_water_leakage_sensor_2}
+    - key: kitchen_leak
+      name: Kitchen sink
+      entity: binary_sensor.ikea_of_sweden_badring_water_leakage_sensor
+      banner: Water detected at the kitchen sink
+      offline: Kitchen sink leak detector offline
+    - key: storage_leak
+      name: Storage cabinet
+      entity: binary_sensor.ikea_of_sweden_badring_water_leakage_sensor_2
+      banner: Water detected in the storage cabinet
+      offline: Storage leak detector offline
   batteries:
-    - {key: office_door_battery, name: Office Door, entity: sensor.office_door_battery}
+    - {key: office_door_battery, name: Office Door, entity: sensor.office_door_battery, low: 20,
+       banner: Office Door battery low}
