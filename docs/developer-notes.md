@@ -5,7 +5,8 @@ How the pieces fit together, the pitfalls met so far, and the decisions taken, w
 ## How the pieces fit
 
 ```
-tools/dashboard/*.py ──lay_out_panes.py──▶ packages/panes/*.yaml, dashboard-ui.yaml, dashboard-{theme,art,scene}.h
+tools/dashboard/*.py ──lay_out_panes.py──▶ packages/panes/*.yaml, dashboard-ui.yaml, dashboard-{theme,art,scene}.h,
+        │                                  dashboard-entities.yaml, home-assistant/tab5-dashboard.yaml
         │
         └── same numbers ──images/render.py──▶ images/*.png ──components/lz4_image──▶ LZ4 arrays in flash
                                                                                          │
@@ -14,6 +15,7 @@ ESPHome + LVGL 9.6 ── widgets, scripts, packages/scene.h ──────�
         └── components/mipi_dsi ── changed areas rotated by the PPA ──▶ DPI framebuffers ──▶ panel
 ```
 
+- **One source for entities.** `entities.py` maps each Home Assistant entity once. The firmware reads it as `${dashboard_entity.<key>}` substitutions; the automation is `automation.yaml` with its `${...}` placeholders filled from the same table.
 - **One source for geometry.** Positions, colours, poses and festivity data live in Python. `lay_out_panes.py` turns them into YAML and C++ constants; `render.py` draws the pictures from the same values, so a picture and the widget that places it cannot disagree.
 - **Behaviour in C++.** The Home scene's logic is `packages/scene.h` (namespace `tab5_scene`), called from short lambdas in `packages/scene.yaml`. Other panes still use ESPHome scripts in `packages/dashboard-state.yaml`.
 - **Two views of the scene.** The Home hero and the screensaver are two sets of widgets built from the same Python on two stages (`sky.CARD`, `sky.FULL`); positions are in hero units and each stage scales them. `scene.h` drives whichever view is on show ([Home scene](home-scene.md#screensaver)).
