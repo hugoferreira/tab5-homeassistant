@@ -42,3 +42,11 @@ interval:
             line += str_sprintf(" %s %.1f;", used[i].second->pcTaskName, span ? used[i].first * 100.0f / span : 0.0f);
           }
           ESP_LOGI("profile", "%s", line.c_str());
+      # Free memory, to see the image cache fill PSRAM as pictures are first drawn.
+      - lambda: |-
+          ESP_LOGI("profile", "Free memory: internal %u KiB (min %u), PSRAM %u KiB (min %u), largest PSRAM block %u KiB",
+                   heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024,
+                   heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024,
+                   heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024,
+                   heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM) / 1024,
+                   heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024);
