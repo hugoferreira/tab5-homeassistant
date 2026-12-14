@@ -3,7 +3,7 @@
 It holds the panel's command event, the Home Assistant sensors of the rooms, other lights, plugs and Doors &
 Alerts items, the panel_contacts action, and bind_panes, which hands panes.h its lists at boot.
 """
-from . import floorplan
+from . import floorplan, tube
 from .entities import CONTACT_TIMES, LEVELS, TONES
 from .house import HOUSE, QUALITY, banner, wid
 
@@ -105,7 +105,7 @@ def sensors():
 
 
 def binary_sensors():
-    return [f'''  - platform: homeassistant
+    return ([tube.firmware()[0]] if tube.TUBE else []) + [f'''  - platform: homeassistant
     id: {p['key']}_presence
     entity_id: {entity(f"{p['key']}_presence")}
     internal: true
@@ -127,7 +127,7 @@ def contacts_action():
       then:
         - lambda: |-{body}
         - script.execute: refresh_presence
-        - logger.log: "Received contact and presence change times"'''
+        - logger.log: "Received contact and presence change times"''' + (chr(10) + tube.firmware()[1] if tube.TUBE else '')
 
 
 def bind_lines():
@@ -161,6 +161,8 @@ def bind_lines():
             out.append(f"tab5_panes::s.quality.push_back({{id({w}_{q}_source), tab5_panes::Measure::{QUALITY[q][1]}, "
                        f"id({w}_{q}_level)}});")
     out += [f"tab5_panes::s.switches.push_back(id({wid(o)}_button));" for o in HOUSE['lights']['others']]
+    out += [f'tab5_panes::s.links.push_back(id(link_{p["kind"]}));' for p in HOUSE['panes']]
+    out += tube.bind_lines() if tube.TUBE else []
     out += ['tab5_panes::s.w = {id(watts_total), id(home_alert), id(home_alert_bar), id(alerts_count), id(plug_confirm),',
             '                   id(plug_confirm_title), id(plug_confirm_body), id(plug_confirm_ok_label)};',
             'tab5_panes::s.bound = true;  // last: panes.h ignores calls until its lists are in']
@@ -172,7 +174,7 @@ def house_yaml(notice):
     return f'''# {notice}
 # Source: house.yaml, through tools/dashboard/firmware.py.
 esphome:
-  includes: [panes.h]
+  includes: [panes.h{', tube.h' if tube.TUBE else ''}]
 
 event:
   - platform: template
@@ -190,7 +192,7 @@ binary_sensor:
 {chr(10).join(binary_sensors())}
 
 {contacts_action()}
-
+{(chr(10) + tube.firmware()[2] + chr(10)) if tube.TUBE else ''}
 script:
   # Hands panes.h the widgets and sensors of each listed device, at boot (home-assistant.yaml).
   - id: bind_panes
