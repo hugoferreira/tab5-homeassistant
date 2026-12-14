@@ -196,9 +196,8 @@ script:
           condition:
             lambda: return !id(forecast_received);
           then:
-            - lvgl.label.update:
-                id: fc_updated
-                text: "No forecast yet: update the Tab5 automation in Home Assistant"
+            - lambda: |-
+                tab5_dashboard::label_text(tab5_panes::s.labels.fc_updated, "No forecast yet: update the Tab5 automation in Home Assistant");
 
   - id: idle_rotation
     mode: restart
@@ -207,7 +206,8 @@ script:
       - lvgl.widget.hide: plug_confirm
       - lambda: |-
           if (tab5_scene::shown == tab5_scene::FULL) return;
-          if (id(home_panel).get_current_page() > 1) {
+          const int page = id(home_panel).get_current_page();
+          if (page != 0 && page != tab5_layout::FORECAST_PAGE) {
             ESP_LOGI("idle", "Idle: showing Home");
             id(home_panel).show_page(0, LV_SCREEN_LOAD_ANIM_NONE, 0);
           }
@@ -227,12 +227,16 @@ script:
                         lambda: return !id(slide_pane).is_running() && !id(tab5_display).is_sliding();
                       timeout: 2s
                   - lambda: |-
-                      const size_t page = id(home_panel).get_current_page();
-                      ESP_LOGI("idle", "Idle: showing %s", page == 0 ? "Forecast" : "Home");
-                      if (page > 1) {
-                        id(home_panel).show_page(0, LV_SCREEN_LOAD_ANIM_NONE, 0);
-                      } else {
+                      // Home and Forecast in turn (Home only, when the home has no Forecast pane). Neighbours
+                      // slide; otherwise the pane just changes.
+                      const int page = id(home_panel).get_current_page(), forecast = tab5_layout::FORECAST_PAGE;
+                      const int next = page == 0 && forecast > 0 ? forecast : 0;
+                      if (next == page) return;
+                      ESP_LOGI("idle", "Idle: showing %s", next == 0 ? "Home" : "Forecast");
+                      if (forecast == 1 && (page == 0 || page == 1)) {
                         id(slide_pane)->execute(page == 0);
+                      } else {
+                        id(home_panel).show_page(next, LV_SCREEN_LOAD_ANIM_NONE, 0);
                       }
 
   # A tap on a device chip on the Power pane. The server plug is locked: a single tap shows a hint,
@@ -448,7 +452,7 @@ script:
           }
           const auto text = state == "on" && std::isfinite(speed)
               ? str_sprintf("On · %.0f%%", speed) : tab5_dashboard::display_state(state);
-          tab5_dashboard::set_text({id(home_fan_state), id(air_fan_state)}, text.c_str());
+          tab5_dashboard::set_text({id(home_fan_state), tab5_panes::s.labels.air_fan_state}, text.c_str());
           tab5_panes::show_fan(state, speed);
           tab5_dashboard::check(id(home_fan_switch), state == "on");
           tab5_dashboard::check(id(home_fan_button), state == "on");

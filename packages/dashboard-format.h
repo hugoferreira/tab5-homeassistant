@@ -110,6 +110,7 @@ inline void set_text(std::initializer_list<lv_obj_t *> widgets, const char *text
 
 inline void enable(std::initializer_list<lv_obj_t *> widgets, bool enabled) {
   for (auto *widget : widgets) {
+    if (widget == nullptr) continue;
     if (enabled) {
       lv_obj_remove_state(widget, LV_STATE_DISABLED);
     } else {
@@ -123,7 +124,10 @@ inline void paint(lv_obj_t *widget, uint32_t background, uint32_t text) {
   tab5_dashboard::style_text_color(widget, lv_color_hex(text), LV_PART_MAIN);
 }
 
-inline void check(lv_obj_t *widget, bool checked) { lv_obj_set_state(widget, LV_STATE_CHECKED, checked); }
+// A widget on a pane the home leaves out is bound as nullptr: these setters skip it.
+inline void check(lv_obj_t *widget, bool checked) {
+  if (widget != nullptr) lv_obj_set_state(widget, LV_STATE_CHECKED, checked);
+}
 
 // The index of the step closest to value: which of a row of preset buttons a reading matches.
 template<size_t N> int nearest(float value, const float (&steps)[N]) {

@@ -39,12 +39,12 @@ event:
 text_sensor:
   - !include {file: widgets/ha-light.yaml, vars: {entity: "${dashboard_entity.tv_shelf}", widget: tv_shelf_state, button: tv_shelf_button}}
   - !include {file: widgets/ha-light.yaml, vars: {entity: "${dashboard_entity.office_shelf}", widget: office_shelf_state, button: office_shelf_button}}
-  - !include {file: widgets/ha-contact.yaml, vars: {source: entrance_source, entity: "${dashboard_entity.entrance}", widget: entrance_door_state, active: Open, inactive: Closed}}
-  - !include {file: widgets/ha-contact.yaml, vars: {source: office_door_source, entity: "${dashboard_entity.office_door}", widget: office_door_state, active: Open, inactive: Closed}}
-  - !include {file: widgets/ha-contact.yaml, vars: {source: office_window_source, entity: "${dashboard_entity.office_window}", widget: office_window_state, active: Open, inactive: Closed}}
-  - !include {file: widgets/ha-contact.yaml, vars: {source: kitchen_window_source, entity: "${dashboard_entity.kitchen_window}", widget: kitchen_window_state, active: Open, inactive: Closed}}
-  - !include {file: widgets/ha-contact.yaml, vars: {source: kitchen_leak_source, entity: "${dashboard_entity.kitchen_leak}", widget: kitchen_leak_state, active: Leak, inactive: Dry}}
-  - !include {file: widgets/ha-contact.yaml, vars: {source: storage_leak_source, entity: "${dashboard_entity.storage_leak}", widget: storage_leak_state, active: Leak, inactive: Dry}}
+  - !include {file: widgets/ha-contact.yaml, vars: {source: entrance_source, entity: "${dashboard_entity.entrance}"}}
+  - !include {file: widgets/ha-contact.yaml, vars: {source: office_door_source, entity: "${dashboard_entity.office_door}"}}
+  - !include {file: widgets/ha-contact.yaml, vars: {source: office_window_source, entity: "${dashboard_entity.office_window}"}}
+  - !include {file: widgets/ha-contact.yaml, vars: {source: kitchen_window_source, entity: "${dashboard_entity.kitchen_window}"}}
+  - !include {file: widgets/ha-contact.yaml, vars: {source: kitchen_leak_source, entity: "${dashboard_entity.kitchen_leak}"}}
+  - !include {file: widgets/ha-contact.yaml, vars: {source: storage_leak_source, entity: "${dashboard_entity.storage_leak}"}}
 
 sensor:
   - platform: homeassistant
@@ -62,7 +62,7 @@ sensor:
     internal: true
     on_value:
       - lambda: |-
-          lv_label_set_text(id(living_humidity), std::isfinite(x) ? str_sprintf("%.0f %%", x).c_str() : "--");
+          tab5_dashboard::label_text(id(living_humidity), std::isfinite(x) ? str_sprintf("%.0f %%", x).c_str() : "--");
           lv_label_set_text(id(home_humidity), std::isfinite(x) ? str_sprintf("%.0f %% humidity", x).c_str() : "");
   - platform: homeassistant
     id: living_pm_source
@@ -100,10 +100,6 @@ sensor:
     entity_id: "${dashboard_entity.office_door_battery}"
     internal: true
     on_value:
-      - lvgl.label.update:
-          id: office_door_battery
-          text: !lambda |-
-            return std::isfinite(x) ? str_sprintf("%.0f %%", x) : std::string("Unavailable");
       - script.execute: refresh_alert
 
 binary_sensor:
@@ -305,6 +301,7 @@ script:
           tab5_panes::s.controls.speeds = {id(fan_low_button), id(fan_medium_button), id(fan_high_button)};
           tab5_panes::s.controls.fan_off = id(fan_off_button);
           tab5_panes::s.controls.media = {id(tv_play_button)};
+          tab5_panes::s.labels = {id(fc_condition), id(fc_now), id(fc_wind), id(fc_humidity), id(fc_updated), id(air_fan_state), id(tv_brightness_value), id(tv_tone_value), id(tv_group_state), id(tv_group_toggle), id(tv_media_state)};
           tab5_panes::s.controls.savers = {id(saver_0), id(saver_1), id(saver_2), id(saver_3)};
           tab5_panes::s.controls.themes = {{id(theme_auto), id(theme_auto_icon)}, {id(theme_light), id(theme_light_icon)}, {id(theme_dark), id(theme_dark_icon)}};
           tab5_forecast::s.hours[0] = {id(fc_h0_time), id(fc_h0_icon), id(fc_h0_temp), id(fc_h0_bar), id(fc_h0_rain)};

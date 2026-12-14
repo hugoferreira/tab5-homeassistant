@@ -185,6 +185,7 @@ inline constexpr int TUBE_STATION_GAP = {tube.STATION_GAP}, TUBE_STATION_MIN_X =
 inline constexpr int TUBE_MINS_X = {tube.MINS_X}, TUBE_UNIT_X = {tube.UNIT_X};
 inline constexpr int FORECAST_HOURS = {HOURS}, FORECAST_DAYS = {DAYS};  // the Forecast pane's columns and rows (panes.py)
 inline constexpr int FORECAST_TRACK = {TRACK};  // the week's range bars: the track's width in pixels
+inline constexpr int FORECAST_PAGE = {STEMS.index('forecast') if 'forecast' in STEMS else -1};  // the idle rotation's other pane; -1: none
 // Preset buttons, in the order they are bound (entities.py): checked for the step nearest the device's state.
 inline constexpr float LIGHT_LEVELS[] = {{{floats(LEVELS)}}};  // %
 inline constexpr float LIGHT_TONES[] = {{{floats(TONES.values())}}};  // kelvin

@@ -12,8 +12,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 PATH = Path(os.environ.get('TAB5_HOUSE', ROOT / 'house.yaml'))
 MASKS = ROOT / 'images'
-KINDS = ('home', 'forecast', 'lights', 'air', 'power', 'alerts')
-OPTIONAL_KINDS = ('tube',)  # after the six, in this order, each only with its section (tube: `tube`)
+KINDS = ('home',)  # first, always
+OPTIONAL_KINDS = ('forecast', 'lights', 'air', 'power', 'alerts', 'tube')  # any of them, once each, in any order
 KEY = re.compile(r'[a-z][a-z0-9_]*\Z')
 # What each pane's layout has room for (see panes.py).
 # Air-quality readings the Air & Comfort cards can grade: key -> (format, measure in panes.h).
@@ -346,9 +346,8 @@ def check(house):
             _fail(f'panes[{i}].kind', f'{pane["kind"]!r} is not one of {", ".join(KINDS + OPTIONAL_KINDS)}')
         _text(pane['title'], f'panes[{i}].title')
     kinds = [p['kind'] for p in panes]
-    extra = [k for k in OPTIONAL_KINDS if k in kinds]
-    if kinds != list(KINDS) + extra:  # the idle rotation and Home's links still assume this order (dashboard-state.yaml)
-        _fail('panes', f'must be {", ".join(KINDS)} in that order for now, then any of {", ".join(OPTIONAL_KINDS)}')
+    if kinds[0] != 'home' or len(set(kinds)) != len(kinds):
+        _fail('panes', 'home first, then each other kind at most once')
     if ('tube' in kinds) != ('tube' in house):
         _fail('tube' if 'tube' in house else 'panes', 'the tube pane and the tube section go together')
 
@@ -401,6 +400,11 @@ def check(house):
 def load(path=PATH):
     with open(path, encoding='utf-8') as f:
         return check(yaml.safe_load(f))
+
+
+def shows(kind):
+    """Whether the home has a pane of this kind."""
+    return any(p['kind'] == kind for p in HOUSE['panes'])
 
 
 def wid(item):
