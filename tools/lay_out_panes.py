@@ -32,7 +32,7 @@ def made_here(path):
 
 # Files it wrote before that it no longer writes (a pane or the Tube taken out of house.yaml): removed when
 # generating, reported by --check.
-candidates = [p for d in ('packages', 'packages/panes', 'home-assistant') for p in (root / d).glob('*') if p.is_file()]
+candidates = [p for d in ('packages', 'packages/panes', 'home-assistant', 'docs/calibration') for p in (root / d).glob('*') if p.is_file()]
 orphans = sorted(str(p.relative_to(root)) for p in candidates
                  if str(p.relative_to(root)) not in generated and made_here(p))
 if '--check' in sys.argv:
@@ -42,6 +42,7 @@ if '--check' in sys.argv:
         print(f'no longer generated: {path}')
     sys.exit(1 if stale or orphans else 0)
 for path in stale:
+    (root / path).parent.mkdir(parents=True, exist_ok=True)
     (root / path).write_text(generated[path])
 for path in orphans:
     (root / path).unlink()
