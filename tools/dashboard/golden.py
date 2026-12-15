@@ -281,9 +281,15 @@ def knob(x, y):
 
 
 def kong(f=0):
-    """A big black rubber bone across the open mouth, between the muzzle and the lower jaw: one end out in front,
-    the other under the cheek."""
-    return [p('M-4.5 24 L15.5 26.8', KONG, 4.6), *knob(-5, 24), *knob(16, 27), p('M-2.5 23 L11 24.8', KONG_SHINE, 0.9)]
+    """A big black rubber bone held across the mouth behind the nose, angled down: the far end behind the cheek,
+    the near end out below the chin."""
+    return [p('M13 20.5 L0 31.5', KONG, 4.6), *knob_at(13.5, 20, 36), *knob_at(-0.5, 32, 36),
+            p('M11 21 L2 28.6', KONG_SHINE, 0.9)]
+
+
+def knob_at(x, y, deg):
+    """A bone's end: two knobs side by side across the bone, which runs at `deg` from the horizontal."""
+    return rot(deg, x, y, *knob(x, y))
 
 
 def tongue(f):
