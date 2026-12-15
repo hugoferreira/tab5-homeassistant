@@ -13,6 +13,12 @@ text_sensor:
     id: sun_state
     entity_id: sun.sun
     internal: true
+    # While Home Assistant restarts, sun.sun can read "unavailable" or "unknown". Keep the last real state: any
+    # other value would read as daytime and switch Auto to the light theme at day brightness in the night.
+    filters:
+      - lambda: |-
+          if (x == "above_horizon" || x == "below_horizon") return x;
+          return {};
     on_value:
       - script.execute: update_scene
       - script.execute: apply_theme_mode
