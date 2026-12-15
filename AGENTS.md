@@ -9,7 +9,7 @@ ESPHome firmware for an M5Stack Tab5 used as a Home Assistant panel: six or seve
 | `tab5.yaml` | The device: board, panel profile, packages, OTA, charger polling |
 | `house.yaml` | The home: panes, rooms, devices, floor plan and the Home Assistant entity behind each ([House configuration](docs/house-config.md)). `house.example.yaml` is a smaller one |
 | `packages/` | ESPHome packages. `dashboard-*.yaml` hold state, entities and scripts; `panes.h` the logic of the listed devices (power, plugs, presence, alerts) and of the main light, purifier and Status dialog controls; `forecast.h` the forecast's; `tube.h` the Tube pane's; `dashboard-format.h` shared helpers, including setters that skip unchanged values; `scene.h`/`scene.yaml` the Home scene; `home-assistant.yaml` boot and pane navigation |
-| `packages/panes/`, `packages/dashboard-ui.yaml`, `packages/dashboard-{theme,art,scene,panes}.h`, `packages/dashboard-entities.yaml`, `packages/dashboard-house.yaml`, `home-assistant/tab5-*.yaml` | **Generated** by `tools/lay_out_panes.py`. Never edit them by hand |
+| `packages/panes/`, `packages/dashboard-ui.yaml`, `packages/dashboard-{theme,scene,panes}.h`, `packages/calibration-patches.h`, `packages/dashboard-entities.yaml`, `packages/dashboard-house.yaml`, `home-assistant/tab5-*.yaml`, `docs/calibration/*.svg` | **Generated** by `tools/lay_out_panes.py`. Never edit them by hand |
 | `tools/dashboard/` | The source of the generated files: pane layouts (`panes.py`, `ui.py`), the home's loader and checks (`house.py`), entity mappings and the automation template (`entities.py`, `automation.yaml`), the listed devices' firmware (`firmware.py`), the floor plan (`floorplan.py`), the Tube pane and its Home Assistant package (`tube.py`), theme, the other panes' heroes as shapes (`vector.py`), the Home scene's numbers (`sky.py`, `festive.py`, `golden.py`, `scene.py`), the image list (`build.py`) |
 | `images/` | Pictures, drawn by `images/render.py` from the same Python numbers. PNGs are committed |
 | `components/mipi_dsi` | Local display component: partial redraw, PPA rotation, sleep-mode filter |
@@ -69,4 +69,5 @@ Nothing is done until it has run on the panel:
 - [Design language](docs/design-language.md): colours, type, layout, touch.
 - [Performance](docs/performance.md): the display path, CPU and flash measurements.
 - [Debugging](docs/debugging.md): screenshots, debug actions, profiling, device scripts.
+- [Colour calibration](docs/colour-calibration.md): the per-channel correction, how it was measured, its limits.
 - [M5Stack Tab5](docs/tab5.md): the hardware.

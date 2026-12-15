@@ -24,7 +24,7 @@ FEST_SHOTS    := fest:day:christmas fest:day:newyear fest:day:valentine fest:day
 
 .DEFAULT_GOAL := help
 .PHONY: help venv generate check test ci images gifs config compile upload flash logs boot-log doc-shots pose-sheet \
-        panel-check screens
+        panel-check screens calibration-swatches calibrate
 # Steps that depend on each other's output run in order even under make -j.
 .NOTPARALLEL:
 
@@ -58,6 +58,11 @@ ci: check test ## What CI runs: check, test, and esphome config for every panel 
 
 images: ## Redraw every picture in images/ (needs cairosvg)
 	$(PYTHON) images/render.py images
+
+calibration-swatches: ## The colour calibration patches as an sRGB-tagged PNG (OUT, default the temporary folder)
+	$(PYTHON) -c 'import sys; sys.path.insert(0, "tools"); from dashboard.calibration import swatch_sheet; swatch_sheet(sys.argv[1])' \
+	    $(or $(OUT),$(TMP)/tab5-calibration-swatches.png)
+	@echo $(or $(OUT),$(TMP)/tab5-calibration-swatches.png)
 
 gifs: ## Redraw Yoshi's pose GIFs in docs/golden (needs cairosvg)
 	$(PYTHON) tools/golden_gifs.py
@@ -96,6 +101,9 @@ screens: ## Recapture the README's screenshots in docs/screens: every pane, the 
 pose-sheet: ## Capture Yoshi in every pose, by day and night, to a PNG in the temporary folder
 	$(DEVICE_ENV) $(PYTHON) tools/device/pose_shots.py $(TMP)/tab5-poses.png
 	@echo $(TMP)/tab5-poses.png
+
+calibrate: ## Colour calibration mode on the panel; records each saved match to calibration/matches.json until Ctrl-C
+	$(DEVICE_ENV) $(PYTHON) tools/device/calibrate.py calibration/matches.json
 
 panel-check: ## Compare LVGL's frame with what the panel shows (MODE=sleep for sleep mode)
 	$(DEVICE_ENV) $(PYTHON) tools/device/panel_check.py $(or $(MODE),awake)

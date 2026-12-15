@@ -1,0 +1,97 @@
+# Colour calibration mode (calibration.h): each patch full screen with sliders for what the display sends, matched
+# by eye against the swatch sheet (`make calibration-swatches`). `make calibrate` switches it on and records each
+# saved match from "Calibration match"; the mode can also be switched from Home Assistant.
+# While it is on, the backlight holds the "while in use" level, sleep mode's red filter and the colour correction
+# are off (the sliders set the raw output), and the screensaver and idle dimming wait.
+#
+# Colour correction: the per-channel tables generated from calibration/matches.json (calibration-patches.h), applied
+# by the display to every pixel it sends. The switch compares with and without.
+esphome:
+  includes: [calibration-patches.h, calibration.h]
+
+# Every saved match, kept across restarts so a patch reopens where it was left (calibration.h: pack | STORED).
+# The size is written out because ESPHome declares globals before the included headers; bind_calibration checks it
+# against PATCH_COUNT at compile time, and tests/test_calibration.py against the patch list.
+globals:
+  - id: calibration_saved
+    type: std::array<uint32_t, 25>
+    restore_value: true
+    initial_value: 'std::array<uint32_t, 25>{}'
+
+script:
+  # Run once at boot, after the panes are bound (home-assistant.yaml).
+  - id: bind_calibration
+    then:
+      - lambda: |-
+          static_assert(std::tuple_size<std::remove_reference_t<decltype(id(calibration_saved))>>::value ==
+                            tab5_calibration::PATCH_COUNT,
+                        "calibration_saved needs one entry per patch (calibration.yaml)");
+          tab5_calibration::bind(
+              lv_obj_get_style_text_font(id(backlight_active_value), LV_PART_MAIN), id(calibration_saved).data(),
+              [](const tab5_calibration::Patch &p, const tab5_calibration::Steps &st) {
+                id(calibration_match).publish_state(str_sprintf("%s;#%06X;%d,%d,%d", p.id, (unsigned) p.srgb,
+                                                                st.r, st.g, st.b));
+              },
+              [] { id(calibration_mode).turn_off(); });
+      - script.execute: apply_colour_correction
+
+  - id: apply_colour_correction
+    then:
+      - lambda: |-
+          using namespace tab5_calibration;
+          const bool on = HAS_CORRECTION && id(colour_correction).state && !active;
+          id(tab5_display).set_colour_tables(on ? CORRECTION_R : nullptr, on ? CORRECTION_G : nullptr,
+                                             on ? CORRECTION_B : nullptr);
+
+switch:
+  - platform: template
+    id: calibration_mode
+    name: Colour calibration
+    icon: mdi:palette
+    entity_category: config
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - script.execute: leave_screensaver
+      - lambda: |-
+          tab5_calibration::enter();
+          id(tab5_display).set_red_filter(false);
+          id(tab5_display).set_colour_tables(nullptr, nullptr, nullptr);
+          id(display_backlight).turn_on().set_brightness(id(backlight_active).state / 100.0f)
+              .set_transition_length(300).set_save(false).perform();
+          ESP_LOGI("calibration", "Calibration on");
+    turn_off_action:
+      - lambda: |-
+          tab5_calibration::leave();
+          ESP_LOGI("calibration", "Calibration off");
+      - script.execute: apply_theme_mode
+      - script.execute: apply_colour_correction
+      - script.execute: apply_backlight
+
+  - platform: template
+    id: colour_correction
+    name: Colour correction
+    icon: mdi:palette-advanced
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - script.execute: apply_colour_correction
+    on_turn_off:
+      - script.execute: apply_colour_correction
+
+# "<id>;#RRGGBB;<r>,<g>,<b>": the patch, its sRGB colour, and the display steps that matched it (red and blue 0-31,
+# green 0-63). Each save publishes one.
+text_sensor:
+  - platform: template
+    id: calibration_match
+    name: Calibration match
+    icon: mdi:palette-swatch
+    entity_category: diagnostic
+
+# Counts as a touch, so the screensaver, idle dimming and the idle pane rotation keep waiting.
+interval:
+  - interval: 5s
+    then:
+      - lambda: |-
+          if (tab5_calibration::active) lv_display_trigger_activity(id(home_panel).get_disp());

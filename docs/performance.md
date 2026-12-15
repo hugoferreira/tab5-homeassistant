@@ -13,6 +13,18 @@ The Tab5's panel is a 720 × 1280 portrait MIPI DSI screen used in landscape, an
 
 Sleep mode's red comes from the display, not from a palette: after an area is rotated into the framebuffer, a pass over the same area maps each pixel to a shade of red by its brightness (red = 1.2 × brightness − 0.1). Widgets, pictures and colours set in code therefore all turn red. The pass runs on the CPU, but only over the areas that changed, which at night are few.
 
+## Colour correction
+
+[Colour correction](colour-calibration.md) runs in the same pass: when sleep mode is off, each rotated pixel goes through the correction instead. Whichever map is active is built into one 65,536-entry table in internal RAM (128 KiB) when it changes, so each pixel is one lookup; computing it per pixel from three per-channel tables cost about twice as much. Measured on 15 December 2026 with `profile.yaml`, light theme by day, no festivity, the **Colour correction** switch flipped over the API (64-update windows), rotation time per update:
+
+| On screen | Screen rotated | Off | On, per-channel tables | On, one table |
+| --- | --- | --- | --- | --- |
+| Home | 1 % | 1.8–2.0 ms | 4.0 ms | 3.0 ms |
+| Screensaver | 2 % | 2.4–2.5 ms | 5.3 ms | 3.9 ms |
+| Screensaver | 3 % | 2.7 ms | | 4.5 ms |
+
+With the table the correction adds about 0.6 ms per percent of the screen rotated, half a point of one core by day. Sleep mode's red filter uses the same table: 3.8 ms at 2 % on the screensaver at night. The share of screen is logged in whole percent, so these are approximate. Waiting for the panel was unchanged. Free internal RAM fell from 433 to 305 KiB; if the table cannot be allocated, the map is computed per pixel as before.
+
 ## What the CPU spends
 
 ESPHome's main loop, LVGL included, runs on core 1; core 0 is almost idle. Measured on the device over 30-second windows (see [Debugging](debugging.md#cpu-profile)), in share of one core:

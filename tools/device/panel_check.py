@@ -13,6 +13,11 @@ from common import TMP, session, shot  # noqa: E402
 async def main():
     async with session(screenshots=True, awake=sys.argv[1:] != ['sleep']) as p:
         p.switch('sleep_mode', sys.argv[1:] == ['sleep'])
+        # The LVGL capture is uncorrected; compare like with like.
+        corrected = 'colour_correction' in p.by and p.states.get(p.by['colour_correction'].key)
+        corrected = bool(corrected and corrected.state)
+        if corrected:
+            p.switch('colour_correction', False)
         await p.call('debug_show_page', page=0)
         await p.call('debug_daylight', mode=1)
         await p.call('debug_festivity', name='nye')
@@ -20,6 +25,8 @@ async def main():
             await asyncio.sleep(4)
             await shot(f'{TMP}/lv_{n}.bmp')
             await shot(f'{TMP}/panel_{n}.bmp', panel=True)
+        if corrected:
+            p.switch('colour_correction', True)
     for n in range(3):
         a = Image.open(f'{TMP}/lv_{n}.bmp').convert('RGB')
         b = Image.open(f'{TMP}/panel_{n}.bmp').convert('RGB')
