@@ -29,6 +29,8 @@ def hero(r, st):
         {'clock': 'f176', 'temperature': 'f88', 'condition': 'f36r', 'forecast': 'f30'}
     return [
         *hero_layers(r, st),
+        # Visitors (yoshi.yaml): scene.h shows, moves and animates them. The toy lies behind Yoshi, the others in front.
+        image(f'img_scene_toy_ball{st.suffix}', x, y, id=n('scene_toy'), hidden=True),
         {'animimg': dict(id=n('golden'), x=x + P(golden.AT[0]), y=y + P(golden.AT[1]), auto_start=True,  # by the door; set_pose
                          src=[f'img_golden_awake_{f}{st.suffix}' for f in golden.POSES['awake'][2]],
                          duration=f"{golden.POSES['awake'][3] * len(golden.POSES['awake'][2])}ms")},
@@ -38,6 +40,8 @@ def hero(r, st):
                              src=[f'img_scene_butterfly_0{st.suffix}', f'img_scene_butterfly_1{st.suffix}'],
                              image_recolor=colour, image_recolor_opa='COVER')}
             for i, colour in enumerate(golden.BUTTERFLY_COLOURS[:golden.BUTTERFLIES])]),
+        image(f'img_scene_squirrel_0{st.suffix}', x, y, id=n('scene_squirrel'), hidden=True),
+        image(f'img_scene_bird_0{st.suffix}', x, y, id=n('scene_bird'), hidden=True),
         # The f128 line box adds about 38 px above the digits and 4 px of side bearing: this puts the digits
         # themselves 36 px from the card's top and left edges.
         label('--:--', x + P(32), y + P(-2), font['clock'], 'white', id=n('clock_time')),
@@ -204,7 +208,7 @@ def home(position):
     lights, fan = columns(controls, 248, 248)
     status = {'button': dict(id='status_button', align='TOP_RIGHT', x=-(MARGIN + 124 + GAP), y=PILL_Y, width=132,
                              height=PILL_H, **{**LOOKS['choice_light'], 'radius': PILL_H // 2}, pad_all=0,
-                             on_click=[{'lvgl.widget.show': 'tab5_details'}],
+                             on_click=[{'script.execute': 'show_build_info'}, {'lvgl.widget.show': 'tab5_details'}],
                              widgets=[image('img_mask_sliders', 14, 0, 'i_ink', align='LEFT_MID'),
                                       {'label': dict(x=46, align='LEFT_MID', text='Status', text_font='f20m')}])}
     tile_text = lambda name, state: [label(name, 24, 132, 'f26m'),
@@ -495,6 +499,7 @@ def dialogs():
     return [
         dialog('tab5_details', status, [
             label('Status', inset, 24, 'f36'),
+            muted('', 180, 30, 'f16', id='build_info'),  # the firmware's commit and build time, free PSRAM (show_build_info)
             {'button': dict(x=-inset, y=24, align='TOP_RIGHT', width=120, height=52, **LOOKS['choice_light'],
                             on_click=[hide('tab5_details')], widgets=[caption('Close')])},
             *[box(col(i), 96, 221, 70, 'b_neutral', 18, [muted(name, 16, 9, 'f16'), label('--', 16, 32, 'f24', id=id)])

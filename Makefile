@@ -10,7 +10,10 @@ ESPHOME ?= $(if $(wildcard $(VENV)/esphome),$(VENV)/esphome,esphome)
 CONFIG  := tab5.yaml
 TMP     := $(or $(TMPDIR),/tmp)
 
-ESPHOME_ARGS := $(if $(PANEL),-s panel $(PANEL))
+# The commit the firmware is built from, + when the tree has changes: the Status dialog shows it. Pass COMMIT when
+# building from a copy without .git.
+COMMIT       ?= $(shell git rev-parse --short HEAD 2>/dev/null)$(shell git diff --quiet HEAD 2>/dev/null || echo +)
+ESPHOME_ARGS := $(if $(PANEL),-s panel $(PANEL)) $(if $(COMMIT),-s firmware_commit $(COMMIT))
 # The device scripts read the address from TAB5_HOST; an exported one wins over DEVICE.
 DEVICE_ENV   := TAB5_HOST=$(or $(TAB5_HOST),$(DEVICE))
 

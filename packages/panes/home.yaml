@@ -29,6 +29,7 @@
     radius: 22
     pad_all: 0
     on_click:
+    - script.execute: show_build_info
     - lvgl.widget.show: tab5_details
     widgets:
     - image:
@@ -2877,6 +2878,12 @@
         src: img_fest_petal
         image_recolor: 16776954
         image_recolor_opa: COVER
+- image:
+    x: 48
+    y: 100
+    src: img_scene_toy_ball
+    id: scene_toy
+    hidden: true
 - animimg:
     id: golden
     x: 280
@@ -2931,6 +2938,18 @@
         - img_scene_butterfly_1
         image_recolor: 15900236
         image_recolor_opa: COVER
+- image:
+    x: 48
+    y: 100
+    src: img_scene_squirrel_0
+    id: scene_squirrel
+    hidden: true
+- image:
+    x: 48
+    y: 100
+    src: img_scene_bird_0
+    id: scene_bird
+    hidden: true
 - label:
     x: 80
     y: 98

@@ -180,6 +180,18 @@ lvgl:
         - script.execute: idle_rotation
 
 script:
+  # The Status dialog's corner: which firmware runs (the git commit `make` built it from, and when) and how much
+  # PSRAM is free now and was at its lowest, so a build and its memory can be checked on the panel itself.
+  - id: show_build_info
+    then:
+      - lambda: |-
+          char built[esphome::Application::BUILD_TIME_STR_SIZE];
+          App.get_build_time_string(built);
+          const float mb = 1024.0f * 1024.0f;
+          lv_label_set_text(id(build_info), str_sprintf("Build ${firmware_commit}, %.16s\nPSRAM %.1f MB free, %.1f MB at least",
+              built, heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / mb,
+              heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM) / mb).c_str());
+
   - id: home_assistant_connected
     mode: restart
     then:
