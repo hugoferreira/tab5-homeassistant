@@ -1,8 +1,11 @@
 # Colour calibration mode (calibration.h): each patch full screen with sliders for what the display sends, matched
 # by eye against the swatch sheet (`make calibration-swatches`). `make calibrate` switches it on and records each
 # saved match from "Calibration match"; the mode can also be switched from Home Assistant.
-# While it is on, the backlight holds the "while in use" level, sleep mode's red filter is off, and the screensaver
-# and idle dimming wait.
+# While it is on, the backlight holds the "while in use" level, sleep mode's red filter and the colour correction
+# are off (the sliders set the raw output), and the screensaver and idle dimming wait.
+#
+# Colour correction: the per-channel tables generated from calibration/matches.json (calibration-patches.h), applied
+# by the display to every pixel it sends. The switch compares with and without.
 esphome:
   includes: [calibration-patches.h, calibration.h]
 
@@ -18,6 +21,15 @@ script:
                                                                 st.r, st.g, st.b));
               },
               [] { id(calibration_mode).turn_off(); });
+      - script.execute: apply_colour_correction
+
+  - id: apply_colour_correction
+    then:
+      - lambda: |-
+          using namespace tab5_calibration;
+          const bool on = HAS_CORRECTION && id(colour_correction).state && !active;
+          id(tab5_display).set_colour_tables(on ? CORRECTION_R : nullptr, on ? CORRECTION_G : nullptr,
+                                             on ? CORRECTION_B : nullptr);
 
 switch:
   - platform: template
@@ -32,6 +44,7 @@ switch:
       - lambda: |-
           tab5_calibration::enter();
           id(tab5_display).set_red_filter(false);
+          id(tab5_display).set_colour_tables(nullptr, nullptr, nullptr);
           id(display_backlight).turn_on().set_brightness(id(backlight_active).state / 100.0f)
               .set_transition_length(300).set_save(false).perform();
           ESP_LOGI("calibration", "Calibration on");
@@ -40,7 +53,20 @@ switch:
           tab5_calibration::leave();
           ESP_LOGI("calibration", "Calibration off");
       - script.execute: apply_theme_mode
+      - script.execute: apply_colour_correction
       - script.execute: apply_backlight
+
+  - platform: template
+    id: colour_correction
+    name: Colour correction
+    icon: mdi:palette-advanced
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - script.execute: apply_colour_correction
+    on_turn_off:
+      - script.execute: apply_colour_correction
 
 # "<id>;#RRGGBB;<r>,<g>,<b>": the patch, its sRGB colour, and the display steps that matched it (red and blue 0-31,
 # green 0-63). Each save publishes one.
