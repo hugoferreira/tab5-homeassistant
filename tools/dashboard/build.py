@@ -4,7 +4,7 @@ import json
 
 import yaml
 
-from . import calibration, calibration_charts, entities, festive, firmware, golden, scene, sky, tube, vector
+from . import behaviour, calibration, calibration_charts, entities, festive, firmware, golden, scene, sky, tube, vector
 from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, shows
 from .panes import DAYS, HOURS, PANES, SCREENSAVER, THEMES, TRACK, WX_ICONS, dialogs
@@ -42,13 +42,13 @@ IMAGES = [(n, n, 'alpha') for n in ['home_land', 'home_land_night']] + \
     [(f'glyph_{g}',) * 2 + ('mask',) for g in 'sofa desk bath plant'.split()] + \
     [(f'golden_{p}_{i}',) * 2 + ('alpha',) for p, (_, n, _, _) in golden.POSES.items() for i in range(n)] + \
     [(name,) * 2 + ('mask',) for name in [*sky.MASKS, *festive.MASKS, *golden.MASKS]] + \
-    [(name,) * 2 + ('alpha',) for name in festive.SPRITES] + \
+    [(name,) * 2 + ('alpha',) for name in [*festive.SPRITES, *golden.SPRITES]] + \
     [(name,) * 2 + ('alpha',) for name in vector.ARTS if shows(vector.PANE_OF[name])]  # transparent corners
 # The screensaver's pictures (sky.FULL): the scene's, drawn again at its scale.
 IMAGES += [(f'{n}_fs',) * 2 + ('alpha',) for n in ['home_land', 'home_land_night', *[f'moon_{i}' for i in range(8)]]] + \
     [(f'golden_{p}_{i}_fs',) * 2 + ('alpha',) for p, (_, n, _, _) in golden.POSES.items() for i in range(n)] + \
     [(f'{name}_fs',) * 2 + ('mask',) for name in [*sky.masks(sky.FULL), 'xmas_star', *festive.MASKS, *golden.MASKS]] + \
-    [(f'{name}_fs',) * 2 + ('alpha',) for name in festive.SPRITES]
+    [(f'{name}_fs',) * 2 + ('alpha',) for name in [*festive.SPRITES, *golden.SPRITES]]
 POLLED = ('tube',)
 SWIPE = '''  styles: b_canvas
   bg_opa: COVER
@@ -223,6 +223,7 @@ def files():
             'packages/dashboard-theme.h': theme_header(),
             'packages/dashboard-panes.h': panes_header(),
             'packages/dashboard-scene.h': scene.header(),
+            behaviour.DOC: behaviour.doc(),
             'packages/calibration-patches.h': calibration.header(NOTICE),
             **calibration_charts.files(NOTICE),
             'packages/dashboard-entities.yaml': entities.entities_yaml(NOTICE),

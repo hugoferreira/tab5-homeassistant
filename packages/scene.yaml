@@ -1,6 +1,6 @@
 # The Home scene (packages/scene.h): day and night, weather, Christmas lights, festivities, Yoshi and the
 # motion of fireworks, lanterns, bats, butterflies and Yoshi's outings. Its numbers come from dashboard-scene.h, generated from
-# tools/dashboard/{sky,festive,golden}.py; bind_scene (generated) hands it the widgets at boot.
+# tools/dashboard/{sky,festive,golden}.py and yoshi.yaml; bind_scene (generated) hands it the widgets at boot.
 esphome:
   includes: [dashboard-scene.h, scene.h]
 
@@ -29,7 +29,7 @@ script:
                                      tab5_panes::watched_open(), now.is_valid() || id(sun_state).has_state()});
           if (in_bed && !id(golden_night).is_running()) id(golden_night)->execute();
 
-  # In bed Yoshi sleeps in a spot and pose picked at random (golden.SPOTS, golden.NIGHT_SPOTS), facing either way,
+  # In bed Yoshi sleeps in a spot and pose picked at random (yoshi.yaml: spots, night_poses), facing either way,
   # and every 15-45 minutes gets up, walks to another and circles before lying down again (tab5_scene::new_night_spot).
   - id: golden_night
     mode: single
