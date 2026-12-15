@@ -38,6 +38,7 @@ A `key` names an item in IDs, entity substitutions and panel commands: lower-cas
 | `alerts.leaks` | `key`, `name`, `entity`, optional `banner`, `offline`, `plan` | |
 | `alerts.batteries` | `key`, `name`, `entity` (a `sensor.` in %), optional `low` (default 20) and `banner` | |
 | `alerts.floorplan` | The floor plan; leave it out for a list alone | |
+| `scene` | When Yoshi goes to bed and gets up on the Home scene: `bedtime` and `wake` (`'HH:MM'`, quoted; default `'22:00'` and `'07:00'`). Birthdays and anniversaries are in `secrets.yaml` ([Festivities](festivities.md#the-households-celebrations)) | Optional |
 | `tube` | The Tube pane: `lines`, `stops`, `cards`, `map`, optional `when` | Only with a `tube` pane; 1 to 8 cards |
 
 The Doors & Alerts list holds about nine items with all three headings; the generator stops if it would overflow.

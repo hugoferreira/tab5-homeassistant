@@ -27,19 +27,22 @@ inline constexpr int TEXT_RIGHT = 556;  // the weather text stops short of the r
 inline constexpr int XMAS_WIRES = 8, XMAS_BULBS = 30;
 
 // ---- festivities (festive.py)
-enum Fest : uint8_t { NONE, NYE, NEWYEAR, SAOJOAO, EASTER, HALLOWEEN, BONFIRE, VALENTINE };
-inline constexpr const char *FEST_NAMES[] = {"none", "nye", "newyear", "saojoao", "easter", "halloween", "bonfire", "valentine"};
-inline constexpr int FEST_COUNT = 8;
+enum Fest : uint8_t { NONE, NYE, NEWYEAR, SAOJOAO, EASTER, HALLOWEEN, BONFIRE, VALENTINE, BIRTHDAY, ANNIVERSARY };
+inline constexpr const char *FEST_NAMES[] = {"none", "nye", "newyear", "saojoao", "easter", "halloween", "bonfire", "valentine", "birthday", "anniversary"};
+inline constexpr int FEST_COUNT = 10;
 enum Hat : uint8_t { HAT_NONE, HAT_PARTY, HAT_WITCH };
-inline constexpr Hat HAT_OF[] = {HAT_NONE, HAT_PARTY, HAT_PARTY, HAT_NONE, HAT_NONE, HAT_WITCH, HAT_NONE, HAT_NONE};
+inline constexpr Hat HAT_OF[] = {HAT_NONE, HAT_PARTY, HAT_PARTY, HAT_NONE, HAT_NONE, HAT_WITCH, HAT_NONE, HAT_NONE, HAT_PARTY, HAT_NONE};
 inline constexpr uint32_t WALL_DAY = 0xFFFEFA, WALL_NIGHT = 0xCFC9B4;
 inline constexpr int HAT_W = 22, HAT_H = 28;
 inline constexpr int BURSTS = 6, SPARKS = 12, BURST_R = 40;
 inline constexpr int SPARK = 4, SPARK_FALL = 10;
 inline constexpr int16_t BURST_ZONES[2][2][4] = {{{440, 36, 620, 220}, {60, 250, 620, 320}}, {{440, 36, 904, 220}, {60, 250, 904, 320}}};  // [view]
 inline constexpr uint32_t FIREWORK_COLOURS[] = {0xF0C75E, 0xE5484D, 0x4C8DD6, 0x46A758, 0xE38FD8, 0xFFFEFA};
-inline constexpr int LANTERNS = 7, BATS = 3;
+inline constexpr int LANTERNS = 7, BATS = 3, PETALS = 8;
 inline constexpr int LANTERN_RISE_LOW = 300, LANTERN_RISE_HIGH = 352;  // they start behind the hills
+inline constexpr int RUN_FROM = 110, RUN_TO = 500;  // Yoshi's run on the anniversary, hero units
+inline constexpr float RUN_STEP = 20.0f;
+inline constexpr int ANNIVERSARY_TICKS = 2;  // ticks of 80 ms a step of petals and run
 
 // ---- Yoshi (golden.py)
 struct Pose { const char *name; uint8_t frames; uint16_t ms; uint8_t order[13]; int16_t hat_x, hat_y, hat_deg; };
@@ -53,13 +56,18 @@ inline constexpr Pose POSES[] = {
     {"stretch", 4, 500, {0, 1, 2, 1}, 32, 50, -14},
     {"bellyup", 4, 600, {0, 1, 0, 2}, -1, 0, 0},
     {"sprawl", 4, 500, {0, 1, 0, 2}, 24, 62, -50},
-    {"circling", 13, 450, {0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6}, -1, 0, 0}
+    {"circling", 13, 450, {0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6}, -1, 0, 0},
+    {"running", 4, 160, {0, 1, 2, 3}, -1, 0, 0},
+    {"running_back", 4, 160, {0, 1, 2, 3}, -1, 0, 0}
 };
-inline constexpr int POSE_COUNT = 10, MAX_FRAMES = 13;
+inline constexpr int POSE_COUNT = 12, MAX_FRAMES = 13;
 inline constexpr const char *NIGHT_SPOTS[] = {"asleep", "asleep", "asleep", "asleep", "asleep", "sprawl", "sprawl", "sprawl", "bellyup", "bellyup"};  // repeated by weight
 inline constexpr int NIGHT_SPOT_COUNT = 10;
 inline constexpr uint32_t CIRCLING_MS = 5850;
 inline constexpr uint8_t NIGHT_DARKEN = 38;
+inline constexpr int YOSHI_X = 232, YOSHI_Y = 415;  // by the door, hero units
+// Yoshi's bed hours (house.yaml: scene.bedtime, scene.wake), in minutes after midnight.
+inline constexpr int BEDTIME = 1320, WAKE = 420;
 
 // ---- the views (sky.STAGES): [0] the Home hero, [1] full screen
 inline constexpr int VIEWS = 2, HERO = 0, FULL = 1;
@@ -105,6 +113,10 @@ struct Widgets {  // a list a stage has fewer of ends in nullptr
   lv_obj_t * bonfire_glow{nullptr};
   lv_obj_t * window_bars[4]{};
   lv_obj_t * year{nullptr};
+  lv_obj_t * confetti{nullptr};
+  lv_obj_t * birthday{nullptr};
+  lv_obj_t * name{nullptr};
+  lv_obj_t * petals{nullptr};
   lv_obj_t * yoshi{nullptr};
   lv_obj_t * hat{nullptr};
   lv_obj_t * temperature{nullptr};

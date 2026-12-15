@@ -7,6 +7,9 @@
 - Halloween (31 Oct): a pumpkin by the door (lit at night), orange windows, bats across the night sky, a witch's hat.
 - Bonfire Night (5 Nov): a bonfire on the hill and fireworks, from dusk to 23:00.
 - Valentine's Day (14 Feb): hearts in the windows.
+- A birthday (secrets.yaml, `celebrations`): Yoshi's party hat, balloons by the house, confetti and a sign with the
+  name and age.
+- A wedding anniversary (the same list): Yoshi runs to and fro with a bouquet, petals drift down, hearts in the windows.
 
 Coordinates are in the hero (640 x 520), like sky.py; what depends on the stage's width (sky.Stage) takes the stage. images/render.py draws the masks and sprites listed at
 the bottom; the rest are LVGL boxes and lines. Sky pieces (fireworks, lanterns, bats) sit behind the landscape.
@@ -16,8 +19,9 @@ import math
 from . import sky
 
 # In this order in the firmware's Fest enum (dashboard-scene.h, generated), and the names debug_festivity takes.
-NAMES = ['none', 'nye', 'newyear', 'saojoao', 'easter', 'halloween', 'bonfire', 'valentine']
-HATS = {'nye': 'party', 'newyear': 'party', 'halloween': 'witch'}  # Yoshi's hat on those days
+# The last two are the household's celebrations, listed in secrets.yaml and read at boot (scene.h).
+NAMES = ['none', 'nye', 'newyear', 'saojoao', 'easter', 'halloween', 'bonfire', 'valentine', 'birthday', 'anniversary']
+HATS = {'nye': 'party', 'newyear': 'party', 'halloween': 'witch', 'birthday': 'party'}  # Yoshi's hat on those days
 WALL = {'day': 0xFFFEFA, 'night': 0xCFC9B4}  # the house's wall, for the bars of Halloween's orange windows
 
 # ------------------------------------------------------------------ fireworks (behind the landscape)
@@ -117,6 +121,22 @@ SIGN = (176, 340, 68, 30)   # a little board above the door with the year
 # ------------------------------------------------------------------ Valentine's Day
 HEART = (22, 20)
 
+# ------------------------------------------------------------------ birthdays
+BALLOONS = (72, 140)
+BALLOONS_AT = (12, 334)       # left of the house, the strings tied at the ground line (474)
+BIRTHDAY_SIGN = (146, 340, 128, 30)  # wider than the year's: a name and an age, centred on the door
+BIRTHDAY_SIGN_COLOUR = 0x4C8DD6
+
+# ------------------------------------------------------------------ the wedding anniversary
+PETALS = 8             # drifting down over the whole scene, in front of the land
+PETAL = (13, 9)
+PETAL_COLOURS = [0xF2A9BA, 0xFFFEFA, 0xEE9DB2]
+RUN = (110, 500)       # Yoshi runs between these x (the frame's left edge), clear of the pond full screen
+RUN_STEP = 20          # hero units a step: about a quarter of his stride per frame, so the feet keep pace with the ground
+# The anniversary moves petals, Yoshi and his gallop's frame together, one step every this many 80 ms ticks, so the
+# screen redraws once a step: moving each on its own timer redrew most of the screen 12-14 times a second (60-73 % CPU).
+ANNIVERSARY_TICKS = 2
+
 # ------------------------------------------------------------------ Yoshi's hats
 HAT = (22, 28)
 
@@ -131,6 +151,26 @@ def heart_svg():
     w, h = HEART
     return w, h, ('<path d="M11 19 C4 13.5 1 10 1 6.2 C1 3 3.5 1 6.3 1 C8.4 1 10 2.2 11 4 C12 2.2 13.6 1 15.7 1 '
                   'C18.5 1 21 3 21 6.2 C21 10 18 13.5 11 19 Z" fill="#000000"/>')
+
+
+def petal_svg():
+    w, h = PETAL
+    return w, h, '<path d="M1 4 C2 0.5 7 0 9.5 2.5 C8 6 4 7 1 4 Z" fill="#000000" transform="scale(1.3)"/>'
+
+
+def balloons_svg():
+    w, h = BALLOONS
+    knot = (30, 115)
+
+    def balloon(cx, cy, fill, shine):
+        return (f'<path d="M{knot[0]} {knot[1]} Q{(cx + knot[0]) / 2 + 4} {cy + 50} {cx} {cy + 19}" fill="none" '
+                'stroke="#F3EFE2" stroke-width="0.9" opacity="0.8"/>'
+                f'<path d="M{cx - 2.5} {cy + 21} L{cx + 2.5} {cy + 21} L{cx} {cy + 17.5} Z" fill="{fill}"/>'
+                f'<ellipse cx="{cx}" cy="{cy}" rx="14" ry="18" fill="{fill}"/>'
+                f'<ellipse cx="{cx - 5}" cy="{cy - 7}" rx="3.2" ry="5.5" fill="{shine}" opacity="0.55" '
+                f'transform="rotate(25 {cx - 5} {cy - 7})"/>')
+    body = balloon(15, 36, '#4C8DD6', '#CFE2F7') + balloon(45, 30, '#F0C75E', '#FFF4CC') + balloon(29, 19, '#E5484D', '#FAD0D1')
+    return w, h, f'<g transform="scale(1.2)">{body}</g>'  # drawn on a 60 x 116 grid
 
 
 def bat_svg(frame):
@@ -184,8 +224,9 @@ def witch_hat_svg():
                   '<path d="M6.5 19 L16.4 19 L17.3 22 L5.6 22 Z" fill="#EE7F2A"/>')
 
 
-MASKS = {'fest_flag': flag_svg, 'fest_heart': heart_svg,
+MASKS = {'fest_flag': flag_svg, 'fest_heart': heart_svg, 'fest_petal': petal_svg,
          'fest_bat_0': lambda: bat_svg(0), 'fest_bat_1': lambda: bat_svg(1)}
 SPRITES = {'fest_lantern': lantern_svg, 'fest_pumpkin': lambda: pumpkin_svg(False),
            'fest_pumpkin_lit': lambda: pumpkin_svg(True), 'fest_bonfire_0': lambda: bonfire_svg(0),
-           'fest_bonfire_1': lambda: bonfire_svg(1), 'fest_hat_party': party_hat_svg, 'fest_hat_witch': witch_hat_svg}
+           'fest_bonfire_1': lambda: bonfire_svg(1), 'fest_hat_party': party_hat_svg, 'fest_hat_witch': witch_hat_svg,
+           'fest_balloons': balloons_svg}

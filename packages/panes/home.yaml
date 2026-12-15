@@ -2441,7 +2441,7 @@
     styles: s_box
     clickable: false
     scrollable: false
-    id: fest_newyear
+    id: fest_confetti
     hidden: true
     bg_opa: TRANSP
     widgets:
@@ -2751,6 +2751,18 @@
         clickable: false
         scrollable: false
         bg_color: 4630360
+- obj:
+    x: 48
+    y: 100
+    width: 640
+    height: 520
+    styles: s_box
+    clickable: false
+    scrollable: false
+    id: fest_newyear
+    hidden: true
+    bg_opa: TRANSP
+    widgets:
     - obj:
         x: 176
         y: 340
@@ -2770,6 +2782,101 @@
             text_color: '0xFFFEFA'
             id: fest_year
             align: CENTER
+- obj:
+    x: 48
+    y: 100
+    width: 640
+    height: 520
+    styles: s_box
+    clickable: false
+    scrollable: false
+    id: fest_birthday
+    hidden: true
+    bg_opa: TRANSP
+    widgets:
+    - image:
+        x: 12
+        y: 334
+        src: img_fest_balloons
+    - obj:
+        x: 146
+        y: 340
+        width: 128
+        height: 30
+        styles: s_box
+        radius: 6
+        clickable: false
+        scrollable: false
+        bg_color: 5017046
+        widgets:
+        - label:
+            x: 0
+            y: 0
+            text: ''
+            text_font: f20m
+            text_color: '0xFFFEFA'
+            id: fest_name
+            align: CENTER
+- obj:
+    x: 48
+    y: 100
+    width: 640
+    height: 520
+    styles: s_box
+    clickable: false
+    scrollable: false
+    id: fest_petals
+    hidden: true
+    bg_opa: TRANSP
+    widgets:
+    - image:
+        x: -40
+        y: 0
+        src: img_fest_petal
+        image_recolor: 15903162
+        image_recolor_opa: COVER
+    - image:
+        x: -40
+        y: 0
+        src: img_fest_petal
+        image_recolor: 16776954
+        image_recolor_opa: COVER
+    - image:
+        x: -40
+        y: 0
+        src: img_fest_petal
+        image_recolor: 15637938
+        image_recolor_opa: COVER
+    - image:
+        x: -40
+        y: 0
+        src: img_fest_petal
+        image_recolor: 15903162
+        image_recolor_opa: COVER
+    - image:
+        x: -40
+        y: 0
+        src: img_fest_petal
+        image_recolor: 16776954
+        image_recolor_opa: COVER
+    - image:
+        x: -40
+        y: 0
+        src: img_fest_petal
+        image_recolor: 15637938
+        image_recolor_opa: COVER
+    - image:
+        x: -40
+        y: 0
+        src: img_fest_petal
+        image_recolor: 15903162
+        image_recolor_opa: COVER
+    - image:
+        x: -40
+        y: 0
+        src: img_fest_petal
+        image_recolor: 16776954
+        image_recolor_opa: COVER
 - animimg:
     id: golden
     x: 280

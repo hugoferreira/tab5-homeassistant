@@ -97,6 +97,14 @@ image:
   - {platform: lz4_image, id: img_golden_circling_4, file: "${images}/golden_circling_4.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_circling_5, file: "${images}/golden_circling_5.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_circling_6, file: "${images}/golden_circling_6.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_0, file: "${images}/golden_running_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_1, file: "${images}/golden_running_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_2, file: "${images}/golden_running_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_3, file: "${images}/golden_running_3.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_back_0, file: "${images}/golden_running_back_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_back_1, file: "${images}/golden_running_back_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_back_2, file: "${images}/golden_running_back_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_back_3, file: "${images}/golden_running_back_3.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_puff_back, file: "${images}/sky_puff_back.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_puff_front, file: "${images}/sky_puff_front.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_puff_far, file: "${images}/sky_puff_far.png", type: GRAYSCALE, transparency: alpha_channel}
@@ -115,6 +123,7 @@ image:
   - {platform: lz4_image, id: img_xmas_star, file: "${images}/xmas_star.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_flag, file: "${images}/fest_flag.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_heart, file: "${images}/fest_heart.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_petal, file: "${images}/fest_petal.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_bat_0, file: "${images}/fest_bat_0.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_bat_1, file: "${images}/fest_bat_1.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_lantern, file: "${images}/fest_lantern.png", type: RGB565, transparency: alpha_channel}
@@ -124,6 +133,7 @@ image:
   - {platform: lz4_image, id: img_fest_bonfire_1, file: "${images}/fest_bonfire_1.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_hat_party, file: "${images}/fest_hat_party.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_hat_witch, file: "${images}/fest_hat_witch.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_balloons, file: "${images}/fest_balloons.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_home_land_fs, file: "${images}/home_land_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_home_land_night_fs, file: "${images}/home_land_night_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_moon_0_fs, file: "${images}/moon_0_fs.png", type: RGB565, transparency: alpha_channel}
@@ -165,6 +175,14 @@ image:
   - {platform: lz4_image, id: img_golden_circling_4_fs, file: "${images}/golden_circling_4_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_circling_5_fs, file: "${images}/golden_circling_5_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_circling_6_fs, file: "${images}/golden_circling_6_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_0_fs, file: "${images}/golden_running_0_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_1_fs, file: "${images}/golden_running_1_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_2_fs, file: "${images}/golden_running_2_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_3_fs, file: "${images}/golden_running_3_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_back_0_fs, file: "${images}/golden_running_back_0_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_back_1_fs, file: "${images}/golden_running_back_1_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_back_2_fs, file: "${images}/golden_running_back_2_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_running_back_3_fs, file: "${images}/golden_running_back_3_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_puff_back_fs, file: "${images}/sky_puff_back_fs.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_puff_front_fs, file: "${images}/sky_puff_front_fs.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_sky_puff_far_fs, file: "${images}/sky_puff_far_fs.png", type: GRAYSCALE, transparency: alpha_channel}
@@ -192,6 +210,7 @@ image:
   - {platform: lz4_image, id: img_xmas_star_fs, file: "${images}/xmas_star_fs.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_flag_fs, file: "${images}/fest_flag_fs.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_heart_fs, file: "${images}/fest_heart_fs.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_petal_fs, file: "${images}/fest_petal_fs.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_bat_0_fs, file: "${images}/fest_bat_0_fs.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_bat_1_fs, file: "${images}/fest_bat_1_fs.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_lantern_fs, file: "${images}/fest_lantern_fs.png", type: RGB565, transparency: alpha_channel}
@@ -201,6 +220,7 @@ image:
   - {platform: lz4_image, id: img_fest_bonfire_1_fs, file: "${images}/fest_bonfire_1_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_hat_party_fs, file: "${images}/fest_hat_party_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_hat_witch_fs, file: "${images}/fest_hat_witch_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_fest_balloons_fs, file: "${images}/fest_balloons_fs.png", type: RGB565, transparency: alpha_channel}
 
 lvgl:
   id: home_panel
@@ -516,6 +536,10 @@ script:
           tab5_scene::views[0].w.window_bars[2] = id(fest_bar_v1);
           tab5_scene::views[0].w.window_bars[3] = id(fest_bar_h1);
           tab5_scene::views[0].w.year = id(fest_year);
+          tab5_scene::views[0].w.confetti = id(fest_confetti);
+          tab5_scene::views[0].w.birthday = id(fest_birthday);
+          tab5_scene::views[0].w.name = id(fest_name);
+          tab5_scene::views[0].w.petals = id(fest_petals);
           tab5_scene::views[0].w.yoshi = id(golden);
           tab5_scene::views[0].w.hat = id(golden_hat);
           tab5_scene::views[0].w.temperature = id(outside_temperature);
@@ -566,6 +590,14 @@ script:
           tab5_scene::views[0].pic.frames[9][4] = id(img_golden_circling_4)->get_lv_image_dsc();
           tab5_scene::views[0].pic.frames[9][5] = id(img_golden_circling_5)->get_lv_image_dsc();
           tab5_scene::views[0].pic.frames[9][6] = id(img_golden_circling_6)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[10][0] = id(img_golden_running_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[10][1] = id(img_golden_running_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[10][2] = id(img_golden_running_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[10][3] = id(img_golden_running_3)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[11][0] = id(img_golden_running_back_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[11][1] = id(img_golden_running_back_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[11][2] = id(img_golden_running_back_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[11][3] = id(img_golden_running_back_3)->get_lv_image_dsc();
           // full
           tab5_scene::views[1].w.sky = id(home_sky_fs);
           tab5_scene::views[1].w.stars = id(sky_stars_fs);
@@ -626,6 +658,10 @@ script:
           tab5_scene::views[1].w.window_bars[2] = id(fest_bar_v1_fs);
           tab5_scene::views[1].w.window_bars[3] = id(fest_bar_h1_fs);
           tab5_scene::views[1].w.year = id(fest_year_fs);
+          tab5_scene::views[1].w.confetti = id(fest_confetti_fs);
+          tab5_scene::views[1].w.birthday = id(fest_birthday_fs);
+          tab5_scene::views[1].w.name = id(fest_name_fs);
+          tab5_scene::views[1].w.petals = id(fest_petals_fs);
           tab5_scene::views[1].w.yoshi = id(golden_fs);
           tab5_scene::views[1].w.hat = id(golden_hat_fs);
           tab5_scene::views[1].w.temperature = id(outside_temperature_fs);
@@ -677,6 +713,14 @@ script:
           tab5_scene::views[1].pic.frames[9][4] = id(img_golden_circling_4_fs)->get_lv_image_dsc();
           tab5_scene::views[1].pic.frames[9][5] = id(img_golden_circling_5_fs)->get_lv_image_dsc();
           tab5_scene::views[1].pic.frames[9][6] = id(img_golden_circling_6_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[10][0] = id(img_golden_running_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[10][1] = id(img_golden_running_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[10][2] = id(img_golden_running_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[10][3] = id(img_golden_running_3_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[11][0] = id(img_golden_running_back_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[11][1] = id(img_golden_running_back_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[11][2] = id(img_golden_running_back_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[11][3] = id(img_golden_running_back_3_fs)->get_lv_image_dsc();
           tab5_scene::update_screen.screen = id(update_screen);
           tab5_scene::update_screen.yoshi = id(update_yoshi);
           tab5_scene::update_screen.progress = id(update_progress);
