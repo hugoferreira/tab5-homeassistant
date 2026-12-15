@@ -53,3 +53,4 @@ Test: the first session's theme colours, matched under different conditions and 
 - One observer, by eye. The light canvas (T1) was matched much darker than either ramp predicts; near-white fields judged against a screen of different brightness are the least reliable matches.
 - The output stays RGB565, and balancing white takes range from green and blue: 32 red steps map to 27 outputs, 64 green to 48, 32 blue to 22. Smooth gradients can band more.
 - Calibration mode turns the correction off: its sliders set the raw output.
+- It runs on the CPU over every rotated pixel, roughly doubling rotation time; by day that is about half a percent of one core ([Performance](performance.md#colour-correction)).
