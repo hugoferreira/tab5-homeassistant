@@ -240,7 +240,9 @@ def test_usual_times_are_kept_whole_and_read_back(drive_automation):
     k, n = person['key'], len(person['drive'])
     replies = {f'usual_{k}_{d}_{j}': {'routes': [{'duration': 10.4 + j}, {'duration': 9.0 + j}]}
                for d in 'WH' for j in range(n)}
-    times = ast.literal_eval(env().from_string(refresh[-2]['variables']['usual_times']).render(**replies))
+    collected = ast.literal_eval(env().from_string(refresh[-3]['variables']['usual_replies']).render(**replies))
+    times = ast.literal_eval(env().from_string(refresh[-2]['variables']['usual_times']).render(
+        usual_replies=collected).strip())
     assert times == {k: {d: [9.0 + j for j in range(n)] for d in 'WH'}}
     keep = refresh[-1]['if'][0]['value_template']
     assert env().from_string(keep).render(usual_times=times).strip() == 'True'
@@ -252,3 +254,19 @@ def test_usual_times_are_kept_whole_and_read_back(drive_automation):
         got = ast.literal_eval(env().from_string(reads['variables'][f'{k}_0_usual']).render(
             usual_kept=kept, dirs={k: direction}).strip())
         assert got == ({'routes': [{'duration': expected}]} if expected else {})
+
+
+def test_transit_asks_again_only_when_its_own_card_turns(journey_automations):
+    automation = next((a for a in journey_automations if a['id'] == 'tab5_journeys'), None)
+    drive = next((i for i, p in enumerate(journeys.PEOPLE) if 'drive' in p), None)
+    if automation is None or drive is None:
+        pytest.skip('needs a transit and a drive card')
+    template = automation['conditions'][-1]['value_template']
+    state = lambda text: type('State', (), {'state': text})
+    before = ['W'] * len(journeys.PEOPLE)
+    for turned, asks in ((drive, False), ((drive + 1) % len(before), True)):
+        after = list(before)
+        after[turned] = 'H'
+        trigger = dict(id='turned', from_state=state(' '.join(before)), to_state=state(' '.join(after)))
+        assert env().from_string(template).render(trigger=trigger).strip() == str(asks)
+    assert env().from_string(template).render(trigger=dict(id='poll')).strip() == 'True'

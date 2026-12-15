@@ -37,6 +37,9 @@ WAZE_BUDGET = 40
 USUAL_HOURS = 3
 STRETCHES = sum(len(p.get('drive', [])) for p in PEOPLE)
 DRIVE_EVERY = max(5, ceil(120 * STRETCHES / WAZE_BUDGET)) if STRETCHES else 0
+# The drives' poll fires every DRIVE_TICK minutes (a divisor of 60) and goes ahead once DRIVE_EVERY - 1 have passed,
+# so that it keeps an even DRIVE_EVERY across the hour.
+DRIVE_TICK = max(d for d in (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30) if d <= max(1, DRIVE_EVERY // 3))
 if DRIVE_EVERY > 30:
     raise HouseError(f'house.yaml: journeys: {STRETCHES} stretches of road would leave Waze asked only every '
                      f'{DRIVE_EVERY} minutes; use fewer stretches')
@@ -203,16 +206,25 @@ USUAL_SENSOR = 'sensor.tab5_journeys_usual_times'
 PEOPLE_BY_KEY = {p['key']: p for p in PEOPLE}
 
 
-def _fastest(reply):
-    """Jinja: the quickest of a Waze reply's routes, in minutes, or none (journey_feed.fastest)."""
-    times = f"({reply}.routes | map(attribute='duration') | select('number') | reject('boolean') | list)"
-    return f"({times} | min if {reply} is mapping and {reply}.get('routes') is list and {times} else none)"
-
-
 def _points(k):
     """Jinja: a drive's points on the way to work, home first."""
     fixed = '[' + ', '.join(f"'{a},{b}'" for a, b in (s['at'] for s in PEOPLE_BY_KEY[k]['drive'][:-1])) + ']'
     return f"[home] + {fixed} + [places.{k}.at]"
+
+
+def _throttle(people, gate):
+    """The condition that a direction change turned one of `people`'s cards (and, for other triggers, `gate`)."""
+    turned = ' or '.join(f'before[{i}:{i + 1}] != after[{i}:{i + 1}]' for i in (PEOPLE.index(p) for p in people))
+    return f'''
+      - condition: template
+        value_template: >-
+          {{%- if trigger.id == 'turned' -%}}
+            {{%- set before = (trigger.from_state.state if trigger.from_state else '').split(' ') -%}}
+            {{%- set after = trigger.to_state.state.split(' ') -%}}
+            {{{{ {turned} }}}}
+          {{%- else -%}}
+            {{{{ {gate} }}}}
+          {{%- endif -%}}'''
 
 
 def _automation(ident, alias, description, people, every, throttle, calls):
@@ -333,7 +345,7 @@ def _drive_calls(people):
                 a, b = (j, j + 1) if d == 'W' else (-j - 1, -j - 2)
                 usual += _waze(f'{k}_way[{a}]', f'{k}_way[{b}]', 'false', f'usual_{k}_{d}_{j}', pad)
         times.append(f"'{k}': {{" + ', '.join(
-            f"'{d}': [" + ', '.join(_fastest(f'usual_{k}_{d}_{j}') for j in range(len(p['drive']))) + ']'
+            f"'{d}': [" + ', '.join(f'usual_{k}_{d}_{j} | default({{}})' for j in range(len(p['drive']))) + ']'
             for d in 'WH') + '}')
     every = ' and '.join(f"usual_times.{p['key']}.{d} | select('number') | list | count == {len(p['drive'])}"
                          for p in people for d in 'WH')
@@ -345,7 +357,24 @@ def _drive_calls(people):
         '        then:',
         *usual,
         f'{pad}- variables:',
-        f'{pad}    usual_times: "{{{{ {{{", ".join(times)}}} }}}}"',
+        f'{pad}    usual_replies: "{{{{ {{{", ".join(times)}}} }}}}"',
+        f'{pad}- variables:',
+        f'{pad}    # Each stretch\'s quickest route, in minutes, or none (journey_feed.fastest).',
+        f'{pad}    usual_times: >-',
+        f'{pad}      {{%- set out = namespace(people={{}}) -%}}',
+        f'{pad}      {{%- for key, ways in usual_replies.items() -%}}',
+        f'{pad}        {{%- set way = namespace(times={{}}) -%}}',
+        f'{pad}        {{%- for d, replies in ways.items() -%}}',
+        f'{pad}          {{%- set mins = namespace(list=[]) -%}}',
+        f'{pad}          {{%- for reply in replies -%}}',
+        f"{pad}            {{%- set times = (reply.routes | map(attribute='duration') | select('number') | reject('boolean') | list) if reply is mapping and reply.get('routes') is list else [] -%}}",
+        f'{pad}            {{%- set mins.list = mins.list + [times | min if times else none] -%}}',
+        f'{pad}          {{%- endfor -%}}',
+        f'{pad}          {{%- set way.times = dict(way.times, **{{d: mins.list}}) -%}}',
+        f'{pad}        {{%- endfor -%}}',
+        f'{pad}        {{%- set out.people = dict(out.people, **{{key: way.times}}) -%}}',
+        f'{pad}      {{%- endfor -%}}',
+        f'{pad}      {{{{ out.people }}}}',
         f'{pad}# Keep them only if every stretch answered, so that a failed refresh is tried again next time.',
         f'{pad}- if:',
         f'{pad}    - condition: template',
@@ -386,25 +415,18 @@ def ha_package(notice):
     if transit:
         automations.append(_automation(
             'tab5_journeys', 'Tab5 Journeys', 'Sends the Tab5 panel the transit routes to work or home while its '
-            'Journeys pane shows.', transit, TRANSIT_EVERY, '', _transit_calls(transit)))
+            'Journeys pane shows.', transit, TRANSIT_EVERY,
+            '\n      # Only a turn of one of these cards asks again before the next poll.' + _throttle(transit, 'true'),
+            _transit_calls(transit)))
     if drives:
-        turned = ' or '.join(f'before[{i}:{i + 1}] != after[{i}:{i + 1}]' for i in (PEOPLE.index(p) for p in drives))
         throttle = f'''
       # Waze is asked at most every {DRIVE_EVERY} minutes ({STRETCHES} requests each time, about {WAZE_BUDGET} in 2 hours),
-      # and again whenever a drive's card turns round.
-      - condition: template
-        value_template: >-
-          {{%- if trigger.id == 'turned' -%}}
-            {{%- set before = (trigger.from_state.state if trigger.from_state else '').split(' ') -%}}
-            {{%- set after = trigger.to_state.state.split(' ') -%}}
-            {{{{ {turned} }}}}
-          {{%- else -%}}
-            {{%- set last = this.attributes.last_triggered -%}}
-            {{{{ last is none or now() - last >= timedelta(minutes={DRIVE_EVERY - 1}) }}}}
-          {{%- endif -%}}'''
+      # and again whenever a drive's card turns round.''' + _throttle(
+            drives, f'this.attributes.last_triggered is none or now() - this.attributes.last_triggered >= '
+                    f'timedelta(minutes={DRIVE_EVERY - 1})')
         automations.append(_automation(
             'tab5_journeys_drive', 'Tab5 Journeys drive', 'Sends the Tab5 panel each drive to work or home, stretch '
-            'by stretch, while its Journeys pane shows.', drives, DRIVE_EVERY, throttle, _drive_calls(drives)))
+            'by stretch, while its Journeys pane shows.', drives, DRIVE_TICK, throttle, _drive_calls(drives)))
     rest = '''rest_command:
   tab5_tfl_journey:
     url: "https://api.tfl.gov.uk/{{ path }}"
