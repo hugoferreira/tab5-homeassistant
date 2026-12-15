@@ -24,7 +24,7 @@ FEST_SHOTS    := fest:day:christmas fest:day:newyear fest:day:valentine fest:day
 
 .DEFAULT_GOAL := help
 .PHONY: help venv generate check test ci images gifs config compile upload flash logs boot-log doc-shots pose-sheet \
-        panel-check screens calibration-swatches calibrate
+        panel-check screens calibration-swatches calibrate import-ha
 # Steps that depend on each other's output run in order even under make -j.
 .NOTPARALLEL:
 
@@ -66,6 +66,13 @@ calibration-swatches: ## The colour calibration patches as an sRGB-tagged PNG (O
 
 gifs: ## Redraw Yoshi's pose GIFs in docs/golden (needs cairosvg)
 	$(PYTHON) tools/golden_gifs.py
+
+import-ha: ## Re-import the Dashboard and Tube YAML into Home Assistant
+	@if $(PYTHON) -c 'import yaml' >/dev/null 2>&1; then \
+	  $(PYTHON) -m tools.import_home_assistant; \
+	else \
+	  uv run --no-project --with pyyaml python -m tools.import_home_assistant; \
+	fi
 
 # Firmware
 
