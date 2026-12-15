@@ -3,7 +3,7 @@
 It holds the panel's command event, the Home Assistant sensors of the rooms, other lights, plugs and Doors &
 Alerts items, the panel_contacts action, and bind_panes, which hands panes.h its lists at boot.
 """
-from . import floorplan, tube
+from . import floorplan, journeys, tube
 from .entities import CONTACT_TIMES, FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, QUALITY, banner, shows, wid
 from .panes import DAYS, HOURS, SCREENSAVER, THEMES, WX_ICONS
@@ -41,6 +41,7 @@ def text_sensors():
            for o in HOUSE['lights']['others']] if shows('lights') else []  # the other lights show only there
     # Doors, windows and leaks feed Home's banner and the scene too: kept without the Doors & Alerts pane.
     out += [include('ha-contact', source=f"{i['key']}_source", entity=entity(i['key'])) for i in a['contacts'] + a['leaks']]
+    out += [journeys.firmware()[1]] if journeys.JOURNEYS else []
     return out
 
 
@@ -102,7 +103,7 @@ def sensors():
 
 
 def binary_sensors():
-    return ([tube.firmware()[0]] if tube.TUBE else []) + [f'''  - platform: homeassistant
+    return ([tube.firmware()[0]] if tube.TUBE else []) + ([journeys.firmware()[0]] if journeys.JOURNEYS else []) + [f'''  - platform: homeassistant
     id: {p['key']}_presence
     entity_id: {entity(f"{p['key']}_presence")}
     internal: true
@@ -124,7 +125,8 @@ def contacts_action():
       then:
         - lambda: |-{body}
         - script.execute: refresh_presence
-        - logger.log: "Received contact and presence change times"''' + (chr(10) + tube.firmware()[1] if tube.TUBE else '')
+        - logger.log: "Received contact and presence change times"''' + (chr(10) + tube.firmware()[1] if tube.TUBE else '') \
+        + (chr(10) + journeys.firmware()[2] if journeys.JOURNEYS else '')
 
 
 def controls_lines():
@@ -202,6 +204,7 @@ def bind_lines():
             if shows('lights')]
     out += [f'tab5_panes::s.links.push_back(id(link_{p["kind"]}));' for p in HOUSE['panes']]
     out += tube.bind_lines() if tube.TUBE else []
+    out += journeys.bind_lines() if journeys.JOURNEYS else []
     out += controls_lines() + forecast_lines()
     out += [f'tab5_panes::s.w = {{{on("power", "watts_total")}, id(home_alert), id(home_alert_bar), {on("alerts", "alerts_count")}, id(plug_confirm),',
             '                   id(plug_confirm_title), id(plug_confirm_body), id(plug_confirm_ok_label)};',
@@ -211,10 +214,12 @@ def bind_lines():
 
 def house_yaml(notice):
     events = ''.join(f'\n      - {c}' for c in commands())
+    entries = ([tube.firmware()[2]] if tube.TUBE else []) + ([journeys.firmware()[4]] if journeys.JOURNEYS else [])
+    intervals = (chr(10) + 'interval:' + chr(10) + chr(10).join(entries) + chr(10)) if entries else ''
     return f'''# {notice}
 # Source: house.yaml, through tools/dashboard/firmware.py.
 esphome:
-  includes: [panes.h{', tube.h' if tube.TUBE else ''}]
+  includes: [panes.h{', tube.h' if tube.TUBE else ''}{', journeys.h' if journeys.JOURNEYS else ''}]
 
 event:
   - platform: template
@@ -232,11 +237,11 @@ binary_sensor:
 {chr(10).join(binary_sensors()) or '  []'}
 
 {contacts_action()}
-{(chr(10) + tube.firmware()[2] + chr(10)) if tube.TUBE else ''}
+{intervals}
 script:
   # Hands panes.h the widgets and sensors of each listed device, at boot (home-assistant.yaml).
   - id: bind_panes
     then:
       - lambda: |-
-{bind_lines()}
+{bind_lines()}{(chr(10) + journeys.firmware()[3]) if journeys.JOURNEYS else ''}
 '''

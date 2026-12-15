@@ -13,12 +13,13 @@ ROOT = Path(__file__).resolve().parents[2]
 PATH = Path(os.environ.get('TAB5_HOUSE', ROOT / 'house.yaml'))
 MASKS = ROOT / 'images'
 KINDS = ('home',)  # first, always
-OPTIONAL_KINDS = ('forecast', 'lights', 'air', 'power', 'alerts', 'tube')  # any of them, once each, in any order
+OPTIONAL_KINDS = ('forecast', 'lights', 'air', 'power', 'alerts', 'tube', 'journeys')  # any of them, once each, in any order
 KEY = re.compile(r'[a-z][a-z0-9_]*\Z')
 # What each pane's layout has room for (see panes.py).
 # Air-quality readings the Air & Comfort cards can grade: key -> (format, measure in panes.h).
 QUALITY = {'pm': ('%.1f µg/m³', 'PM25'), 'co2': ('%.0f ppm', 'CO2')}
-LIMITS = {'lights.others': (0, 2), 'rooms': (1, 4), 'power.plugs': (1, 5)}
+LIMITS = {'lights.others': (0, 2), 'rooms': (1, 4), 'power.plugs': (1, 5), 'journeys.people': (1, 3),
+          'journeys.transit': (1, 3), 'journeys.drive': (1, 8)}
 
 
 class HouseError(ValueError):
@@ -76,7 +77,7 @@ def _items(node, path, check, limit=None):
         _fail(path, f'{len(node)} items; the layout holds {low} to {high}')
     for i, item in enumerate(node):
         check(item, f'{path}[{i}]')
-    keys = [item['key'] for item in node]
+    keys = [item['key'] for item in node if isinstance(item, dict) and 'key' in item]
     dupes = {k for k in keys if keys.count(k) > 1}
     if dupes:
         _fail(path, f'repeated key(s) {", ".join(sorted(dupes))}')
@@ -368,9 +369,76 @@ def _along(points, x, y, path):
     return round(best[1], 1)
 
 
+NAPTAN = re.compile(r'[0-9]{3}[0-9A-Z]+\Z')
+
+
+def _line(item, path):
+    _fields(item, path, ('key', 'name', 'colour'), ('axis', 'twin', 'directions'))
+    if not isinstance(item['key'], str) or not re.fullmatch(r'[a-z0-9-]+', item['key']):
+        _fail(f'{path}.key', f"{item['key']!r} is not a TfL line id (lower-case letters, digits and -)")
+    _text(item['name'], f'{path}.name')
+    if isinstance(item['colour'], bool) or not isinstance(item['colour'], int) or not 0 <= item['colour'] <= 0xFFFFFF:
+        _fail(f'{path}.colour', 'expected a colour such as 0xDC241F')
+
+
+def _journeys(journeys, tube):
+    """The Journeys pane: people, each with transit routes or a drive. Fills in `home_after_min` (minutes after
+    midnight) and `lines`: the Tube pane's lines and this section's own, for the route's colours and names."""
+    _fields(journeys, 'journeys', ('people',), ('when', 'home_after', 'lines'))
+    if 'when' in journeys:
+        _entity(journeys['when'], 'journeys.when', 'zone', 'binary_sensor', 'input_boolean', 'person', 'group')
+    value = journeys.setdefault('home_after', '12:00')
+    m = CLOCK.match(value) if isinstance(value, str) else None
+    if not m:
+        _fail('journeys.home_after', f'{value!r} is not a time of day like \'12:00\' (quote it)')
+    journeys['home_after_min'] = int(m[1]) * 60 + int(m[2])
+    own = journeys.get('lines', [])
+    if not isinstance(own, list):
+        _fail('journeys.lines', 'expected a list')
+    for i, item in enumerate(own):
+        _line(item, f'journeys.lines[{i}]')
+    lines = {item['key']: item for item in (tube or {}).get('lines', [])}
+    for item in own:
+        if item['key'] in lines:
+            _fail('journeys.lines', f"{item['key']!r} is already in tube.lines")
+        lines[item['key']] = item
+    journeys['all_lines'] = list(lines.values())
+
+    def route(item, path):
+        _fields(item, path, ('name', 'via'))
+        _text(item['name'], f'{path}.name')
+        if not isinstance(item['via'], str) or not NAPTAN.match(item['via']):
+            _fail(f'{path}.via', f"{item['via']!r} is not a NaPTAN stop ID such as 940GZZLUBNK")
+
+    def person(item, path):
+        _fields(item, path, ('key', 'name'), ('transit', 'drive'))
+        _key(item['key'], f'{path}.key')
+        _text(item['name'], f'{path}.name')
+        if ('transit' in item) == ('drive' in item):
+            _fail(path, 'expected either transit or drive')
+        if 'transit' in item:
+            _items(item['transit'], f'{path}.transit', route, 'journeys.transit')
+            return
+        stretches = item['drive']
+        _items(stretches, f'{path}.drive', lambda s, p: None, 'journeys.drive')
+        for j, stretch in enumerate(stretches):
+            p = f'{path}.drive[{j}]'
+            last = j == len(stretches) - 1
+            _fields(stretch, p, ('name',) if last else ('name', 'at'))
+            _text(stretch['name'], f'{p}.name')
+            if not last:
+                at = stretch['at']
+                if not (isinstance(at, list) and len(at) == 2 and all(isinstance(v, (int, float)) and
+                                                                      not isinstance(v, bool) for v in at)
+                        and -90 <= at[0] <= 90 and -180 <= at[1] <= 180):
+                    _fail(f'{p}.at', 'expected [latitude, longitude]')
+
+    _items(journeys['people'], 'journeys.people', person)
+
+
 def check(house):
     _fields(house, 'top level', ('panes', 'weather', 'home', 'lights', 'purifier', 'rooms', 'power', 'alerts'),
-            ('tube', 'timezone', 'scene'))
+            ('tube', 'journeys', 'timezone', 'scene'))
     if 'timezone' in house and not re.fullmatch(r'[A-Za-z_]+(/[A-Za-z0-9_+-]+)*', str(house['timezone'])):
         _fail('timezone', f'{house["timezone"]!r} is not a time zone name such as Europe/London')
     panes = house['panes']
@@ -386,6 +454,8 @@ def check(house):
         _fail('panes', 'home first, then each other kind at most once')
     if ('tube' in kinds) != ('tube' in house):
         _fail('tube' if 'tube' in house else 'panes', 'the tube pane and the tube section go together')
+    if ('journeys' in kinds) != ('journeys' in house):
+        _fail('journeys' if 'journeys' in house else 'panes', 'the journeys pane and the journeys section go together')
 
     _entity(house['weather'], 'weather', 'weather')
 
@@ -430,6 +500,8 @@ def check(house):
     _plan(alerts)
     if 'tube' in house:
         _tube(house['tube'])
+    if 'journeys' in house:
+        _journeys(house['journeys'], house.get('tube'))
     _scene(house)
     return house
 
