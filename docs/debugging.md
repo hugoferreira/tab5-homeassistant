@@ -30,6 +30,16 @@ Call them from Home Assistant (**Developer tools › Actions**, `esphome.m5stack
 | `debug_screensaver` | `show`: true or false | Starts or leaves the screensaver, as a double tap or a touch would; `debug_show_page` leaves it too |
 | `debug_slide` | `forward`: true for the next pane, false for the previous | Slides panes as a swipe would, to measure the slide path |
 
+## Colour calibration
+
+The **Colour calibration** switch shows one colour patch full screen with three sliders (and − / + buttons) for what the display actually sends, in its RGB565 steps: red and blue 0–31, green 0–63. Each value also shows its offset from the uncorrected colour. A tap on the colour hides the controls; **Save and next** records the match. While the mode is on, the backlight holds the "while in use" level, sleep mode's red filter is off, and the screensaver and idle dimming wait.
+
+1. `make calibration-swatches` draws the same patches as a PNG tagged sRGB (`OUT=` sets the path). Open it in a colour-managed viewer (Preview, Safari) on a profiled screen.
+2. `make calibrate` switches the mode on and records each saved match to `calibration/matches.json` until Ctrl-C or **Exit** on the panel. A patch saved again replaces its earlier match.
+3. Match White (N0) first, the neutral ramp next, then the primaries; the palette patches (T1–T8) are kept out of any fit and check it.
+
+The patches are listed in `tools/dashboard/calibration.py`; `make generate` writes them to `packages/calibration-patches.h`.
+
 ## CPU profile
 
 [`packages/profile.yaml`](../packages/profile.yaml) is off by default: uncomment its line under `packages:` in `tab5.yaml` while measuring. Every 30 seconds it logs:
