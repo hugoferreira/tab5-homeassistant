@@ -156,7 +156,7 @@ def main():
             package = yaml.load(text, Loader=HomeAssistantLoader)
             updates[name] = text
             ids += [automation['id'] for automation in package['automation']]
-            domains |= set(package) & {'rest_command', 'template'}
+            domains |= set(package) & {'rest_command', 'template', 'input_text'}
             rest_commands += list(package.get('rest_command', {}))
             needed += re.findall(r'!secret\s+([A-Za-z0-9_]+)', text)
         config = includes_config(snapshot[CONFIG], [name for name in PACKAGES if name in updates])

@@ -291,3 +291,23 @@ def test_transit_rows_are_the_quickest_different_ways(journey_automations):
     who, variables = sent(automation)
     assert arrays(convert(variables, replies, directions, now)) == \
         journey_feed.snapshot(journeys.JOURNEYS, replies, now, directions, who)
+
+
+@pytest.mark.parametrize('at', ['52.2,0.1', (52.2, 0.1)])
+def test_waze_ends_render_as_text(journey_automations, at):
+    """Waze gets entity ids, never a template: Home Assistant reads a rendered "lat,lon" as a pair of numbers, which
+    Waze's action refuses. The input_text values are "zone.home" or "lat,lon", whichever form the secret arrives in."""
+    def walk(actions):
+        for a in actions:
+            yield a
+            for key in ('then', 'else'):
+                yield from walk(a.get(key) or [])
+    drive = next(a for a in journey_automations if a['id'] == 'tab5_journeys_drive')
+    actions = list(walk(drive['actions']))
+    waze = [a for a in actions if a.get('action') == 'waze_travel_time.get_travel_times']
+    assert waze and all((a['data']['origin'], a['data']['destination']) == journeys.WAZE_ENDS for a in waze)
+    places = {p['key']: {'at': at} for p in journeys.PEOPLE}
+    values = {env().from_string(a['data']['value']).render(places=places, dirs={k: d for k in places}).strip()
+              for a in actions if a.get('action') == 'input_text.set_value' for d in 'WH'}
+    assert 'zone.home' in values and '52.2,0.1' in values
+    assert all(v == 'zone.home' or re.fullmatch(r'-?\d+\.\d+,-?\d+(\.\d+)?', v) for v in values)
