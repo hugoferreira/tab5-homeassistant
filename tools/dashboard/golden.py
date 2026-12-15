@@ -270,19 +270,20 @@ FRONT_LEG, HIND_LEG = (11, 12), (12, 11.5)
 BALL, BALL_SEAM, KONG, KONG_SHINE = '#CFE04A', '#F6F8E4', '#222222', '#4C4C4C'
 
 
-def ball():
-    """A tennis ball held in the front teeth."""
-    return [c(-3, 23.5, 4.3, BALL), p('M-6.6 21.2 C-4.5 23 -4.5 25 -6.1 26.6', BALL_SEAM, 0.9),
-            p('M0.5 20.6 C-1.5 22.4 -1.5 24.8 0.1 26.6', BALL_SEAM, 0.9)]
+def ball(f=0):
+    """A tennis ball in the mouth, the muzzle over its top and the open lower jaw under it."""
+    return [c(-1, 24.6, 4.3, BALL), p('M-4.6 22.2 C-2.5 24 -2.5 26.2 -4.1 27.8', BALL_SEAM, 0.9),
+            p('M2.4 21.6 C0.4 23.4 0.4 25.8 2 27.6', BALL_SEAM, 0.9)]
 
 
 def knob(x, y):
     return [c(x, y - 2.4, 2.9, KONG), c(x, y + 2.4, 2.9, KONG)]
 
 
-def kong():
-    """A big black rubber bone held in the jaws, along the muzzle: one end out in front, the other under the cheek."""
-    return [p('M-5 22.5 L15.5 26.5', KONG, 4.6), *knob(-5.5, 22.5), *knob(16, 26.6), p('M-3 21.6 L11 24.2', KONG_SHINE, 0.9)]
+def kong(f=0):
+    """A big black rubber bone across the open mouth, between the muzzle and the lower jaw: one end out in front,
+    the other under the cheek."""
+    return [p('M-4.5 24 L15.5 26.8', KONG, 4.6), *knob(-5, 24), *knob(16, 27), p('M-2.5 23 L11 24.8', KONG_SHINE, 0.9)]
 
 
 def tongue(f):
@@ -291,19 +292,21 @@ def tongue(f):
     return [e(6.5, 28, 2.4, 4.6, TONGUE, rot=28 + flap)]
 
 
-# What he carries on a run: the anniversary's bouquet, a toy, or nothing with his tongue out. Per carry: what is
-# drawn behind the head, between the muzzle and the lower jaw, the jaw and what lies over it, and over the cheek.
+# What he carries on a run: the anniversary's bouquet, a toy, or nothing with his tongue out. Per carry: what the
+# muzzle closes over (a toy, so the jaws hold it), what lies between the muzzle and the lower jaw, the jaw, and what
+# lies over the cheek.
 nothing = lambda *f: []
+OPEN_JAW = e(3.5, 27.6, 5.6, 2.4, rot=12)  # dropped to hold a toy
 CARRY = {
     'bouquet': (nothing, stems, lambda f: [e(4.5, 24, 5.5, 2.4)], blooms),
-    'ball': (nothing, nothing, lambda f: [e(4.5, 24, 5.5, 2.4), *ball()], nothing),
-    'kong': (nothing, nothing, lambda f: [e(4.5, 24, 5.5, 2.4), *kong()], nothing),
+    'ball': (ball, nothing, lambda f: [OPEN_JAW], nothing),
+    'kong': (kong, nothing, lambda f: [OPEN_JAW], nothing),
     'tongue': (nothing, nothing, lambda f: [*tongue(f), e(4, 25, 5.5, 2.4, rot=10)], nothing),
 }
 
 
 def running(f, carry='bouquet'):  # galloping, something in the mouth
-    behind, under, jaw, over = CARRY[carry]
+    held, under, jaw, over = CARRY[carry]
     (fu, fl), (hu, hl), lift, tilt = GALLOP[f]
     shoulder, hip = (17, 33 + lift), (47, 33 + lift)
     return group(f'rotate({tilt} 34 32)',
@@ -312,8 +315,8 @@ def running(f, carry='bouquet'):  # galloping, something in the mouth
                  *limb(*hip, hu - 14, hl, HIND_LEG, SHADE), *limb(*shoulder, fu - 14, fl, FRONT_LEG, SHADE),
                  e(34, 31 + lift, 21, 9.5, rot=-3),
                  *limb(*hip, hu, hl, HIND_LEG, COAT), *limb(*shoulder, fu, fl, FRONT_LEG, COAT),
-                 *group(f'translate(0 {lift})', e(47.5, 32, 9, 8, SHADE), *behind(), e(17.5, 33, 6.5, 7.5),
-                        e(15, 27, 8, 9.5), c(13, 15, 10), e(3, 19.5, 7, 4.2), *under(), *jaw(f),
+                 *group(f'translate(0 {lift})', e(47.5, 32, 9, 8, SHADE), e(17.5, 33, 6.5, 7.5),
+                        e(15, 27, 8, 9.5), c(13, 15, 10), *held(), e(3, 19.5, 7, 4.2), *under(), *jaw(f),
                         e(19.5, 16.5, 4.5, 8, SHADE, rot=[28, 36, 28, 20][f]), c(-2.5, 18, 2.2, INK),
                         c(9.5, 11.8, 1.5, INK), *over(f)))
 
