@@ -19,7 +19,7 @@ KEY = re.compile(r'[a-z][a-z0-9_]*\Z')
 # Air-quality readings the Air & Comfort cards can grade: key -> (format, measure in panes.h).
 QUALITY = {'pm': ('%.1f µg/m³', 'PM25'), 'co2': ('%.0f ppm', 'CO2')}
 LIMITS = {'lights.others': (0, 2), 'rooms': (1, 4), 'power.plugs': (1, 5), 'journeys.people': (1, 3),
-          'journeys.routes': (1, 3), 'journeys.via': (0, 3), 'journeys.drive': (1, 8)}
+          'journeys.routes': (1, 3), 'journeys.via': (0, 3), 'journeys.stretches': (1, 8)}
 
 
 class HouseError(ValueError):
@@ -411,10 +411,16 @@ def _journeys(journeys, tube):
         if isinstance(routes, bool) or not isinstance(routes, int) or not low <= routes <= high:
             _fail(f'{path}.routes', f'expected a whole number from {low} to {high}')
 
-        def stop(via, p):
-            if not isinstance(via, str) or not NAPTAN.match(via):
-                _fail(p, f"{via!r} is not a NaPTAN stop ID such as 940GZZLUBNK")
-        _items(item.setdefault('via', []), f'{path}.via', stop, 'journeys.via')
+        _count(item.setdefault('via', 0), f'{path}.via', 'journeys.via')
+
+    def drive(item, path):
+        _fields(item, path, ('stretches',))
+        _count(item['stretches'], f'{path}.stretches', 'journeys.stretches')
+
+    def _count(value, path, limit):
+        low, high = LIMITS[limit]
+        if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+            _fail(path, f'expected a whole number from {low} to {high}')
 
     def person(item, path):
         _fields(item, path, ('key', 'name'), ('transit', 'drive'))
@@ -424,20 +430,8 @@ def _journeys(journeys, tube):
             _fail(path, 'expected either transit or drive')
         if 'transit' in item:
             transit(item['transit'], f'{path}.transit')
-            return
-        stretches = item['drive']
-        _items(stretches, f'{path}.drive', lambda s, p: None, 'journeys.drive')
-        for j, stretch in enumerate(stretches):
-            p = f'{path}.drive[{j}]'
-            last = j == len(stretches) - 1
-            _fields(stretch, p, ('name',) if last else ('name', 'at'))
-            _text(stretch['name'], f'{p}.name')
-            if not last:
-                at = stretch['at']
-                if not (isinstance(at, list) and len(at) == 2 and all(isinstance(v, (int, float)) and
-                                                                      not isinstance(v, bool) for v in at)
-                        and -90 <= at[0] <= 90 and -180 <= at[1] <= 180):
-                    _fail(f'{p}.at', 'expected [latitude, longitude]')
+        else:
+            drive(item['drive'], f'{path}.drive')
 
     _items(journeys['people'], 'journeys.people', person)
 

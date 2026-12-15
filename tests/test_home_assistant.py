@@ -108,9 +108,34 @@ def as_datetime(value, default=None):
         return default
 
 
+# Stand-ins for the people's secrets (Home Assistant's secrets.yaml, tab5_journey_<key>): where each works, the
+# transit's via stops and the drive's stretches.
+def places():
+    out = {}
+    for p in journeys.PEOPLE:
+        place = dict(place=f"{p['name']}'s work", address='1 Example Street', at='51.5,-0.1')
+        if 'transit' in p:
+            place['via'] = ['940GZZLUBNK'] * p['transit']['via']
+        else:
+            n = p['drive']['stretches']
+            place['drive'] = [dict(name=f'A{j + 1} stretch', at=f'51.{j},0.{j}') for j in range(n - 1)] + \
+                [dict(name='Town')]
+        out[p['key']] = place
+    return out
+
+
+def stretch_names():
+    return {k: [s['name'] for s in v['drive']] for k, v in places().items() if 'drive' in v}
+
+
+def snapshot(replies, now, directions, who):
+    return journey_feed.snapshot(journeys.JOURNEYS, replies, now, directions, who, stretch_names())
+
+
 def convert(variables, replies, directions, now):
     london = ZoneInfo('Europe/London')
     context = {k: v for k, v in variables.items() if k not in ('snapshot', 'snapshot_time')}
+    context['people'] = ast.literal_eval(env().from_string(variables['people']).render(places=places()).strip())
     context.update(replies, dirs=directions, snapshot_time=now.timestamp(), as_datetime=as_datetime,
                    as_timestamp=lambda dt: dt.timestamp(), as_local=lambda dt: dt.replace(tzinfo=london))
     return ast.literal_eval(journey_env().from_string(variables['snapshot']).render(**context).strip())
@@ -147,7 +172,7 @@ def test_journeys_snapshot_matches_the_python_feed(journey_automations, directio
         who, variables = sent(automation)
         rendered = convert(variables, replies, directions, now)
         assert rendered['valid']
-        assert arrays(rendered) == journey_feed.snapshot(journeys.JOURNEYS, replies, now, directions, who)
+        assert arrays(rendered) == snapshot(replies, now, directions, who)
         assert {o['person'] for o in rendered['options']} <= set(who)
         options += len(rendered['options'])
     assert options == rows
@@ -180,7 +205,7 @@ def test_journeys_alert_only_on_trouble_and_the_worst(journey_automations, statu
     directions = {p['key']: 'W' for p in journeys.PEOPLE}
     automation = next(a for a in journey_automations if route.split('_')[0] in sent(a)[0])
     who, variables = sent(automation)
-    expected = journey_feed.snapshot(journeys.JOURNEYS, replies, now, directions, who)
+    expected = snapshot(replies, now, directions, who)
     assert arrays(convert(variables, replies, directions, now)) == expected
     first = journey_feed.transit(3, [content], 'W', now.timestamp(),
                                  {x['key']: x['name'] for x in journeys.JOURNEYS['all_lines']})[0]
@@ -237,7 +262,7 @@ def test_usual_times_are_kept_whole_and_read_back(drive_automation):
     actions = drive_automation['actions']
     refresh = next(a for a in actions if 'if' in a)['then']
     person = next(p for p in journeys.PEOPLE if 'drive' in p)
-    k, n = person['key'], len(person['drive'])
+    k, n = person['key'], person['drive']['stretches']
     replies = {f'usual_{k}_{d}_{j}': {'routes': [{'duration': 10.4 + j}, {'duration': 9.0 + j}]}
                for d in 'WH' for j in range(n)}
     collected = ast.literal_eval(env().from_string(refresh[-3]['variables']['usual_replies']).render(**replies))
@@ -290,7 +315,7 @@ def test_transit_rows_are_the_quickest_different_ways(journey_automations):
     automation = next(a for a in journey_automations if 'mafalda' in sent(a)[0])
     who, variables = sent(automation)
     assert arrays(convert(variables, replies, directions, now)) == \
-        journey_feed.snapshot(journeys.JOURNEYS, replies, now, directions, who)
+        snapshot(replies, now, directions, who)
 
 
 @pytest.mark.parametrize('at', ['52.2,0.1', (52.2, 0.1)])
@@ -306,8 +331,33 @@ def test_waze_ends_render_as_text(journey_automations, at):
     actions = list(walk(drive['actions']))
     waze = [a for a in actions if a.get('action') == 'waze_travel_time.get_travel_times']
     assert waze and all((a['data']['origin'], a['data']['destination']) == journeys.WAZE_ENDS for a in waze)
-    places = {p['key']: {'at': at} for p in journeys.PEOPLE}
-    values = {env().from_string(a['data']['value']).render(places=places, dirs={k: d for k in places}).strip()
+    secrets = places()
+    for value in secrets.values():
+        value['at'] = at
+        for stretch in value.get('drive', [])[:-1]:
+            stretch['at'] = tuple(float(x) for x in stretch['at'].split(','))  # a "lat,lon" read as numbers
+    values = {env().from_string(a['data']['value']).render(places=secrets, dirs={k: d for k in secrets}).strip()
               for a in actions if a.get('action') == 'input_text.set_value' for d in 'WH'}
-    assert 'zone.home' in values and '52.2,0.1' in values
+    assert 'zone.home' in values and '52.2,0.1' in values and '51.1,0.1' in values
     assert all(v == 'zone.home' or re.fullmatch(r'-?\d+\.\d+,-?\d+(\.\d+)?', v) for v in values)
+
+
+@pytest.mark.parametrize('reading, shown', [('612.4', {-1: '610', 0: '612', 1: '612.4', 2: '612.4'}),
+                                            ('0.456', {-1: '0', 0: '0', 1: '0.5', 2: '0.46'})])
+def test_rounded_sensors_copy_their_source(reading, shown):
+    """Each rounded copy reads its source and keeps the places the panel shows; the panel subscribes to the copy."""
+    from dashboard import entities
+
+    package = yaml.safe_load((ROOT / 'home-assistant' / 'tab5-sensors.yaml').read_text())
+    sensors = {s['unique_id']: s for s in package['template'][0]['sensor']}
+    assert set(sensors) == {f'tab5_{k}' for k in entities.ROUNDED}
+    e = env()
+    e.filters['float'] = lambda value, default=0.0: float(value)
+    e.filters['round'] = lambda value, places=0: int(round(value)) if places == 0 else round(value, places)
+    e.filters['int'] = int
+    for key, places in entities.ROUNDED.items():
+        source = entities.ENTITIES[key]
+        assert entities.PANEL_ENTITIES[key] == f'sensor.tab5_{key}'
+        state = e.from_string(sensors[f'tab5_{key}']['state']).render(
+            states=lambda entity: reading if entity == source else 'unknown')
+        assert state == shown[places], key

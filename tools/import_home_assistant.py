@@ -155,7 +155,7 @@ def main():
             text = source.read_bytes().decode()
             package = yaml.load(text, Loader=HomeAssistantLoader)
             updates[name] = text
-            ids += [automation['id'] for automation in package['automation']]
+            ids += [automation['id'] for automation in package.get('automation', [])]
             domains |= set(package) & {'rest_command', 'template', 'input_text'}
             rest_commands += list(package.get('rest_command', {}))
             needed += re.findall(r'!secret\s+([A-Za-z0-9_]+)', text)

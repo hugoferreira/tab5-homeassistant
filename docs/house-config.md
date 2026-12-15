@@ -12,8 +12,11 @@
 | `packages/dashboard-entities.yaml` | Every entity, as `${dashboard_entity.<key>}` substitutions |
 | `packages/dashboard-house.yaml` | The listed devices' Home Assistant sensors, the panel's command event types, the `panel_contacts` action and `bind_panes` |
 | `home-assistant/tab5-dashboard.yaml` | The automation's trigger lists, plug map and device routing |
+| `home-assistant/tab5-sensors.yaml` | The rounded copies of the room, energy and plug sensors that the panel reads (below) |
 | `home-assistant/tab5-tube.yaml` | With a Tube pane: the TfL request and the automation that sends the panel its trains |
 | `home-assistant/tab5-journeys.yaml` | With a Journeys pane: the TfL and Waze requests and the automation that sends the panel each person's routes |
+
+The panel reads the rooms' temperature, humidity and air quality, the energy meter and the plugs' power through `sensor.tab5_<key>`, template sensors in `home-assistant/tab5-sensors.yaml` that copy each `house.yaml` entity rounded to what the panel shows (`ROUNDED` in `tools/dashboard/entities.py`: temperature and PM2.5 to 0.1, humidity and watts to 1, CO₂ to 10 ppm, energy and cost to 0.01). Home Assistant sends the panel a state only when it changes, and some of these sensors report every few seconds in hundredths: measured on 15 December 2026, the raw CO₂, server plug and energy sensors alone sent about 250 updates an hour. Install the package (`make import-ha`) before flashing a panel that reads it, or those values show `--`. The automation still reads the source entities.
 
 The firmware's logic for listed devices is hand-written and generic, in [`packages/panes.h`](../packages/panes.h): the Power rows and plug taps, presence, the Home banner, the Doors & Alerts chips and plan markers, and the air-quality grades. `bind_panes` hands it its lists at boot; like the Home scene, it ignores calls until then.
 
@@ -95,21 +98,30 @@ docker run --rm -v "$PWD:/repo:ro" -w /repo -e PYTHONPATH=/repo \
 The Journeys pane shows one card per person with their ways to work, or home, if they left now. Its logic is [`packages/journeys.h`](../packages/journeys.h); `bind_panes` hands it the people and the lines at boot.
 
 - `people`: `key`, `name` (the card's title; its first letter fills the round badge) and either `transit` or `drive`.
-  - `transit`: rows for the quickest different ways, ways told apart by the lines they ride in order. `routes` (1 to 3, default 3): how many rows. Optional `via` (at most 3): NaPTAN IDs of stops (look them up with TfL's `/StopPoint/Search/{name}`) that bring in ways TfL's own few fastest trips leave out, often two of them the same way at different times. Home Assistant asks TfL's Journey Planner for the fastest trips by Tube, DLR, Elizabeth line, Overground and National Rail, and once more through each `via` stop; the panel shows the soonest arrival of each way, soonest first, with its walks, waits and rides. A row is named by its lines (`DLR + District`); under it is when and where it leaves (`08:21 from Stratford International`), or, when one of its lines is not running a good service, that line's status, in red.
-  - `drive`: one row, a block per stretch of road, at most 8: `name` (shown under the block; a road number at its start, such as `M11`, also names the row) and, for every stretch but the last, `at` [latitude, longitude], the point on the road where the next stretch begins. The first stretch starts at home (`zone.home`) and the last ends at work. Home Assistant asks Waze for each stretch twice, with live traffic and without, and the panel colours each block by the ratio: up to 1.15 as usual (green), up to 1.5 slow (amber), above that queueing (red).
+  - `transit`: rows for the quickest different ways, ways told apart by the lines they ride in order. `routes` (1 to 3, default 3): how many rows. Optional `via` (0 to 3, default 0): how many stops, listed in the person's secret (below), that bring in ways TfL's own few fastest trips leave out; those are often two of them the same way at different times. Home Assistant asks TfL's Journey Planner for the fastest trips by Tube, DLR, Elizabeth line, Overground and National Rail, and once more through each `via` stop; the panel shows the soonest arrival of each way, soonest first, with its walks, waits and rides. A row is named by its lines (`DLR + District`); under it is when and where it leaves (`08:21 from Stratford International`), or, when one of its lines is not running a good service, that line's status, in red.
+  - `drive`: one row, a block per stretch of road. `stretches` (1 to 8): how many, listed in the person's secret (below). The first stretch starts at home (`zone.home`) and the last ends at work. Home Assistant asks Waze for each stretch twice, with live traffic and without, and the panel colours each block by the ratio: up to 1.15 as usual (green), up to 1.5 slow (amber), above that queueing (red).
 - `home_after`: the time of day (`'HH:MM'`, quoted; default `'12:00'`) from which the cards show the way home. Tapping a card's switch overrides it until the next `home_after` or midnight.
 - `lines`: lines a route can take that `tube.lines` doesn't list: `key` (TfL's line id), `name` and `colour`. A line in neither is drawn grey under TfL's own name.
 - `when`: as for the Tube, poll only while this entity is on, home or above 0.
 
 Each card's height depends on its rows: 90 px plus 76 a row, cards 20 px apart, in 520 px. The generator stops if they don't fit.
 
-Where people work stays out of this repository. Home Assistant's `secrets.yaml` holds one entry per person, read by the generated package:
+Where people work and how they get there stay out of this repository, which is public. Home Assistant's `secrets.yaml` holds one entry per person, read by the generated package; `tests/test_house.py` fails if `house.yaml` or a generated file holds a coordinate.
 
 ```yaml
-tab5_journey_mafalda:
+tab5_journey_ana:                    # transit, via: 1
   place: Example Ltd                 # "to Example Ltd, 1 Example Street" and "home from Example Ltd"
   address: 1 Example Street
   at: "51.5080,-0.1281"              # latitude,longitude, where the trip ends
+  via: [940GZZLUBNK]                 # NaPTAN IDs (TfL's /StopPoint/Search/{name}), as many as house.yaml's via
+tab5_journey_rui:                    # drive, stretches: 3
+  place: Example Ltd
+  address: 1 Example Street
+  at: "51.5080,-0.1281"
+  drive:                             # as many as house.yaml's stretches, home first
+    - {name: A12, at: "51.5200,-0.1000"}   # shown under its block; a road number at its start also names the row
+    - {name: M11, at: "51.5300,-0.0900"}   # `at`: where the stretch ends, on the road; the last ends at work
+    - {name: Town}
 ```
 
 `home-assistant/tab5-journeys.yaml` holds two automations, each sending the panel only its own people's rows, while **Journeys Shown** is on and `when` allows it. The panel reports **Journeys Shown** (like **Tube Shown**) from boot, so Home Assistant never holds it unknown, which would stop the polls until the pane next showed. Both ask only for the direction each card shows (the panel publishes them as **Journey Directions**, `W` or `H` in `people` order) and run again when it changes.
@@ -126,7 +138,7 @@ TfL does not say how many minutes a delay adds, so a route on a line with troubl
 Run the Python conversion from the repository root to see what the panel would receive for a live TfL reply (transit only; Waze is reached through Home Assistant), or replay a capture:
 
 ```sh
-python3 -m tools.dashboard.journey_feed --home 51.53,-0.12 --work mafalda=51.50,-0.13 --capture /tmp/journeys.json
+python3 -m tools.dashboard.journey_feed --home 51.53,-0.12 --work mafalda=51.50,-0.13 --via mafalda=940GZZLUBNK --capture /tmp/journeys.json
 python3 -m tools.dashboard.journey_feed --replay tests/fixtures/journeys.json
 ```
 
