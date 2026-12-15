@@ -311,3 +311,24 @@ def test_waze_ends_render_as_text(journey_automations, at):
               for a in actions if a.get('action') == 'input_text.set_value' for d in 'WH'}
     assert 'zone.home' in values and '52.2,0.1' in values
     assert all(v == 'zone.home' or re.fullmatch(r'-?\d+\.\d+,-?\d+(\.\d+)?', v) for v in values)
+
+
+@pytest.mark.parametrize('reading, shown', [('612.4', {-1: '610', 0: '612', 1: '612.4', 2: '612.4'}),
+                                            ('0.456', {-1: '0', 0: '0', 1: '0.5', 2: '0.46'})])
+def test_rounded_sensors_copy_their_source(reading, shown):
+    """Each rounded copy reads its source and keeps the places the panel shows; the panel subscribes to the copy."""
+    from dashboard import entities
+
+    package = yaml.safe_load((ROOT / 'home-assistant' / 'tab5-sensors.yaml').read_text())
+    sensors = {s['unique_id']: s for s in package['template'][0]['sensor']}
+    assert set(sensors) == {f'tab5_{k}' for k in entities.ROUNDED}
+    e = env()
+    e.filters['float'] = lambda value, default=0.0: float(value)
+    e.filters['round'] = lambda value, places=0: int(round(value)) if places == 0 else round(value, places)
+    e.filters['int'] = int
+    for key, places in entities.ROUNDED.items():
+        source = entities.ENTITIES[key]
+        assert entities.PANEL_ENTITIES[key] == f'sensor.tab5_{key}'
+        state = e.from_string(sensors[f'tab5_{key}']['state']).render(
+            states=lambda entity: reading if entity == source else 'unknown')
+        assert state == shown[places], key

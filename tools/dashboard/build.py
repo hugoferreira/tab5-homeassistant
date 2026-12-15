@@ -234,5 +234,6 @@ def files():
             'packages/dashboard-entities.yaml': entities.entities_yaml(NOTICE),
             'packages/dashboard-house.yaml': firmware.house_yaml(NOTICE),
             'home-assistant/tab5-dashboard.yaml': entities.automation_yaml(NOTICE),
+            'home-assistant/tab5-sensors.yaml': entities.sensors_package(NOTICE),
             **({'home-assistant/tab5-tube.yaml': tube.ha_package(NOTICE)} if tube.TUBE else {}),
             **({'home-assistant/tab5-journeys.yaml': journeys.ha_package(NOTICE)} if journeys.JOURNEYS else {})}

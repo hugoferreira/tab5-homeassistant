@@ -35,6 +35,22 @@ def _entities(h):
 
 
 ENTITIES = _entities(HOUSE)
+
+# Numeric sensors the panel reads through a rounded copy (home-assistant/tab5-sensors.yaml): Home Assistant sends the
+# panel a state only when it changes, so a sensor that reports every few seconds in hundredths sends far less once
+# rounded to what the panel shows. Key suffix -> decimal places (-1: to tens: CO₂ moves by a few ppm a minute).
+ROUNDING = {'_temperature': 1, '_humidity': 0, '_pm': 1, '_co2': -1, 'grid_energy': 2, 'grid_cost': 2}
+
+
+def _places(key):
+    if key.startswith('watts_'):
+        return 0
+    return next((places for end, places in ROUNDING.items() if key.endswith(end)), None)
+
+
+ROUNDED = {key: _places(key) for key in ENTITIES if _places(key) is not None}
+# What the firmware subscribes to: the rounded copies in place of their sources. The automation keeps the sources.
+PANEL_ENTITIES = {key: f'sensor.tab5_{key}' if key in ROUNDED else entity for key, entity in ENTITIES.items()}
 # Contacts and presence whose last change the automation sends to the panel's panel_contacts action, which takes
 # one argument per key. Changing this list means changing that action too.
 CONTACT_TIMES = [c['key'] for c in HOUSE['alerts']['contacts']] + \
@@ -64,7 +80,7 @@ PLACEHOLDER = re.compile(r'\$\{(\w+)\}')
 
 
 def entities_yaml(notice):
-    lines = ''.join(f'    {key}: {entity}\n' for key, entity in ENTITIES.items())
+    lines = ''.join(f'    {key}: {entity}\n' for key, entity in PANEL_ENTITIES.items())
     zone = HOUSE.get('timezone', 'Europe/London')
     return (f'# {notice}\n# Source: tools/dashboard/entities.py.\nsubstitutions:\n  house_timezone: {zone}\n'
             f'  dashboard_entity:\n{lines}')
@@ -109,4 +125,20 @@ def automation_yaml(notice):
             out += [f'{indent}{k}: {v}' for k, v in value.items()]
         else:
             out.append(PLACEHOLDER.sub(lambda m: str(filled[m[1]]), line))
+    return '\n'.join(out) + '\n'
+
+
+def sensors_package(notice):
+    """Template sensors, each a source in ENTITIES rounded to ROUNDED's places; the firmware reads these."""
+    out = [f'# {notice}', '# Source: tools/dashboard/entities.py (ROUNDED).',
+           '# Include this file as a Home Assistant package before flashing a panel that reads these sensors.',
+           '# Each copies one sensor, rounded to what the panel shows, so that Home Assistant sends the panel only',
+           '# the changes it can show.', 'template:', '  - sensor:']
+    for key, places in ROUNDED.items():
+        source = ENTITIES[key]
+        value = f"states('{source}') | float(0) | round({places})" + (' | int' if places <= 0 else '')
+        out += [f'      - name: Tab5 {key.replace("_", " ")}',
+                f'        unique_id: tab5_{key}',
+                f'        state: "{{{{ {value} }}}}"',
+                f'        availability: "{{{{ has_value(\'{source}\') and states(\'{source}\') | is_number }}}}"']
     return '\n'.join(out) + '\n'

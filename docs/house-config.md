@@ -12,8 +12,11 @@
 | `packages/dashboard-entities.yaml` | Every entity, as `${dashboard_entity.<key>}` substitutions |
 | `packages/dashboard-house.yaml` | The listed devices' Home Assistant sensors, the panel's command event types, the `panel_contacts` action and `bind_panes` |
 | `home-assistant/tab5-dashboard.yaml` | The automation's trigger lists, plug map and device routing |
+| `home-assistant/tab5-sensors.yaml` | The rounded copies of the room, energy and plug sensors that the panel reads (below) |
 | `home-assistant/tab5-tube.yaml` | With a Tube pane: the TfL request and the automation that sends the panel its trains |
 | `home-assistant/tab5-journeys.yaml` | With a Journeys pane: the TfL and Waze requests and the automation that sends the panel each person's routes |
+
+The panel reads the rooms' temperature, humidity and air quality, the energy meter and the plugs' power through `sensor.tab5_<key>`, template sensors in `home-assistant/tab5-sensors.yaml` that copy each `house.yaml` entity rounded to what the panel shows (`ROUNDED` in `tools/dashboard/entities.py`: temperature and PM2.5 to 0.1, humidity and watts to 1, CO₂ to 10 ppm, energy and cost to 0.01). Home Assistant sends the panel a state only when it changes, and some of these sensors report every few seconds in hundredths: measured on 15 December 2026, the raw CO₂, server plug and energy sensors alone sent about 250 updates an hour. Install the package (`make import-ha`) before flashing a panel that reads it, or those values show `--`. The automation still reads the source entities.
 
 The firmware's logic for listed devices is hand-written and generic, in [`packages/panes.h`](../packages/panes.h): the Power rows and plug taps, presence, the Home banner, the Doors & Alerts chips and plan markers, and the air-quality grades. `bind_panes` hands it its lists at boot; like the Home scene, it ignores calls until then.
 

@@ -9,21 +9,21 @@ substitutions:
     office_shelf: light.shelf_light_3
     purifier: fan.purifier
     media: media_player.family_room_tv
-    living_temperature: sensor.xiaomi_lywsd03mmc1_temperature
-    living_humidity: sensor.xiaomi_lywsd03mmc1_humidity
-    living_pm: sensor.ikea_of_sweden_vindstyrka_pm2_5
-    office_temperature: sensor.alpstuga_air_quality_monitor_temperature
-    office_humidity: sensor.alpstuga_air_quality_monitor_humidity
-    office_co2: sensor.alpstuga_air_quality_monitor_carbon_dioxide
-    bedroom_temperature: sensor.xiaomi_lywsd03mmc_z_temperature_3
-    bedroom_humidity: sensor.xiaomi_lywsd03mmc_z_humidity_3
-    grid_energy: sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_consumption
-    grid_cost: sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_cost
-    watts_tv: sensor.power_plug_4_power
-    watts_server: sensor.tz3000_okaz9tjs_ts011f_power
-    watts_hugo: sensor.power_plug_3_power
-    watts_mafalda: sensor.power_plug_1_power
-    watts_printer: sensor.power_plug_2_power
+    living_temperature: sensor.tab5_living_temperature
+    living_humidity: sensor.tab5_living_humidity
+    living_pm: sensor.tab5_living_pm
+    office_temperature: sensor.tab5_office_temperature
+    office_humidity: sensor.tab5_office_humidity
+    office_co2: sensor.tab5_office_co2
+    bedroom_temperature: sensor.tab5_bedroom_temperature
+    bedroom_humidity: sensor.tab5_bedroom_humidity
+    grid_energy: sensor.tab5_grid_energy
+    grid_cost: sensor.tab5_grid_cost
+    watts_tv: sensor.tab5_watts_tv
+    watts_server: sensor.tab5_watts_server
+    watts_hugo: sensor.tab5_watts_hugo
+    watts_mafalda: sensor.tab5_watts_mafalda
+    watts_printer: sensor.tab5_watts_printer
     entrance: binary_sensor.door_window_sensor_3eb3_opening
     office_door: binary_sensor.door_window_sensor_6866_opening
     office_window: binary_sensor.office_window_opening
