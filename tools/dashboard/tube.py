@@ -206,7 +206,7 @@ def bind_lines():
 
 
 def firmware():
-    """(binary sensors, api actions, other top-level YAML) for dashboard-house.yaml."""
+    """(binary sensor, api action, interval) entries for dashboard-house.yaml."""
     sensor = '''  # On while the Tube pane shows: Home Assistant polls TfL only then (home-assistant/tab5-tube.yaml).
   - platform: template
     id: tube_shown
@@ -228,8 +228,7 @@ def firmware():
             tab5_tube::receive(stops, lines, dirs, dests, wheres, secs, vehicles,
                                now.is_valid() ? now.strftime("%H:%M") : std::string("--:--"));
             tab5_tube::render();'''
-    other = '''interval:
-  # Minutes count down and trains move on between updates.
+    other = '''  # Minutes count down and trains move on between updates.
   - interval: 10s
     then:
       - lambda: tab5_tube::tick();'''

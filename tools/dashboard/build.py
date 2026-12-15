@@ -4,7 +4,8 @@ import json
 
 import yaml
 
-from . import behaviour, calibration, calibration_charts, entities, festive, firmware, golden, scene, sky, tube, vector
+from . import (behaviour, calibration, calibration_charts, entities, festive, firmware, golden, journeys, scene, sky, tube,
+               vector)
 from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, shows
 from .panes import DAYS, HOURS, PANES, SCREENSAVER, THEMES, TRACK, WX_ICONS, dialogs
@@ -49,7 +50,7 @@ IMAGES += [(f'{n}_fs',) * 2 + ('alpha',) for n in ['home_land', 'home_land_night
     [(f'golden_{p}_{i}_fs',) * 2 + ('alpha',) for p, (_, n, _, _) in golden.POSES.items() for i in range(n)] + \
     [(f'{name}_fs',) * 2 + ('mask',) for name in [*sky.masks(sky.FULL), 'xmas_star', *festive.MASKS, *golden.MASKS]] + \
     [(f'{name}_fs',) * 2 + ('alpha',) for name in [*festive.SPRITES, *golden.SPRITES]]
-POLLED = ('tube',)
+POLLED = ('tube', 'journeys')
 SWIPE = '''  styles: b_canvas
   bg_opa: COVER
   pad_all: 0
@@ -184,6 +185,10 @@ namespace tab5_layout {{
 inline constexpr int TUBE_ROWS = {tube.ROWS};  // trains on a Tube card (tube.py)
 inline constexpr int TUBE_STATION_GAP = {tube.STATION_GAP}, TUBE_STATION_MIN_X = {tube.STATION_MIN_X}, TUBE_STATION_TEXT = {tube.STATION_TEXT};
 inline constexpr int TUBE_MINS_X = {tube.MINS_X}, TUBE_UNIT_X = {tube.UNIT_X};
+inline constexpr int JOURNEY_SEGS = {journeys.SEGS}, JOURNEY_SEG_GAP = {journeys.SEG_GAP};  // a Journeys row's bar (journeys.py)
+inline constexpr int JOURNEY_TRACK = {journeys.TRACK_W};
+// How often Home Assistant sends each kind of Journeys row while the pane shows, in minutes (journeys.py).
+inline constexpr int JOURNEY_TRANSIT_EVERY = {journeys.TRANSIT_EVERY}, JOURNEY_DRIVE_EVERY = {journeys.DRIVE_EVERY};
 inline constexpr int FORECAST_HOURS = {HOURS}, FORECAST_DAYS = {DAYS};  // the Forecast pane's columns and rows (panes.py)
 inline constexpr int FORECAST_TRACK = {TRACK};  // the week's range bars: the track's width in pixels
 inline constexpr int FORECAST_PAGE = {STEMS.index('forecast') if 'forecast' in STEMS else -1};  // the idle rotation's other pane; -1: none
@@ -229,4 +234,5 @@ def files():
             'packages/dashboard-entities.yaml': entities.entities_yaml(NOTICE),
             'packages/dashboard-house.yaml': firmware.house_yaml(NOTICE),
             'home-assistant/tab5-dashboard.yaml': entities.automation_yaml(NOTICE),
-            **({'home-assistant/tab5-tube.yaml': tube.ha_package(NOTICE)} if tube.TUBE else {})}
+            **({'home-assistant/tab5-tube.yaml': tube.ha_package(NOTICE)} if tube.TUBE else {}),
+            **({'home-assistant/tab5-journeys.yaml': journeys.ha_package(NOTICE)} if journeys.JOURNEYS else {})}

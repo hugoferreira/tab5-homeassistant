@@ -28,6 +28,7 @@ def test_both_homes_load(example):
     (lambda h: h['panes'].append({'kind': 'tube', 'title': 'Tube'}), 'panes'),
     (lambda h: h['panes'].append({'kind': 'power', 'title': 'Again'}), 'panes'),
     (lambda h: h.__setitem__('timezone', 'London time'), 'timezone'),
+    (lambda h: h['panes'].append({'kind': 'journeys', 'title': 'Journeys'}), 'panes'),
 ])
 def test_broken_homes_name_the_problem(example, break_it, where):
     break_it(example)
@@ -40,3 +41,34 @@ def test_panes_can_be_left_out_or_reordered(example, kinds):
     titles = {p['kind']: p['title'] for p in example['panes']}
     example['panes'] = [{'kind': k, 'title': titles[k]} for k in kinds]
     house.check(example)
+
+
+def journeys(example):
+    example['panes'].append({'kind': 'journeys', 'title': 'Journeys'})
+    example['journeys'] = {'people': [
+        {'key': 'ana', 'name': 'Ana', 'transit': [{'name': 'via Bank', 'via': '940GZZLUBNK'}]},
+        {'key': 'rui', 'name': 'Rui', 'drive': [{'name': 'A12', 'at': [51.5, 0.04]}, {'name': 'M11'}]},
+    ]}
+    return example
+
+
+def test_journeys_load_and_fill_in(example):
+    checked = house.check(journeys(example))['journeys']
+    assert checked['home_after_min'] == 720
+    assert checked['all_lines'] == []
+
+
+@pytest.mark.parametrize('break_it, where', [
+    (lambda j: j['people'][0].__setitem__('drive', []), r'people\[0\]'),
+    (lambda j: j['people'][0]['transit'][0].__setitem__('via', 'Bank'), r'transit\[0\]\.via'),
+    (lambda j: j['people'][0]['transit'].extend([{'name': 'x', 'via': '940GZZLUBNK'}] * 3), r'transit'),
+    (lambda j: j['people'][1]['drive'][0].pop('at'), r'drive\[0\]'),
+    (lambda j: j['people'][1]['drive'][0].__setitem__('at', [51.5]), r'drive\[0\]\.at'),
+    (lambda j: j.__setitem__('home_after', '12'), 'home_after'),
+    (lambda j: j.__setitem__('lines', [{'key': 'District', 'name': 'District', 'colour': 0x007D32}]), r'lines\[0\]\.key'),
+])
+def test_broken_journeys_name_the_problem(example, break_it, where):
+    example = journeys(example)
+    break_it(example['journeys'])
+    with pytest.raises(house.HouseError, match=where):
+        house.check(example)

@@ -5,13 +5,15 @@ LIGHT = dict(canvas='#F1EFE6', surface='#FFFEFA', ink='#1C2B25', muted='#4D6157'
              switch_off='#C3CCC0', alert='#F2E0CC', alert_ink='#683511', open='#B4552D', open_chip='#F6DCCF',
              open_ink='#7A2E12', warm_chip='#F6EBCB', warm_ink='#6A4A0C', room='#FFFEFA', room_quiet='#F4F2EA',
              plan='#E3E7DC', occupied='#D6E8D6', teal='#2E6E73', teal_chip='#DCEBEC', disabled_ink='#52645B',
-             tile_off='#ECEFE6', bar='#ECEFE6', rain='#3E7CB1', neutral_pressed='#D9E1D4')
+             tile_off='#ECEFE6', bar='#ECEFE6', rain='#3E7CB1', neutral_pressed='#D9E1D4',
+             walk='#7D8C84', change='#C9D2C6')
 DARK = dict(canvas='#111714', surface='#1A221E', ink='#E8EEE9', muted='#9DAEA4', line='#2D3933', sage='#1F3529',
             sage_border='#2F4A3B', accent='#3F8C64', accent_ink='#9ED8B4', neutral='#232C27', dot='#4A5852',
             switch_off='#3A4640', alert='#3B2919', alert_ink='#F0C597', open='#E07A4F', open_chip='#45231A',
             open_ink='#F5B29A', warm_chip='#352C17', warm_ink='#E8C46C', room='#1F2823', room_quiet='#19201C',
             plan='#141B17', occupied='#1D3B2B', teal='#7FC3C6', teal_chip='#1C3537', disabled_ink='#7D8C84',
-            tile_off='#1E2622', bar='#2A342F', rain='#7DB2E0', neutral_pressed='#2E3A33')
+            tile_off='#1E2622', bar='#2A342F', rain='#7DB2E0', neutral_pressed='#2E3A33',
+            walk='#86978D', change='#3A4640')
 
 # "role colour [colour]": the prefix picks the properties (b_ background then border, border_ border,
 # t_ text, i_ image recolour, a_ arc, l_ line).
