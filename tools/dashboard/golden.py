@@ -401,16 +401,16 @@ def rolling(f):  # on his back in the grass, rocking from shoulder to shoulder, 
               for x, y, a in blades]]
 
 
-def scratching(f):  # sitting, the near hind foot up behind the ear, scratching; eyes shut, head tilted to it
-    paw = [(31.5, 18.5), (33, 15)][f]
-    hock = [(41, 33), (42, 31)][f]
-    joints = [(43, 45), (34, 47), hock, paw]
+def scratching(f):  # sitting, the near hind leg raised: the thigh swung up and forward, the foot up behind the ear
+    paw = [(32, 18), (33.5, 15)][f]
+    hock = [(36.5, 29), (37.5, 27)][f]
     return [*group('rotate(-8 46 46)', p('M46 46 C56 44 62 34 60 24')),
-            *leg(SIT_FORE_FAR, SHADE, 7.5, (4, 2.6)), e(36, 42, 17, 14), e(40, 47, 9, 7, SHADE),
-            e(22, 31, 10, 15), *leg(SIT_FORE, COAT, 7.5, (4, 2.6)),
+            *leg(SIT_FORE_FAR, SHADE, 7.5, (4, 2.6)), *leg(shift(SIT_HIND, 4, -0.4), SHADE, 5.5, (4.2, 2.5), -1.5),
+            e(36, 42, 17, 14), e(22, 31, 10, 15), *leg(SIT_FORE, COAT, 7.5, (4, 2.6)),
+            # the raised thigh, the knee forward under the chest, then the shin back up to the hock and the foot
+            e(37.5, 42, 10, 6.5, SHADE, rot=32), *leg([(31, 38), hock, paw], SHADE, 5.5, (3.2, 2.4), 0),
             *rot(14, 22, 24, c(19, 14, 10), e(9, 18, 7, 5), e(25, 13, 4.5, 8, SHADE, rot=[40, 55][f]),
                  c(3.5, 16.5, 2.2, INK), p('M13 11.5 q2 1.4 4 0', INK, 1.3), p('M6 22 Q9 23.5 12 22', INK, 1.2)),
-            *leg(joints, SHADE, 7.5, (3.8, 3), 0), *leg(joints, COAT, 5.5, (3, 2.3), 0),
             *[p(d, MARK, 1) for d in (['M36 13 l2 -2', 'M38 17 l2.5 0'] if f else ['M37 16 l2.2 -1.4'])]]
 
 
