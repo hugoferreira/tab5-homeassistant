@@ -9,6 +9,15 @@ rest_command:
     method: GET
     timeout: 10
 
+# Where Waze's requests start and end (journeys.py, WAZE_ENDS).
+input_text:
+  tab5_journeys_from:
+    name: Tab5 journeys from
+    max: 100
+  tab5_journeys_to:
+    name: Tab5 journeys to
+    max: 100
+
 # The drives' usual times (Waze without live traffic), both ways, kept between polls and restarts.
 template:
   - triggers:
@@ -343,55 +352,125 @@ automation:
           - condition: template
             value_template: "{{ as_timestamp(states('sensor.tab5_journeys_usual_times'), 0) < as_timestamp(now()) - 10800 }}"
         then:
-          - variables:
-              hugo_way: "{{ [home] + ['51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953'] + [places.hugo.at] }}"
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_from}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][0] }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_to}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][1] }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
-            data: {origin: "{{ hugo_way[0] }}", destination: "{{ hugo_way[1] }}", region: eu, realtime: false}
+            data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_W_0
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_from}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][1] }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_to}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][2] }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
-            data: {origin: "{{ hugo_way[1] }}", destination: "{{ hugo_way[2] }}", region: eu, realtime: false}
+            data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_W_1
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_from}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][2] }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_to}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][3] }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
-            data: {origin: "{{ hugo_way[2] }}", destination: "{{ hugo_way[3] }}", region: eu, realtime: false}
+            data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_W_2
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_from}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][3] }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_to}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][4] }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
-            data: {origin: "{{ hugo_way[3] }}", destination: "{{ hugo_way[4] }}", region: eu, realtime: false}
+            data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_W_3
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_from}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][4] }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_to}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][5] }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
-            data: {origin: "{{ hugo_way[4] }}", destination: "{{ hugo_way[5] }}", region: eu, realtime: false}
+            data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_W_4
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_from}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][5] }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_to}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][6] }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
-            data: {origin: "{{ hugo_way[5] }}", destination: "{{ hugo_way[6] }}", region: eu, realtime: false}
+            data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_W_5
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_from}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-1] }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_to}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-2] }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
-            data: {origin: "{{ hugo_way[-1] }}", destination: "{{ hugo_way[-2] }}", region: eu, realtime: false}
+            data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_H_0
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_from}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-2] }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_to}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-3] }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
-            data: {origin: "{{ hugo_way[-2] }}", destination: "{{ hugo_way[-3] }}", region: eu, realtime: false}
+            data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_H_1
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_from}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-3] }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_to}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-4] }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
-            data: {origin: "{{ hugo_way[-3] }}", destination: "{{ hugo_way[-4] }}", region: eu, realtime: false}
+            data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_H_2
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_from}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-4] }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_to}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-5] }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
-            data: {origin: "{{ hugo_way[-4] }}", destination: "{{ hugo_way[-5] }}", region: eu, realtime: false}
+            data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_H_3
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_from}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-5] }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_to}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-6] }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
-            data: {origin: "{{ hugo_way[-5] }}", destination: "{{ hugo_way[-6] }}", region: eu, realtime: false}
+            data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_H_4
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_from}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-6] }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_to}
+            data: {value: "{{ ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-7] }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
-            data: {origin: "{{ hugo_way[-6] }}", destination: "{{ hugo_way[-7] }}", region: eu, realtime: false}
+            data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_H_5
           - variables:
               usual_replies: "{{ {'hugo': {'W': [usual_hugo_W_0 | default({}), usual_hugo_W_1 | default({}), usual_hugo_W_2 | default({}), usual_hugo_W_3 | default({}), usual_hugo_W_4 | default({}), usual_hugo_W_5 | default({})], 'H': [usual_hugo_H_0 | default({}), usual_hugo_H_1 | default({}), usual_hugo_H_2 | default({}), usual_hugo_H_3 | default({}), usual_hugo_H_4 | default({}), usual_hugo_H_5 | default({})]}} }}"
@@ -423,31 +502,65 @@ automation:
               - wait_template: "{{ as_timestamp(states('sensor.tab5_journeys_usual_times'), 0) > as_timestamp(now()) - 60 }}"
                 timeout: 10
                 continue_on_timeout: true
-      - variables:
-          hugo_points: "{{ [home] + ['51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953'] + [places.hugo.at] if dirs.hugo == 'W' else ([home] + ['51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953'] + [places.hugo.at]) | reverse | list }}"
+      - action: input_text.set_value
+        target: {entity_id: input_text.tab5_journeys_from}
+        data: {value: "{{ (['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[0] }}"}
+      - action: input_text.set_value
+        target: {entity_id: input_text.tab5_journeys_to}
+        data: {value: "{{ (['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[1] }}"}
       - action: waze_travel_time.get_travel_times
         continue_on_error: true
-        data: {origin: "{{ hugo_points[0] }}", destination: "{{ hugo_points[1] }}", region: eu, realtime: true}
+        data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: true}
         response_variable: hugo_0_now
+      - action: input_text.set_value
+        target: {entity_id: input_text.tab5_journeys_from}
+        data: {value: "{{ (['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[1] }}"}
+      - action: input_text.set_value
+        target: {entity_id: input_text.tab5_journeys_to}
+        data: {value: "{{ (['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[2] }}"}
       - action: waze_travel_time.get_travel_times
         continue_on_error: true
-        data: {origin: "{{ hugo_points[1] }}", destination: "{{ hugo_points[2] }}", region: eu, realtime: true}
+        data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: true}
         response_variable: hugo_1_now
+      - action: input_text.set_value
+        target: {entity_id: input_text.tab5_journeys_from}
+        data: {value: "{{ (['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[2] }}"}
+      - action: input_text.set_value
+        target: {entity_id: input_text.tab5_journeys_to}
+        data: {value: "{{ (['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[3] }}"}
       - action: waze_travel_time.get_travel_times
         continue_on_error: true
-        data: {origin: "{{ hugo_points[2] }}", destination: "{{ hugo_points[3] }}", region: eu, realtime: true}
+        data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: true}
         response_variable: hugo_2_now
+      - action: input_text.set_value
+        target: {entity_id: input_text.tab5_journeys_from}
+        data: {value: "{{ (['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[3] }}"}
+      - action: input_text.set_value
+        target: {entity_id: input_text.tab5_journeys_to}
+        data: {value: "{{ (['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[4] }}"}
       - action: waze_travel_time.get_travel_times
         continue_on_error: true
-        data: {origin: "{{ hugo_points[3] }}", destination: "{{ hugo_points[4] }}", region: eu, realtime: true}
+        data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: true}
         response_variable: hugo_3_now
+      - action: input_text.set_value
+        target: {entity_id: input_text.tab5_journeys_from}
+        data: {value: "{{ (['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[4] }}"}
+      - action: input_text.set_value
+        target: {entity_id: input_text.tab5_journeys_to}
+        data: {value: "{{ (['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[5] }}"}
       - action: waze_travel_time.get_travel_times
         continue_on_error: true
-        data: {origin: "{{ hugo_points[4] }}", destination: "{{ hugo_points[5] }}", region: eu, realtime: true}
+        data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: true}
         response_variable: hugo_4_now
+      - action: input_text.set_value
+        target: {entity_id: input_text.tab5_journeys_from}
+        data: {value: "{{ (['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[5] }}"}
+      - action: input_text.set_value
+        target: {entity_id: input_text.tab5_journeys_to}
+        data: {value: "{{ (['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '51.5594,-0.0098', '51.5762,0.0455', '51.5958,0.0338', '51.8726,0.196', '52.1675,0.0953', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[6] }}"}
       - action: waze_travel_time.get_travel_times
         continue_on_error: true
-        data: {origin: "{{ hugo_points[5] }}", destination: "{{ hugo_points[6] }}", region: eu, realtime: true}
+        data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: true}
         response_variable: hugo_5_now
       - variables:
           usual_kept: "{{ state_attr('sensor.tab5_journeys_usual_times', 'times') or {} }}"

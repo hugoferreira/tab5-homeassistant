@@ -72,7 +72,8 @@ def row(c, r):
             flex_align_track='CENTER', pad_column=8), children=[
             label('Fastest', 0, 0, 'f16m', 'white', id=f'{p}_fastest', styles='b_accent', bg_opa='COVER', radius=11,
                   pad_left=9, pad_right=9, pad_top=1, pad_bottom=1, hidden=True),
-            muted('', 0, 0, 'f16', id=f'{p}_note', flex_grow=1, long_mode='DOT'),
+            # One line: a fixed height makes DOT cut the text rather than wrap it.
+            muted('', 0, 0, 'f16', id=f'{p}_note', flex_grow=1, height=21, long_mode='DOT'),
         ]),
         box(TRACK_X, 14, TRACK_W, 24, styles='s_plain', id=f'{p}_track'),
         box(TRACK_X, 43, TRACK_W, 22, styles='s_plain', id=f'{p}_captions', children=[
@@ -210,9 +211,11 @@ PEOPLE_BY_KEY = {p['key']: p for p in PEOPLE}
 
 
 def _points(k):
-    """Jinja: a drive's points on the way to work, home first."""
-    fixed = '[' + ', '.join(f"'{a},{b}'" for a, b in (s['at'] for s in PEOPLE_BY_KEY[k]['drive'][:-1])) + ']'
-    return f"[home] + {fixed} + [places.{k}.at]"
+    """Jinja: a drive's points on the way to work, home first, each a string Waze resolves (see _waze)."""
+    fixed = ''.join(f", '{a},{b}'" for a, b in (s['at'] for s in PEOPLE_BY_KEY[k]['drive'][:-1]))
+    # A secret's "lat,lon" can reach the template as a pair of numbers too (see WAZE_ENDS).
+    work = f"(places.{k}.at if places.{k}.at is string else places.{k}.at | join(','))"
+    return f"['zone.home'{fixed}, {work}]"
 
 
 def _throttle(people, gate):
@@ -329,12 +332,24 @@ def _transit_calls(people):
     return calls
 
 
+# Waze reads its ends from these. A template that renders "51.5,-0.1" gives Home Assistant a pair of numbers, not
+# text, which Waze's action refuses; input_text.set_value keeps the text rendered, and Waze then reads the entity's
+# state (or, for "zone.home", that zone's place).
+WAZE_ENDS = ('input_text.tab5_journeys_from', 'input_text.tab5_journeys_to')
+
+
 def _waze(origin, destination, realtime, name, pad='      '):
-    return [f'{pad}- action: waze_travel_time.get_travel_times',
-            f'{pad}  continue_on_error: true',
-            f'{pad}  data: {{origin: "{{{{ {origin} }}}}", destination: "{{{{ {destination} }}}}", region: eu, '
-            f'realtime: {realtime}}}',
-            f'{pad}  response_variable: {name}']
+    """One Waze request from `origin` to `destination` (Jinja expressions giving one of _points)."""
+    calls = []
+    for entity, point in zip(WAZE_ENDS, (origin, destination)):
+        calls += [f'{pad}- action: input_text.set_value',
+                  f'{pad}  target: {{entity_id: {entity}}}',
+                  f'{pad}  data: {{value: "{{{{ {point} }}}}"}}']
+    return calls + [f'{pad}- action: waze_travel_time.get_travel_times',
+                    f'{pad}  continue_on_error: true',
+                    f'{pad}  data: {{origin: {WAZE_ENDS[0]}, destination: {WAZE_ENDS[1]}, region: eu, '
+                    f'realtime: {realtime}}}',
+                    f'{pad}  response_variable: {name}']
 
 
 def _drive_calls(people):
@@ -344,11 +359,10 @@ def _drive_calls(people):
     usual, times = [], []
     for p in people:
         k = p['key']
-        usual += [f'{pad}- variables:', f'{pad}    {k}_way: "{{{{ {_points(k)} }}}}"']
         for d in 'WH':
             for j in range(len(p['drive'])):
                 a, b = (j, j + 1) if d == 'W' else (-j - 1, -j - 2)
-                usual += _waze(f'{k}_way[{a}]', f'{k}_way[{b}]', 'false', f'usual_{k}_{d}_{j}', pad)
+                usual += _waze(f'{_points(k)}[{a}]', f'{_points(k)}[{b}]', 'false', f'usual_{k}_{d}_{j}', pad)
         times.append(f"'{k}': {{" + ', '.join(
             f"'{d}': [" + ', '.join(f'usual_{k}_{d}_{j} | default({{}})' for j in range(len(p['drive']))) + ']'
             for d in 'WH') + '}')
@@ -391,15 +405,12 @@ def _drive_calls(people):
         f"{pad}    - wait_template: \"{{{{ as_timestamp(states('{USUAL_SENSOR}'), 0) > as_timestamp(now()) - 60 }}}}\"",
         f'{pad}      timeout: 10',
         f'{pad}      continue_on_timeout: true',
-        '      - variables:',
     ]
     for p in people:
         k = p['key']
-        calls.append(f"          {k}_points: \"{{{{ {_points(k)} if dirs.{k} == 'W' else ({_points(k)}) | reverse | list }}}}\"")
-    for p in people:
-        k = p['key']
+        way = f"({_points(k)} if dirs.{k} == 'W' else {_points(k)} | reverse | list)"
         for j in range(len(p['drive'])):
-            calls += _waze(f'{k}_points[{j}]', f'{k}_points[{j + 1}]', 'true', f'{k}_{j}_now')
+            calls += _waze(f'{way}[{j}]', f'{way}[{j + 1}]', 'true', f'{k}_{j}_now')
     calls += ['      - variables:',
               f"          usual_kept: \"{{{{ state_attr('{USUAL_SENSOR}', 'times') or {{}} }}}}\"",
               '      # The kept usual times, in the shape of Waze replies for the conversion.',
@@ -439,6 +450,15 @@ def ha_package(notice):
     timeout: 10
 ''' if transit else ''
     template = '''
+# Where Waze's requests start and end (journeys.py, WAZE_ENDS).
+input_text:
+  tab5_journeys_from:
+    name: Tab5 journeys from
+    max: 100
+  tab5_journeys_to:
+    name: Tab5 journeys to
+    max: 100
+
 # The drives' usual times (Waze without live traffic), both ways, kept between polls and restarts.
 template:
   - triggers:
