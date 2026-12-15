@@ -10,9 +10,11 @@ esphome:
   includes: [calibration-patches.h, calibration.h]
 
 # Every saved match, kept across restarts so a patch reopens where it was left (calibration.h: pack | STORED).
+# The size is written out because ESPHome declares globals before the included headers; bind_calibration checks it
+# against PATCH_COUNT at compile time, and tests/test_calibration.py against the patch list.
 globals:
   - id: calibration_saved
-    type: std::array<uint32_t, tab5_calibration::PATCH_COUNT>
+    type: std::array<uint32_t, 25>
     restore_value: true
     initial_value: '{}'
 
@@ -21,6 +23,9 @@ script:
   - id: bind_calibration
     then:
       - lambda: |-
+          static_assert(std::tuple_size<std::remove_reference_t<decltype(id(calibration_saved))>>::value ==
+                            tab5_calibration::PATCH_COUNT,
+                        "calibration_saved needs one entry per patch (calibration.yaml)");
           tab5_calibration::bind(
               lv_obj_get_style_text_font(id(backlight_active_value), LV_PART_MAIN), id(calibration_saved).data(),
               [](const tab5_calibration::Patch &p, const tab5_calibration::Steps &st) {

@@ -24,3 +24,10 @@ def test_no_correction_without_a_complete_ramp(tmp_path):
 def test_patch_ids_are_unique():
     ids = [pid for pid, _, _ in PATCHES]
     assert len(ids) == len(set(ids))
+
+
+def test_device_store_has_one_entry_per_patch():
+    import re
+    from conftest import ROOT
+    text = (ROOT / 'packages' / 'calibration.yaml').read_text()
+    assert int(re.search(r'std::array<uint32_t, (\d+)>', text).group(1)) == len(PATCHES)
