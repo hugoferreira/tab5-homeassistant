@@ -305,9 +305,9 @@ script:
           }
           const auto &mode = id(theme_mode).current_option();
           const bool sleep = id(sleep_mode).state;
-          // Sleep shows the dark theme through the display's red filter.
+          // Sleep shows the dark theme through the display's red filter (not while calibrating colours).
           const bool dark = sleep || mode == "Dark" || (mode == "Auto" && id(sun_state).state == "below_horizon");
-          id(tab5_display).set_red_filter(sleep);
+          id(tab5_display).set_red_filter(sleep && !tab5_calibration::active);
           static bool applied = false;
           if (applied && dark == tab5_dashboard::dark_mode) {
             return;
