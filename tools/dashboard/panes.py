@@ -9,7 +9,7 @@ from .house import HOUSE, HouseError, wid
 from .theme import fixed
 from .ui import (CONTENT, H, W, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
                  check_only, chip, columns, dialog, fixed_box, fixed_card, header, image, label, markers, muted,
-                 rule, set_text, stack, switch, text_button, toggled, turning)
+                 row, rule, set_text, stack, switch, text_button, toggled, turning)
 
 
 TITLES = {p['kind']: p['title'] for p in HOUSE['panes']}
@@ -290,6 +290,7 @@ def lights(position):
     left, right = columns(CONTENT, 640, 520)
     shelves, tv = stack(right, 252, 244)
     x, y = left.x + 40, left.y
+    choices_w = left.w - 2 * 40  # the brightness and tone rows keep the hero's 40 px inset on both sides
     levels, tones = LEVELS, list(TONES)
     amber = lambda text, dy, font='f20', **kw: label(text, x, y + dy, font, 'amber_soft', **kw)
     main, others, media = HOUSE['lights']['main'], HOUSE['lights']['others'], HOUSE['lights']['media']
@@ -313,14 +314,13 @@ def lights(position):
         switch('tv_group_toggle', x + 444, y + 168, 120, 64, f"{main['key']}_toggle", dark=True,
                optimistic=turning('tv_group_state', 'tv_group_toggle')),
         amber('Brightness', 292),
-        *[text_button(f'light_level_{p}', x + 143 * i, y + 322, 131, 64, f"{main['key']}_{p}", f'{p}%',
-                      style='choice_dark',
+        *[text_button(f'light_level_{p}', *r, f"{main['key']}_{p}", f'{p}%', style='choice_dark',
                       optimistic=check_only('light_level_', levels, p, set_text('tv_brightness_value', f'{p}%')))
-          for i, p in enumerate(levels)],
+          for r, p in zip(row(Rect(x, y + 322, choices_w, 64), len(levels)), levels)],
         amber('White tone', 402),
-        *[text_button(f'light_tone_{t}', x + 184 * i, y + 432, 172, 56, f"{main['key']}_{t}", t.title(),
-                      style='choice_dark', dot=f'tone_{t}', optimistic=check_only('light_tone_', tones, t))
-          for i, t in enumerate(tones)],
+        *[text_button(f'light_tone_{t}', *r, f"{main['key']}_{t}", t.title(), style='choice_dark',
+                      dot=f'tone_{t}', optimistic=check_only('light_tone_', tones, t))
+          for r, t in zip(row(Rect(x, y + 432, choices_w, 64), len(tones)), tones)],
         card(shelves, [muted('Other lights', 28, 24, 'f24'), *shelf_rows]),
         fixed_card(tv, 'navy', [
             art('tv_art', Rect(292, 28, 200, 140)),
@@ -360,10 +360,10 @@ def air(position):
             art('purifier_art', Rect(0, 0, 300, purifier.h)),
             label(HOUSE['purifier']['caption'], 270, 48, 'f20', 'teal_soft'),
             label('Waiting', 270, 80, 'f48', 'teal_text', id='air_fan_state'),
-            *[text_button(f'{c}_button', 592 + 143 * i, 58, 131, 80, c, t, font='f24', style='choice_teal',
+            *[text_button(f'{c}_button', *r, c, t, font='f24', style='choice_teal',
                           optimistic=check_only('', [f'{m}_button' for m, _ in modes], f'{c}_button',
                                                 set_text('air_fan_state', 'Off' if c == 'fan_off' else f'{t}…')))
-              for i, (c, t) in enumerate(modes)],
+              for r, (c, t) in zip(row(Rect(592, 58, purifier.w - 592 - 32, 80), len(modes)), modes)],
         ]),
     ])
 

@@ -339,7 +339,6 @@
             align: CENTER
             text: 'Off'
             text_font: f24
-            x: 0
     - button:
         id: fan_low_button
         x: 735
@@ -371,7 +370,6 @@
             align: CENTER
             text: Low
             text_font: f24
-            x: 0
     - button:
         id: fan_medium_button
         x: 878
@@ -403,7 +401,6 @@
             align: CENTER
             text: Medium
             text_font: f24
-            x: 0
     - button:
         id: fan_high_button
         x: 1021
@@ -435,7 +432,6 @@
             align: CENTER
             text: High
             text_font: f24
-            x: 0
 - obj:
     align: BOTTOM_MID
     y: -34
