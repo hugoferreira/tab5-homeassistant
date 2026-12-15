@@ -22,6 +22,12 @@ def stack(area, *heights, gap=GAP):
     return [Rect(r.y, r.x, r.h, r.w) for r in columns(Rect(area.y, area.x, area.h, area.w), *heights, gap=gap)]
 
 
+def row(area, count, gap=12):
+    """`count` equal buttons across `area`, `gap` apart; spare pixels go to the first ones so both edges hold."""
+    w, spare = divmod(area.w - gap * (count - 1), count)
+    return columns(area, *[w + (i < spare) for i in range(count)], gap=gap)
+
+
 def centered(w, h, y=None):
     return Rect((W - w) // 2, (H - h) // 2 if y is None else y, w, h)
 
@@ -179,11 +185,15 @@ def caption(text, font='f22', **kw):
 
 
 def text_button(id, x, y, w, h, cmd, text, font='f22', style='choice_light', dot=None, optimistic=None):
-    """A captioned button with an optional colour dot (white-tone choices)."""
-    swatch = [fixed_box(26, 0, 18, 18, dot, 9, align='LEFT_MID', border_width=2,
-                        border_color=fixed('brown_line'))] if dot else []
-    return button(id, x, y, w, h, cmd, [*swatch, caption(text, font, x=12 if dot else 0)],
-                  style=style, optimistic=optimistic)
+    """A captioned button with an optional colour dot (white-tone choices). A flex row centres the dot and caption
+    together, whatever the caption's width."""
+    if not dot:
+        return button(id, x, y, w, h, cmd, [caption(text, font)], style=style, optimistic=optimistic)
+    swatch = fixed_box(0, 0, 18, 18, dot, 9, border_width=2, border_color=fixed('brown_line'))
+    return button(id, x, y, w, h, cmd, [swatch, {'label': dict(text=text, text_font=font)}], style=style,
+                  optimistic=optimistic, layout=dict(type='FLEX', flex_flow='ROW', flex_align_main='CENTER',
+                                                     flex_align_cross='CENTER', flex_align_track='CENTER',
+                                                     pad_column=12))
 
 
 def switch(id, x, y, w, h, cmd=None, dark=False, optimistic=None, **kw):
