@@ -4,6 +4,8 @@
 #include "esphome/core/helpers.h"
 
 #include <hal/axi_icm_ll.h>
+#include <esp_timer.h>
+#include <esp_rom_sys.h>
 
 #include <algorithm>
 #include <cstring>
@@ -39,9 +41,72 @@ bool MIPI_DSI_ISR_ATTR MipiDsi::notify_color_ready(esp_lcd_panel_handle_t panel,
 bool MIPI_DSI_ISR_ATTR MipiDsi::notify_frame_ready(esp_lcd_panel_handle_t panel,
                                                 esp_lcd_dpi_panel_event_data_t *edata, void *user_ctx) {
   auto *self = static_cast<MipiDsi *>(user_ctx);
+  // Time each refresh. The driver restarts the scanout DMA in this same interrupt, so a refresh that runs long is
+  // one the panel was not fed in time.
+  const uint32_t now = static_cast<uint32_t>(esp_timer_get_time());
+  const uint32_t last = self->refresh_last_us_;
+  self->refresh_last_us_ = now;
+  if (last != 0) {
+    const uint32_t period = now - last;
+    if (period < self->refresh_min_us_)
+      self->refresh_min_us_ = period;
+    if (period > self->refresh_max_us_)
+      self->refresh_max_us_ = period;
+    const uint32_t expected = self->refresh_period_us_;
+    if (expected != 0 && period > expected + expected / 8)
+      self->refresh_late_ = self->refresh_late_ + 1;
+    self->refresh_count_ = self->refresh_count_ + 1;
+  }
   BaseType_t need_yield = pdFALSE;
   xSemaphoreGiveFromISR(self->frame_done_, &need_yield);
   return need_yield == pdTRUE;
+}
+
+// ESP-IDF reports a DPI underrun only through esp_rom_printf, which reaches the USB console but not the log that
+// ESPHome sends over the network. A second ROM output channel watches that text for the word and counts it.
+namespace {
+DRAM_ATTR const char UNDERRUN_WORD[] = "underrun";
+DRAM_ATTR volatile uint8_t underrun_match = 0;
+DRAM_ATTR volatile uint32_t underrun_count = 0;
+
+void IRAM_ATTR watch_rom_output(char c) {
+  uint8_t next = underrun_match;
+  if (c == UNDERRUN_WORD[next]) {
+    next++;
+    if (UNDERRUN_WORD[next] == 0) {
+      underrun_count = underrun_count + 1;
+      next = 0;
+    }
+  } else {
+    next = c == UNDERRUN_WORD[0] ? 1 : 0;
+  }
+  underrun_match = next;
+}
+}  // namespace
+
+void MipiDsi::report_scanout() {
+  static uint32_t reported_underruns = 0;
+  const uint32_t underruns = underrun_count - reported_underruns;
+  reported_underruns += underruns;
+  const uint32_t count = this->refresh_count_, late = this->refresh_late_;
+  const uint32_t shortest = this->refresh_min_us_, longest = this->refresh_max_us_;
+  this->refresh_count_ = 0;
+  this->refresh_late_ = 0;
+  this->refresh_min_us_ = UINT32_MAX;
+  this->refresh_max_us_ = 0;
+  if (count == 0)
+    return;
+  // The panel's own refresh is the shortest period seen; later windows compare against it.
+  if (this->refresh_period_us_ == 0 || shortest < this->refresh_period_us_)
+    this->refresh_period_us_ = shortest;
+  if (late != 0 || underruns != 0) {
+    ESP_LOGW(TAG, "Scanout: %u late of %u refreshes (longest %u us, normal %u us), %u underruns",
+             static_cast<unsigned>(late), static_cast<unsigned>(count), static_cast<unsigned>(longest),
+             static_cast<unsigned>(this->refresh_period_us_), static_cast<unsigned>(underruns));
+  } else {
+    ESP_LOGD(TAG, "Scanout: %u refreshes, %u-%u us", static_cast<unsigned>(count), static_cast<unsigned>(shortest),
+             static_cast<unsigned>(longest));
+  }
 }
 #endif
 
@@ -228,6 +293,14 @@ void MipiDsi::setup() {
   // shows a corrupt frame. Raise the read priority on both DW-GDMA master ports; the panel does not write.
   axi_icm_ll_set_dw_gdma_qos_arbiter_prio(0, 0, DSI_DMA_READ_PRIORITY);
   axi_icm_ll_set_dw_gdma_qos_arbiter_prio(1, 0, DSI_DMA_READ_PRIORITY);
+
+#ifdef USE_LVGL
+  if (this->synchronized_lvgl_) {
+    // Takes ROM output channel 2, the secondary console's: ROM-level messages then reach only the primary console.
+    esp_rom_install_channel_putc(2, watch_rom_output);
+    this->set_interval("tab5_scanout", 30000, [this] { this->report_scanout(); });
+  }
+#endif
 
   ESP_LOGCONFIG(TAG, "MIPI DSI setup complete");
 }
