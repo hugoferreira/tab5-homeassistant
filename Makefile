@@ -67,7 +67,7 @@ calibration-swatches: ## The colour calibration patches as an sRGB-tagged PNG (O
 gifs: ## Redraw Yoshi's pose GIFs in docs/golden (needs cairosvg)
 	$(PYTHON) tools/golden_gifs.py
 
-import-ha: ## Re-import the Dashboard and Tube YAML into Home Assistant
+import-ha: ## Re-import the Dashboard, Tube and Journeys YAML into Home Assistant
 	@if $(PYTHON) -c 'import yaml' >/dev/null 2>&1; then \
 	  $(PYTHON) -m tools.import_home_assistant; \
 	else \

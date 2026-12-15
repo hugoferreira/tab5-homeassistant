@@ -2,7 +2,7 @@
 import re
 
 from conftest import ROOT
-from dashboard import entities, panes, tube
+from dashboard import entities, journeys, panes, tube
 
 
 def header(name):
@@ -22,6 +22,13 @@ def test_forecast_rows():
 
 def test_tube_rows():
     assert header('TUBE_ROWS') == tube.ROWS == len(widgets(r'tube_c0_r\d+'))
+
+
+def test_journey_rows():
+    assert header('JOURNEY_SEGS') == journeys.SEGS
+    assert header('JOURNEY_TRACK') == journeys.TRACK_W
+    expected = sum(journeys.rows(p) for p in journeys.PEOPLE)
+    assert len(widgets(r'jr_c\d+_r\d+')) == expected
 
 
 def test_presets():
