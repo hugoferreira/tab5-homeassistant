@@ -27,7 +27,7 @@ FEST_SHOTS    := fest:day:christmas fest:day:newyear fest:day:valentine fest:day
 
 .DEFAULT_GOAL := help
 .PHONY: help venv generate check test ci images gifs config compile upload flash logs boot-log doc-shots pose-sheet \
-        panel-check screens calibration-swatches calibrate import-ha
+        panel-check screens calibration-swatches calibration-uncorrected calibrate import-ha
 # Steps that depend on each other's output run in order even under make -j.
 .NOTPARALLEL:
 
@@ -66,6 +66,10 @@ calibration-swatches: ## The colour calibration patches as an sRGB-tagged PNG (O
 	$(PYTHON) -c 'import sys; sys.path.insert(0, "tools"); from dashboard.calibration import swatch_sheet; swatch_sheet(sys.argv[1])' \
 	    $(or $(OUT),$(TMP)/tab5-calibration-swatches.png)
 	@echo $(or $(OUT),$(TMP)/tab5-calibration-swatches.png)
+
+calibration-uncorrected: ## Home, light and dark, beside the same frames as the uncorrected panel shows them, in docs/uncorrected
+	for theme in light dark; do $(PYTHON) -c 'import sys; sys.path.insert(0, "tools"); from dashboard.calibration import uncorrected_image; uncorrected_image(*sys.argv[1:])' \
+	    docs/screens/1-home-$$theme.png docs/uncorrected/home-$$theme.png || exit 1; done
 
 gifs: ## Redraw Yoshi's pose GIFs in docs/golden (needs cairosvg)
 	$(PYTHON) tools/golden_gifs.py

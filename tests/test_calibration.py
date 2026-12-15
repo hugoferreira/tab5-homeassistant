@@ -31,3 +31,18 @@ def test_device_store_has_one_entry_per_patch():
     from conftest import ROOT
     text = (ROOT / 'packages' / 'calibration.yaml').read_text()
     assert int(re.search(r'std::array<uint32_t, (\d+)>', text).group(1)) == len(PATCHES)
+
+
+def test_uncorrected_runs_the_correction_backwards(tmp_path):
+    from dashboard.calibration import uncorrected
+    # Green and blue need less drive than red for white, so uncorrected they show brighter than red: a cyan white.
+    matches = {pid: {'srgb': hex_colour, 'steps': [round(v * 31 / 255), round(v * 50 / 255), round(v * 24 / 255)]}
+               for pid, _, hex_colour in NEUTRALS for v in [int(hex_colour[1:3], 16)]}
+    path = tmp_path / 'matches.json'
+    path.write_text(json.dumps({'matches': matches}))
+    tables = uncorrected(path)
+    assert [len(t) for t in tables] == [256] * 3
+    assert [t[0] for t in tables] == [0, 0, 0]
+    assert tables[0][255] < tables[1][255] <= tables[2][255] == 255
+    assert all(a <= b for t in tables for a, b in zip(t, t[1:]))
+    assert uncorrected(tmp_path / 'missing.json') is None
