@@ -34,6 +34,7 @@ Every state is also a word or a number. Text meets 4.5:1 on its own fill.
 - Outfit (Google Fonts, fetched at build time) at 18–26 px for text, 36 px for pane titles, 48–128 px for readings and the clock. CO₂ uses Noto Sans for the subscript.
 - 1280 × 720 landscape canvas, 48 px side margins, compact header (title, connection pill), content from y = 100 to 620, 24 px gaps, 32 px card corners.
 - Touch targets are at least 52 px; tiles and mode buttons keep fixed positions as state changes.
+- A row of choice buttons spans its column edge to edge with 12 px gaps (`ui.row`), so rows with different counts share both edges. A button with a colour dot lays the dot and caption out as one centred flex row.
 
 ## Illustrations
 
