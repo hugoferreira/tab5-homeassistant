@@ -23,11 +23,12 @@ def frame(pose, i):
 def main(out=pathlib.Path(__file__).resolve().parent.parent / 'docs' / 'golden'):
     out = pathlib.Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    for pose, (_, count, order, ms) in golden.POSES.items():
+    poses = {name: pose for name, pose in golden.POSES.items() if not name.endswith(golden.BACK)}  # not the twins
+    for pose, (_, count, order, ms) in poses.items():
         frames = [frame(pose, i) for i in range(count)]
         seq = [frames[k] for k in order]
         seq[0].save(out / f'{pose}.gif', save_all=True, append_images=seq[1:], duration=ms, loop=0, disposal=1)
-    print(f'{len(golden.POSES)} GIFs in {out}')
+    print(f'{len(poses)} GIFs in {out}')
 
 
 if __name__ == '__main__':

@@ -45,27 +45,61 @@ inline constexpr float RUN_STEP = 20.0f;
 inline constexpr int ANNIVERSARY_TICKS = 2;  // ticks of 80 ms a step of petals and run
 
 // ---- Yoshi (golden.py)
-struct Pose { const char *name; uint8_t frames; uint16_t ms; uint8_t order[13]; int16_t hat_x, hat_y, hat_deg; };
+// stepped: scene.h sets the frame itself, a step at a time (on the move, or watching the butterflies)
+struct Pose { const char *name; uint8_t frames; uint16_t ms; uint8_t order[13]; int16_t hat_x, hat_y, hat_deg; bool stepped; };
 inline constexpr Pose POSES[] = {
-    {"awake", 2, 500, {0, 1}, 46, 7, 12},
-    {"asleep", 4, 700, {0, 1, 2, 1}, 35, 56, -8},
-    {"alert", 2, 450, {0, 1}, 43, 6, -8},
-    {"lying", 4, 500, {0, 1, 2, 2}, 38, 27, 10},
-    {"happy", 4, 400, {0, 1, 0, 2}, 37, 10, 10},
-    {"sniffing", 2, 500, {0, 1}, 30, 52, -30},
-    {"stretch", 4, 500, {0, 1, 2, 1}, 32, 50, -14},
-    {"bellyup", 4, 600, {0, 1, 0, 2}, -1, 0, 0},
-    {"sprawl", 4, 500, {0, 1, 0, 2}, 24, 62, -50},
-    {"circling", 13, 450, {0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6}, -1, 0, 0},
-    {"running", 4, 160, {0, 1, 2, 3}, -1, 0, 0},
-    {"running_back", 4, 160, {0, 1, 2, 3}, -1, 0, 0}
+    {"awake", 2, 500, {0, 1}, 46, 7, 12, false},
+    {"asleep", 4, 700, {0, 1, 2, 1}, 35, 56, -8, false},
+    {"alert", 2, 450, {0, 1}, 43, 6, -8, false},
+    {"lying", 4, 500, {0, 1, 2, 2}, 38, 27, 10, false},
+    {"happy", 4, 400, {0, 1, 0, 2}, 37, 10, 10, false},
+    {"sniffing", 2, 500, {0, 1}, 30, 52, -30, false},
+    {"stretch", 4, 500, {0, 1, 2, 1}, 32, 50, -14, false},
+    {"bellyup", 4, 600, {0, 1, 0, 2}, -1, 0, 0, false},
+    {"sprawl", 4, 500, {0, 1, 0, 2}, 24, 62, -50, false},
+    {"circling", 13, 450, {0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6}, -1, 0, 0, false},
+    {"running", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true},
+    {"running_ball", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true},
+    {"running_kong", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true},
+    {"running_tongue", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true},
+    {"walking", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true},
+    {"sniff_pine", 2, 500, {0, 1}, 98, 52, 30, false},
+    {"peeing", 7, 450, {0, 1, 2, 1, 2, 1, 2}, 37, 12, 10, false},
+    {"sniff_pond", 2, 500, {0, 1}, 98, 52, 30, false},
+    {"watching", 4, 700, {1, 0, 1, 2}, 48, 6, 0, true},
+    {"asleep_back", 4, 700, {0, 1, 2, 1}, 93, 56, 8, false},
+    {"bellyup_back", 4, 600, {0, 1, 0, 2}, -1, 0, 0, false},
+    {"sprawl_back", 4, 500, {0, 1, 0, 2}, 104, 62, 50, false},
+    {"circling_back", 13, 450, {0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6}, -1, 0, 0, false},
+    {"running_back", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true},
+    {"running_ball_back", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true},
+    {"running_kong_back", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true},
+    {"running_tongue_back", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true},
+    {"walking_back", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true}
 };
-inline constexpr int POSE_COUNT = 12, MAX_FRAMES = 13;
+inline constexpr int POSE_COUNT = 28, MAX_FRAMES = 13;
 inline constexpr const char *NIGHT_SPOTS[] = {"asleep", "asleep", "asleep", "asleep", "asleep", "sprawl", "sprawl", "sprawl", "bellyup", "bellyup"};  // repeated by weight
 inline constexpr int NIGHT_SPOT_COUNT = 10;
 inline constexpr uint32_t CIRCLING_MS = 5850;
 inline constexpr uint8_t NIGHT_DARKEN = 38;
 inline constexpr int YOSHI_X = 232, YOSHI_Y = 415;  // by the door, hero units
+inline constexpr const char *BACK = "_back";  // a pose's twin facing right
+inline constexpr float WALK_STEP = 5.6f;
+inline constexpr int PINE_X = 397, PINE_Y = 380, POND_X = 555, POND_Y = 415;
+struct Spot { int16_t x, y; bool full_only; };  // where he sleeps
+inline constexpr Spot SPOTS[] = {{232, 415, false}, {40, 418, false}, {372, 414, false}, {452, 398, false}, {530, 420, true}, {785, 420, true}};
+inline constexpr int SPOT_COUNT = 6;
+enum Outing : uint8_t { PLAY, PINE, POND, WATCH, CHASE };
+inline constexpr Outing OUTINGS[] = {PLAY, PLAY, PLAY, PLAY, PINE, PINE, PINE, POND, POND, WATCH, WATCH, CHASE, CHASE};  // repeated by weight
+inline constexpr int OUTING_COUNT = 13;
+inline constexpr const char *OUTING_NAMES[] = {"play", "pine", "pond", "watch", "chase"};  // by Outing
+inline constexpr int OUTING_KINDS = 5;
+inline constexpr uint32_t OUTING_MIN_MS = 600000, OUTING_MAX_MS = 1800000;
+inline constexpr int PLAY_LAPS = 3;
+inline constexpr int HOLD_SNIFF_PINE = 25, HOLD_PEEING = 22, HOLD_SNIFF_POND = 32, HOLD_WATCHING = 110;  // steps
+inline constexpr const char *TOYS[] = {"running_ball", "running_kong", "running_tongue"};
+inline constexpr int TOY_COUNT = 3;
+inline constexpr int BUTTERFLIES = 3, BUTTERFLY_W = 18, BUTTERFLY_H = 14;
 // Yoshi's bed hours (house.yaml: scene.bedtime, scene.wake), in minutes after midnight.
 inline constexpr int BEDTIME = 1320, WAKE = 420;
 
@@ -119,6 +153,7 @@ struct Widgets {  // a list a stage has fewer of ends in nullptr
   lv_obj_t * petals{nullptr};
   lv_obj_t * yoshi{nullptr};
   lv_obj_t * hat{nullptr};
+  lv_obj_t * butterflies{nullptr};
   lv_obj_t * temperature{nullptr};
   lv_obj_t * condition{nullptr};
   lv_obj_t * forecast{nullptr};
