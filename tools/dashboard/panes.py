@@ -32,6 +32,12 @@ def hero(r, st):
         {'animimg': dict(id=n('golden'), x=x + P(golden.AT[0]), y=y + P(golden.AT[1]), auto_start=True,  # by the door; set_pose
                          src=[f'img_golden_awake_{f}{st.suffix}' for f in golden.POSES['awake'][2]],
                          duration=f"{golden.POSES['awake'][3] * len(golden.POSES['awake'][2])}ms")},
+        # Butterflies, in front of Yoshi: scene.h shows and moves them on his outings.
+        layer(r, n('scene_butterflies'), [
+            {'animimg': dict(id=n(f'scene_butterfly_{i}'), x=P(-40), y=0, duration=f'{220 + 40 * i}ms', auto_start=True,
+                             src=[f'img_scene_butterfly_0{st.suffix}', f'img_scene_butterfly_1{st.suffix}'],
+                             image_recolor=colour, image_recolor_opa='COVER')}
+            for i, colour in enumerate(golden.BUTTERFLY_COLOURS[:golden.BUTTERFLIES])]),
         # The f128 line box adds about 38 px above the digits and 4 px of side bearing: this puts the digits
         # themselves 36 px from the card's top and left edges.
         label('--:--', x + P(32), y + P(-2), font['clock'], 'white', id=n('clock_time')),
