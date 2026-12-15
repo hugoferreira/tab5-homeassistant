@@ -21,6 +21,12 @@ timezone: Europe/London       # for the clock, the calendar's festivities and th
 home:
   room: living          # the temperature card; its tiles are lights.main and the purifier
 
+# The Home scene (docs/home-scene.md): when Yoshi goes to bed and gets up. The household's birthdays and
+# anniversaries are in secrets.yaml (`celebrations`), to keep their dates out of the repository.
+scene:
+  bedtime: '22:00'
+  wake: '07:00'
+
 lights:
   # The large control: on/off, brightness levels and white tones. Its key names the commands (tv_lights_50).
   main:

@@ -3454,7 +3454,7 @@
         styles: s_box
         clickable: false
         scrollable: false
-        id: fest_newyear_fs
+        id: fest_confetti_fs
         hidden: true
         bg_opa: TRANSP
         widgets:
@@ -3899,6 +3899,18 @@
             clickable: false
             scrollable: false
             bg_color: 4630360
+    - obj:
+        x: 0
+        y: 0
+        width: 1280
+        height: 720
+        styles: s_box
+        clickable: false
+        scrollable: false
+        id: fest_newyear_fs
+        hidden: true
+        bg_opa: TRANSP
+        widgets:
         - obj:
             x: 244
             y: 471
@@ -3918,6 +3930,101 @@
                 text_color: '0xFFFEFA'
                 id: fest_year_fs
                 align: CENTER
+    - obj:
+        x: 0
+        y: 0
+        width: 1280
+        height: 720
+        styles: s_box
+        clickable: false
+        scrollable: false
+        id: fest_birthday_fs
+        hidden: true
+        bg_opa: TRANSP
+        widgets:
+        - image:
+            x: 17
+            y: 462
+            src: img_fest_balloons_fs
+        - obj:
+            x: 202
+            y: 471
+            width: 177
+            height: 42
+            styles: s_box
+            radius: 8
+            clickable: false
+            scrollable: false
+            bg_color: 5017046
+            widgets:
+            - label:
+                x: 0
+                y: 0
+                text: ''
+                text_font: f26m
+                text_color: '0xFFFEFA'
+                id: fest_name_fs
+                align: CENTER
+    - obj:
+        x: 0
+        y: 0
+        width: 1280
+        height: 720
+        styles: s_box
+        clickable: false
+        scrollable: false
+        id: fest_petals_fs
+        hidden: true
+        bg_opa: TRANSP
+        widgets:
+        - image:
+            x: -55
+            y: 0
+            src: img_fest_petal_fs
+            image_recolor: 15903162
+            image_recolor_opa: COVER
+        - image:
+            x: -55
+            y: 0
+            src: img_fest_petal_fs
+            image_recolor: 16776954
+            image_recolor_opa: COVER
+        - image:
+            x: -55
+            y: 0
+            src: img_fest_petal_fs
+            image_recolor: 15637938
+            image_recolor_opa: COVER
+        - image:
+            x: -55
+            y: 0
+            src: img_fest_petal_fs
+            image_recolor: 15903162
+            image_recolor_opa: COVER
+        - image:
+            x: -55
+            y: 0
+            src: img_fest_petal_fs
+            image_recolor: 16776954
+            image_recolor_opa: COVER
+        - image:
+            x: -55
+            y: 0
+            src: img_fest_petal_fs
+            image_recolor: 15637938
+            image_recolor_opa: COVER
+        - image:
+            x: -55
+            y: 0
+            src: img_fest_petal_fs
+            image_recolor: 15903162
+            image_recolor_opa: COVER
+        - image:
+            x: -55
+            y: 0
+            src: img_fest_petal_fs
+            image_recolor: 16776954
+            image_recolor_opa: COVER
     - animimg:
         id: golden_fs
         x: 321

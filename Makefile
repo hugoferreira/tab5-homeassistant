@@ -20,11 +20,11 @@ WEATHER_SHOTS := sky:day:sunny sky:day:partlycloudy sky:day:cloudy sky:day:rainy
                  sky:night:snowy sky:night:fog
 FEST_SHOTS    := fest:day:christmas fest:day:newyear fest:day:valentine fest:day:easter fest:day:saojoao \
                  fest:day:halloween fest:night:christmas fest:night:nye fest:night:saojoao \
-                 fest:night:halloween fest:night:bonfire
+                 fest:night:halloween fest:night:bonfire fest:day:birthday fest:day:anniversary
 
 .DEFAULT_GOAL := help
 .PHONY: help venv generate check test ci images gifs config compile upload flash logs boot-log doc-shots pose-sheet \
-        panel-check calibration-swatches calibrate
+        panel-check screens calibration-swatches calibrate
 # Steps that depend on each other's output run in order even under make -j.
 .NOTPARALLEL:
 
@@ -94,6 +94,9 @@ boot-log: ## Follow the boot after a flash; fail on a crash or rollback
 doc-shots: ## Recapture the weather and festivity crops in docs/
 	$(DEVICE_ENV) $(PYTHON) tools/device/doc_shots.py docs/weather $(WEATHER_SHOTS)
 	$(DEVICE_ENV) $(PYTHON) tools/device/doc_shots.py docs/festivities $(FEST_SHOTS)
+
+screens: ## Recapture the README's screenshots in docs/screens: every pane, the screensaver and the Status dialog
+	$(DEVICE_ENV) $(PYTHON) tools/device/screens.py docs/screens
 
 pose-sheet: ## Capture Yoshi in every pose, by day and night, to a PNG in the temporary folder
 	$(DEVICE_ENV) $(PYTHON) tools/device/pose_shots.py $(TMP)/tab5-poses.png
