@@ -46,14 +46,76 @@ The pictures were captured from the panel with the `debug_sky` action, so the te
 
 ## Yoshi
 
-Yoshi shows what the house is doing. The first matching state wins, from top to bottom: a water leak, the entrance door open, an arrival in the last 30 seconds, getting up, bed, the wedding anniversary (running with a bouquet, see [Festivities](festivities.md)), someone home, otherwise waiting by the door.
+Yoshi shows what the house is doing. The first matching state wins, from top to bottom: a water leak, the entrance door open, an arrival in the last 30 seconds, getting up, bed, the wedding anniversary (running with a bouquet, see [Festivities](festivities.md)), someone home, otherwise waiting by the door. A leak, the door and an arrival bring him straight to the door from wherever he is.
 
-His bed hours follow the clock, not the sun: he goes to bed at `scene.bedtime` and gets up at `scene.wake` in `house.yaml` (22:00 and 07:00). Between sunset and bedtime he is awake in the dark, and on a summer morning he sleeps on in daylight until he gets up; getting up is the stretch. Before the clock is set he follows the sun. In bed he sleeps in a spot picked at random (curled up five times out of ten, sprawled three, belly up two). Every 15–45 minutes he wakes, circles two or three times with his nose to the floor, and settles in a new spot. Each pose loops two or three frames at about half a second a frame; after sunset he is darkened to match the night, awake or asleep.
+His bed hours follow the clock, not the sun: he goes to bed at `scene.bedtime` and gets up at `scene.wake` in `house.yaml` (22:00 and 07:00). Between sunset and bedtime he is awake in the dark, and on a summer morning he sleeps on in daylight until he gets up; getting up is the stretch, where he slept, before he walks back to the door. Before the clock is set he follows the sun. At bedtime he picks a spot (`golden.SPOTS`: by the door, on the lawn either side of the house, on the slope under the pines; full screen also by the pond and past it), a way to face and a sleeping pose (curled up five times out of ten, sprawled three, belly up two), walks there, circles and lies down. Every 15–45 minutes he gets up, walks to another spot and settles again. Each pose loops two or three frames at about half a second a frame; after sunset he is darkened to match the night, awake or asleep.
+
+### Outings
+
+By day, while he rests by the door and the scene is on screen, every 10–30 minutes (`golden.OUTING_EVERY`) he goes on an outing, picked at random (`golden.OUTINGS`, weights 4, 3, 2, 2, 2):
+
+- **Play**: three runs to and fro on the grass with a tennis ball, a black Kong bone or nothing, his tongue out, then back to the door.
+- **The pine**: he walks up to the near pine, sniffs its foot, turns his back to it and lifts a leg, then walks back.
+- **The pond** (full screen; in the hero, the pine): he walks to the pond's edge and sniffs the water.
+- **Butterflies, watched**: three butterflies fly in and flutter about in front of him; he sits facing out and turns his head and eyes to follow the first.
+- **Butterflies, chased**: he runs after them, tongue out; they stay just ahead of him.
+
+Butterflies need a dry day; in rain, snow, fog or a storm, or after sunset, he plays instead. An outing due while the scene is off screen waits until it shows. A trip that is under way when the scene leaves the screen (or the panel sleeps) jumps to its end, so he is never left half way.
+
+### What changes his pose
+
+```mermaid
+stateDiagram-v2
+    direction TB
+    state "Resting by the door" as Rest {
+        awake: awake (nobody home)
+        lying: lying (someone home)
+        awake --> lying: someone home
+        lying --> awake: nobody home
+    }
+    state "Outing" as Outing {
+        play: running_ball / running_kong / running_tongue
+        pine: walking → sniff_pine → peeing → walking
+        pond: walking → sniff_pond → walking
+        watch: watching (butterflies)
+        chase: running_tongue (butterflies)
+    }
+    state "In bed" as Bed {
+        walk: walking to tonight's spot
+        circle: circling
+        sleep: asleep / sprawl / bellyup, facing either way
+        walk --> circle: arrived
+        circle --> sleep: about 6 s
+        sleep --> walk: every 15–45 min, a new spot
+    }
+    [*] --> Rest
+    Rest --> Outing: every 10–30 min, on screen
+    Outing --> Rest: back at the door
+    Rest --> Bed: bedtime
+    Outing --> Bed: bedtime
+    Bed --> stretch: wake time
+    stretch --> Rest: after 6 s, walks to the door
+    Rest --> running: anniversary
+    running --> Rest: the day ends
+    Rest --> Urgent
+    Outing --> Urgent
+    Bed --> Urgent
+    state "At the door, most pressing first" as Urgent {
+        sniffing: sniffing (water leak)
+        alert: alert (entrance open)
+        happy: happy (30 s after an arrival)
+    }
+    Urgent --> Rest: cleared, by day
+    Urgent --> Bed: cleared, in bed (walks back to his spot)
+```
+
+`refresh_yoshi` in [`scene.h`](../packages/scene.h) picks the state every five seconds and on each sensor change; a trip (an outing, the anniversary's run, the walk to a spot) is a list of legs stepped with the scene's motion every 160 ms, a frame of the walk or the gallop a step, so his feet keep pace with the ground. Poses face left; one he plays facing right is a mirrored twin, drawn as its own frames (`_back`).
 
 <table>
 <tr><td align="center"><img src="golden/awake.gif" alt="Yoshi awake" width="160"><br><sub>Waiting by the door (default)</sub></td><td align="center"><img src="golden/lying.gif" alt="Yoshi lying" width="160"><br><sub>Someone is home</sub></td><td align="center"><img src="golden/happy.gif" alt="Yoshi happy" width="160"><br><sub>30 s after someone arrives</sub></td><td align="center"><img src="golden/alert.gif" alt="Yoshi alert" width="160"><br><sub>Entrance door open</sub></td><td align="center"><img src="golden/sniffing.gif" alt="Yoshi sniffing" width="160"><br><sub>Water leak detected</sub></td></tr>
 <tr><td align="center"><img src="golden/stretch.gif" alt="Yoshi stretch" width="160"><br><sub>Getting up</sub></td><td align="center"><img src="golden/asleep.gif" alt="Yoshi asleep" width="160"><br><sub>In bed: curled up</sub></td><td align="center"><img src="golden/sprawl.gif" alt="Yoshi sprawl" width="160"><br><sub>In bed: sprawled</sub></td><td align="center"><img src="golden/bellyup.gif" alt="Yoshi bellyup" width="160"><br><sub>In bed: belly up</sub></td><td align="center"><img src="golden/circling.gif" alt="Yoshi circling" width="160"><br><sub>In bed: looking for a new spot</sub></td></tr>
-<tr><td align="center"><img src="golden/running.gif" alt="Yoshi running" width="160"><br><sub>The anniversary: running with a bouquet</sub></td></tr>
+<tr><td align="center"><img src="golden/walking.gif" alt="Yoshi walking" width="160"><br><sub>Walking to a spot, the pine or the pond</sub></td><td align="center"><img src="golden/sniff_pine.gif" alt="Yoshi sniff pine" width="160"><br><sub>Sniffing the pine</sub></td><td align="center"><img src="golden/peeing.gif" alt="Yoshi peeing" width="160"><br><sub>At the pine</sub></td><td align="center"><img src="golden/sniff_pond.gif" alt="Yoshi sniff pond" width="160"><br><sub>Sniffing the pond (full screen)</sub></td><td align="center"><img src="golden/watching.gif" alt="Yoshi watching" width="160"><br><sub>Watching butterflies</sub></td></tr>
+<tr><td align="center"><img src="golden/running_ball.gif" alt="Yoshi running ball" width="160"><br><sub>Playing: a tennis ball</sub></td><td align="center"><img src="golden/running_kong.gif" alt="Yoshi running kong" width="160"><br><sub>Playing: a Kong bone</sub></td><td align="center"><img src="golden/running_tongue.gif" alt="Yoshi running tongue" width="160"><br><sub>Playing, or chasing butterflies</sub></td><td align="center"><img src="golden/running.gif" alt="Yoshi running" width="160"><br><sub>The anniversary: running with a bouquet</sub></td></tr>
 </table>
 
 The poses are drawn in [`golden.py`](../tools/dashboard/golden.py), which also says where a hat sits on his head in each pose. `images/render.py` turns them into the firmware's frames and [`tools/golden_gifs.py`](../tools/golden_gifs.py) into the GIFs above.

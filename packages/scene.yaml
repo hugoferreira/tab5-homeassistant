@@ -1,5 +1,5 @@
 # The Home scene (packages/scene.h): day and night, weather, Christmas lights, festivities, Yoshi and the
-# motion of fireworks, lanterns and bats. Its numbers come from dashboard-scene.h, generated from
+# motion of fireworks, lanterns, bats, butterflies and Yoshi's outings. Its numbers come from dashboard-scene.h, generated from
 # tools/dashboard/{sky,festive,golden}.py; bind_scene (generated) hands it the widgets at boot.
 esphome:
   includes: [dashboard-scene.h, scene.h]
@@ -29,8 +29,8 @@ script:
                                      tab5_panes::watched_open(), now.is_valid() || id(sun_state).has_state()});
           if (in_bed && !id(golden_night).is_running()) id(golden_night)->execute();
 
-  # In bed Yoshi sleeps in a spot picked at random (golden.NIGHT_SPOTS) and every 15-45 minutes wakes, circles
-  # and settles into a new one.
+  # In bed Yoshi sleeps in a spot and pose picked at random (golden.SPOTS, golden.NIGHT_SPOTS), facing either way,
+  # and every 15-45 minutes gets up, walks to another and circles before lying down again (tab5_scene::new_night_spot).
   - id: golden_night
     mode: single
     then:
@@ -43,7 +43,6 @@ script:
           then:
             - delay: !lambda return 15 * 60 * 1000 + random_uint32() % (30 * 60 * 1000);
             - script.execute: golden_shuffle
-            - script.wait: golden_shuffle
 
   - id: golden_shuffle
     mode: single
@@ -53,9 +52,6 @@ script:
             lambda: |-
               return tab5_scene::in_bed(tab5_scene::date_of(id(panel_time).now()), id(sun_state).state == "below_horizon");
           then:
-            - lambda: tab5_scene::s.night_pose = "circling";
-            - script.execute: refresh_golden
-            - delay: !lambda return tab5_scene::CIRCLING_MS;
             - lambda: tab5_scene::new_night_spot();
             - script.execute: refresh_golden
 
@@ -76,7 +72,7 @@ interval:
   - interval: 800ms
     then:
       - lambda: tab5_scene::twinkle(id(sleep_mode).state);
-  # Ends Yoshi's short poses (greeting, stretch) on time.
+  # Ends Yoshi's short poses (greeting, stretch) on time, and starts his outings.
   - interval: 5s
     then:
       - script.execute: refresh_golden
