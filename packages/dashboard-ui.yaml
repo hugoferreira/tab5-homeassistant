@@ -487,6 +487,7 @@ script:
           lv_obj_report_style_change(nullptr);
       - script.execute: repaint_dynamic
       - lambda: tab5_tube::render();
+      - lambda: tab5_journeys::render();
 
   # The Home scene's widgets and pictures for packages/scene.h.
   - id: bind_scene

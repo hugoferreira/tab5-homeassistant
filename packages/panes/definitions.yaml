@@ -86,3 +86,21 @@
         tab5_tube::shown(false);
         id(tube_shown).publish_state(false);
   widgets: !include tube.yaml
+- styles: b_canvas
+  bg_opa: COVER
+  pad_all: 0
+  clickable: true
+  scrollable: false
+  on_swipe_left: *swipe_left
+  on_swipe_right: *swipe_right
+  id: journeys_page
+  on_load:
+    - logger.log: "Pane loaded: Journeys"
+    - lambda: |-
+        tab5_journeys::shown(true);
+        id(journeys_shown).publish_state(true);
+  on_unload:
+    - lambda: |-
+        tab5_journeys::shown(false);
+        id(journeys_shown).publish_state(false);
+  widgets: !include journeys.yaml

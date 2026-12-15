@@ -14,6 +14,7 @@ panes:
   - {kind: power, title: Power}
   - {kind: alerts, title: Doors & Alerts}
   - {kind: tube, title: Tube}             # optional; needs `tube` below
+  - {kind: journeys, title: Journeys}     # optional; needs `journeys` below
 
 weather: weather.forecast_home
 timezone: Europe/London       # for the clock, the calendar's festivities and the sleep schedule
@@ -256,3 +257,34 @@ tube:
       - {name: West Ham, box: [438, 370, 64, 20], label: [524, 370, left]}
       - {name: Canning Town, box: [438, 430, 64, 20], label: [524, 430, left]}
       - {name: Stratford International, circle: [490, 130, 12], label: [470, 116, right], main: true}
+
+# Ways to work and back, one card per person (the Journeys pane). Home Assistant asks TfL's Journey Planner and Waze
+# every 2 minutes while the pane shows (home-assistant/tab5-journeys.yaml), for the direction each card shows. Where
+# each person works (name, address, coordinates) is in Home Assistant's secrets.yaml, `tab5_journey_<key>`, so that
+# it stays out of this repository (docs/house-config.md#journeys).
+journeys:
+  when: zone.home        # optional: poll only while this entity is on, home or above 0
+  home_after: '12:00'    # cards show the way home from this time of day, the way to work before it
+  # Lines a route can take that tube.lines doesn't list (same keys and colours; a line in neither is grey).
+  lines:
+    - {key: district, name: District, colour: 0x007D32}
+  people:
+    # `transit`: one row per route, TfL's fastest trip through `via` (a stop's NaPTAN ID), at most 3.
+    - key: mafalda
+      name: Mafalda
+      transit:
+        - {name: via Mansion House, via: 940GZZLUMSH}
+        - {name: via Liverpool St, via: 910GLIVST}
+        - {name: via Bank, via: 940GZZLUBNK}
+    # `drive`: one row, a block per stretch of road, timed by Waze now and as usual. Each stretch but the last
+    # ends `at` [latitude, longitude], a point on the road where the next begins; the first starts at home and the
+    # last ends at work.
+    - key: hugo
+      name: Hugo
+      drive:
+        - {name: Local, at: [51.5594, -0.0098]}        # onto the A12 at Leyton
+        - {name: A12, at: [51.5762, 0.0455]}           # Redbridge roundabout
+        - {name: A406, at: [51.5958, 0.0338]}          # M11 junction 4
+        - {name: M11 to J8, at: [51.8726, 0.1960]}
+        - {name: M11 J8–J11, at: [52.1675, 0.0953]}
+        - {name: Cambridge}

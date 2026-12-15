@@ -1,0 +1,298 @@
+"""The Journeys pane: one card per person, each row one way to work or home, laid out in time.
+
+Everything named here comes from house.yaml's `journeys` section (checked in house.py). The cards and their rows are
+laid out here; packages/journeys.h fills them: it picks each card's direction, sorts the rows, and draws each row's
+bar from the segments Home Assistant sends (home-assistant/tab5-journeys.yaml, built by ha_package below).
+"""
+import json
+from pathlib import Path
+from textwrap import indent
+
+from . import journey_feed
+from .entities import NODE
+from .house import HOUSE, HouseError
+from .ui import CONTENT, GAP, MARGIN, PILL_Y, box, card, label, muted
+
+JOURNEYS = HOUSE.get('journeys')
+PEOPLE = JOURNEYS['people'] if JOURNEYS else []
+CARD_GAP = 20
+PAD_TOP, HEAD_H, HEAD_GAP, PAD_BOTTOM = 20, 44, 10, 16   # a card's header, then its rows
+INSET = 28                          # the card's inner left and right edge
+ROW_H, ROW_INSET = 76, 14           # a row, and how far its sage band reaches out past the card's inner edge
+NAME_W, TRACK_W, TOTAL_W, COLUMN_GAP = 236, 710, 132, 24   # a row's three columns
+TRACK_X = ROW_INSET + NAME_W + COLUMN_GAP                 # the bar, from the row's left
+TOTAL_X = TRACK_X + TRACK_W + COLUMN_GAP
+DIR_W = 104                         # each half of the To work / Home switch
+SEGS = 10                           # segments in one row's bar, made by journeys.h; a longer trip loses its tail
+SEG_GAP = 3                         # between segments
+DIRECTIONS = (('W', 'To work'), ('H', 'Home'))
+
+
+def rows(person):
+    return len(person['transit']) if 'transit' in person else 1
+
+
+def card_height(person):
+    return PAD_TOP + HEAD_H + HEAD_GAP + ROW_H * rows(person) + PAD_BOTTOM
+
+
+def check_fits():
+    total = sum(card_height(p) for p in PEOPLE) + CARD_GAP * (len(PEOPLE) - 1)
+    if total > CONTENT.h:
+        raise HouseError(f'house.yaml: journeys: the cards are {total} px tall and the pane {CONTENT.h} px; '
+                         'a transit card takes 90 px plus 76 a route, a drive 166')
+
+
+def row(c, r):
+    """Row `r` of card `c`: name, Fastest tag and note on the left, the bar (journeys.h fills it), total and arrival."""
+    p = f'jr_c{c}_r{r}'
+    inner = CONTENT.w - 2 - 2 * INSET + 2 * ROW_INSET
+    return box(INSET - ROW_INSET, PAD_TOP + HEAD_H + HEAD_GAP + ROW_H * r, inner, ROW_H, radius=18, id=p, bg_opa='TRANSP',
+               children=[
+        label('', ROW_INSET, 11, 'f20m', id=f'{p}_name', width=NAME_W, long_mode='DOT'),
+        box(ROW_INSET, 42, NAME_W, 24, styles='s_plain', id=f'{p}_line', layout=dict(
+            type='FLEX', flex_flow='ROW', flex_align_main='START', flex_align_cross='CENTER',
+            flex_align_track='CENTER', pad_column=8), children=[
+            label('Fastest', 0, 0, 'f16m', 'white', id=f'{p}_fastest', styles='b_accent', bg_opa='COVER', radius=11,
+                  pad_left=9, pad_right=9, pad_top=1, pad_bottom=1, hidden=True),
+            muted('', 0, 0, 'f16', id=f'{p}_note', flex_grow=1, long_mode='DOT'),
+        ]),
+        box(TRACK_X, 14, TRACK_W, 24, styles='s_plain', id=f'{p}_track'),
+        box(TRACK_X, 43, TRACK_W, 22, styles='s_plain', id=f'{p}_captions', children=[
+            muted('', 0, 0, 'f16', id=f'{p}_caption', width=TRACK_W, long_mode='DOT'),
+        ]),
+        box(TOTAL_X, 2, TOTAL_W, 46, styles='s_plain', layout=dict(
+            type='FLEX', flex_flow='ROW', flex_align_main='END', flex_align_cross='END', flex_align_track='END',
+            pad_column=4), children=[
+            label('', 0, 0, 'f36', id=f'{p}_total'),
+            muted('', 0, 0, 'f18', id=f'{p}_unit', pad_bottom=6),
+        ]),
+        muted('', TOTAL_X, 48, 'f16', id=f'{p}_arrive', width=TOTAL_W, text_align='RIGHT'),
+    ])
+
+
+def person_card(c, person, y):
+    p = f'jr_c{c}'
+    w = CONTENT.w
+    switch_x = w - 2 - INSET - 2 * DIR_W - 2
+    halves = [{'button': dict(id=f'{p}_dir{k}', x=DIR_W * k, y=0, width=DIR_W, height=42, radius=0, border_width=0,
+                              shadow_width=0, pad_all=0, bg_opa='COVER',
+                              on_click=[{'lambda': f'tab5_journeys::set_direction({c}, {k});\n'
+                                                   'id(publish_journey_directions).execute();'}],
+                              widgets=[label(text, 0, 0, 'f16m', id=f'{p}_dir{k}_label', align='CENTER')])}
+              for k, (_, text) in enumerate(DIRECTIONS)]
+    head = box(INSET, PAD_TOP, switch_x - INSET - 16, HEAD_H, styles='s_plain', layout=dict(
+        type='FLEX', flex_flow='ROW', flex_align_main='START', flex_align_cross='CENTER', flex_align_track='CENTER',
+        pad_column=14), children=[
+        box(0, 0, 40, 40, 'b_sage', 20, [label(person['name'][:1].upper(), 0, 0, 'f20m', 't_accent', align='CENTER')]),
+        label(person['name'], 0, 0, 'f26m'),
+        muted('', 0, 2, 'f18', id=f'{p}_subtitle', flex_grow=1, long_mode='DOT'),
+    ])
+    return card((CONTENT.x, y, w, card_height(person)), [
+        head,
+        box(switch_x, PAD_TOP, 2 * DIR_W + 2, HEAD_H, 'b_tile', 14, halves, border_width=1, clip_corner=True),
+        *[row(c, r) for r in range(rows(person))],
+    ], id=p)
+
+
+def body():
+    check_fits()
+    out, y = [], CONTENT.y
+    for c, person in enumerate(PEOPLE):
+        out.append(person_card(c, person, y))
+        y += card_height(person) + CARD_GAP
+    return out
+
+
+def updated():
+    """Right of the title, left of the connection pill: the time the rows count from, or how stale they are."""
+    return label('Waiting for journeys', -(MARGIN + 150 + GAP), PILL_Y, 'f20', 't_muted', id='journeys_updated',
+                 align='TOP_RIGHT', radius=22, pad_left=16, pad_right=16, pad_top=9, pad_bottom=9, bg_opa='TRANSP')
+
+
+# ------------------------------------------------------------------ firmware (dashboard-house.yaml)
+def _c(text):
+    return '"' + text.replace('\\', '\\\\').replace('"', '\\"') + '"'
+
+
+def bind_lines():
+    """bind_panes' lines for journeys.h: the lines' names and colours, the people and their cards' widgets."""
+    j = 'tab5_journeys'
+    out = [f'{j}::s.w = {{id(journeys_updated)}};', f"{j}::s.home_after = {JOURNEYS['home_after_min']};"]
+    out += [f"{j}::s.lines.push_back({{{_c(line['key'])}, {_c(line['name'])}, 0x{line['colour']:06X}}});"
+            for line in JOURNEYS['all_lines']]
+    for c, person in enumerate(PEOPLE):
+        p = f'jr_c{c}'
+        out += ['{', f'  {j}::Person person{{}};',
+                f"  person.key = {_c(person['key'])}; person.drive = {str('drive' in person).lower()};",
+                f'  person.subtitle = id({p}_subtitle);',
+                *[f'  person.dir[{k}] = id({p}_dir{k}); person.dir_label[{k}] = id({p}_dir{k}_label);' for k in range(2)]]
+        for r in range(rows(person)):
+            q = f'{p}_r{r}'
+            out.append(f'  person.rows.push_back({{id({q}), id({q}_name), id({q}_fastest), id({q}_note), id({q}_track), '
+                       f'id({q}_captions), id({q}_caption), id({q}_total), id({q}_unit), id({q}_arrive)}});')
+        out += [f'  {j}::s.people.push_back(person);', '}']
+    out += [f'{j}::make_segments(lv_obj_get_style_text_font(id(jr_c0_dir0_label), LV_PART_MAIN),',
+            '                   lv_obj_get_style_text_font(id(jr_c0_r0_caption), LV_PART_MAIN));',
+            f'{j}::s.bound = true;']
+    return out
+
+
+ACTION = journey_feed.ACTION_FIELDS
+STRINGS = ('who', 'dirs', 'places', 'addresses', *(ACTION[f] for f in ('person', 'dir', 'name', 'note', 'caption')),
+           ACTION['kind'], ACTION['label'])
+NUMBERS = tuple(ACTION[f] for f in ('alert', 'segs', 'mins', 'usual'))
+
+
+def firmware():
+    """(binary sensor, text sensor, api action, script, interval) entries for dashboard-house.yaml."""
+    sensor = '''  # On while the Journeys pane shows: Home Assistant asks TfL and Waze only then (home-assistant/tab5-journeys.yaml).
+  - platform: template
+    id: journeys_shown
+    name: Journeys Shown
+    icon: mdi:map-marker-path'''
+    text = '''  # The direction each Journeys card shows, W (to work) or H (home), in house.yaml's order: Home Assistant asks
+  # only for those.
+  - platform: template
+    id: journey_directions
+    name: Journey Directions
+    icon: mdi:swap-horizontal'''
+    variables = ''.join(f'\n        {name}: string[]' for name in STRINGS) + \
+        ''.join(f'\n        {name}: int[]' for name in NUMBERS)
+    action = f'''    # Sent by the Tab5 Journeys automation: each card's place and its ways there or back, segment by segment.
+    - action: panel_journeys
+      variables:{variables}
+      then:
+        - lambda: |-
+            tab5_journeys::receive(who, dirs, places, addresses, {", ".join(STRINGS[4:9])},
+                                   {ACTION["alert"]}, {ACTION["segs"]}, {ACTION["kind"]}, {ACTION["mins"]},
+                                   {ACTION["label"]}, {ACTION["usual"]});
+            tab5_journeys::render();'''
+    script = '''  # Tells Home Assistant which way each Journeys card faces, when that changes.
+  - id: publish_journey_directions
+    then:
+      - lambda: |-
+          const auto dirs = tab5_journeys::directions();
+          if (dirs != id(journey_directions).state) id(journey_directions).publish_state(dirs);'''
+    interval = '''  # The clock in the header, arrival times and the noon switch to Home.
+  - interval: 10s
+    then:
+      - lambda: |-
+          auto now = id(panel_time).now();
+          tab5_journeys::tick(now.is_valid() ? now.hour * 60 + now.minute : -1, now.is_valid() ? now.day_of_year : -1);
+      - script.execute: publish_journey_directions'''
+    return sensor, text, action, script, interval
+
+
+# ------------------------------------------------------------------ Home Assistant (home-assistant/tab5-journeys.yaml)
+def ha_package(notice):
+    """The automation that asks TfL and Waze for the directions the cards show, and its tested conversion."""
+    node = f'binary_sensor.{NODE}_journeys_shown'
+    asked = f'sensor.{NODE}_journey_directions'
+    keys = [p['key'] for p in PEOPLE]
+    places = '\n'.join(f'            {k}: !secret tab5_journey_{k}' for k in keys)
+    noon = JOURNEYS['home_after_min']
+    calls = []
+    for p in PEOPLE:
+        k = p['key']
+        if 'transit' in p:
+            for i, route in enumerate(p['transit']):
+                start = f"{{{{ home if dirs.{k} == 'W' else places.{k}.at }}}}"
+                end = f"{{{{ places.{k}.at if dirs.{k} == 'W' else home }}}}"
+                calls += ['      - action: rest_command.tab5_tfl_journey',
+                          '        continue_on_error: true',
+                          f'        data: {{path: "{journey_feed.transit_path("ORIGIN", "DESTINATION", route["via"]).replace("ORIGIN", start).replace("DESTINATION", end)}"}}',
+                          f'        response_variable: {k}_{i}']
+        else:
+            fixed = json.dumps([f"{a},{b}" for a, b in (s['at'] for s in p['drive'][:-1])])
+            calls += ['      - variables:',
+                      f"          {k}_points: >-",
+                      f"            {{% set points = [home] + {fixed} + [places.{k}.at] %}}",
+                      f"            {{{{ points if dirs.{k} == 'W' else points | reverse | list }}}}"]
+            for j in range(len(p['drive'])):
+                for when, realtime in (('now', 'true'), ('usual', 'false')):
+                    calls += ['      - action: waze_travel_time.get_travel_times',
+                              '        continue_on_error: true',
+                              f'        data: {{origin: "{{{{ {k}_points[{j}] }}}}", destination: "{{{{ {k}_points[{j + 1}] }}}}", '
+                              f'region: eu, realtime: {realtime}}}',
+                              f'        response_variable: {k}_{j}_{when}']
+    plan = journey_feed.sources(JOURNEYS)
+    replies = ', '.join(f"'{key}': {key} | default({{}})" for key in plan)
+    people = [dict(key=p['key'], drive=[s['name'] for s in p['drive']] if 'drive' in p else []) for p in PEOPLE]
+    bindings = dict(feed_plan=plan, people=people,
+                    line_names={line['key']: line['name'] for line in JOURNEYS['all_lines']},
+                    dest_suffix=journey_feed.DEST_SUFFIX, road_pattern=journey_feed.ROAD,
+                    good_service=journey_feed.GOOD_SERVICE)
+    variables = '\n'.join(f'          {key}: {json.dumps(value, ensure_ascii=False)}' for key, value in bindings.items())
+    convert = indent(Path(__file__).with_name('journey_feed.jinja').read_text().rstrip(), '            ')
+    fields = {**{name: f'snapshot.options | map(attribute=\'{f}\') | list'
+                 for f, name in ACTION.items() if f in journey_feed.OPTION_FIELDS},
+              **{name: f'snapshot.segments | map(attribute=\'{f}\') | list'
+                 for f, name in ACTION.items() if f in journey_feed.SEGMENT_FIELDS}}
+    each = lambda pattern: '[' + ', '.join(pattern.format(k) for k in keys) + ']'  # one value per person
+    fields = {'dirs': each('dirs.{}'), 'places': each('places.{}.place'), 'addresses': each('places.{}.address'),
+              **fields}
+    payload = '\n'.join([f'          who: {json.dumps(keys)}',
+                         *[f'          {name}: "{{{{ {value} }}}}"' for name, value in fields.items()]])
+    when = JOURNEYS.get('when')
+    condition = f'''
+      - condition: template
+        value_template: "{{{{ states('{when}') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}}}"''' if when else ''
+    return f'''# {notice}
+# Sources: house.yaml and tools/dashboard/journey_feed.jinja.
+# Include this file as a Home Assistant package. It needs, in Home Assistant's secrets.yaml, one entry per person:
+#   tab5_journey_<key>: {{place: <where they work>, address: <its street address>, at: "<latitude>,<longitude>"}}
+# and the Waze Travel Time integration for the drives (docs/house-config.md#journeys).
+rest_command:
+  tab5_tfl_journey:
+    url: "https://api.tfl.gov.uk/{{{{ path }}}}"
+    method: GET
+    timeout: 10
+
+automation:
+  - id: tab5_journeys
+    alias: Tab5 Journeys
+    description: Sends the Tab5 panel each person's ways to work or home while its Journeys pane shows.
+    mode: single
+    max_exceeded: silent  # a slow reply can outlast the 2 minutes: skip that poll rather than warn
+    triggers:
+      - trigger: state
+        entity_id: {node}
+        to: "on"
+      - trigger: state
+        entity_id: {asked}
+      - trigger: time_pattern
+        minutes: "/2"
+    conditions:
+      - condition: state
+        entity_id: {node}
+        state: "on"{condition}
+    actions:
+      - variables:
+          home: "{{{{ state_attr('zone.home', 'latitude') }}}},{{{{ state_attr('zone.home', 'longitude') }}}}"
+          places:
+{places}
+          # The panel says which way each card faces; before it has, the time of day does.
+          dirs: >-
+            {{%- set asked = states('{asked}').split(' ') -%}}
+            {{%- set auto = 'W' if now().hour * 60 + now().minute < {noon} else 'H' -%}}
+            {{%- set keys = {json.dumps(keys)} -%}}
+            {{{{ dict(zip(keys, (asked if asked | count == keys | count and asked | reject('in', ['W', 'H']) | list | count == 0
+                                 else [auto] * keys | count))) }}}}
+{chr(10).join(calls)}
+      - variables:
+{variables}
+          snapshot_time: "{{{{ as_timestamp(now()) }}}}"
+          snapshot: >-
+            {{%- set replies = {{{replies}}} -%}}
+{convert}
+      # If nothing answered, let the panel's previous rows age rather than clear them.
+      - condition: template
+        value_template: "{{{{ snapshot.valid }}}}"
+      - condition: state
+        entity_id: {node}
+        state: "on"
+      - action: esphome.{NODE}_panel_journeys
+        data:
+{payload}
+'''

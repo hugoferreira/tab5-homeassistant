@@ -1455,7 +1455,7 @@
 - obj:
     align: BOTTOM_MID
     y: -34
-    width: 172
+    width: 194
     height: 10
     styles: s_plain
     clickable: false
@@ -1535,6 +1535,17 @@
         styles:
         - s_box
         - b_accent
+        radius: 5
+        clickable: false
+        scrollable: false
+    - obj:
+        x: 184
+        y: 0
+        width: 10
+        height: 10
+        styles:
+        - s_box
+        - b_dot
         radius: 5
         clickable: false
         scrollable: false
