@@ -17,6 +17,7 @@ from pathlib import Path
 from .theme import DARK, FIXED, LIGHT
 
 MATCHES = Path(__file__).resolve().parents[2] / 'calibration' / 'matches.json'
+FIRST_PASS = MATCHES.with_name('first-pass.json')
 MAX = (31, 63, 31)
 
 # id, name, sRGB colour. White first: it sets the white point the rest are matched under.
@@ -82,8 +83,23 @@ def correction(path=MATCHES):
     return tables
 
 
+def last_matches(paths=(FIRST_PASS, MATCHES)):
+    """Each patch's latest match, as display steps: the calibration screen starts from them."""
+    latest = {}
+    for path in paths:
+        try:
+            for pid, m in json.loads(Path(path).read_text())['matches'].items():
+                latest[pid] = m['steps']
+        except FileNotFoundError:
+            pass
+    return latest
+
+
 def header(notice):
     tables = correction()
+    matched = last_matches()
+    packed = lambda pid: (f'0x{matched[pid][0] | matched[pid][1] << 8 | matched[pid][2] << 16:06X}'
+                          if pid in matched else '-1')
     if tables:
         shifted = [[v << 11 for v in tables[0]], [v << 5 for v in tables[1]], tables[2]]
         table = lambda name, values: (f'inline constexpr uint16_t {name}[{len(values)}] = {{'
@@ -95,7 +111,8 @@ def header(notice):
         tables_text = ('// No complete neutral ramp in calibration/matches.json: no correction.\n'
                        'inline constexpr bool HAS_CORRECTION = false;\n'
                        'inline constexpr uint16_t CORRECTION_R[1] = {0}, CORRECTION_G[1] = {0}, CORRECTION_B[1] = {0};')
-    rows = ',\n'.join(f'    {{"{pid}", "{name}", 0x{hex_colour[1:].upper()}}}' for pid, name, hex_colour in PATCHES)
+    rows = ',\n'.join(f'    {{"{pid}", "{name}", 0x{hex_colour[1:].upper()}, {packed(pid)}}}'
+                     for pid, name, hex_colour in PATCHES)
     return f'''// {notice}
 #pragma once
 
@@ -105,7 +122,8 @@ namespace tab5_calibration {{
 
 struct Patch {{
   const char *id, *name;
-  uint32_t srgb;  // 0xRRGGBB
+  uint32_t srgb;     // 0xRRGGBB
+  int32_t matched;   // the last match in calibration/*.json, r | g << 8 | b << 16; -1: none
 }};
 
 inline constexpr Patch PATCHES[] = {{
