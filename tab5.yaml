@@ -200,7 +200,9 @@ output:
   - platform: ledc
     id: backlight_pwm
     pin: GPIO22
-    frequency: 1000Hz
+    # M5Stack's own driver (M5GFX) runs the backlight at 44.1 kHz; at 1 kHz the low duty cycles
+    # did not dim the panel any further.
+    frequency: 44100Hz
 
 light:
   - platform: monochromatic
@@ -208,6 +210,10 @@ light:
     name: Display Backlight
     output: backlight_pwm
     restore_mode: RESTORE_DEFAULT_ON
+    # Linear, as in M5GFX: the panel already spreads its brightness evenly over the duty cycle.
+    # ESPHome's default gamma of 2.8 put every level below 50 % under 14 % duty, where the
+    # backlight barely changes, so the sliders' lower half did nothing visible.
+    gamma_correct: 1.0
 
 sensor:
   - platform: ina226

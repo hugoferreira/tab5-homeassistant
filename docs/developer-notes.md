@@ -69,6 +69,7 @@ When the crash happens too early to reach the log, a diagnostic build that delay
 ### The board
 
 - Without a battery the charger's status output blinks at about 2 Hz. Sampling it once a second aliases and can read steady; `tab5.yaml` reads it every 250 ms.
+- The backlight follows its PWM duty cycle linearly, as M5Stack's own driver (M5GFX) drives it: 44.1 kHz, no gamma. With ESPHome's defaults (gamma 2.8) every level below 50 % fell under 14 % duty and the lower half of the brightness sliders made no visible change; `tab5.yaml` sets `gamma_correct: 1.0` and 44.1 kHz.
 - The debug pose (`debug_golden_pose`) lasts only until the next five-second refresh, which may put Yoshi back to bed after sunset.
 
 ## Decisions
