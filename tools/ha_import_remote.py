@@ -3,6 +3,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import stat
 import subprocess
@@ -13,19 +14,63 @@ from urllib.request import Request, urlopen
 CONFIG = 'configuration.yaml'
 DASHBOARD = 'automations.yaml'
 TUBE = 'packages/tab5-tube.yaml'
-FILES = (DASHBOARD, TUBE)
+JOURNEYS = 'packages/tab5-journeys.yaml'
+PACKAGES = (TUBE, JOURNEYS)
+FILES = (DASHBOARD, *PACKAGES)
+SECRETS = 'secrets.yaml'
 DIRECTORY = Path('/config')
 
 
 def digest(text):
-    return hashlib.sha256(text.encode()).hexdigest()
+    """A file's checksum; a missing file (None) has one of its own."""
+    return hashlib.sha256(text.encode()).hexdigest() if text is not None else 'missing'
 
 
 def read_files(directory):
-    return {name: (directory / name).read_bytes().decode() for name in (CONFIG, *FILES)}
+    """The configuration and the Tab5 files; a package not installed yet reads as None."""
+    files = {CONFIG: (directory / CONFIG).read_bytes().decode()}
+    for name in FILES:
+        path = directory / name
+        files[name] = path.read_bytes().decode() if name == DASHBOARD or path.exists() or path.is_symlink() else None
+    return files
+
+
+def missing_secrets(directory, names):
+    """The names in `names` that secrets.yaml doesn't define. Only names leave this machine, never values."""
+    path = directory / SECRETS
+    text = path.read_text() if path.exists() else ''
+    return [name for name in names if not re.search(rf'^{re.escape(name)}\s*:', text, re.M)]
+
+
+def create(path, text):
+    """Write a file that must not exist yet, all at once."""
+    candidate = None
+    try:
+        with NamedTemporaryFile(dir=path.parent, prefix='.tab5-import-', delete=False) as file:
+            candidate = Path(file.name)
+            file.write(text.encode())
+        os.chmod(candidate, 0o644)
+        os.link(candidate, path)  # fails if the file appeared meanwhile
+    except FileExistsError as exc:
+        raise ValueError(f'{path.name} changed before replacement') from exc
+    finally:
+        if candidate is not None:
+            candidate.unlink(missing_ok=True)
+
+
+def remove(path, expected):
+    """Take away a file this import created, unless it was edited since."""
+    if path.read_bytes() != expected.encode():
+        raise ValueError(f'{path.name} changed before removal')
+    path.unlink()
 
 
 def replace(path, text, expected):
+    """Put `text` where `expected` is now; None on either side creates or removes the file."""
+    if expected is None:
+        return create(path, text)
+    if text is None:
+        return remove(path, expected)
     previous = path.lstat()
     if not stat.S_ISREG(previous.st_mode):
         raise ValueError(f'{path.name} must be a regular file')
@@ -50,7 +95,8 @@ def replace(path, text, expected):
 def checked_files(directory, expected):
     files = read_files(directory)
     for name, text in files.items():
-        if digest(text) != expected[name]:
+        # A package the panel never imported is expected to be absent.
+        if digest(text) != expected.get(name, digest(None)):
             raise ValueError(f'{name} changed during import')
     return files
 
@@ -62,15 +108,18 @@ def install(directory, payload, check, reload, verify):
         except BlockingIOError as exc:
             raise ValueError('Another Tab5 import is running') from exc
         old = checked_files(directory, payload['expected'])
-        files = payload['files']
-        changed = [name for name in FILES if old[name] != files[name]]
+        if missing := missing_secrets(directory, payload.get('secrets', [])):
+            raise ValueError(f'Add {", ".join(missing)} to Home Assistant\'s {SECRETS} first (docs/house-config.md)')
+        files = {name: payload['files'].get(name, old[name]) for name in (CONFIG, *FILES)}
+        changed = [name for name in (CONFIG, *FILES) if old[name] != files[name]]
         if changed:
             backup = Path(mkdtemp(prefix='.tab5-import-backup-', dir=directory))
-            for name in FILES:
-                (backup / Path(name).name).write_bytes(old[name].encode())
+            for name in (CONFIG, *FILES):
+                if old[name] is not None:
+                    (backup / Path(name).name).write_bytes(old[name].encode())
             print(f'Backup saved at {backup}', flush=True)
         else:
-            print('Both YAML files match the repository', flush=True)
+            print('The YAML files match the repository', flush=True)
 
         written = []
         reload_started = False
@@ -79,7 +128,7 @@ def install(directory, payload, check, reload, verify):
                 replace(directory / name, files[name], old[name])
                 written.append(name)
             check()
-            checksums = {CONFIG: digest(old[CONFIG]), **{name: digest(files[name]) for name in FILES}}
+            checksums = {name: digest(files[name]) for name in (CONFIG, *FILES)}
             checked_files(directory, checksums)
             reload_started = True
             reload()
@@ -118,8 +167,12 @@ def main():
                        env={**os.environ, 'SUPERVISOR_TOKEN': token})
 
     def reload():
-        request('services/rest_command/reload', post=True)
-        request('services/automation/reload', post=True)
+        available = {entry['domain']: entry['services'] for entry in request('services')}
+        for domain in payload.get('reload', ['rest_command', 'automation']):
+            if 'reload' in available.get(domain, {}):
+                request(f'services/{domain}/reload', post=True)
+            else:  # an integration set up for the first time loads only at start
+                print(f'Restart Home Assistant to load the new {domain} configuration', flush=True)
 
     def verify():
         entities = request('states')
@@ -133,7 +186,7 @@ def main():
             print(f"Loaded {match['entity_id']} ({match['state']})")
         commands = next((e['services'] for e in services if e['domain'] == 'rest_command'), {})
         if not set(payload['rest_commands']).issubset(commands):
-            raise ValueError('The Tube REST commands did not load')
+            raise ValueError('The Tab5 REST commands did not load')
 
     install(DIRECTORY, payload, check, reload, verify)
 

@@ -10,7 +10,7 @@ import pytest
 import yaml
 
 from conftest import ROOT
-from dashboard import tfl_feed, tube
+from dashboard import journey_feed, journeys, tfl_feed, tube
 
 
 def env():
@@ -72,3 +72,201 @@ def test_plugs_are_sent_only_when_they_matter(origin, command, sends):
     automation = yaml.safe_load((ROOT / 'home-assistant' / 'tab5-dashboard.yaml').read_text())
     template = automation['actions'][0]['variables']['plug_run']
     assert render(template, origin=origin, command=command) is sends
+
+
+class HomeAssistantLoader(yaml.SafeLoader):
+    """Reads Home Assistant's `!secret name` as the text `secret:name`."""
+
+
+HomeAssistantLoader.add_constructor('!secret', lambda loader, node: f'secret:{loader.construct_scalar(node)}')
+
+
+@pytest.fixture
+def journey_package():
+    path = ROOT / 'home-assistant' / 'tab5-journeys.yaml'
+    if not path.exists():
+        pytest.skip('no Journeys pane in this home')
+    return yaml.load(path.read_text(), Loader=HomeAssistantLoader)
+
+
+@pytest.fixture
+def journey_automations(journey_package):
+    return journey_package['automation']
+
+
+def sent(automation):
+    """The people an automation sends rows for, and its conversion's variables."""
+    actions = automation['actions']
+    who = next(a['data']['who'] for a in actions if a.get('action', '').endswith('_panel_journeys'))
+    return who, next(a['variables'] for a in actions if 'variables' in a and 'snapshot' in a['variables'])
+
+
+def as_datetime(value, default=None):
+    try:
+        return datetime.fromisoformat(value.replace('Z', '+00:00'))
+    except (TypeError, ValueError):
+        return default
+
+
+def convert(variables, replies, directions, now):
+    london = ZoneInfo('Europe/London')
+    context = {k: v for k, v in variables.items() if k not in ('snapshot', 'snapshot_time')}
+    context.update(replies, dirs=directions, snapshot_time=now.timestamp(), as_datetime=as_datetime,
+                   as_timestamp=lambda dt: dt.timestamp(), as_local=lambda dt: dt.replace(tzinfo=london))
+    return ast.literal_eval(journey_env().from_string(variables['snapshot']).render(**context).strip())
+
+
+def arrays(rendered):
+    fields = journey_feed.ACTION_FIELDS
+    got = {fields[f]: [o[f] for o in rendered['options']] for f in journey_feed.OPTION_FIELDS}
+    got.update({fields[f]: [s[f] for s in rendered['segments']] for f in journey_feed.SEGMENT_FIELDS})
+    return got
+
+
+def journey_env():
+    e = env()
+    e.filters['regex_findall'] = lambda value, find='': re.findall(find, value)
+    e.filters['float'] = lambda value, default=0.0: float(value) if re.fullmatch(r'-?\d+(\.\d+)?', str(value).strip()) \
+        else default
+    e.filters['int'] = jinja2.filters.do_int
+    e.tests['mapping'] = lambda value: isinstance(value, dict)
+    return e
+
+
+@pytest.mark.parametrize('direction, drop', [('W', ()), ('H', ()), ('W', ('mafalda_1', 'hugo_3_now')),
+                                             ('H', ('hugo_0_usual',))])
+def test_journeys_snapshot_matches_the_python_feed(journey_automations, direction, drop):
+    """Each automation's template, rendered with stand-ins for Home Assistant's time functions, gives the arrays
+    journey_feed.snapshot gives its people for the same replies, with some of them missing."""
+    capture = json.loads((ROOT / 'tests' / 'fixtures' / 'journeys.json').read_text())
+    now = datetime.fromisoformat(capture['now'])
+    replies = {k: v for k, v in capture['replies'].items() if k not in drop}
+    directions = {p['key']: direction for p in journeys.PEOPLE}
+    options = 0
+    for automation in journey_automations:
+        who, variables = sent(automation)
+        rendered = convert(variables, replies, directions, now)
+        assert rendered['valid']
+        assert arrays(rendered) == journey_feed.snapshot(journeys.JOURNEYS, replies, now, directions, who)
+        assert {o['person'] for o in rendered['options']} <= set(who)
+        options += len(rendered['options'])
+    assert options == len(journeys.PEOPLE[0]['transit']) + 1 - ('hugo_3_now' in drop) - ('mafalda_1' in drop)
+
+
+def test_journeys_snapshot_is_invalid_when_nothing_answered(journey_automations):
+    directions = {p['key']: 'W' for p in journeys.PEOPLE}
+    for automation in journey_automations:
+        who, variables = sent(automation)
+        assert convert(variables, {}, directions, datetime.now()) == {'valid': False, 'options': [], 'segments': []}
+        assert journey_feed.snapshot(journeys.JOURNEYS, {}, datetime.now(), directions, who) is None
+
+
+@pytest.mark.parametrize('statuses, note', [
+    ([{'statusSeverity': 18, 'statusSeverityDescription': 'No Issues'}], None),
+    ([{'statusSeverity': 19, 'statusSeverityDescription': 'Information'}], None),
+    ([{'statusSeverity': 10}, {'statusSeverity': 6, 'statusSeverityDescription': 'Severe Delays'},
+      {'statusSeverity': 9, 'statusSeverityDescription': 'Minor Delays'}], 'severe delays'),
+])
+def test_journeys_alert_only_on_trouble_and_the_worst(journey_automations, statuses, note):
+    """No Issues and Information are no alert; of several statuses, the worst (lowest severity) is shown."""
+    capture = json.loads((ROOT / 'tests' / 'fixtures' / 'journeys.json').read_text())
+    now = datetime.fromisoformat(capture['now'])
+    replies = json.loads(json.dumps(capture['replies']))
+    route = next(k for k, v in journey_feed.sources(journeys.JOURNEYS).items() if v['kind'] == 'transit')
+    content = replies[route]['content']
+    ride = next(leg for leg in content['journeys'][0]['legs'] if leg['mode']['id'] != 'walking')
+    line = ride['routeOptions'][0]['lineIdentifier']['id']
+    content['lines'] = [{'id': line, 'lineStatuses': statuses}]
+    directions = {p['key']: 'W' for p in journeys.PEOPLE}
+    automation = next(a for a in journey_automations if route.split('_')[0] in sent(a)[0])
+    who, variables = sent(automation)
+    expected = journey_feed.snapshot(journeys.JOURNEYS, replies, now, directions, who)
+    assert arrays(convert(variables, replies, directions, now)) == expected
+    first = journey_feed.transit(journey_feed.sources(journeys.JOURNEYS)[route], content, 'W', now.timestamp(),
+                                 {x['key']: x['name'] for x in journeys.JOURNEYS['all_lines']})
+    assert first['alert'] == (1 if note else 0)
+    assert note is None or first['note'].endswith(': ' + note)
+
+
+@pytest.mark.parametrize('asked, minute, expected', [
+    ('W H', 600, ['W', 'H']), ('H H', 600, ['H', 'H']), ('unknown', 600, ['W', 'W']), ('W', 900, ['H', 'H']),
+    ('W X', 600, ['W', 'W']),
+])
+def test_journey_directions_follow_the_panel_or_the_time(journey_automations, asked, minute, expected):
+    template = journey_automations[0]['actions'][0]['variables']['dirs']
+
+    class Now:
+        hour, minute_ = divmod(minute, 60)
+
+    now = Now()
+    now.minute = now.minute_
+    rendered = render(template.replace('states(', 'state_of('), state_of=lambda entity: asked, now=lambda: now, zip=zip)
+    assert rendered == dict(zip([p['key'] for p in journeys.PEOPLE], expected))
+
+
+@pytest.fixture
+def drive_automation(journey_automations):
+    automation = next((a for a in journey_automations if a['id'] == 'tab5_journeys_drive'), None)
+    if automation is None:
+        pytest.skip('no drives in this home')
+    return automation
+
+
+@pytest.mark.parametrize('trigger, minutes_ago, asks', [
+    ('poll', None, True), ('poll', 30, True), ('poll', 10, False), ('shown', 10, False), ('shown', 40, True),
+    ('turned-drive', 1, True), ('turned-other', 1, False),
+])
+def test_waze_is_asked_only_as_often_as_its_quota_allows(drive_automation, trigger, minutes_ago, asks):
+    from datetime import timedelta
+    template = drive_automation['conditions'][-1]['value_template']
+    drive = next(i for i, p in enumerate(journeys.PEOPLE) if 'drive' in p)
+    before, after = ['W'] * len(journeys.PEOPLE), ['W'] * len(journeys.PEOPLE)
+    after[drive if trigger == 'turned-drive' else (drive + 1) % len(after)] = 'H'
+    if trigger == 'turned-other' and len(after) == 1:
+        pytest.skip('one person only')
+    now = datetime(2026, 12, 15, 8, 0)
+    state = lambda text: type('State', (), {'state': ' '.join(text)})
+    context = dict(trigger=dict(id=trigger.split('-')[0], from_state=state(before), to_state=state(after)),
+                   this=dict(attributes=dict(last_triggered=None if minutes_ago is None
+                                             else now - timedelta(minutes=minutes_ago))),
+                   now=lambda: now, timedelta=timedelta)
+    assert env().from_string(template).render(**context).strip() == str(asks)
+
+
+def test_usual_times_are_kept_whole_and_read_back(drive_automation):
+    actions = drive_automation['actions']
+    refresh = next(a for a in actions if 'if' in a)['then']
+    person = next(p for p in journeys.PEOPLE if 'drive' in p)
+    k, n = person['key'], len(person['drive'])
+    replies = {f'usual_{k}_{d}_{j}': {'routes': [{'duration': 10.4 + j}, {'duration': 9.0 + j}]}
+               for d in 'WH' for j in range(n)}
+    collected = ast.literal_eval(env().from_string(refresh[-3]['variables']['usual_replies']).render(**replies))
+    times = ast.literal_eval(env().from_string(refresh[-2]['variables']['usual_times']).render(
+        usual_replies=collected).strip())
+    assert times == {k: {d: [9.0 + j for j in range(n)] for d in 'WH'}}
+    keep = refresh[-1]['if'][0]['value_template']
+    assert env().from_string(keep).render(usual_times=times).strip() == 'True'
+    times[k]['H'][0] = None
+    assert env().from_string(keep).render(usual_times=times).strip() == 'False'
+    # Read back as Waze replies, in the direction the card faces; nothing kept reads as no reply.
+    reads = actions[[i for i, a in enumerate(actions) if 'variables' in a and f'{k}_0_usual' in a['variables']][0]]
+    for kept, direction, expected in (({k: {'W': [5, 6], 'H': [7]}}, 'H', 7), ({}, 'W', None)):
+        got = ast.literal_eval(env().from_string(reads['variables'][f'{k}_0_usual']).render(
+            usual_kept=kept, dirs={k: direction}).strip())
+        assert got == ({'routes': [{'duration': expected}]} if expected else {})
+
+
+def test_transit_asks_again_only_when_its_own_card_turns(journey_automations):
+    automation = next((a for a in journey_automations if a['id'] == 'tab5_journeys'), None)
+    drive = next((i for i, p in enumerate(journeys.PEOPLE) if 'drive' in p), None)
+    if automation is None or drive is None:
+        pytest.skip('needs a transit and a drive card')
+    template = automation['conditions'][-1]['value_template']
+    state = lambda text: type('State', (), {'state': text})
+    before = ['W'] * len(journeys.PEOPLE)
+    for turned, asks in ((drive, False), ((drive + 1) % len(before), True)):
+        after = list(before)
+        after[turned] = 'H'
+        trigger = dict(id='turned', from_state=state(' '.join(before)), to_state=state(' '.join(after)))
+        assert env().from_string(template).render(trigger=trigger).strip() == str(asks)
+    assert env().from_string(template).render(trigger=dict(id='poll')).strip() == 'True'

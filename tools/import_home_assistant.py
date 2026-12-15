@@ -1,4 +1,4 @@
-"""Re-import the generated Tab5 Dashboard and Tube files into Home Assistant."""
+"""Re-import the generated Tab5 Dashboard automation and the Tube and Journeys packages into Home Assistant."""
 import json
 from pathlib import Path
 import re
@@ -10,7 +10,7 @@ import yaml
 from yaml.nodes import MappingNode, ScalarNode, SequenceNode
 from yaml.tokens import BlockEntryToken
 
-from .ha_import_remote import CONFIG, DASHBOARD, TUBE, digest
+from .ha_import_remote import CONFIG, DASHBOARD, PACKAGES, digest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,17 +41,42 @@ def keys(node):
     return {key.value: value for key, value in node.value if isinstance(key, ScalarNode)}
 
 
-def includes_config(text):
+class HomeAssistantLoader(yaml.SafeLoader):
+    """Reads a generated package, where `!secret name` stands for a value in Home Assistant's secrets.yaml."""
+
+
+HomeAssistantLoader.add_constructor('!secret', lambda loader, node: loader.construct_scalar(node))
+
+
+def includes_config(text, packages=()):
+    """configuration.yaml with an include for each of `packages` (paths under /config) that it lacks, added as the
+    last entries of its block of homeassistant.packages. A package it has already is left where it is."""
     root = keys(yaml.compose(text))
-    packages = keys(keys(root.get('homeassistant')).get('packages'))
+    block = keys(root.get('homeassistant')).get('packages')
+    entries = keys(block)
 
     def includes(node, path):
         return isinstance(node, ScalarNode) and node.tag == '!include' and node.value == path
 
     if not includes(root.get('automation'), DASHBOARD):
         raise ValueError(f'Expected automation: !include {DASHBOARD} in Home Assistant configuration.yaml')
-    if not any(includes(node, TUBE) for node in packages.values()):
-        raise ValueError(f'Expected a homeassistant.packages entry that includes {TUBE}')
+    missing = [p for p in packages if not any(includes(node, p) for node in entries.values())]
+    if not missing:
+        return text
+    if not isinstance(block, MappingNode) or block.flow_style or not block.value:
+        raise ValueError(f'Expected a block of homeassistant.packages entries to add {", ".join(missing)} to')
+    indent = block.value[0][0].start_mark.column
+    newline = '\r\n' if '\r\n' in text else '\n'
+    end = text.find('\n', block.value[-1][1].end_mark.index)  # the end of the last entry's (last) line
+    end = len(text) if end < 0 else end + 1
+    lines = ''.join(' ' * indent + f'{Path(p).stem.replace("-", "_")}: !include {p}' + newline for p in missing)
+    if end == len(text) and not text.endswith('\n'):
+        lines = newline + lines
+    updated = text[:end] + lines + text[end:]
+    if not all(any(includes(n, p) for n in keys(keys(keys(yaml.compose(updated)).get('homeassistant'))
+                                                  .get('packages')).values()) for p in packages):
+        raise ValueError('Could not add the package includes to configuration.yaml')
+    return updated
 
 
 def replace_dashboard(text, source):
@@ -119,19 +144,31 @@ def main():
         remote = Path(__file__).with_name('ha_import_remote.py').read_text()
         command = ssh_command(secrets) + ['sudo -n python3 -c ' + shlex.quote(remote)]
         snapshot = json.loads(subprocess.check_output(command + ['snapshot'], timeout=30))
-        includes_config(snapshot[CONFIG])
 
         source_dir = ROOT / 'home-assistant'
         dashboard, dashboard_id = replace_dashboard(snapshot[DASHBOARD], (source_dir / 'tab5-dashboard.yaml').read_text())
-        tube = (source_dir / 'tab5-tube.yaml').read_bytes().decode()
-        package = yaml.safe_load(tube)
-        tube_id = package['automation'][0]['id']
-        updates = {DASHBOARD: dashboard, TUBE: tube}
+        updates, ids, rest_commands, needed, domains = {DASHBOARD: dashboard}, [dashboard_id], [], [], set()
+        for name in PACKAGES:  # the packages this home generates (house.yaml)
+            source = source_dir / Path(name).name
+            if not source.exists():
+                continue
+            text = source.read_bytes().decode()
+            package = yaml.load(text, Loader=HomeAssistantLoader)
+            updates[name] = text
+            ids += [automation['id'] for automation in package['automation']]
+            domains |= set(package) & {'rest_command', 'template'}
+            rest_commands += list(package.get('rest_command', {}))
+            needed += re.findall(r'!secret\s+([A-Za-z0-9_]+)', text)
+        config = includes_config(snapshot[CONFIG], [name for name in PACKAGES if name in updates])
+        if config != snapshot[CONFIG]:
+            updates[CONFIG] = config
         payload = {
             'expected': {name: digest(value) for name, value in snapshot.items()},
             'files': updates,
-            'ids': [dashboard_id, tube_id],
-            'rest_commands': list(package['rest_command']),
+            'ids': ids,
+            'rest_commands': rest_commands,
+            'secrets': sorted(set(needed)),
+            'reload': [*sorted(domains), 'automation'],
         }
         subprocess.run(command + ['apply'], input=json.dumps(payload), text=True, check=True, timeout=300)
         return 0
