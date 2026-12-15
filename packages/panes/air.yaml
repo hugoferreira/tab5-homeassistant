@@ -283,15 +283,11 @@
     scrollable: false
     bg_color: '0x1F4F53'
     widgets:
-    - obj:
-        id: art_purifier_art
+    - image:
         x: 0
         y: 0
-        width: 300
-        height: 196
-        styles: s_plain
-        clickable: false
-        scrollable: false
+        src: img_purifier_art
+        id: art_purifier_art
     - label:
         x: 270
         y: 48
