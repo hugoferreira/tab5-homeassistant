@@ -37,6 +37,14 @@ api:
             lv_obj_set_hidden(id(tab5_details), true);
             lv_obj_set_hidden(id(plug_confirm), true);
             id(home_panel).show_page(page, LV_SCREEN_LOAD_ANIM_NONE, 0);
+    # The Status dialog open (true) or closed (false), as its button and its Close button would.
+    - action: debug_status
+      variables:
+        show: bool
+      then:
+        - lambda: |-
+            lv_display_trigger_activity(nullptr);
+            lv_obj_set_hidden(id(tab5_details), !show);
     # The screensaver on (true) or off (false), as a double tap or a touch would.
     - action: debug_screensaver
       variables:
