@@ -28,6 +28,7 @@ Call them from Home Assistant (**Developer tools › Actions**, `esphome.m5stack
 | `debug_bedtime` | `mode`: 0 up, 1 in bed, -1 follow the bed hours | Yoshi up or in bed regardless of the clock (`scene.bedtime` and `scene.wake` in `house.yaml`) |
 | `debug_festivity` | `name`: `nye`, `newyear`, `saojoao`, `easter`, `halloween`, `bonfire`, `valentine`, `birthday`, `anniversary`, a celebration's key (its name in lower case, see [Festivities](festivities.md#the-households-celebrations)), `none`, or empty for the calendar | Shows a festivity; fireworks run at three bursts regardless of the time |
 | `debug_update_screen` | `message`: the progress text, or empty to hide it | Shows the update screen |
+| `debug_status` | `show`: true or false | Opens or closes the Status dialog, as its button and **Close** would; `debug_show_page` closes it too |
 | `debug_screensaver` | `show`: true or false | Starts or leaves the screensaver, as a double tap or a touch would; `debug_show_page` leaves it too |
 | `debug_slide` | `forward`: true for the next pane, false for the previous | Slides panes as a swipe would, to measure the slide path |
 
@@ -49,7 +50,8 @@ It also sets the logger to debug level, which costs some CPU itself, so turn it 
 | Script | Use |
 |---|---|
 | `doc_shots.py <outdir> kind:tod:value …` | The weather and festivity crops in `docs/` (`sky:day:rainy`, `fest:night:nye`) |
-| `pane_shots.py <outdir> Theme:page …` | Whole-pane captures for the README |
+| `screens.py <outdir>` | The README's captures (`make screens` writes them to `docs/screens`): every pane in house.yaml's order as `<n>-<kind>-{light,dark,sleep}.png`, the Status dialog as `status-{light,dark}.png` and the screensaver as `screensaver-{day,night}.png`. The panes show live data, so capture when the house and TfL have something to show; the Tube pane waits 40 s for Home Assistant's first answer |
+| `pane_shots.py <outdir> Theme:page …` | Single panes in given themes, as BMPs |
 | `fest_shots.py tod:fest …` | Full screenshots of festivities in the temporary folder |
 | `panel_check.py` | Compares what LVGL drew with what the panel shows |
 | `burst_frames.py` | Consecutive frames of a firework burst |
@@ -57,4 +59,4 @@ It also sets the logger to debug level, which costs some CPU itself, so turn it 
 | `boot_log.py [seconds] [--until-safe]` | Follows the log from the moment the panel is back after a flash, including the crash report from the previous boot; with `--until-safe` it fails on a crash, a rollback, or a build time other than the last compile's |
 | `pose_shots.py <out.png>` | Yoshi in every pose, by day and by night, on one sheet |
 
-Run them from the repository root, with the screenshot package in the firmware. The Makefile wraps the common ones: `make boot-log`, `make doc-shots`, `make pose-sheet`, `make panel-check`. A crash on the first boot after a flash, and how to resolve its addresses, is covered in [Developer notes](developer-notes.md#a-crash-on-first-boot).
+Run them from the repository root, with the screenshot package in the firmware. The Makefile wraps the common ones: `make boot-log`, `make screens`, `make doc-shots`, `make pose-sheet`, `make panel-check`. A crash on the first boot after a flash, and how to resolve its addresses, is covered in [Developer notes](developer-notes.md#a-crash-on-first-boot).
