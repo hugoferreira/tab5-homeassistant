@@ -66,7 +66,7 @@ inline constexpr Pose POSES[] = {
     {"sniff_pine", 2, 500, {0, 1}, 98, 52, 30, false},
     {"peeing", 7, 450, {0, 1, 2, 1, 2, 1, 2}, 37, 12, 10, false},
     {"sniff_pond", 2, 500, {0, 1}, 98, 52, 30, false},
-    {"watching", 4, 700, {1, 0, 1, 2}, 64, 14, 0, true},
+    {"watching", 4, 700, {1, 0, 1, 2}, 48, 6, 0, true},
     {"asleep_back", 4, 700, {0, 1, 2, 1}, 93, 56, 8, false},
     {"bellyup_back", 4, 600, {0, 1, 0, 2}, -1, 0, 0, false},
     {"sprawl_back", 4, 500, {0, 1, 0, 2}, 104, 62, 50, false},
