@@ -46,8 +46,8 @@ def test_panes_can_be_left_out_or_reordered(example, kinds):
 def journeys(example):
     example['panes'].append({'kind': 'journeys', 'title': 'Journeys'})
     example['journeys'] = {'people': [
-        {'key': 'ana', 'name': 'Ana', 'transit': {'routes': 2, 'via': ['940GZZLUBNK']}},
-        {'key': 'rui', 'name': 'Rui', 'drive': [{'name': 'A12', 'at': [51.5, 0.04]}, {'name': 'M11'}]},
+        {'key': 'ana', 'name': 'Ana', 'transit': {'routes': 2, 'via': 1}},
+        {'key': 'rui', 'name': 'Rui', 'drive': {'stretches': 2}},
     ]}
     return example
 
@@ -60,11 +60,11 @@ def test_journeys_load_and_fill_in(example):
 
 @pytest.mark.parametrize('break_it, where', [
     (lambda j: j['people'][0].__setitem__('drive', []), r'people\[0\]'),
-    (lambda j: j['people'][0]['transit']['via'].__setitem__(0, 'Bank'), r'transit\.via\[0\]'),
+    (lambda j: j['people'][0]['transit'].__setitem__('via', ['940GZZLUBNK']), r'transit\.via'),
     (lambda j: j['people'][0]['transit'].__setitem__('routes', 4), r'transit\.routes'),
-    (lambda j: j['people'][0]['transit']['via'].extend(['940GZZLUBNK'] * 3), r'transit\.via'),
-    (lambda j: j['people'][1]['drive'][0].pop('at'), r'drive\[0\]'),
-    (lambda j: j['people'][1]['drive'][0].__setitem__('at', [51.5]), r'drive\[0\]\.at'),
+    (lambda j: j['people'][0]['transit'].__setitem__('via', 4), r'transit\.via'),
+    (lambda j: j['people'][1].__setitem__('drive', {'stretches': 0}), r'drive\.stretches'),
+    (lambda j: j['people'][1].__setitem__('drive', [{'name': 'A12', 'at': [51.5, 0.04]}]), r'people\[1\]\.drive'),
     (lambda j: j.__setitem__('home_after', '12'), 'home_after'),
     (lambda j: j.__setitem__('lines', [{'key': 'District', 'name': 'District', 'colour': 0x007D32}]), r'lines\[0\]\.key'),
 ])
@@ -73,3 +73,15 @@ def test_broken_journeys_name_the_problem(example, break_it, where):
     break_it(example['journeys'])
     with pytest.raises(house.HouseError, match=where):
         house.check(example)
+
+
+def test_no_places_in_the_repository():
+    """The repository is public: where people live, work and travel (coordinates) stays in Home Assistant's
+    secrets.yaml. house.yaml and every generated file must hold none."""
+    import re
+    from conftest import ROOT
+    point = re.compile(r'-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}')
+    files = [ROOT / 'house.yaml', ROOT / 'house.example.yaml', *(ROOT / 'home-assistant').glob('*.yaml'),
+             *(ROOT / 'packages').rglob('*.yaml')]
+    found = [f'{f.relative_to(ROOT)}: {m[0]}' for f in files for m in point.finditer(f.read_text())]
+    assert not found

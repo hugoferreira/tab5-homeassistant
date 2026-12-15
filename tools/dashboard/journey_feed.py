@@ -4,7 +4,7 @@ home-assistant/tab5-journeys.yaml does the same in Jinja (journey_feed.jinja); t
 that the two agree. Run from the repository root with python -m tools.dashboard.journey_feed to ask TfL for the
 transit routes in house.yaml (Waze is reached only through Home Assistant):
 
-    python3 -m tools.dashboard.journey_feed --home 51.53,-0.12 --work mafalda=51.50,-0.13 --capture /tmp/j.json
+    python3 -m tools.dashboard.journey_feed --home 51.53,-0.12 --work mafalda=51.50,-0.13 --via mafalda=940GZZLUBNK --capture /tmp/j.json
     python3 -m tools.dashboard.journey_feed --replay tests/fixtures/journeys.json
 """
 import argparse
@@ -44,9 +44,9 @@ def sources(journeys, keys=None):
         if 'transit' in person:
             routes = person['transit']['routes']
             plan[f'{key}_trips'] = dict(kind='transit', person=key, routes=routes)
-            for n, via in enumerate(person['transit'].get('via', [])):
-                plan[f'{key}_via_{n}'] = dict(kind='transit', person=key, routes=routes, via=via)
-        for j in range(len(person.get('drive', []))):
+            for n in range(person['transit'].get('via', 0)):
+                plan[f'{key}_via_{n}'] = dict(kind='transit', person=key, routes=routes, via=n)
+        for j in range(person['drive']['stretches'] if 'drive' in person else 0):
             for when in ('now', 'usual'):
                 plan[f'{key}_{j}_{when}'] = dict(kind='drive', person=key, stretch=j, when=when)
     return plan
@@ -239,9 +239,11 @@ def answered(source, reply):
     return isinstance(reply, dict) and isinstance(reply.get('routes'), list)
 
 
-def snapshot(journeys, replies, now, directions, keys=None):
+def snapshot(journeys, replies, now, directions, keys=None, stretches=None):
     """The panel_journeys action's arrays, or None if no request was answered. `directions`: person key -> 'W' (to
-    work) or 'H' (home); `now` a datetime; `keys`: only these people (one automation's), default all."""
+    work) or 'H' (home); `now` a datetime; `keys`: only these people (one automation's), default all; `stretches`:
+    person key -> the names of their drive's stretches, home first (kept with the places in Home Assistant's
+    secrets), default "Stretch 1", "Stretch 2"..."""
     plan = sources(journeys, keys)
     if not any(answered(source, replies.get(key)) for key, source in plan.items()):
         return None
@@ -253,7 +255,8 @@ def snapshot(journeys, replies, now, directions, keys=None):
         direction = directions[person['key']]
         found = []
         if 'drive' in person:
-            names = [s['name'] for s in person['drive']]
+            names = (stretches or {}).get(person['key']) or \
+                [f'Stretch {j + 1}' for j in range(person['drive']['stretches'])]
             found.append(drive(person, replies, names if direction == 'W' else names[::-1]))
         searches = [(source, replies.get(key)) for key, source in plan.items()
                     if source['kind'] == 'transit' and source['person'] == person['key']]
@@ -288,6 +291,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--home', help='home as latitude,longitude')
     parser.add_argument('--work', action='append', default=[], help='person=latitude,longitude, once per person')
+    parser.add_argument('--via', action='append', default=[], help="person=NaPTAN ID, once per stop, in house.yaml's order")
     parser.add_argument('--direction', choices='WH', default='W', help='W: to work, H: home')
     parser.add_argument('--replay', type=Path, help='read a captured response set')
     parser.add_argument('--capture', type=Path, help='save the response set and clock for replay')
@@ -299,11 +303,18 @@ def main():
         if not args.home:
             parser.error('--home is needed to ask TfL')
         work = dict(w.split('=', 1) for w in args.work)
+        stops = {}
+        for v in args.via:
+            who, stop = v.split('=', 1)
+            stops.setdefault(who, []).append(stop)
         replies = {}
         for key, source in sources(journeys).items():
             if source['kind'] == 'transit' and source['person'] in work:
                 ends = (args.home, work[source['person']])[::1 if args.direction == 'W' else -1]
-                replies[key] = fetch(transit_path(*ends, source.get('via')))
+                via = source.get('via')
+                if via is not None and via >= len(stops.get(source['person'], [])):
+                    continue
+                replies[key] = fetch(transit_path(*ends, None if via is None else stops[source['person']][via]))
         capture = dict(now=datetime.now(timezone.utc).isoformat(),
                        directions={p['key']: args.direction for p in journeys['people']}, replies=replies)
     if args.capture:

@@ -84,19 +84,19 @@ automation:
         response_variable: mafalda_trips
       - action: rest_command.tab5_tfl_journey
         continue_on_error: true
-        data: {path: "Journey/JourneyResults/{{ home if dirs.mafalda == 'W' else places.mafalda.at }}/to/{{ places.mafalda.at if dirs.mafalda == 'W' else home }}?mode=tube,dlr,elizabeth-line,overground,national-rail,walking&journeyPreference=leasttime&via=940GZZLUWHM"}
+        data: {path: "Journey/JourneyResults/{{ home if dirs.mafalda == 'W' else places.mafalda.at }}/to/{{ places.mafalda.at if dirs.mafalda == 'W' else home }}?mode=tube,dlr,elizabeth-line,overground,national-rail,walking&journeyPreference=leasttime&via={{ places.mafalda.via[0] }}"}
         response_variable: mafalda_via_0
       - action: rest_command.tab5_tfl_journey
         continue_on_error: true
-        data: {path: "Journey/JourneyResults/{{ home if dirs.mafalda == 'W' else places.mafalda.at }}/to/{{ places.mafalda.at if dirs.mafalda == 'W' else home }}?mode=tube,dlr,elizabeth-line,overground,national-rail,walking&journeyPreference=leasttime&via=910GLIVST"}
+        data: {path: "Journey/JourneyResults/{{ home if dirs.mafalda == 'W' else places.mafalda.at }}/to/{{ places.mafalda.at if dirs.mafalda == 'W' else home }}?mode=tube,dlr,elizabeth-line,overground,national-rail,walking&journeyPreference=leasttime&via={{ places.mafalda.via[1] }}"}
         response_variable: mafalda_via_1
       - variables:
-          feed_plan: {"mafalda_trips": {"kind": "transit", "person": "mafalda", "routes": 3}, "mafalda_via_0": {"kind": "transit", "person": "mafalda", "routes": 3, "via": "940GZZLUWHM"}, "mafalda_via_1": {"kind": "transit", "person": "mafalda", "routes": 3, "via": "910GLIVST"}}
-          people: [{"key": "mafalda", "drive": []}]
+          feed_plan: {"mafalda_trips": {"kind": "transit", "person": "mafalda", "routes": 3}, "mafalda_via_0": {"kind": "transit", "person": "mafalda", "routes": 3, "via": 0}, "mafalda_via_1": {"kind": "transit", "person": "mafalda", "routes": 3, "via": 1}}
           line_names: {"central": "Central", "jubilee": "Jubilee", "elizabeth": "Elizabeth", "dlr": "DLR", "district": "District"}
           dest_suffix: " (Underground|DLR|Rail) Station$"
           road_pattern: "^[ABM][0-9]+"
           fine_service: [10, 18, 19]
+          people: "{{ [{'key': 'mafalda', 'drive': []}] }}"
           snapshot_time: "{{ as_timestamp(now()) }}"
           snapshot: >-
             {%- set replies = {'mafalda_trips': mafalda_trips | default({}), 'mafalda_via_0': mafalda_via_0 | default({}), 'mafalda_via_1': mafalda_via_1 | default({})} -%}
@@ -354,120 +354,120 @@ automation:
         then:
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_from}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][0] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[0] -%}{{ p if p is string else p | join(',') }}"}
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_to}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][1] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[1] -%}{{ p if p is string else p | join(',') }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
             data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_W_0
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_from}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][1] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[1] -%}{{ p if p is string else p | join(',') }}"}
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_to}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][2] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[2] -%}{{ p if p is string else p | join(',') }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
             data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_W_1
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_from}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][2] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[2] -%}{{ p if p is string else p | join(',') }}"}
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_to}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][3] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[3] -%}{{ p if p is string else p | join(',') }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
             data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_W_2
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_from}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][3] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[3] -%}{{ p if p is string else p | join(',') }}"}
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_to}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][4] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[4] -%}{{ p if p is string else p | join(',') }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
             data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_W_3
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_from}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][4] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[4] -%}{{ p if p is string else p | join(',') }}"}
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_to}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][5] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[5] -%}{{ p if p is string else p | join(',') }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
             data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_W_4
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_from}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][5] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[5] -%}{{ p if p is string else p | join(',') }}"}
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_to}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][6] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[6] -%}{{ p if p is string else p | join(',') }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
             data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_W_5
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_from}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-1] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[-1] -%}{{ p if p is string else p | join(',') }}"}
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_to}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-2] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[-2] -%}{{ p if p is string else p | join(',') }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
             data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_H_0
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_from}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-2] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[-2] -%}{{ p if p is string else p | join(',') }}"}
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_to}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-3] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[-3] -%}{{ p if p is string else p | join(',') }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
             data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_H_1
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_from}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-3] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[-3] -%}{{ p if p is string else p | join(',') }}"}
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_to}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-4] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[-4] -%}{{ p if p is string else p | join(',') }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
             data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_H_2
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_from}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-4] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[-4] -%}{{ p if p is string else p | join(',') }}"}
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_to}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-5] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[-5] -%}{{ p if p is string else p | join(',') }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
             data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_H_3
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_from}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-5] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[-5] -%}{{ p if p is string else p | join(',') }}"}
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_to}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-6] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[-6] -%}{{ p if p is string else p | join(',') }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
             data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
             response_variable: usual_hugo_H_4
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_from}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-6] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[-6] -%}{{ p if p is string else p | join(',') }}"}
           - action: input_text.set_value
             target: {entity_id: input_text.tab5_journeys_to}
-            data: {value: "{{ ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))][-7] }}"}
+            data: {value: "{%- set p = (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at])[-7] -%}{{ p if p is string else p | join(',') }}"}
           - action: waze_travel_time.get_travel_times
             continue_on_error: true
             data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: false}
@@ -504,60 +504,60 @@ automation:
                 continue_on_timeout: true
       - action: input_text.set_value
         target: {entity_id: input_text.tab5_journeys_from}
-        data: {value: "{{ (['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[0] }}"}
+        data: {value: "{%- set p = ((['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) if dirs.hugo == 'W' else (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) | reverse | list)[0] -%}{{ p if p is string else p | join(',') }}"}
       - action: input_text.set_value
         target: {entity_id: input_text.tab5_journeys_to}
-        data: {value: "{{ (['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[1] }}"}
+        data: {value: "{%- set p = ((['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) if dirs.hugo == 'W' else (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) | reverse | list)[1] -%}{{ p if p is string else p | join(',') }}"}
       - action: waze_travel_time.get_travel_times
         continue_on_error: true
         data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: true}
         response_variable: hugo_0_now
       - action: input_text.set_value
         target: {entity_id: input_text.tab5_journeys_from}
-        data: {value: "{{ (['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[1] }}"}
+        data: {value: "{%- set p = ((['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) if dirs.hugo == 'W' else (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) | reverse | list)[1] -%}{{ p if p is string else p | join(',') }}"}
       - action: input_text.set_value
         target: {entity_id: input_text.tab5_journeys_to}
-        data: {value: "{{ (['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[2] }}"}
+        data: {value: "{%- set p = ((['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) if dirs.hugo == 'W' else (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) | reverse | list)[2] -%}{{ p if p is string else p | join(',') }}"}
       - action: waze_travel_time.get_travel_times
         continue_on_error: true
         data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: true}
         response_variable: hugo_1_now
       - action: input_text.set_value
         target: {entity_id: input_text.tab5_journeys_from}
-        data: {value: "{{ (['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[2] }}"}
+        data: {value: "{%- set p = ((['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) if dirs.hugo == 'W' else (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) | reverse | list)[2] -%}{{ p if p is string else p | join(',') }}"}
       - action: input_text.set_value
         target: {entity_id: input_text.tab5_journeys_to}
-        data: {value: "{{ (['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[3] }}"}
+        data: {value: "{%- set p = ((['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) if dirs.hugo == 'W' else (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) | reverse | list)[3] -%}{{ p if p is string else p | join(',') }}"}
       - action: waze_travel_time.get_travel_times
         continue_on_error: true
         data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: true}
         response_variable: hugo_2_now
       - action: input_text.set_value
         target: {entity_id: input_text.tab5_journeys_from}
-        data: {value: "{{ (['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[3] }}"}
+        data: {value: "{%- set p = ((['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) if dirs.hugo == 'W' else (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) | reverse | list)[3] -%}{{ p if p is string else p | join(',') }}"}
       - action: input_text.set_value
         target: {entity_id: input_text.tab5_journeys_to}
-        data: {value: "{{ (['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[4] }}"}
+        data: {value: "{%- set p = ((['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) if dirs.hugo == 'W' else (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) | reverse | list)[4] -%}{{ p if p is string else p | join(',') }}"}
       - action: waze_travel_time.get_travel_times
         continue_on_error: true
         data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: true}
         response_variable: hugo_3_now
       - action: input_text.set_value
         target: {entity_id: input_text.tab5_journeys_from}
-        data: {value: "{{ (['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[4] }}"}
+        data: {value: "{%- set p = ((['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) if dirs.hugo == 'W' else (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) | reverse | list)[4] -%}{{ p if p is string else p | join(',') }}"}
       - action: input_text.set_value
         target: {entity_id: input_text.tab5_journeys_to}
-        data: {value: "{{ (['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[5] }}"}
+        data: {value: "{%- set p = ((['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) if dirs.hugo == 'W' else (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) | reverse | list)[5] -%}{{ p if p is string else p | join(',') }}"}
       - action: waze_travel_time.get_travel_times
         continue_on_error: true
         data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: true}
         response_variable: hugo_4_now
       - action: input_text.set_value
         target: {entity_id: input_text.tab5_journeys_from}
-        data: {value: "{{ (['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[5] }}"}
+        data: {value: "{%- set p = ((['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) if dirs.hugo == 'W' else (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) | reverse | list)[5] -%}{{ p if p is string else p | join(',') }}"}
       - action: input_text.set_value
         target: {entity_id: input_text.tab5_journeys_to}
-        data: {value: "{{ (['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] if dirs.hugo == 'W' else ['zone.home', '0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', (places.hugo.at if places.hugo.at is string else places.hugo.at | join(','))] | reverse | list)[6] }}"}
+        data: {value: "{%- set p = ((['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) if dirs.hugo == 'W' else (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) | reverse | list)[6] -%}{{ p if p is string else p | join(',') }}"}
       - action: waze_travel_time.get_travel_times
         continue_on_error: true
         data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: true}
@@ -574,11 +574,11 @@ automation:
           hugo_5_usual: "{{ {'routes': [{'duration': (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[5:6] | select('number') | list)[0]}]} if (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[5:6] | select('number') | list) else {} }}"
       - variables:
           feed_plan: {"hugo_0_now": {"kind": "drive", "person": "hugo", "stretch": 0, "when": "now"}, "hugo_0_usual": {"kind": "drive", "person": "hugo", "stretch": 0, "when": "usual"}, "hugo_1_now": {"kind": "drive", "person": "hugo", "stretch": 1, "when": "now"}, "hugo_1_usual": {"kind": "drive", "person": "hugo", "stretch": 1, "when": "usual"}, "hugo_2_now": {"kind": "drive", "person": "hugo", "stretch": 2, "when": "now"}, "hugo_2_usual": {"kind": "drive", "person": "hugo", "stretch": 2, "when": "usual"}, "hugo_3_now": {"kind": "drive", "person": "hugo", "stretch": 3, "when": "now"}, "hugo_3_usual": {"kind": "drive", "person": "hugo", "stretch": 3, "when": "usual"}, "hugo_4_now": {"kind": "drive", "person": "hugo", "stretch": 4, "when": "now"}, "hugo_4_usual": {"kind": "drive", "person": "hugo", "stretch": 4, "when": "usual"}, "hugo_5_now": {"kind": "drive", "person": "hugo", "stretch": 5, "when": "now"}, "hugo_5_usual": {"kind": "drive", "person": "hugo", "stretch": 5, "when": "usual"}}
-          people: [{"key": "hugo", "drive": ["Local", "A12", "A406", "M11 to J8", "M11 J8–J11", "Cambridge"]}]
           line_names: {"central": "Central", "jubilee": "Jubilee", "elizabeth": "Elizabeth", "dlr": "DLR", "district": "District"}
           dest_suffix: " (Underground|DLR|Rail) Station$"
           road_pattern: "^[ABM][0-9]+"
           fine_service: [10, 18, 19]
+          people: "{{ [{'key': 'hugo', 'drive': places.hugo.drive | map(attribute='name') | list}] }}"
           snapshot_time: "{{ as_timestamp(now()) }}"
           snapshot: >-
             {%- set replies = {'hugo_0_now': hugo_0_now | default({}), 'hugo_0_usual': hugo_0_usual | default({}), 'hugo_1_now': hugo_1_now | default({}), 'hugo_1_usual': hugo_1_usual | default({}), 'hugo_2_now': hugo_2_now | default({}), 'hugo_2_usual': hugo_2_usual | default({}), 'hugo_3_now': hugo_3_now | default({}), 'hugo_3_usual': hugo_3_usual | default({}), 'hugo_4_now': hugo_4_now | default({}), 'hugo_4_usual': hugo_4_usual | default({}), 'hugo_5_now': hugo_5_now | default({}), 'hugo_5_usual': hugo_5_usual | default({})} -%}

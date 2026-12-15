@@ -35,7 +35,7 @@ DIRECTIONS = (('W', 'To work'), ('H', 'Home'))
 TRANSIT_EVERY = 2
 WAZE_BUDGET = 40
 USUAL_HOURS = 3
-STRETCHES = sum(len(p.get('drive', [])) for p in PEOPLE)
+STRETCHES = sum(p['drive']['stretches'] for p in PEOPLE if 'drive' in p)
 DRIVE_EVERY = max(5, ceil(120 * STRETCHES / WAZE_BUDGET)) if STRETCHES else 0
 # The drives' poll fires every DRIVE_TICK minutes (a divisor of 60) and goes ahead once DRIVE_EVERY - 1 have passed,
 # so that it keeps an even DRIVE_EVERY across the hour.
@@ -211,11 +211,9 @@ PEOPLE_BY_KEY = {p['key']: p for p in PEOPLE}
 
 
 def _points(k):
-    """Jinja: a drive's points on the way to work, home first, each a string Waze resolves (see _waze)."""
-    fixed = ''.join(f", '{a},{b}'" for a, b in (s['at'] for s in PEOPLE_BY_KEY[k]['drive'][:-1]))
-    # A secret's "lat,lon" can reach the template as a pair of numbers too (see WAZE_ENDS).
-    work = f"(places.{k}.at if places.{k}.at is string else places.{k}.at | join(','))"
-    return f"['zone.home'{fixed}, {work}]"
+    """Jinja: a drive's points on the way to work, home first: home, where each stretch but the last ends, and work.
+    The stretches are in the person's secret (places), never in this repository."""
+    return f"(['zone.home'] + (places.{k}.drive[:-1] | map(attribute='at') | list) + [places.{k}.at])"
 
 
 def _throttle(people, gate):
@@ -243,11 +241,15 @@ def _automation(ident, alias, description, people, every, throttle, calls):
     plan = journey_feed.sources(JOURNEYS, keys)
     replies = ', '.join(f"'{key}': {key} | default({{}})" for key in plan)
     bindings = dict(feed_plan=plan,
-                    people=[dict(key=p['key'], drive=[s['name'] for s in p.get('drive', [])]) for p in people],
                     line_names={line['key']: line['name'] for line in JOURNEYS['all_lines']},
                     dest_suffix=journey_feed.DEST_SUFFIX, road_pattern=journey_feed.ROAD,
                     fine_service=list(journey_feed.FINE_SERVICE))
     variables = '\n'.join(f'          {key}: {json.dumps(value, ensure_ascii=False)}' for key, value in bindings.items())
+    # Each person and their drive's stretch names, from their secret.
+    people_names = ', '.join(f"{{'key': '{p['key']}', 'drive': "
+                             + (f"places.{p['key']}.drive | map(attribute='name') | list" if 'drive' in p else '[]')
+                             + '}' for p in people)
+    variables += f'\n          people: "{{{{ [{people_names}] }}}}"'
     convert = indent(Path(__file__).with_name('journey_feed.jinja').read_text().rstrip(), '            ')
     fields = {**{name: f'snapshot.options | map(attribute=\'{f}\') | list'
                  for f, name in ACTION.items() if f in journey_feed.OPTION_FIELDS},
@@ -324,10 +326,12 @@ def _transit_calls(people):
         k = source['person']
         start = f"{{{{ home if dirs.{k} == 'W' else places.{k}.at }}}}"
         end = f"{{{{ places.{k}.at if dirs.{k} == 'W' else home }}}}"
-        path = journey_feed.transit_path('ORIGIN', 'DESTINATION', source.get('via'))
+        via = source.get('via')
+        path = journey_feed.transit_path('ORIGIN', 'DESTINATION', None if via is None else 'VIA')
+        path = path.replace('ORIGIN', start).replace('DESTINATION', end).replace('VIA', f'{{{{ places.{k}.via[{via}] }}}}')
         calls += ['      - action: rest_command.tab5_tfl_journey',
                   '        continue_on_error: true',
-                  f'        data: {{path: "{path.replace("ORIGIN", start).replace("DESTINATION", end)}"}}',
+                  f'        data: {{path: "{path}"}}',
                   f'        response_variable: {key}']
     return calls
 
@@ -342,9 +346,10 @@ def _waze(origin, destination, realtime, name, pad='      '):
     """One Waze request from `origin` to `destination` (Jinja expressions giving one of _points)."""
     calls = []
     for entity, point in zip(WAZE_ENDS, (origin, destination)):
+        # A secret's "lat,lon" can reach the template as a pair of numbers too.
         calls += [f'{pad}- action: input_text.set_value',
                   f'{pad}  target: {{entity_id: {entity}}}',
-                  f'{pad}  data: {{value: "{{{{ {point} }}}}"}}']
+                  f'{pad}  data: {{value: "{{%- set p = {point} -%}}{{{{ p if p is string else p | join(\',\') }}}}"}}']
     return calls + [f'{pad}- action: waze_travel_time.get_travel_times',
                     f'{pad}  continue_on_error: true',
                     f'{pad}  data: {{origin: {WAZE_ENDS[0]}, destination: {WAZE_ENDS[1]}, region: eu, '
@@ -360,13 +365,13 @@ def _drive_calls(people):
     for p in people:
         k = p['key']
         for d in 'WH':
-            for j in range(len(p['drive'])):
+            for j in range(p['drive']['stretches']):
                 a, b = (j, j + 1) if d == 'W' else (-j - 1, -j - 2)
                 usual += _waze(f'{_points(k)}[{a}]', f'{_points(k)}[{b}]', 'false', f'usual_{k}_{d}_{j}', pad)
         times.append(f"'{k}': {{" + ', '.join(
-            f"'{d}': [" + ', '.join(f'usual_{k}_{d}_{j} | default({{}})' for j in range(len(p['drive']))) + ']'
+            f"'{d}': [" + ', '.join(f'usual_{k}_{d}_{j} | default({{}})' for j in range(p['drive']['stretches'])) + ']'
             for d in 'WH') + '}')
-    every = ' and '.join(f"usual_times.{p['key']}.{d} | select('number') | list | count == {len(p['drive'])}"
+    every = ' and '.join(f"usual_times.{p['key']}.{d} | select('number') | list | count == {p['drive']['stretches']}"
                          for p in people for d in 'WH')
     stale = f"as_timestamp(states('{USUAL_SENSOR}'), 0) < as_timestamp(now()) - {USUAL_HOURS * 3600}"
     calls = [
@@ -409,7 +414,7 @@ def _drive_calls(people):
     for p in people:
         k = p['key']
         way = f"({_points(k)} if dirs.{k} == 'W' else {_points(k)} | reverse | list)"
-        for j in range(len(p['drive'])):
+        for j in range(p['drive']['stretches']):
             calls += _waze(f'{way}[{j}]', f'{way}[{j + 1}]', 'true', f'{k}_{j}_now')
     calls += ['      - variables:',
               f"          usual_kept: \"{{{{ state_attr('{USUAL_SENSOR}', 'times') or {{}} }}}}\"",
@@ -417,7 +422,7 @@ def _drive_calls(people):
               '      - variables:']
     for p in people:
         k = p['key']
-        for j in range(len(p['drive'])):
+        for j in range(p['drive']['stretches']):
             kept = f"(((usual_kept.get('{k}') or {{}}).get(dirs.{k}) or [])[{j}:{j + 1}] | select('number') | list)"
             calls.append(f"          {k}_{j}_usual: \"{{{{ {{'routes': [{{'duration': {kept}[0]}}]}} if {kept} else {{}} }}}}\"")
     return calls

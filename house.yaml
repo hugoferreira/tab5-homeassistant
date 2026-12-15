@@ -260,8 +260,8 @@ tube:
 
 # Ways to work and back, one card per person (the Journeys pane). Home Assistant asks TfL's Journey Planner and Waze
 # every 2 minutes while the pane shows (home-assistant/tab5-journeys.yaml), for the direction each card shows. Where
-# each person works (name, address, coordinates) is in Home Assistant's secrets.yaml, `tab5_journey_<key>`, so that
-# it stays out of this repository (docs/house-config.md#journeys).
+# each person works (name, address, coordinates) and how they get there (via stops, stretches of road) is in Home
+# Assistant's secrets.yaml, `tab5_journey_<key>`, so that it stays out of this repository (docs/house-config.md#journeys).
 journeys:
   when: zone.home        # optional: poll only while this entity is on, home or above 0
   home_after: '12:00'    # cards show the way home from this time of day, the way to work before it
@@ -270,23 +270,12 @@ journeys:
     - {key: district, name: District, colour: 0x007D32}
   people:
     # `transit`: the `routes` quickest different ways (by the lines they ride), from TfL's fastest trips and its
-    # fastest through each `via` stop (a NaPTAN ID), which bring in ways TfL alone would leave out.
+    # fastest through each of `via` stops, kept with the person's place in Home Assistant's secrets.yaml.
     - key: mafalda
       name: Mafalda
-      transit:
-        routes: 3
-        via:
-          - 940GZZLUWHM  # West Ham: the DLR and the District
-          - 910GLIVST    # Liverpool Street: the Elizabeth line
-    # `drive`: one row, a block per stretch of road, timed by Waze now and as usual. Each stretch but the last
-    # ends `at` [latitude, longitude], a point on the road where the next begins; the first starts at home and the
-    # last ends at work.
+      transit: {routes: 3, via: 2}
+    # `drive`: one row, a block per stretch of road, timed by Waze now and as usual. The stretches (their names and
+    # where each ends) are in Home Assistant's secrets.yaml; here only how many there are.
     - key: hugo
       name: Hugo
-      drive:
-        - {name: Local, at: [0.0, -0.0]}        # onto the A12 at Leyton
-        - {name: A12, at: [0.0, 0.0]}           # Redbridge roundabout
-        - {name: A406, at: [0.0, 0.0]}          # M11 junction 4
-        - {name: M11 to J8, at: [0.0, 0.0]}
-        - {name: M11 J8–J11, at: [0.0, 0.0]}
-        - {name: Cambridge}
+      drive: {stretches: 6}
