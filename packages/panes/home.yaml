@@ -2886,6 +2886,51 @@
     - img_golden_awake_0
     - img_golden_awake_1
     duration: 1000ms
+- obj:
+    x: 48
+    y: 100
+    width: 640
+    height: 520
+    styles: s_box
+    clickable: false
+    scrollable: false
+    id: scene_butterflies
+    hidden: true
+    bg_opa: TRANSP
+    widgets:
+    - animimg:
+        id: scene_butterfly_0
+        x: -40
+        y: 0
+        duration: 220ms
+        auto_start: true
+        src:
+        - img_scene_butterfly_0
+        - img_scene_butterfly_1
+        image_recolor: 16044894
+        image_recolor_opa: COVER
+    - animimg:
+        id: scene_butterfly_1
+        x: -40
+        y: 0
+        duration: 260ms
+        auto_start: true
+        src:
+        - img_scene_butterfly_0
+        - img_scene_butterfly_1
+        image_recolor: 16776954
+        image_recolor_opa: COVER
+    - animimg:
+        id: scene_butterfly_2
+        x: -40
+        y: 0
+        duration: 300ms
+        auto_start: true
+        src:
+        - img_scene_butterfly_0
+        - img_scene_butterfly_1
+        image_recolor: 15900236
+        image_recolor_opa: COVER
 - label:
     x: 80
     y: 98
