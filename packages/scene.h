@@ -206,7 +206,15 @@ inline void set_pose(int p) {
   }
   place_hat();
 }
-inline void set_pose(const char *name) { set_pose(pose_index(name)); }  // debug
+// Debug: a pose by name, held for DEBUG_POSE_MS against the state's own (pose sheets, captures).
+inline constexpr uint32_t DEBUG_POSE_MS = 8000;
+inline uint32_t debug_pose_until = 0;
+inline void set_pose(const char *name) {
+  debug_pose_until = esphome::millis() + DEBUG_POSE_MS;
+  if (debug_pose_until == 0) debug_pose_until = 1;  // 0 means none
+  s.trip.count = 0;
+  set_pose(pose_index(name));
+}
 
 // Whether Yoshi is in bed: from BEDTIME to WAKE by the clock (house.yaml: scene), whatever the sun does. Before the
 // clock is set, from sunset to sunrise.
@@ -482,6 +490,7 @@ inline void next_leg() {
   Trip &t = s.trip;
   t.steps = 0;
   if (++t.at < t.count) return;
+  if (s.activity >= 0) ESP_LOGD("yoshi", "activity %s done", ACTIVITIES[s.activity].name);
   if (t.loop) {
     t.at = 0;
     return;
@@ -586,6 +595,7 @@ inline int pick_activity() {
 
 inline void start_activity(int i) {
   if (i < 0 || i >= ACTIVITY_COUNT || s.state < 0) return;
+  ESP_LOGD("yoshi", "activity %s", ACTIVITIES[i].name);
   play(ACTIVITIES[i].script, false, i);
 }
 
@@ -618,6 +628,11 @@ inline void refresh_yoshi(const Senses &now) {
   if (!s.bound) return;
   s.senses = now;
   const uint32_t ms = esphome::millis();
+  if (debug_pose_until != 0) {  // a debug pose holds a while
+    if (static_cast<int32_t>(debug_pose_until - ms) > 0) return;
+    debug_pose_until = 0;
+    s.pose = nullptr;  // and then the state's pose again
+  }
   static bool was_home = false, was_in_bed = true;
   static bool settled = false;  // no greeting for states restored at boot; latched, as millis() wraps
   settled = settled || ms > 60000;
@@ -634,6 +649,7 @@ inline void refresh_yoshi(const Senses &now) {
       break;
     }
   if (want != s.state) {  // a new state interrupts whatever he was doing
+    ESP_LOGD("yoshi", "state %s", STATES[want].name);
     cancel_trip();
     s.state = want;
     s.arrived = false, s.acted = false;
