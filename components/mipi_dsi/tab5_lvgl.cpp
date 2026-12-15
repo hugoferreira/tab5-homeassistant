@@ -230,8 +230,8 @@ void MipiDsi::rotate_area_(const uint8_t *pixels, const lv_area_t &area, void *d
     rotate.mode = PPA_TRANS_MODE_BLOCKING;
     auto error = ppa_do_scale_rotate_mirror(this->ppa_client_, &rotate);
     if (error == ESP_OK) {
-      if (this->red_filter_) {
-        this->apply_red_(area, destination, true);
+      if (this->maps_pixels_()) {
+        this->apply_pixel_map_(area, destination, true);
       }
       return;
     }
@@ -246,14 +246,14 @@ void MipiDsi::rotate_area_(const uint8_t *pixels, const lv_area_t &area, void *d
       target[row * this->width_ + column] = source[column * this->height_ + (this->height_ - 1 - row)];
     }
   }
-  if (this->red_filter_) {
-    this->apply_red_(area, destination, false);
+  if (this->maps_pixels_()) {
+    this->apply_pixel_map_(area, destination, false);
   }
 }
 
-// Sleep mode's red (red_filter.h), row by row over the rotated area in the destination, after the PPA has
-// written it.
-void MipiDsi::apply_red_(const lv_area_t &area, void *destination, bool written_by_dma) {
+// Sleep mode's red (red_filter.h) or the colour correction, row by row over the rotated area in the destination,
+// after the PPA has written it.
+void MipiDsi::apply_pixel_map_(const lv_area_t &area, void *destination, bool written_by_dma) {
   const int32_t first_row = this->height_ - 1 - area.x2, last_row = this->height_ - 1 - area.x1;
   auto *base = static_cast<uint16_t *>(destination);
   // The PPA wrote memory directly; drop any cached copy before reading it (cache-line aligned).
@@ -267,28 +267,63 @@ void MipiDsi::apply_red_(const lv_area_t &area, void *destination, bool written_
   if (written_by_dma) {
     esp_cache_msync(reinterpret_cast<void *>(start), end - start, ESP_CACHE_MSYNC_FLAG_DIR_M2C | ESP_CACHE_MSYNC_FLAG_TYPE_DATA);
   }
-  auto red = [](uint32_t v) -> uint32_t { return red565(v); };
-  for (int32_t row = first_row; row <= last_row; row++) {
-    uint16_t *p = base + row * this->width_ + area.y1;
-    int32_t n = area.y2 - area.y1 + 1;
-    if ((reinterpret_cast<uintptr_t>(p) & 2) != 0) {
-      *p = red(*p);
-      p++;
-      n--;
-    }
-    // Two pixels per 32-bit access.
-    auto *pair = reinterpret_cast<uint32_t *>(p);
-    for (; n >= 2; n -= 2, pair++) {
-      const uint32_t v = *pair;
-      *pair = red(v & 0xFFFF) | (red(v >> 16) << 16);
-    }
-    if (n > 0) {
-      p = reinterpret_cast<uint16_t *>(pair);
-      *p = red(*p);
+  if (this->pixel_lut_ready_) {
+    const uint16_t *lut = this->pixel_lut_;
+    this->map_rows_(base, first_row, last_row, area, [lut](uint32_t v) -> uint32_t { return lut[v]; });
+  } else if (this->red_filter_) {
+    this->map_rows_(base, first_row, last_row, area, [](uint32_t v) -> uint32_t { return red565(v); });
+  } else {
+    const uint16_t *r = this->colour_red_, *g = this->colour_green_, *b = this->colour_blue_;
+    this->map_rows_(base, first_row, last_row, area, [r, g, b](uint32_t v) -> uint32_t {
+      return r[(v >> 11) & 0x1F] | g[(v >> 5) & 0x3F] | b[v & 0x1F];
+    });
+  }
+  // Write back so later DMA copies (slides) and the scanout see the mapped pixels.
+  esp_cache_msync(reinterpret_cast<void *>(start), end - start, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_TYPE_DATA);
+}
+
+// Fill the table with whichever map is active. 64K entries take about a millisecond; done only when the map
+// changes (sleep mode, the correction switch).
+void MipiDsi::build_pixel_lut_() {
+  this->pixel_lut_ready_ = false;
+  if (!this->maps_pixels_()) {
+    return;
+  }
+  if (this->pixel_lut_ == nullptr) {
+    this->pixel_lut_ = static_cast<uint16_t *>(
+        heap_caps_malloc(65536 * sizeof(uint16_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    if (this->pixel_lut_ == nullptr) {
+      ESP_LOGW(TAG, "No internal RAM for the pixel table; mapping per channel");
+      return;
     }
   }
-  // Write back so later DMA copies (slides) and the scanout see the red pixels.
-  esp_cache_msync(reinterpret_cast<void *>(start), end - start, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_TYPE_DATA);
+  uint16_t *lut = this->pixel_lut_;
+  if (this->red_filter_) {
+    for (uint32_t v = 0; v < 65536; v++) lut[v] = red565(v);
+  } else {
+    const uint16_t *r = this->colour_red_, *g = this->colour_green_, *b = this->colour_blue_;
+    for (uint32_t v = 0; v < 65536; v++) lut[v] = r[(v >> 11) & 0x1F] | g[(v >> 5) & 0x3F] | b[v & 0x1F];
+  }
+  this->pixel_lut_ready_ = true;
+}
+
+void MipiDsi::set_colour_tables(const uint16_t *red, const uint16_t *green, const uint16_t *blue) {
+  if (red == nullptr || green == nullptr || blue == nullptr) {
+    red = green = blue = nullptr;
+  }
+  if (red == this->colour_red_) {
+    return;
+  }
+  this->colour_red_ = red;
+  this->colour_green_ = green;
+  this->colour_blue_ = blue;
+  ESP_LOGI(TAG, "Colour correction %s", red != nullptr ? "on" : "off");
+  this->build_pixel_lut_();
+  if (this->lvgl_display_ == nullptr) {
+    return;
+  }
+  this->mark_all_stale_except_(SYNC_BUFFER_COUNT);
+  lv_obj_invalidate(lv_display_get_screen_active(this->lvgl_display_));
 }
 
 void MipiDsi::set_red_filter(bool on) {
@@ -297,6 +332,7 @@ void MipiDsi::set_red_filter(bool on) {
   }
   this->red_filter_ = on;
   ESP_LOGI(TAG, "Red night-stand colours %s", on ? "on" : "off");
+  this->build_pixel_lut_();
   if (this->lvgl_display_ == nullptr) {
     return;
   }

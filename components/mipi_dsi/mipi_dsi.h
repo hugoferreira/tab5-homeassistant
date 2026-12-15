@@ -79,6 +79,9 @@ class MipiDsi final : public display::Display {
   // Night-stand colours: every pixel keeps its brightness as a shade of red.
   void set_red_filter(bool on);
   bool red_filter() const { return this->red_filter_; }
+  // Per-channel colour correction (calibration): each RGB565 channel through its table, already shifted into
+  // place (red << 11, green << 5, blue). nullptr: none. The red filter, when on, takes its place.
+  void set_colour_tables(const uint16_t *red, const uint16_t *green, const uint16_t *blue);
   // The DPI framebuffer on the panel now (portrait, width x height RGB565), for debug captures.
   // The frame on the panel: a queued buffer is shown from the next refresh, and nothing may wait for that swap
   // (a static pane renders nothing more), so count it as shown.
@@ -124,7 +127,31 @@ class MipiDsi final : public display::Display {
   static void flush_lvgl(lv_display_t *display, const lv_area_t *area, uint8_t *pixels);
   void render_lvgl_frame_(const uint8_t *pixels, const Areas &dirty);
   void rotate_area_(const uint8_t *pixels, const lv_area_t &area, void *destination);
-  void apply_red_(const lv_area_t &area, void *destination, bool written_by_dma);
+  void apply_pixel_map_(const lv_area_t &area, void *destination, bool written_by_dma);
+  bool maps_pixels_() const { return this->red_filter_ || this->colour_red_ != nullptr; }
+  void build_pixel_lut_();
+  // Every pixel of the rotated area's rows through map, two pixels per 32-bit access where aligned.
+  template<typename Map>
+  void map_rows_(uint16_t *base, int32_t first_row, int32_t last_row, const lv_area_t &area, Map map) {
+    for (int32_t row = first_row; row <= last_row; row++) {
+      uint16_t *p = base + row * this->width_ + area.y1;
+      int32_t n = area.y2 - area.y1 + 1;
+      if ((reinterpret_cast<uintptr_t>(p) & 2) != 0) {
+        *p = map(*p);
+        p++;
+        n--;
+      }
+      auto *pair = reinterpret_cast<uint32_t *>(p);
+      for (; n >= 2; n -= 2, pair++) {
+        const uint32_t v = *pair;
+        *pair = map(v & 0xFFFF) | (map(v >> 16) << 16);
+      }
+      if (n > 0) {
+        p = reinterpret_cast<uint16_t *>(pair);
+        *p = map(*p);
+      }
+    }
+  }
   void mark_stale_(const Areas &areas);
   void mark_all_stale_except_(uint8_t index);
   lv_area_t full_area_() const;
@@ -138,6 +165,12 @@ class MipiDsi final : public display::Display {
 
   bool synchronized_lvgl_{false};
   bool red_filter_{false};
+  const uint16_t *colour_red_{nullptr}, *colour_green_{nullptr}, *colour_blue_{nullptr};
+  // The active pixel map (red filter or colour correction) for every RGB565 value, in internal RAM: one lookup per
+  // pixel instead of three plus the shifts. Allocated on first use; nullptr if that failed, and the map is then
+  // computed per pixel as before.
+  uint16_t *pixel_lut_{nullptr};
+  bool pixel_lut_ready_{false};
   bool swap_pending_{false};
   bool has_presented_{false};
   uint8_t visible_buffer_{0};
