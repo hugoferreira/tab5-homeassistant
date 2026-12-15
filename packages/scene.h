@@ -55,35 +55,22 @@ struct Senses {
   bool home, in_bed, leak, entrance_open, known;  // known: the clock or the sun has been read, so a wake is real
 };
 
-// A trip: legs played in turn, a step every ANNIVERSARY_TICKS while the scene moves. WALK and RUN go to (x, y) in a
-// pose stepped a frame a step, facing the way he goes; HOLD plays a pose for `steps`, turning him first if `face`.
-enum class Move : uint8_t { HOLD, WALK, RUN };
+// A trip: a script's steps (dashboard-scene.h: STEPS) resolved when it starts, places to points and random places
+// chosen, then played a step at a time.
 struct Leg {
-  Move move;
-  const char *pose;
+  uint8_t op;
+  int16_t pose;
   float x, y;
-  int steps;
-  int8_t face;  // -1 left, 1 right, 0 as he is
+  uint16_t steps;
+  int8_t face;
+  uint8_t visitor;
 };
 struct Trip {
-  static constexpr int MAX = 2 * PLAY_LAPS + 2;
-  Leg legs[MAX];
+  Leg legs[MAX_SCRIPT];
   int count{0}, at{0}, steps{0};
-  bool loop{false};   // again from the first leg (the anniversary's run)
-  bool night{false};  // to tonight's spot
-  void clear() { *this = Trip{}; }
+  bool loop{false};
   bool active() const { return count > 0; }
-  Trip &hold(const char *pose, int n, int8_t face = 0) {
-    if (count < MAX) legs[count++] = Leg{Move::HOLD, pose, 0, 0, n, face};
-    return *this;
-  }
-  Trip &go(Move move, const char *pose, float x, float y) {
-    if (count < MAX) legs[count++] = Leg{move, pose, x, y, 0, 0};
-    return *this;
-  }
 };
-inline constexpr int STEP_MS = 80 * ANNIVERSARY_TICKS;
-inline constexpr int CIRCLING_STEPS = (CIRCLING_MS + STEP_MS - 1) / STEP_MS;
 
 struct State {
   bool bound{false};  // set by bind_scene: sensors publishing during setup can reach the scene before it has widgets
@@ -100,10 +87,13 @@ struct State {
   float x{YOSHI_X}, y{YOSHI_Y};  // where he is: his frame's corner, hero units
   int8_t facing{-1};             // -1 left, 1 right
   int frame{0};                  // a stepped pose's frame, in its playback order
+  int state{-1};                 // in STATES
+  bool arrived{false}, acted{false};  // at the state's place; its script played
+  int activity{-1};              // in ACTIVITIES, while one plays
   Trip trip;
   Senses senses{};
-  int spot{0};                         // tonight's spot (SPOTS), the sleeping pose and the way he faces there
-  const char *night_pose{"asleep"};
+  int spot{0};                   // tonight's spot (SPOTS), the sleeping pose and the way he faces there
+  int16_t night_pose{-1};
   int8_t night_facing{-1};
   bool animating{false};  // the scene is on screen and the panel awake, so things move (animate)
 };
@@ -140,9 +130,11 @@ inline int moon_phase(int64_t timestamp) {
 }
 
 // ------------------------------------------------------------------ Yoshi
-// He rests by the door by day and in tonight's spot (SPOTS) in bed. A trip takes him somewhere and back a step at a
-// time, with the scene's motion: an outing, the anniversary's run, the walk to a sleeping spot. Poses face left; one
-// played facing right is its mirrored twin (the name and BACK), where golden.py draws one.
+// A state machine (tools/dashboard/yoshi.yaml, docs/yoshi-behaviour.md): he is in the first of STATES whose sense
+// holds, resting at its place in its pose; a state that becomes current interrupts what he was doing. From an idle
+// state he goes on an activity every so often. Getting somewhere and an activity are scripts (STEPS), played as a
+// trip a step at a time with the scene's motion; off screen a trip jumps to its end. Poses face left; one played
+// facing right is its mirrored twin, where golden.py draws one.
 inline int rnd(int n) { return static_cast<int>(esphome::random_uint32() % n); }
 
 // Whether the view on show is on the screen: Home's page for the hero, the screensaver for full screen.
@@ -179,11 +171,13 @@ inline int pose_index(const char *name) {
   return -1;
 }
 
-inline void place_yoshi() {
+// A widget at hero units (x, y) on the view's scene.
+inline void place_at(lv_obj_t *obj, float x, float y) {
   const Widgets &w = view().w;
   const Layout &g = view().g;
-  lv_obj_set_pos(w.yoshi, lv_obj_get_x(w.sky) + g.px(s.x), lv_obj_get_y(w.sky) + g.px(s.y));
+  lv_obj_set_pos(obj, lv_obj_get_x(w.sky) + g.px(x), lv_obj_get_y(w.sky) + g.px(y));
 }
+inline void place_yoshi() { place_at(view().w.yoshi, s.x, s.y); }
 
 inline void show_frame(int k) {  // a stepped pose's frame: k counts in the pose's playback order
   const int p = static_cast<int>(s.pose - POSES);
@@ -192,16 +186,9 @@ inline void show_frame(int k) {  // a stepped pose's frame: k counts in the pose
 }
 
 // Plays a pose where Yoshi is, facing his way when it has a twin, unless it is already playing.
-inline void set_pose(const char *name) {
-  if (!s.bound) return;
-  int p = -1;
-  if (s.facing > 0) {
-    char twin[40];
-    std::snprintf(twin, sizeof twin, "%s%s", name, BACK);
-    p = pose_index(twin);
-  }
-  if (p < 0) p = pose_index(name);
-  if (p < 0) return;
+inline void set_pose(int p) {
+  if (!s.bound || p < 0 || p >= POSE_COUNT) return;
+  if (s.facing > 0 && POSES[p].twin >= 0) p = POSES[p].twin;
   place_yoshi();
   const Pose &pose = POSES[p];
   if (s.pose == &pose) return;
@@ -219,6 +206,15 @@ inline void set_pose(const char *name) {
   }
   place_hat();
 }
+// Debug: a pose by name, held for DEBUG_POSE_MS against the state's own (pose sheets, captures).
+inline constexpr uint32_t DEBUG_POSE_MS = 8000;
+inline uint32_t debug_pose_until = 0;
+inline void set_pose(const char *name) {
+  debug_pose_until = esphome::millis() + DEBUG_POSE_MS;
+  if (debug_pose_until == 0) debug_pose_until = 1;  // 0 means none
+  s.trip.count = 0;
+  set_pose(pose_index(name));
+}
 
 // Whether Yoshi is in bed: from BEDTIME to WAKE by the clock (house.yaml: scene), whatever the sun does. Before the
 // clock is set, from sunset to sunrise.
@@ -229,41 +225,121 @@ inline bool in_bed(const Date &d, bool night_by_sun) {
   return BEDTIME > WAKE ? minute >= BEDTIME || minute < WAKE : minute >= BEDTIME && minute < WAKE;
 }
 
+// ---- places
 struct Place {
   float x, y;
 };
-inline Place door() { return {YOSHI_X, YOSHI_Y}; }
-inline Place spot() {  // tonight's; one beyond the hero's edge is the door's while the hero shows
+inline bool at(Place p) { return std::fabs(s.x - p.x) < 0.5f && std::fabs(s.y - p.y) < 0.5f; }
+// Tonight's spot; one only full screen is the door's while the hero shows.
+inline Place spot() {
   const Spot &p = SPOTS[SPOTS[s.spot].full_only && shown != FULL ? 0 : s.spot];
   return {static_cast<float>(p.x), static_cast<float>(p.y)};
 }
-inline bool at(Place p) { return std::fabs(s.x - p.x) < 0.5f && std::fabs(s.y - p.y) < 0.5f; }
+// A place by its id: here, tonight's spot, a fixed place, or somewhere at random in a box. One full screen only is
+// the door's in the hero (an activity that needs it is not picked there).
+inline Place place(int id) {
+  if (id == PLACE_HERE) return {s.x, s.y};
+  if (id == PLACE_SPOT) return spot();
+  const PlaceDef &p = PLACES[(PLACES[id].full && shown != FULL) ? PLACE_DOOR : id];
+  if (!p.box) return {static_cast<float>(p.x), static_cast<float>(p.y)};
+  const int x2 = std::max<int>(p.x + 1, view().g.w - p.right);
+  return {static_cast<float>(p.x + rnd(x2 - p.x)), static_cast<float>(p.y + rnd(std::max(1, p.y2 - p.y + 1)))};
+}
 
-// ---- butterflies: in with an outing, around Yoshi (or ahead of him, chased), off to the top right when it ends
-struct Flutter {
+// The pose a step or state names: REST is the state's own, NIGHT tonight's.
+inline int pose_of(int16_t pose) {
+  if (pose == POSE_REST) pose = s.state >= 0 ? STATES[s.state].pose : POSE_NONE;
+  if (pose == POSE_NIGHT) pose = s.night_pose >= 0 ? s.night_pose : pose_index("asleep");
+  return pose;
+}
+
+// ---- visitors (yoshi.yaml: visitors): in with a step, about their business, away with a step or by themselves
+struct Flutter {  // the butterflies: around Yoshi, or ahead of him when chased; off to the top right when they leave
   bool on{false}, leaving{false}, chased{false};
   int tick{0};
   float x[BUTTERFLIES]{}, y[BUTTERFLIES]{};
 };
 inline Flutter flutter;
+struct Critter {  // the squirrel or the bird: what it is doing, where
+  enum Phase : uint8_t { OFF, COMING, THERE, FLEEING, GONE };
+  Phase phase{OFF};
+  int tick{0};
+  float x{0}, y{0};
+  bool leaving{false};
+};
+inline Critter squirrel, bird;
 
-inline void butterflies_in(bool chased) {
+inline void visitor_in(int v) {
   const Layout &g = view().g;
-  flutter = Flutter{true, false, chased};
-  for (int i = 0; i < BUTTERFLIES; i++) {
-    flutter.x[i] = g.w + 20 + 40 * i;
-    flutter.y[i] = 260 + 40 * i;
+  const Widgets &w = view().w;
+  const VisitorDef &d = VISITORS[v];
+  switch (v) {
+    case V_BUTTERFLIES:
+    case V_BUTTERFLIES_CHASED:
+      flutter = Flutter{true, false, v == V_BUTTERFLIES_CHASED};
+      for (int i = 0; i < BUTTERFLIES; i++) {
+        flutter.x[i] = g.w + 20 + 40 * i;
+        flutter.y[i] = 260 + 40 * i;
+      }
+      show(w.butterflies, true);
+      break;
+    case V_SQUIRREL:  // from beyond the right edge, whichever view
+      squirrel = Critter{Critter::COMING, 0, static_cast<float>(std::max<int>(d.from_x, g.w + 20)), static_cast<float>(d.from_y), false};
+      show(w.squirrel, true);
+      break;
+    case V_BIRD:
+      bird = Critter{Critter::COMING, 0, static_cast<float>(d.from_x), static_cast<float>(d.from_y), false};
+      show(w.bird, true);
+      break;
+    default:  // a toy, lying where it lies
+      tab5_dashboard::image_src(w.toy, view().pic.toys[v - V_TOY_BALL]);
+      place_at(w.toy, d.x, d.y);
+      show(w.toy, true);
+      break;
   }
-  show(view().w.butterflies, true);
 }
 
-inline void butterflies_out(bool now) {
-  if (!flutter.on) return;
-  flutter.leaving = true;
-  if (now) {
-    flutter.on = false;
-    show(view().w.butterflies, false);
+// Away: at once (off screen, or the trip cut short), else in their own way.
+inline void visitor_out(int v, bool now) {
+  const Widgets &w = view().w;
+  switch (v) {
+    case V_BUTTERFLIES:
+    case V_BUTTERFLIES_CHASED:
+      if (!flutter.on) return;
+      flutter.leaving = true;
+      if (now) flutter.on = false, show(w.butterflies, false);
+      break;
+    case V_SQUIRREL:
+    case V_BIRD: {
+      Critter &c = v == V_SQUIRREL ? squirrel : bird;
+      if (c.phase == Critter::OFF) return;
+      if (now) {
+        c.phase = Critter::OFF;
+        show(v == V_SQUIRREL ? w.squirrel : w.bird, false);
+      } else {
+        c.leaving = true;  // off once it is up the tree, or out of sight
+      }
+      break;
+    }
+    default:
+      show(w.toy, false);
+      break;
   }
+}
+
+inline void visitors_out(bool now) {
+  for (int v = 0; v < VISITOR_COUNT; v++) visitor_out(v, now);
+}
+
+// Moves (x, y) towards (tx, ty) by at most `speed`; true once there.
+inline bool approach(float &x, float &y, float tx, float ty, float speed) {
+  const float dx = tx - x, dy = ty - y, d = std::sqrt(dx * dx + dy * dy);
+  if (d <= speed) {
+    x = tx, y = ty;
+    return true;
+  }
+  x += dx / d * speed, y += dy / d * speed;
+  return false;
 }
 
 inline void animate_butterflies() {
@@ -287,36 +363,125 @@ inline void animate_butterflies() {
       ty = head_y - 40 + 28 * sinf(f.tick * 0.07f + i * 1.3f);
       speed = 6;
     }
-    const float dx = tx - f.x[i], dy = ty - f.y[i], d = std::sqrt(dx * dx + dy * dy);
+    const float d = std::hypot(tx - f.x[i], ty - f.y[i]);
     if (d > 80) speed = std::max(speed, 12.0f);  // on their way in
-    if (d > speed) {
-      f.x[i] += dx / d * speed;
-      f.y[i] += dy / d * speed;
-    } else {
-      f.x[i] = tx, f.y[i] = ty;
-    }
+    approach(f.x[i], f.y[i], tx, ty, speed);
     gone = gone && (f.x[i] > g.w + 20 || f.y[i] < -BUTTERFLY_H);
     lv_obj_set_pos(lv_obj_get_child(layer, i), g.px(f.x[i] - BUTTERFLY_W / 2.0f),
                    g.px(f.y[i] + 4 * sinf(f.tick * 0.9f + i * 2)));
   }
-  if (f.leaving && gone) butterflies_out(true);
+  if (f.leaving && gone) visitor_out(V_BUTTERFLIES, true);
+}
+
+// The squirrel runs in along the grass to the pine, waits at its foot, and goes up the trunk when Yoshi comes near
+// (flees_at); it peeks from the branches until it leaves higher up.
+inline void animate_squirrel() {
+  Critter &c = squirrel;
+  if (c.phase == Critter::OFF) return;
+  const VisitorDef &d = VISITORS[V_SQUIRREL];
+  const Pictures &pic = view().pic;
+  lv_obj_t *obj = view().w.squirrel;
+  c.tick++;
+  int frame = 2;  // up the trunk, still
+  switch (c.phase) {
+    case Critter::COMING:
+      frame = c.tick % 2;
+      if (approach(c.x, c.y, d.x, d.y, std::max(8.0f, (c.x - d.x) / 12))) c.phase = Critter::THERE;
+      break;
+    case Critter::THERE:
+      frame = 0;
+      if (c.leaving || std::fabs(s.x + 64 - c.x) < d.flees_at) c.phase = Critter::FLEEING;
+      break;
+    case Critter::FLEEING:  // up to the branches, a scrabble a step
+      frame = 2 + c.tick % 2;
+      if (approach(c.x, c.y, d.up_x, d.up_y, 9)) c.phase = Critter::GONE;
+      break;
+    case Critter::GONE:  // peeking from the branches until it leaves, up and out of sight
+      frame = 2;
+      if (c.leaving) {
+        c.phase = Critter::OFF;
+        show(obj, false);
+        return;
+      }
+      break;
+    default:
+      break;
+  }
+  lv_image_set_src(obj, pic.squirrel[frame]);
+  place_at(obj, c.x - SQUIRREL_W / 2.0f, c.y - SQUIRREL_W);
+}
+
+// The bird flies in and hops about pecking; it flies off when Yoshi comes near (flees_at) or it is told to leave.
+inline void animate_bird() {
+  Critter &c = bird;
+  if (c.phase == Critter::OFF) return;
+  const VisitorDef &d = VISITORS[V_BIRD];
+  lv_obj_t *obj = view().w.bird;
+  c.tick++;
+  int frame = 0;
+  switch (c.phase) {
+    case Critter::COMING:
+      frame = 2 + c.tick % 2;
+      if (approach(c.x, c.y, d.x, d.y, 10)) c.phase = Critter::THERE;
+      break;
+    case Critter::THERE:
+      frame = (c.tick / 3) % 3 == 1 ? 1 : 0;  // pecking now and then
+      if (c.tick % 17 == 0) c.x += rnd(2) ? 4 : -4;  // a hop
+      if (c.leaving || std::fabs(s.x + 10 - c.x) < d.flees_at) c.phase = Critter::FLEEING;
+      break;
+    case Critter::FLEEING:
+      frame = 2 + c.tick % 2;
+      approach(c.x, c.y, -80, 220, 14);
+      if (c.x <= -60) c.phase = Critter::GONE;
+      break;
+    default:
+      show(obj, false);
+      return;
+  }
+  lv_image_set_src(obj, view().pic.bird[frame]);
+  place_at(obj, c.x - BIRD_W / 2.0f, c.y - BIRD_W / 2.0f);
+}
+
+inline void animate_visitors() {
+  animate_butterflies();
+  animate_squirrel();
+  animate_bird();
 }
 
 // ---- trips
-inline void cancel_trip() {
-  s.trip.clear();
-  butterflies_out(!s.animating);
+// Stops the trip; its visitors leave, at once if nobody is watching.
+inline void cancel_trip(bool now = !s.animating) {
+  s.trip.count = 0;
+  s.activity = -1;
+  visitors_out(now);
 }
 
 // Nobody is watching: jump to where the trip ends.
 inline void finish_trip() {
   const Trip &t = s.trip;
   for (int i = t.count - 1; i >= 0 && !t.loop; i--)
-    if (t.legs[i].move != Move::HOLD) {
+    if (t.legs[i].op <= OP_LEAP) {
       s.x = t.legs[i].x, s.y = t.legs[i].y;
       break;
     }
+  cancel_trip(true);
+}
+
+inline void play(const Script &sc, bool loop, int activity) {
   cancel_trip();
+  Trip &t = s.trip;
+  t.count = t.at = t.steps = 0;
+  for (int i = 0; i < sc.count && i < MAX_SCRIPT; i++) {
+    const Step &st = STEPS[sc.first + i];
+    Leg &l = t.legs[t.count++];
+    l = Leg{st.op, st.pose, 0, 0, st.steps, st.face, st.arg};
+    if (st.op <= OP_LEAP) {
+      const Place p = place(st.arg);
+      l.x = p.x, l.y = p.y;
+    }
+  }
+  t.loop = loop;
+  s.activity = activity;
 }
 
 inline void refresh_yoshi(const Senses &now);
@@ -325,195 +490,225 @@ inline void next_leg() {
   Trip &t = s.trip;
   t.steps = 0;
   if (++t.at < t.count) return;
+  if (s.activity >= 0) ESP_LOGD("yoshi", "activity %s done", ACTIVITIES[s.activity].name);
   if (t.loop) {
     t.at = 0;
     return;
   }
-  cancel_trip();
-  refresh_yoshi(s.senses);  // he has arrived: his resting pose
+  t.count = 0;
+  if (s.activity >= 0) s.arrived = false;  // an activity done: back to the state's place, if he is not there
+  s.activity = -1;
+  refresh_yoshi(s.senses);  // done: back to the state
 }
 
-// A step of the trip, every ANNIVERSARY_TICKS while the scene moves: a frame, and a stride on the move.
+inline void face(int8_t f) {
+  if (f == FACE_LEFT || f == FACE_RIGHT) s.facing = f;
+  else if (f == FACE_RANDOM) s.facing = rnd(2) ? 1 : -1;
+  else if (f == FACE_NIGHT) s.facing = s.night_facing;
+}
+
+// A step of the trip, every ANNIVERSARY_TICKS while the scene moves: a frame, and a stride on the move. Visitors
+// come and go between steps.
 inline void step_trip() {
   Trip &t = s.trip;
-  if (!t.active()) return;
-  const Leg &l = t.legs[t.at];
-  if (l.move == Move::HOLD) {
-    if (t.steps == 0) {
-      if (l.face != 0) s.facing = l.face;
-      set_pose(l.pose);
+  for (int guard = 0; t.active() && guard < MAX_SCRIPT; guard++) {
+    const Leg &l = t.legs[t.at];
+    if (l.op == OP_VISIT || l.op == OP_LEAVE) {
+      if (l.op == OP_VISIT) visitor_in(l.visitor);
+      else visitor_out(l.visitor, false);
+      next_leg();
+      continue;
     }
-    if (s.pose != nullptr && s.pose->stepped && flutter.on) {  // watching: he looks the way the first one is
-      const float d = flutter.x[0] - (s.x + 64);
-      show_frame(d < -25 ? 0 : d > 25 ? 2 : 1);  // left, up, right (golden.watching)
+    if (l.op == OP_HOLD) {
+      if (t.steps == 0) {
+        face(l.face);
+        set_pose(pose_of(l.pose));
+      }
+      if (s.pose != nullptr && s.pose->stepped && flutter.on) {  // watching: he looks the way the first one is
+        const float d = flutter.x[0] - (s.x + 64);
+        show_frame(d < -25 ? 0 : d > 25 ? 2 : 1);  // left, up, right (golden.watching)
+      }
+      if (++t.steps >= l.steps) next_leg();
+      return;
     }
-    if (++t.steps >= l.steps) next_leg();
+    // on the move: walk, run, zoom, or a leap that takes its steps (three by default) whatever the distance
+    const float dx = l.x - s.x, dy = l.y - s.y, d = std::sqrt(dx * dx + dy * dy);
+    const float speed = l.op == OP_WALK ? WALK_STEP : l.op == OP_RUN ? RUN_STEP : l.op == OP_ZOOM ? RUN_STEP * ZOOM
+                        : std::max(1.0f, d / std::max(1, (l.steps ? l.steps : 3) - t.steps));
+    if (std::fabs(dx) > 0.5f) s.facing = dx > 0 ? 1 : -1;
+    const bool arrived = approach(s.x, s.y, l.x, l.y, speed);
+    set_pose(pose_of(l.pose));  // the twin facing his way, if it changed; places him
+    if (s.pose != nullptr && s.pose->stepped) show_frame(s.frame + 1);
+    place_yoshi();
+    t.steps++;
+    if (arrived) next_leg();
     return;
   }
-  const float speed = l.move == Move::RUN ? RUN_STEP : WALK_STEP;
-  const float dx = l.x - s.x, dy = l.y - s.y, d = std::sqrt(dx * dx + dy * dy);
-  if (std::fabs(dx) > 0.5f) s.facing = dx > 0 ? 1 : -1;
-  const bool arrived = d <= speed;
-  if (arrived) {
-    s.x = l.x, s.y = l.y;
-  } else {
-    s.x += dx / d * speed, s.y += dy / d * speed;
-  }
-  set_pose(l.pose);  // the twin facing his way, if it changed; places him
-  show_frame(s.frame + 1);
-  place_yoshi();
-  if (arrived) next_leg();
 }
 
-// Butterflies need a dry day.
-inline bool butterfly_weather() {
-  return !s.night && (s.sky == Sky::NONE || s.sky == Sky::CLEAR || s.sky == Sky::PART || s.sky == Sky::CLOUD);
+// ---- the machine
+// Whether a state's sense holds: `arrived` and `woke` hold for the state's `for` after the event.
+struct Timer {  // the deadline counts only while armed: millis() wraps after 49.7 days
+  uint32_t until{0};
+  bool armed{false};
+  void start(uint32_t ms, uint32_t length) { until = ms + length, armed = true; }
+  bool active(uint32_t ms) { return armed = armed && static_cast<int32_t>(until - ms) > 0; }
+};
+inline Timer arrived, woke;
+
+inline uint32_t sense_ms(uint8_t sense) {
+  for (const StateDef &st : STATES)
+    if (st.when == sense) return st.for_ms;
+  return 0;
 }
 
-inline void play_run(const char *pose, Trip &t) {
-  for (int i = 0; i < PLAY_LAPS; i++)
-    t.go(Move::RUN, pose, RUN_FROM, YOSHI_Y).go(Move::RUN, pose, RUN_TO, YOSHI_Y);
-  t.go(Move::RUN, pose, YOSHI_X, YOSHI_Y);
-}
-
-// An outing from the door: a play run with a toy, the pine, the pond (full screen; the pine in the hero), the
-// butterflies watched or chased (on a dry day; else a play run).
-inline void start_outing(Outing o) {
-  cancel_trip();
-  s.x = YOSHI_X, s.y = YOSHI_Y, s.facing = -1;
-  if (o == POND && shown != FULL) o = PINE;
-  if ((o == WATCH || o == CHASE) && !butterfly_weather()) o = PLAY;
-  Trip &t = s.trip;
-  switch (o) {
-    case PLAY:
-      play_run(TOYS[rnd(TOY_COUNT)], t);
-      break;
-    case PINE:
-      t.go(Move::WALK, "walking", PINE_X, PINE_Y).hold("sniff_pine", HOLD_SNIFF_PINE).hold("peeing", HOLD_PEEING, -1);
-      t.go(Move::WALK, "walking", YOSHI_X, YOSHI_Y);
-      break;
-    case POND:
-      t.go(Move::WALK, "walking", POND_X, POND_Y).hold("sniff_pond", HOLD_SNIFF_POND);
-      t.go(Move::WALK, "walking", YOSHI_X, YOSHI_Y);
-      break;
-    case WATCH:
-      butterflies_in(false);
-      t.hold("watching", HOLD_WATCHING);
-      break;
-    case CHASE:
-      butterflies_in(true);
-      play_run("running_tongue", t);
-      break;
+inline bool holds(uint8_t sense, const Senses &now, uint32_t ms) {
+  switch (sense) {
+    case S_LEAK: return now.leak;
+    case S_ENTRANCE_OPEN: return now.entrance_open;
+    case S_ARRIVED: return arrived.active(ms);
+    case S_WOKE: return woke.active(ms);
+    case S_IN_BED: return now.in_bed;
+    case S_ANNIVERSARY: return s.fest == ANNIVERSARY;
+    case S_HOME: return now.home;
+    default: return true;
   }
 }
 
-// Tonight's spot: another one, a sleeping pose and a way to face, at random. He walks there and circles before
-// he lies down, if the scene shows; otherwise he is simply there.
+inline bool dry() { return s.sky != Sky::RAIN && s.sky != Sky::SNOW && s.sky != Sky::STORM && s.sky != Sky::FOG; }
+
+inline bool allowed(const Activity &a) {
+  return a.weight > 0 && (!(a.needs & NEED_DAY) || !s.night) && (!(a.needs & NEED_DRY) || dry()) &&
+         (!(a.needs & NEED_FULL) || shown == FULL);
+}
+
+// An activity, at random by weight among those allowed now; -1 if none is.
+inline int pick_activity() {
+  int total = 0;
+  for (const Activity &a : ACTIVITIES) total += allowed(a) ? a.weight : 0;
+  if (total == 0) return -1;
+  int r = rnd(total);
+  for (int i = 0; i < ACTIVITY_COUNT; i++)
+    if (allowed(ACTIVITIES[i]) && (r -= ACTIVITIES[i].weight) < 0) return i;
+  return -1;
+}
+
+inline void start_activity(int i) {
+  if (i < 0 || i >= ACTIVITY_COUNT || s.state < 0) return;
+  ESP_LOGD("yoshi", "activity %s", ACTIVITIES[i].name);
+  play(ACTIVITIES[i].script, false, i);
+}
+
+// The state's resting pose, where it rests, facing out (or tonight's way in bed).
+inline void rest() {
+  const StateDef &st = STATES[s.state];
+  s.facing = st.pose == POSE_NIGHT ? s.night_facing : -1;
+  set_pose(pose_of(st.pose));
+}
+
+// Tonight's spot: another one, a sleeping pose and a way to face, at random. In bed and on screen he walks there
+// and circles before he lies down; otherwise he is simply there.
 inline void new_night_spot() {
   int next = s.spot;
   for (int tries = 0; tries < 10 && (next == s.spot || (SPOTS[next].full_only && shown != FULL)); tries++)
     next = rnd(SPOT_COUNT);
   s.spot = next;
-  s.night_pose = NIGHT_SPOTS[rnd(NIGHT_SPOT_COUNT)];
+  s.night_pose = NIGHT_POSES[rnd(NIGHT_POSE_COUNT)];
   s.night_facing = rnd(2) ? 1 : -1;
+  if (!s.bound || s.state < 0 || STATES[s.state].pose != POSE_NIGHT) return;
   cancel_trip();
-  if (!s.bound || !s.animating) return;
-  const Place p = spot();
-  s.trip.night = true;
-  s.trip.go(Move::WALK, "walking", p.x, p.y).hold("circling", CIRCLING_STEPS, s.night_facing);
+  s.arrived = false;
+  if (s.animating) play(STATES[s.state].arrive, false, -1);
+  else refresh_yoshi(s.senses);
 }
 
-// Most pressing first: a leak, the entrance open, someone just arrived (30 s), getting up (a stretch, where he
-// slept), bed (tonight's spot), the anniversary (running with the bouquet), else resting by the door (lying down
-// when someone is home, sitting otherwise) and, every so often, an outing.
+// Called whenever the house changes and every few seconds: the state, getting there, its script, its rest and,
+// from an idle state, the next activity.
 inline void refresh_yoshi(const Senses &now) {
   if (!s.bound) return;
   s.senses = now;
-  // A pose held for a while after an event. The deadline counts only while armed: millis() wraps after 49.7 days,
-  // and an old deadline compared against it would read as in the future again for half of that.
-  struct Hold {
-    uint32_t until{0};
-    bool armed{false};
-    void start(uint32_t ms, uint32_t length) { until = ms + length, armed = true; }
-    bool active(uint32_t ms) { return armed = armed && static_cast<int32_t>(until - ms) > 0; }
-  };
-  static Hold happy, stretch;
-  static bool was_home = false, was_in_bed = true;
   const uint32_t ms = esphome::millis();
+  if (debug_pose_until != 0) {  // a debug pose holds a while
+    if (static_cast<int32_t>(debug_pose_until - ms) > 0) return;
+    debug_pose_until = 0;
+    s.pose = nullptr;  // and then the state's pose again
+  }
+  static bool was_home = false, was_in_bed = true;
   static bool settled = false;  // no greeting for states restored at boot; latched, as millis() wraps
   settled = settled || ms > 60000;
-  if (now.home && !was_home && settled) happy.start(ms, 30000);
-  if (!now.in_bed && was_in_bed && settled && now.known) stretch.start(ms, 6000);
+  if (now.home && !was_home && settled) arrived.start(ms, sense_ms(S_ARRIVED));
+  if (!now.in_bed && was_in_bed && settled && now.known) woke.start(ms, sense_ms(S_WOKE));
   was_home = now.home;
   was_in_bed = now.in_bed;
   Trip &t = s.trip;
   if (t.active() && !s.animating) finish_trip();
-  const char *urgent = now.leak ? "sniffing" : now.entrance_open ? "alert" : happy.active(ms) ? "happy" : nullptr;
-  if (urgent != nullptr) {  // at the door
+  int want = STATE_COUNT - 1;
+  for (int i = 0; i < STATE_COUNT; i++)
+    if (holds(STATES[i].when, now, ms)) {
+      want = i;
+      break;
+    }
+  if (want != s.state) {  // a new state interrupts whatever he was doing
+    ESP_LOGD("yoshi", "state %s", STATES[want].name);
     cancel_trip();
-    const Place d = door();
-    s.x = d.x, s.y = d.y, s.facing = -1;
-    set_pose(urgent);
-    return;
+    s.state = want;
+    s.arrived = false, s.acted = false;
   }
-  if (stretch.active(ms)) {
-    cancel_trip();
-    set_pose("stretch");
-    return;
-  }
-  if (now.in_bed) {
-    if (t.active() && !t.night) cancel_trip();
-    if (t.active()) return;
-    if (!at(spot())) {
-      if (s.animating) {  // back to his spot (from the door, or bedtime)
-        const Place p = spot();
-        t.night = true;
-        t.go(Move::WALK, "walking", p.x, p.y).hold("circling", CIRCLING_STEPS, s.night_facing);
+  if (t.active()) return;  // getting there, its script, or an activity
+  const StateDef &st = STATES[s.state];
+  if (!s.arrived) {
+    const Place p = place(st.at);
+    s.arrived = true;
+    if (!at(p)) {
+      if (s.animating && st.go != GO_JUMP) {
+        if (st.go == GO_SCRIPT) {
+          play(st.arrive, false, -1);
+        } else {  // one leg: walk there
+          cancel_trip();
+          t.at = t.steps = 0, t.loop = false;
+          t.legs[0] = Leg{OP_WALK, static_cast<int16_t>(pose_index("walking")), p.x, p.y, 0, 0, 0};
+          t.count = 1;
+        }
         return;
       }
-      const Place p = spot();
       s.x = p.x, s.y = p.y;
     }
-    s.facing = s.night_facing;
-    set_pose(s.night_pose);
-    return;
   }
-  if (t.active() && (t.night || t.loop != (s.fest == ANNIVERSARY))) cancel_trip();
-  if (t.active()) return;
-  if (s.fest == ANNIVERSARY) {
+  if (!s.acted && st.act.count > 0) {
+    s.acted = true;
     if (s.animating) {
-      t.loop = true;
-      t.go(Move::RUN, "running", RUN_FROM, YOSHI_Y).go(Move::RUN, "running", RUN_TO, YOSHI_Y);
-    } else {
-      set_pose("running");
-    }
-    return;
-  }
-  if (!at(door())) {
-    if (s.animating) {
-      t.go(Move::WALK, "walking", YOSHI_X, YOSHI_Y);
+      play(st.act, st.loop, -1);
       return;
     }
-    const Place d = door();
-    s.x = d.x, s.y = d.y;
   }
-  s.facing = -1;
-  set_pose(now.home ? "lying" : "awake");
-  // The next outing: due OUTING_MIN_MS to OUTING_MAX_MS after the last, and taken once the scene shows.
+  rest();
+  if (!st.idle) return;
+  // The next activity: due IDLE_MIN_MS to IDLE_MAX_MS after the last, and taken once the scene shows.
   static uint32_t due = 0;
   static bool scheduled = false;
-  if (!scheduled) due = ms + OUTING_MIN_MS + esphome::random_uint32() % (OUTING_MAX_MS - OUTING_MIN_MS), scheduled = true;
+  if (!scheduled) due = ms + IDLE_MIN_MS + esphome::random_uint32() % (IDLE_MAX_MS - IDLE_MIN_MS), scheduled = true;
   if (static_cast<int32_t>(ms - due) >= 0 && s.animating) {
     scheduled = false;
-    start_outing(OUTINGS[rnd(OUTING_COUNT)]);
+    start_activity(pick_activity());
   }
 }
 
-// Debug: an outing now ("play", "pine", "pond", "watch", "chase"), or "spot" for a new sleeping spot.
+// An event while he rests in an idle state, on screen: its reaction (yoshi.yaml: events).
+inline void on_event(int activity) {
+  if (activity < 0 || !s.bound || !s.animating || s.state < 0 || !STATES[s.state].idle || s.trip.active()) return;
+  start_activity(activity);
+}
+
+// Debug: an activity now by name ("play" picks among play_ball, play_kong, ...), or "spot" for a new sleeping spot.
 inline void debug_outing(const std::string &name) {
   if (name == "spot") return new_night_spot();
-  for (int o = 0; o < OUTING_KINDS; o++)
-    if (name == OUTING_NAMES[o]) start_outing(static_cast<Outing>(o));
+  int found[ACTIVITY_COUNT], n = 0;
+  for (int i = 0; i < ACTIVITY_COUNT; i++) {
+    const std::string a = ACTIVITIES[i].name;
+    if (a == name) return start_activity(i);
+    if (a.rfind(name + "_", 0) == 0) found[n++] = i;
+  }
+  if (n > 0) start_activity(found[rnd(n)]);
 }
 
 // ------------------------------------------------------------------ the sky
@@ -577,9 +772,13 @@ inline void update_sky() {
   }
 }
 
+inline bool wet(Sky sky) { return sky == Sky::RAIN || sky == Sky::SNOW || sky == Sky::STORM; }
+
 inline void set_weather(const std::string &state) {
+  const Sky was = s.sky;
   s.sky = sky_of(state);
   if (s.bound && s.drawn) update_sky();
+  if (wet(was) && !wet(s.sky)) on_event(EVENT_RAIN_STOPPED);  // he shakes the water off
 }
 
 // ------------------------------------------------------------------ the calendar
@@ -906,7 +1105,7 @@ inline void animate(const Date &d, bool sleeping) {
     tick = 0;
     if (!lv_obj_is_hidden(w.petals)) animate_petals();
     step_trip();
-    animate_butterflies();
+    animate_visitors();
   }
 }
 
@@ -941,9 +1140,11 @@ inline void show_view(int next) {
     show(lv_obj_get_child(old.fireworks, i), false);
   }
   motion = Motion{};
-  finish_trip();  // the new view's Yoshi starts where the trip ends; its butterflies come with the next outing
-  show(old.butterflies, false);
+  finish_trip();  // the new view's Yoshi starts where the trip ends; visitors come with the next activity
+  for (lv_obj_t *obj : {old.butterflies, old.squirrel, old.bird, old.toy}) show(obj, false);
   flutter = Flutter{};
+  squirrel = bird = Critter{};
+  s.arrived = false;  // the new view's place for him (a spot full screen only is the door's in the hero)
   shown = next;
   show(views[FULL].w.screen, next == FULL);
   s.drawn = false;     // update() sets the new view's landscape, moon and Yoshi's shade

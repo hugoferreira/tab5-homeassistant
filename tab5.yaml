@@ -1,5 +1,6 @@
 substitutions:
   device_name: m5stack-tab5
+  firmware_commit: unknown   # the git commit; `make` sets it (ESPHOME_ARGS), shown in the Status dialog
   panel: ili9881c
   panels:
     ili9881c:

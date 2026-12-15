@@ -1,0 +1,163 @@
+# Yoshi's behaviour, as a state machine. tools/dashboard/behaviour.py checks this file and generates its tables
+# into packages/dashboard-scene.h, which packages/scene.h runs, and the diagram in docs/yoshi-behaviour.md.
+# The poses are drawn in golden.py; the visitors' pictures too.
+#
+# Units: places are the top-left corner of his frame in hero units (the hero is 640 × 520; full screen, the
+# screensaver, is 924 wide). A step is one frame of his animation, 160 ms (festive.ANNIVERSARY_TICKS ticks of 80 ms).
+
+# Where he goes. [x, y]; `full: true` places exist only full screen. `anywhere` is a box he can be sent to at
+# random: x from `x` to the scene's width minus `right`, y from `y` to `y2`.
+places:
+  door: [232, 415]            # by the door of the house: where he rests by day
+  pine: [397, 380]            # at the foot of the near pine (sky.MID_PINES[0]): facing it, his nose at the trunk
+  pond: {at: [555, 415], full: true}   # at the pond's left edge (sky.POND), nose over the water
+  run_from: [110, 415]        # the ends of a play run, clear of the pond full screen (festive.RUN)
+  run_to: [500, 415]
+  lawn: [60, 418]             # on the lawn left of the path: where he rolls
+  lawn_near: [170, 415]       # just off the path: tail chases
+  toy_bow: [138, 415]         # crouched a leap from the toy
+  toy_pin: [93, 415]          # landed, his front paws on it
+  bird_near: [165, 415]       # stalking: as near as the bird lets him
+  bird: [70, 415]             # where it was
+  anywhere: {at: [20, 405], right: 150, y2: 425}
+
+# Where he sleeps: one at random each night and each time he circles to another (golden.NIGHT_SPOTS: the pose).
+spots:
+  - [232, 415]                # by the door
+  - [40, 418]                 # on the lawn left of the path
+  - [372, 414]                # right of the house
+  - [452, 398]                # on the slope under the pines
+  - {at: [530, 420], full: true}   # between the pines and the pond
+  - {at: [785, 420], full: true}   # past the pond, under the far pines
+night_poses: {asleep: 5, sprawl: 3, bellyup: 2}   # weights
+
+# Who else turns up. scene.h animates each: in with a `visit` step, away with `leave` (or by itself).
+visitors:
+  butterflies: {}             # three, fluttering about in front of him
+  butterflies_chased: {}      # the same, just ahead of him as he runs
+  squirrel: {from: [660, 452], tree: [513, 440], up: [513, 352], flees_at: 150}   # runs in to the pine and up it as he comes
+  bird: {from: [-40, 380], at: [92, 490], flees_at: 60}   # flies in, pecks about, off when he is this near
+  toy_ball: {at: [102, 492]}  # lying on the grass for the pounce
+  toy_kong: {at: [94, 494]}
+
+# States, most pressing first: he is in the first whose `when` holds. `when` is one of the senses scene.h reads:
+#   leak, entrance_open, arrived (someone came home, for `for` seconds), woke (left bed, for `for` seconds),
+#   in_bed, anniversary, home (someone is in); a state with no `when` is the last, always true.
+# A state that becomes current interrupts whatever he was doing. He rests `at` a place in `pose` ("night": tonight's
+# sleeping pose; "rest" in a script: the current state's pose). `go`: how he gets there: walk (default), or jump
+# (at once, urgent), or the steps of a script (`arrive`). `do`: steps played once he is there (or looped, `loop`).
+# `idle`: from this state he goes on activities, picked at random by weight every `idle_every` minutes.
+states:
+  leak:          {when: leak, at: door, go: jump, pose: sniffing}
+  guarding:      {when: entrance_open, at: door, go: jump, pose: alert}
+  greeting:      {when: arrived, for: 30, at: door, go: jump, pose: happy}
+  waking:        {when: woke, for: 6, at: here, pose: stretch_leg,
+                  do: [{hold: stretch, steps: 22}, {hold: stretch_leg, steps: 12}]}
+  asleep:        {when: in_bed, at: spot, pose: night,
+                  arrive: [{walk: spot}, {hold: circling, steps: circling, face: night}]}
+  anniversary:   {when: anniversary, at: run_from, pose: running, loop: true,
+                  do: [{run: run_from, pose: running}, {run: run_to, pose: running}]}
+  lying:         {when: home, at: door, pose: lying, idle: true}
+  sitting:       {at: door, pose: awake, idle: true}
+idle_every: [10, 30]          # minutes, at random within
+
+# Activities: what he does from an idle state, then back to it. `weight`: how often, among those allowed now.
+# `needs`: day (the sun is up), dry (no rain, snow or fog), full (full screen only). `vary` makes one activity per
+# value, sharing the weight, with {name} replaced in its steps.
+# Steps: walk/run/zoom (a fast run) to a place, in `pose` (walking, running_tongue by default); leap to a place in
+# `pose` over its frames; hold a pose for `steps` (`face`: left, right, random, night); visit/leave a visitor;
+# `repeat` some steps a number of times.
+activities:
+  play:
+    weight: 3
+    vary: {toy: [ball, kong, tongue]}
+    steps:
+      - repeat: 3
+        steps: [{run: run_from, pose: 'running_{toy}'}, {run: run_to, pose: 'running_{toy}'}]
+      - {run: door, pose: 'running_{toy}'}
+  pine:
+    weight: 3
+    steps: [{walk: pine}, {hold: sniff_pine, steps: 25}, {hold: peeing, steps: 22, face: left}, {walk: door}]
+  pond:
+    weight: 2
+    needs: [full]
+    steps: [{walk: pond}, {hold: sniff_pond, steps: 32}, {hold: shaking, steps: 9}, {walk: door}]
+  watch:
+    weight: 2
+    needs: [day, dry]
+    steps: [{visit: butterflies}, {hold: watching, steps: 110}, {leave: butterflies}]
+  chase:
+    weight: 2
+    needs: [day, dry]
+    steps:
+      - {visit: butterflies_chased}
+      - repeat: 3
+        steps: [{run: run_from}, {run: run_to}]
+      - {run: door}
+      - {leave: butterflies_chased}
+  zoomies:
+    weight: 2
+    steps:
+      - repeat: 6
+        steps: [{zoom: anywhere}]
+      - {zoom: door}
+      - {hold: happy, steps: 12, face: left}
+  roll:
+    weight: 2
+    needs: [dry]
+    steps: [{walk: lawn}, {hold: rolling, steps: 30}, {hold: shaking, steps: 9}, {walk: door}]
+  scratch:
+    weight: 3
+    steps: [{hold: scratching, steps: 12, face: left}, {hold: rest, steps: 8}, {hold: scratching, steps: 9}]
+  stretch:
+    weight: 2
+    steps: [{hold: stretch, steps: 16, face: left}, {hold: stretch_leg, steps: 12}]
+  tail:
+    weight: 1
+    steps: [{walk: lawn_near}, {hold: chasing_tail, steps: 24, face: random}, {hold: happy, steps: 8}, {walk: door}]
+  squirrel:
+    weight: 2
+    needs: [day]
+    steps:
+      - {visit: squirrel}
+      - {hold: alert, steps: 14, face: left}
+      - {run: pine}
+      - {hold: barking, steps: 30}
+      - {leave: squirrel}
+      - {hold: sniff_pine, steps: 12}
+      - {walk: door}
+  bird:
+    weight: 2
+    needs: [day]
+    steps:
+      - {visit: bird}
+      - {hold: alert, steps: 18, face: left}
+      - {walk: bird_near}
+      - {hold: stretch, steps: 6}
+      - {run: bird}
+      - {leave: bird}
+      - {hold: happy, steps: 10, face: left}
+      - {walk: door}
+  pounce:
+    weight: 3
+    needs: [dry]
+    vary: {toy: [ball, kong]}
+    steps:
+      - {visit: 'toy_{toy}'}
+      - {walk: toy_bow}
+      - {hold: stretch, steps: 14, face: left}
+      - {leap: toy_pin, pose: pounce}
+      - {hold: pinning, steps: 6}
+      - {leave: 'toy_{toy}'}
+      - repeat: 2
+        steps: [{run: run_to, pose: 'running_{toy}'}, {run: run_from, pose: 'running_{toy}'}]
+      - {run: door, pose: 'running_{toy}'}
+
+# Events: things that happen to him while he rests (idle), and what he does then.
+events:
+  rain_stopped: shake         # the rain, snow or storm has stopped: he shakes the water off
+
+# Activities only an event starts (weight 0).
+reactions:
+  shake:
+    steps: [{hold: shaking, steps: 12, face: left}]

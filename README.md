@@ -26,7 +26,7 @@ The panel has up to eight panes in a loop, as `house.yaml` lists them: Home alwa
 </tr>
 </table>
 
-The hero card shows the time, the outside temperature, the current condition and today's high, low and rain outlook over an illustrated scene: a house in a valley with Yoshi, our golden retriever, by the door; now and then he goes off to play, to the pine or the pond, or after butterflies. The scene follows the sun, the weather, the house's sensors and the calendar; see [Home scene](docs/home-scene.md) and [Festivities](docs/festivities.md). The cards on the right show the living-room temperature and humidity, the TV lights and the purifier; tap a card to switch it. The strip at the bottom shows the most urgent alert. **Status** opens the tablet readings (Wi-Fi, battery, charging), the three screen brightness levels (in use, idle by day, at night) and the theme choice. **Online** shows the Home Assistant connection.
+The hero card shows the time, the outside temperature, the current condition and today's high, low and rain outlook over an illustrated scene: a house in a valley with Yoshi, our golden retriever, by the door; now and then he plays, rolls in the grass, chases butterflies, his tail or a squirrel, or pounces on a toy ([what he does, and when](docs/yoshi-behaviour.md)). The scene follows the sun, the weather, the house's sensors and the calendar; see [Home scene](docs/home-scene.md) and [Festivities](docs/festivities.md). The cards on the right show the living-room temperature and humidity, the TV lights and the purifier; tap a card to switch it. The strip at the bottom shows the most urgent alert. **Status** opens the tablet readings (Wi-Fi, battery, charging), the three screen brightness levels (in use, idle by day, at night) and the theme choice. **Online** shows the Home Assistant connection.
 
 ### 2. Forecast
 
@@ -118,7 +118,7 @@ While the pane shows and someone is home, Home Assistant asks TfL's Journey Plan
 </tr>
 </table>
 
-**Status** on Home opens a dialog with the tablet's Wi-Fi signal, battery and power source, the three screen brightness levels (in use, idle by day, at night), the theme (Auto, Light, Dark) and the screensaver delay. **Close** closes it.
+**Status** on Home opens a dialog with the tablet's Wi-Fi signal, battery and power source, the three screen brightness levels (in use, idle by day, at night), the theme (Auto, Light, Dark) and the screensaver delay. Beside the title, the firmware's git commit (`+` when built from uncommitted changes) and build time, and the free PSRAM now and at its lowest since boot. **Close** closes it.
 
 ### Screensaver
 

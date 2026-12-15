@@ -42,6 +42,11 @@ api:
       variables:
         show: bool
       then:
+        - if:  # as the Status button does: its build and PSRAM line first
+            condition:
+              lambda: return show;
+            then:
+              - script.execute: show_build_info
         - lambda: |-
             lv_display_trigger_activity(nullptr);
             lv_obj_set_hidden(id(tab5_details), !show);
@@ -57,8 +62,8 @@ api:
               - script.execute: enter_screensaver
             else:
               - script.execute: leave_screensaver
-    # Yoshi: walk to a new spot and settle there now (at night), go on an outing now ("play", "pine", "pond",
-    # "watch", "chase"; by day, resting by the door), or show a pose for a few seconds.
+    # Yoshi: walk to a new spot and settle there now (at night), start an activity now (yoshi.yaml; the log's
+    # "yoshi" lines say when it starts and ends), or show a pose for eight seconds.
     - action: debug_golden_shuffle
       then:
         - script.execute: golden_shuffle
