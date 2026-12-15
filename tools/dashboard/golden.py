@@ -276,23 +276,14 @@ def ball(f=0):
             p('M2.4 21.6 C0.4 23.4 0.4 25.8 2 27.6', BALL_SEAM, 0.9)]
 
 
-def knob(x, y):
-    return [c(x, y - 2.4, 2.9, KONG), c(x, y + 2.4, 2.9, KONG)]
-
-
-# The Kong bone is held crosswise, behind the canines, so from the side it points at us: the far end peeks out
-# behind the head above the muzzle, the shaft crosses the open mouth, the near end hangs out below the lips.
-def kong_far():
-    return [p('M3.5 12 L5 20', KONG, 4), c(1.6, 11.4, 2.3, KONG), c(5.4, 11, 2.3, KONG)]
+def knob(x, y):  # a bone's end: two knobs, one above the other
+    return [c(x, y - 2.3, 2.7, KONG), c(x, y + 2.3, 2.7, KONG)]
 
 
 def kong(f=0):
-    return [p('M5 20 L6 27', KONG, 4.4)]
-
-
-def kong_near():
-    return [p('M6 25 L6.8 30', KONG, 4.8), c(4.2, 31.4, 3.1, KONG), c(9.4, 31.4, 3.1, KONG),
-            p('M5.2 25.5 L5.8 29.5', KONG_SHINE, 0.9)]
+    """A big black rubber bone held across the jaws by its middle: the muzzle and the open jaw close over the shaft,
+    the knobbed ends stick out in front of the mouth and back over the cheek."""
+    return [p('M-5 25 L14 25.6', KONG, 4.2), *knob(-6, 25), *knob(15, 25.6), p('M-4 24.1 L12.5 24.6', KONG_SHINE, 0.9)]
 
 
 def tongue(f):
@@ -307,16 +298,10 @@ def tongue(f):
 nothing = lambda *f: []
 HINGE = (9.5, 23.6)  # the corner of the mouth, where the lower jaw pivots
 OPEN_JAW = group(f'rotate(-16 {HINGE[0]} {HINGE[1]})', e(4.5, 24, 5.5, 2.4))  # the jaw closed, swung open on its hinge
-MOUTH = '#7A3B36'
-
-
-def open_mouth(toy):
-    """The inside of the open mouth, then the toy in it: the muzzle and the swung jaw, drawn after, close over it."""
-    return lambda f=0: [f'<path d="M{HINGE[0]} {HINGE[1]} L-1.5 22.2 L-0.5 27.6 Z" fill="{MOUTH}"/>', *toy(f)]
 CARRY = {
     'bouquet': (nothing, nothing, stems, lambda f: [e(4.5, 24, 5.5, 2.4)], blooms),
-    'ball': (nothing, open_mouth(ball), nothing, lambda f: OPEN_JAW, nothing),
-    'kong': (kong_far, open_mouth(kong), nothing, lambda f: [*OPEN_JAW, *kong_near()], nothing),
+    'ball': (nothing, ball, nothing, lambda f: OPEN_JAW, nothing),
+    'kong': (nothing, kong, nothing, lambda f: OPEN_JAW, nothing),
     'tongue': (nothing, nothing, nothing, lambda f: [*tongue(f), e(4, 25, 5.5, 2.4, rot=10)], nothing),
 }
 
