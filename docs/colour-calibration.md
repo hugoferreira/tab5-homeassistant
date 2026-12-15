@@ -4,7 +4,7 @@ The panel's colours are corrected per channel by tables measured on this panel b
 
 ## Why
 
-Uncorrected, white and every grey are green-blue: to look neutral, green needs about 0.80 and blue about 0.78 of red's drive, at every level from white to dark grey. The ILI9881C's gamma tables are the same as M5Stack's factory firmware and ESPHome's, so this is the panel's own response, not the driver.
+Uncorrected, white and every grey are green-blue, and mid-tones are light: to look neutral, green needs about 0.80 and blue about 0.78 of red's drive, at every level from white to dark grey. The ILI9881C's gamma tables are the same as M5Stack's factory firmware and ESPHome's, so this is the panel's own response, not the driver.
 
 ## How it was measured
 
@@ -24,13 +24,13 @@ Drive per channel as a share of its range, second session:
 | N4 Grey 128 | 0.42 | 0.33 | 0.32 | 0.79 | 0.77 |
 | N6 Grey 64 | 0.19 | 0.16 | 0.16 | 0.82 | 0.83 |
 
-Against each channel's white, the ramp runs close to the sRGB code values (the panel's tone curve is near sRGB already) except below Grey 64, which the panel shows lighter than sRGB.
+Against each channel's white, the ramp runs below the sRGB code values: the panel's native gamma is about 1.9 in the mid-tones (noisy near white), flatter than sRGB, so uncorrected mid-tones look light. At Grey 128 the correction drives each channel about 9 % less than its share of white.
 
 ## The model
 
 One curve per channel through black and the eight neutral matches, in linear light, never falling as the input rises. The white match is scaled so its brightest channel runs at full: the backlight sets brightness, the tables only balance and curve. The tables in `packages/calibration-patches.h` give the output step for each RGB565 input step; `make generate` rebuilds them from `calibration/matches.json`, and without a complete neutral ramp there is no correction.
 
-Test: the first session's theme colours, matched under different conditions and not used in the fit. Summed over them, the distance from the match (in steps, green halved to weigh as red and blue) is 77 uncorrected and 35 corrected; curves fitted to the first session's own greys gave 35 too. A 3x3 mix between channels fitted to the primaries (P1–P9) made it worse (45): full primaries were matched darker than the same channel inside white (red 28, green 45, blue 22), which no linear model of the panel reproduces, so they are not used.
+Test: the first session's theme colours, matched under different conditions and not used in the fit. Summed over them, the distance from the match (in steps, green halved to weigh as red and blue) is 77 uncorrected and 35 corrected; curves fitted to the first session's own greys gave 35 too. The first session's full primaries were matched at 90 %, 71 % and 71 % of full drive, the second session's white balance (90 %, 73 %, 71 %): two separate sets of matches agree, as a per-channel model predicts, and the first session's white, left at full, is the outlier. A 3x3 mix between channels fitted to the first session (P1–P9) made the test worse (45) and is not used.
 
 ## Limits
 
