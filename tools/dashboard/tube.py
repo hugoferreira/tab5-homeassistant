@@ -210,6 +210,9 @@ def firmware():
     sensor = '''  # On while the Tube pane shows: Home Assistant polls TfL only then (home-assistant/tab5-tube.yaml).
   - platform: template
     id: tube_shown
+    # Read from the pane's flag rather than published on page changes, so that it is off from boot and Home
+    # Assistant never sees it unknown (which would stop every poll until the pane next showed).
+    lambda: return tab5_tube::s.shown;
     name: Tube Shown
     icon: mdi:subway-variant'''
     action = '''    # Sent by the Tab5 Tube automation: the next trains at each stop, line and direction.
