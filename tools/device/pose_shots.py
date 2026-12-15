@@ -1,5 +1,5 @@
 # Yoshi in every pose, by day and by night, on one sheet: python pose_shots.py <out.png>
-# A pose holds only until the next five-second refresh, so after sunset some tiles may show him asleep.
+# A debug pose holds for eight seconds (scene.h: DEBUG_POSE_MS), long enough for each tile.
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
