@@ -11,7 +11,21 @@ The Tab5's panel is a 720 × 1280 portrait MIPI DSI screen used in landscape, an
 
 ## Sleep mode
 
-Sleep mode's red comes from the display, not from a palette: after an area is rotated into the framebuffer, a pass over the same area maps each pixel to a shade of red by its brightness (red = 1.2 × brightness − 0.1). Widgets, pictures and colours set in code therefore all turn red. The pass runs on the CPU, but only over the areas that changed, which at night are few.
+Sleep mode's red comes from the display, not from a palette: after an area is rotated into the framebuffer, a pass over the same area maps each pixel to a shade of red by its lightness (CIE L* of its luminance). Widgets, pictures and colours set in code therefore all turn red. The pass runs on the CPU, but only over the areas that changed, which at night are few.
+
+The tone curve ([`red_filter.h`](../components/mipi_dsi/red_filter.h)) is made for reading in a dark room. The dark theme's canvas and card surfaces stay black. Tones just above them, such as faded map labels and lines, borders and off switches, rise steeply; in red alone behind a dimmed backlight they would otherwise drop below what the eye picks out. Bright tones are compressed towards full red. How bright the panel is at night is the backlight's job (**Brightness at night**), not the curve's.
+
+| Dark theme tone | Lightness | Red step (0–31), before → after |
+| --- | --- | --- |
+| Canvas `#111714` | 7 | 0 → 0 |
+| Card surface `#1A221E` | 12 | 1 → 1 |
+| Line `#2D3933` | 23 | 4 → 9 |
+| Faded map label (muted at 30 % on the map card) | 28 | 6 → 12 |
+| Accent `#3F8C64` | 53 | 14 → 20 |
+| Muted text `#9DAEA4` | 70 | 22 → 25 |
+| Ink `#E8EEE9` | 93 | 31 → 31 |
+
+Coloured fills follow the same curve, so the forecast card and the Home scene's hills are lighter than before too.
 
 ## Colour correction
 
