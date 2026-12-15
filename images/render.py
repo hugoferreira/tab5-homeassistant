@@ -9,7 +9,7 @@ import cairosvg
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'tools'))
-from dashboard import festive, golden, sky  # noqa: E402
+from dashboard import festive, golden, sky, vector  # noqa: E402
 
 OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
@@ -215,6 +215,11 @@ for pose, (_, frames, _, _) in golden.POSES.items():
 
 
 # Home's landscape, one picture for day and one for night: transparent above the hills and in the card's rounded
-# bottom corners. The other panes' heroes are drawn from shapes on the panel (tools/dashboard/vector.py).
+# bottom corners.
 for name, land in LANDS.items():
     land.save(OUT / f'{name}.png')
+
+
+# The other panes' heroes, from their shapes (tools/dashboard/vector.py); transparent in the rounded corners.
+for name, art in vector.ARTS.items():
+    save(name, vector.svg(art))

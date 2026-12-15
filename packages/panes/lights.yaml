@@ -34,15 +34,11 @@
         clickable: false
         scrollable: false
         align: LEFT_MID
-- obj:
-    id: art_lights_hero
+- image:
     x: 48
     y: 100
-    width: 640
-    height: 520
-    styles: s_plain
-    clickable: false
-    scrollable: false
+    src: img_lights_hero
+    id: art_lights_hero
 - label:
     x: 88
     y: 134
@@ -518,15 +514,11 @@
     scrollable: false
     bg_color: '0x1F2A3A'
     widgets:
-    - obj:
-        id: art_tv_art
+    - image:
         x: 292
         y: 28
-        width: 200
-        height: 140
-        styles: s_plain
-        clickable: false
-        scrollable: false
+        src: img_tv_art
+        id: art_tv_art
     - label:
         x: 28
         y: 26

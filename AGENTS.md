@@ -10,7 +10,7 @@ ESPHome firmware for an M5Stack Tab5 used as a Home Assistant panel: six or seve
 | `house.yaml` | The home: panes, rooms, devices, floor plan and the Home Assistant entity behind each ([House configuration](docs/house-config.md)). `house.example.yaml` is a smaller one |
 | `packages/` | ESPHome packages. `dashboard-*.yaml` hold state, entities and scripts; `panes.h` the logic of the listed devices (power, plugs, presence, alerts) and of the main light, purifier and Status dialog controls; `forecast.h` the forecast's; `tube.h` the Tube pane's; `dashboard-format.h` shared helpers, including setters that skip unchanged values; `scene.h`/`scene.yaml` the Home scene; `home-assistant.yaml` boot and pane navigation |
 | `packages/panes/`, `packages/dashboard-ui.yaml`, `packages/dashboard-{theme,art,scene,panes}.h`, `packages/dashboard-entities.yaml`, `packages/dashboard-house.yaml`, `home-assistant/tab5-*.yaml` | **Generated** by `tools/lay_out_panes.py`. Never edit them by hand |
-| `tools/dashboard/` | The source of the generated files: pane layouts (`panes.py`, `ui.py`), the home's loader and checks (`house.py`), entity mappings and the automation template (`entities.py`, `automation.yaml`), the listed devices' firmware (`firmware.py`), the floor plan (`floorplan.py`), the Tube pane and its Home Assistant package (`tube.py`), theme, vector heroes (`vector.py`), the Home scene's numbers (`sky.py`, `festive.py`, `golden.py`, `scene.py`), the image list (`build.py`) |
+| `tools/dashboard/` | The source of the generated files: pane layouts (`panes.py`, `ui.py`), the home's loader and checks (`house.py`), entity mappings and the automation template (`entities.py`, `automation.yaml`), the listed devices' firmware (`firmware.py`), the floor plan (`floorplan.py`), the Tube pane and its Home Assistant package (`tube.py`), theme, the other panes' heroes as shapes (`vector.py`), the Home scene's numbers (`sky.py`, `festive.py`, `golden.py`, `scene.py`), the image list (`build.py`) |
 | `images/` | Pictures, drawn by `images/render.py` from the same Python numbers. PNGs are committed |
 | `components/mipi_dsi` | Local display component: partial redraw, PPA rotation, sleep-mode filter |
 | `components/lz4_image` | Local `image:` platform: every picture stored LZ4-compressed for LVGL |
@@ -58,7 +58,7 @@ Nothing is done until it has run on the panel:
 
 - Documentation is plain and direct: what the thing does and why, no marketing, no narration of the work. Keep the README an overview; detail goes in `docs/`.
 - Comments explain why, at the level of the surrounding code. Generated files carry a "do not edit" notice; keep it.
-- Keep firmware flash and CPU in view: pictures are compressed, heroes are vector shapes, animation runs only while Home shows. Measure before and after anything that could change either.
+- Keep firmware flash and CPU in view: pictures are compressed, animation runs only while Home shows. Measure before and after anything that could change either.
 - Don't hold secrets in the repository: `secrets.yaml` is ignored; `secrets.example.yaml` documents it.
 
 ## Documents

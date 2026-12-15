@@ -6,7 +6,7 @@ import yaml
 
 from . import entities, festive, firmware, golden, scene, sky, tube, vector
 from .entities import FAN_SPEEDS, LEVELS, TONES
-from .house import HOUSE
+from .house import HOUSE, shows
 from .panes import DAYS, HOURS, PANES, SCREENSAVER, THEMES, TRACK, WX_ICONS, dialogs
 from .theme import DARK, LIGHT, ROLES, hex_literal
 from .ui import STYLES
@@ -42,7 +42,8 @@ IMAGES = [(n, n, 'alpha') for n in ['home_land', 'home_land_night']] + \
     [(f'glyph_{g}',) * 2 + ('mask',) for g in 'sofa desk bath plant'.split()] + \
     [(f'golden_{p}_{i}',) * 2 + ('alpha',) for p, (_, n, _, _) in golden.POSES.items() for i in range(n)] + \
     [(name,) * 2 + ('mask',) for name in [*sky.MASKS, *festive.MASKS]] + \
-    [(name,) * 2 + ('alpha',) for name in festive.SPRITES]
+    [(name,) * 2 + ('alpha',) for name in festive.SPRITES] + \
+    [(name,) * 2 + ('alpha',) for name in vector.ARTS if shows(vector.PANE_OF[name])]  # transparent corners
 # The screensaver's pictures (sky.FULL): the scene's, drawn again at its scale.
 IMAGES += [(f'{n}_fs',) * 2 + ('alpha',) for n in ['home_land', 'home_land_night', *[f'moon_{i}' for i in range(8)]]] + \
     [(f'golden_{p}_{i}_fs',) * 2 + ('alpha',) for p, (_, n, _, _) in golden.POSES.items() for i in range(n)] + \
@@ -138,7 +139,7 @@ script:
           lv_obj_report_style_change(nullptr);
       - script.execute: repaint_dynamic{''.join(f"{chr(10)}      - lambda: tab5_{stem}::render();" for stem in POLLED if stem in STEMS)}
 
-  # The Home scene's widgets and pictures for packages/scene.h, and the shapes' draw callbacks (dashboard-art.h).
+  # The Home scene's widgets and pictures for packages/scene.h.
   - id: bind_scene
     then:
       - lambda: |-
@@ -221,8 +222,7 @@ def files():
             'packages/dashboard-ui.yaml': dashboard_ui(),
             'packages/dashboard-theme.h': theme_header(),
             'packages/dashboard-panes.h': panes_header(),
-            'packages/dashboard-art.h': vector.header(),
-            'packages/dashboard-scene.h': scene.header(),
+                    'packages/dashboard-scene.h': scene.header(),
             'packages/dashboard-entities.yaml': entities.entities_yaml(NOTICE),
             'packages/dashboard-house.yaml': firmware.house_yaml(NOTICE),
             'home-assistant/tab5-dashboard.yaml': entities.automation_yaml(NOTICE),
