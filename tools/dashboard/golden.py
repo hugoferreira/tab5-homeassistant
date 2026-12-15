@@ -281,9 +281,9 @@ def knob(x, y):  # a bone's end: two knobs, one above the other
 
 
 def kong(f=0):
-    """A big black rubber bone held across the jaws by its middle: the muzzle and the open jaw close over the shaft,
-    the knobbed ends stick out in front of the mouth and back over the cheek."""
-    return [p('M-5 25 L14 25.6', KONG, 4.2), *knob(-6, 25), *knob(15, 25.6), p('M-4 24.1 L12.5 24.6', KONG_SHINE, 0.9)]
+    """A big black rubber bone held across the mouth like a stick, between the muzzle and the chin: one end out in
+    front, the other at the corner of the mouth."""
+    return [p('M-5 23.8 L9.5 23.8', KONG, 4.2), *knob(-6, 23.8), *knob(10.5, 23.8), p('M-4 22.9 L8.5 22.9', KONG_SHINE, 0.9)]
 
 
 def tongue(f):
@@ -297,12 +297,12 @@ def tongue(f):
 # lower jaw, the jaw and what lies over it, and what lies over the cheek.
 nothing = lambda *f: []
 HINGE = (9.5, 23.6)  # the corner of the mouth, where the lower jaw pivots
+CHIN = e(4.5, 26.6, 5.5, 2.6)  # the lower jaw under a bone held across the mouth, running into the neck
 OPEN_JAW = group(f'rotate(-16 {HINGE[0]} {HINGE[1]})', e(4.5, 24, 5.5, 2.4))  # the jaw closed, swung open on its hinge
-CHEEK = e(11, 24.6, 4.2, 3.6)  # the corner of the mouth, over a bone's shaft, so the jaw stays joined to the head
 CARRY = {
     'bouquet': (nothing, nothing, stems, lambda f: [e(4.5, 24, 5.5, 2.4)], blooms),
     'ball': (nothing, ball, nothing, lambda f: OPEN_JAW, nothing),
-    'kong': (nothing, kong, nothing, lambda f: [*OPEN_JAW, CHEEK], nothing),
+    'kong': (nothing, nothing, lambda: [CHIN, *kong()], nothing, nothing),
     'tongue': (nothing, nothing, nothing, lambda f: [*tongue(f), e(4, 25, 5.5, 2.4, rot=10)], nothing),
 }
 
