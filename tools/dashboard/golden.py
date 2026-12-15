@@ -401,17 +401,18 @@ def rolling(f):  # on his back in the grass, rocking from shoulder to shoulder, 
               for x, y, a in blades]]
 
 
-def scratching(f):  # sitting, the near hind leg raised: the thigh swung up and forward, the foot up behind the ear
-    paw = [(32, 18), (33.5, 15)][f]
-    hock = [(36.5, 29), (37.5, 27)][f]
+def scratching(f):  # sitting, the near hind leg up: thigh forward to the knee, the shin up to the paw behind the ear
+    paw = [(33, 22.5), (34, 19.5)][f]
+    knee = [(27.5, 39), (28, 38)][f]
+    joints = [(43, 46), knee, paw]
     return [*group('rotate(-8 46 46)', p('M46 46 C56 44 62 34 60 24')),
-            *leg(SIT_FORE_FAR, SHADE, 7.5, (4, 2.6)), *leg(shift(SIT_HIND, 4, -0.4), SHADE, 5.5, (4.2, 2.5), -1.5),
-            e(36, 42, 17, 14), e(22, 31, 10, 15), *leg(SIT_FORE, COAT, 7.5, (4, 2.6)),
-            # the raised thigh, the knee forward under the chest, then the shin back up to the hock and the foot
-            e(37.5, 42, 10, 6.5, SHADE, rot=32), *leg([(31, 38), hock, paw], SHADE, 5.5, (3.2, 2.4), 0),
-            *rot(14, 22, 24, c(19, 14, 10), e(9, 18, 7, 5), e(25, 13, 4.5, 8, SHADE, rot=[40, 55][f]),
-                 c(3.5, 16.5, 2.2, INK), p('M13 11.5 q2 1.4 4 0', INK, 1.3), p('M6 22 Q9 23.5 12 22', INK, 1.2)),
-            *[p(d, MARK, 1) for d in (['M36 13 l2 -2', 'M38 17 l2.5 0'] if f else ['M37 16 l2.2 -1.4'])]]
+            *leg(SIT_FORE_FAR, SHADE, 7.5, (4, 2.6)), e(36, 42, 17, 14),
+            e(22, 31, 10, 15), *leg(SIT_FORE, COAT, 7.5, (4, 2.6)),
+            *rot(16, 22, 24, c(19, 15, 10), e(9, 19, 7, 5), e(25, 14, 4.5, 8, SHADE, rot=[40, 52][f]),
+                 c(3.5, 17.5, 2.2, INK), p('M13 12.5 q2 1.4 4 0', INK, 1.3), p('M6 23 Q9 24.5 12 23', INK, 1.2)),
+            # the leg rimmed in shade so it reads against the body; the haunch covers the hip as it does standing
+            *leg(joints, SHADE, 8, (4.2, 3.4), 0), *leg(joints, COAT, 6, (3.4, 2.6), 0), e(43.5, 46.5, 8.5, 7.5, SHADE),
+            *[p(d, MARK, 1) for d in (['M38 15 l2 -2', 'M40 19 l2.5 0'] if f else ['M39 18 l2.2 -1.4'])]]
 
 
 DROPS = [[(-8, 12), (-4, 4), (28, 12), (40, 16), (60, 20), (66, 30)],
