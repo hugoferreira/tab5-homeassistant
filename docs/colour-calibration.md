@@ -8,7 +8,7 @@ Uncorrected, greys show green and blue, white is slightly blue, and mid-tones ar
 
 ## How it was measured
 
-[Debugging](debugging.md#colour-calibration) describes the tools. On 2026-12-15 the patches were matched against an sRGB swatch sheet on a MacBook Pro (Liquid Retina XDR, "Internet & Web (sRGB)" preset, True Tone and Night Shift off), with the panel's backlight at 90 %. The matches are in `calibration/matches.json`, in display steps (red and blue 0–31, green 0–63).
+[Debugging](debugging.md#colour-calibration) describes the tools. On 2026-12-15 the patches were matched against an sRGB swatch sheet on a MacBook Pro (Liquid Retina XDR, "Internet & Web (sRGB)" preset, True Tone and Night Shift off), with the panel's backlight at about 20 % (the file's `backlight_percent`, 90, is the "while in use" setting, not the level shown). The backlight is PWM-dimmed and scales all channels alike, so the level does not change the tint; the brightness gap to the reference screen can bias the lightness of the matches. The matches are in `calibration/matches.json`, in display steps (red and blue 0–31, green 0–63).
 
 What the neutral ramp shows, as the drive each channel needs over the uncorrected value:
 
