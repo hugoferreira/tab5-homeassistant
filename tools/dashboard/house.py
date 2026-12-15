@@ -125,6 +125,23 @@ def _number(node, path):
     return node
 
 
+SCENE_DEFAULTS = {'bedtime': '22:00', 'wake': '07:00'}
+CLOCK = re.compile(r'([01][0-9]|2[0-3]):([0-5][0-9])\Z')
+
+
+def _scene(house):
+    """The Home scene's household: Yoshi's hours. Fills in the defaults, and gives `bedtime` and `wake` as minutes
+    after midnight (`bedtime_min`, `wake_min`). Birthdays and anniversaries are in secrets.yaml, not here."""
+    scene = house.setdefault('scene', {})
+    _fields(scene, 'scene', (), ('bedtime', 'wake'))
+    for name, default in SCENE_DEFAULTS.items():
+        value = scene.setdefault(name, default)
+        m = CLOCK.match(value) if isinstance(value, str) else None
+        if not m:
+            _fail(f'scene.{name}', f'{value!r} is not a time of day like {default!r} (quote it)')
+        scene[f'{name}_min'] = int(m[1]) * 60 + int(m[2])
+
+
 def _plan(alerts):
     """The floor plan, and where each alerts item sits on it. Names of grid lines are resolved to numbers here."""
     if 'floorplan' not in alerts:
@@ -336,7 +353,7 @@ def _along(points, x, y, path):
 
 def check(house):
     _fields(house, 'top level', ('panes', 'weather', 'home', 'lights', 'purifier', 'rooms', 'power', 'alerts'),
-            ('tube', 'timezone'))
+            ('tube', 'timezone', 'scene'))
     if 'timezone' in house and not re.fullmatch(r'[A-Za-z_]+(/[A-Za-z0-9_+-]+)*', str(house['timezone'])):
         _fail('timezone', f'{house["timezone"]!r} is not a time zone name such as Europe/London')
     panes = house['panes']
@@ -396,6 +413,7 @@ def check(house):
     _plan(alerts)
     if 'tube' in house:
         _tube(house['tube'])
+    _scene(house)
     return house
 
 

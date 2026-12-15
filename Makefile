@@ -20,7 +20,7 @@ WEATHER_SHOTS := sky:day:sunny sky:day:partlycloudy sky:day:cloudy sky:day:rainy
                  sky:night:snowy sky:night:fog
 FEST_SHOTS    := fest:day:christmas fest:day:newyear fest:day:valentine fest:day:easter fest:day:saojoao \
                  fest:day:halloween fest:night:christmas fest:night:nye fest:night:saojoao \
-                 fest:night:halloween fest:night:bonfire
+                 fest:night:halloween fest:night:bonfire fest:day:birthday fest:day:anniversary
 
 .DEFAULT_GOAL := help
 .PHONY: help venv generate check test ci images gifs config compile upload flash logs boot-log doc-shots pose-sheet \

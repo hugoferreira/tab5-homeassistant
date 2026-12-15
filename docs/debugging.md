@@ -15,7 +15,7 @@ curl -o panel.bmp http://m5stack-tab5.local:8765/panel    # the framebuffer the 
 
 ## Debug actions
 
-Call them from Home Assistant (**Developer tools › Actions**, `esphome.m5stack_tab5_<action>`) or from a script with `aioesphomeapi`. `debug_daylight`, `debug_xmas` and `debug_festivity` hold until you set them back to -1 or empty; the others last until the next real change, as the table says.
+Call them from Home Assistant (**Developer tools › Actions**, `esphome.m5stack_tab5_<action>`) or from a script with `aioesphomeapi`. `debug_daylight`, `debug_bedtime`, `debug_xmas` and `debug_festivity` hold until you set them back to -1 or empty; the others last until the next real change, as the table says.
 
 | Action | Parameter | Effect |
 | --- | --- | --- |
@@ -23,9 +23,10 @@ Call them from Home Assistant (**Developer tools › Actions**, `esphome.m5stack
 | `debug_golden_pose` | `pose`: a pose name in `golden.py` | Shows a pose until the next five-second refresh |
 | `debug_golden_shuffle` | | Yoshi wakes, circles and settles in a new night spot |
 | `debug_sky` | `state`: a Home Assistant weather state, such as `rainy` or `fog`, or empty for the weather entity's | Draws that weather in the Home sky until the weather entity changes |
-| `debug_daylight` | `mode`: 0 day, 1 night, -1 follow the sun | Switches Home's art without waiting for the sun (Yoshi's pose still follows the sun) |
+| `debug_daylight` | `mode`: 0 day, 1 night, -1 follow the sun | Switches Home's art without waiting for the sun (Yoshi's bed hours still follow the clock) |
 | `debug_xmas` | `mode`: 1 on, 0 off, -1 follow the calendar | Shows or hides the Christmas lights |
-| `debug_festivity` | `name`: `nye`, `newyear`, `saojoao`, `easter`, `halloween`, `bonfire`, `valentine`, `none`, or empty for the calendar | Shows a festivity; fireworks run at three bursts regardless of the time |
+| `debug_bedtime` | `mode`: 0 up, 1 in bed, -1 follow the bed hours | Yoshi up or in bed regardless of the clock (`scene.bedtime` and `scene.wake` in `house.yaml`) |
+| `debug_festivity` | `name`: `nye`, `newyear`, `saojoao`, `easter`, `halloween`, `bonfire`, `valentine`, `birthday`, `anniversary`, a celebration's key (its name in lower case, see [Festivities](festivities.md#the-households-celebrations)), `none`, or empty for the calendar | Shows a festivity; fireworks run at three bursts regardless of the time |
 | `debug_update_screen` | `message`: the progress text, or empty to hide it | Shows the update screen |
 | `debug_screensaver` | `show`: true or false | Starts or leaves the screensaver, as a double tap or a touch would; `debug_show_page` leaves it too |
 | `debug_slide` | `forward`: true for the next pane, false for the previous | Slides panes as a swipe would, to measure the slide path |

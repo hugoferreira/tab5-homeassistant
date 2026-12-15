@@ -73,6 +73,13 @@ api:
       then:
         - lambda: tab5_scene::s.daylight_override = mode;
         - script.execute: update_scene
+    # Yoshi up (0) or in bed (1) regardless of the clock, or -1 to follow the bed hours again.
+    - action: debug_bedtime
+      variables:
+        mode: int
+      then:
+        - lambda: tab5_scene::s.bed_override = mode;
+        - script.execute: refresh_golden
     # The update screen with a sample progress, or hidden again with an empty text.
     - action: debug_update_screen
       variables:
@@ -88,13 +95,13 @@ api:
       then:
         - lambda: tab5_scene::s.xmas_override = mode;
         - script.execute: update_scene
-    # A festivity regardless of the date: nye, newyear, saojoao, easter, halloween, bonfire, valentine, none,
-    # or empty to follow the calendar again.
+    # A festivity regardless of the date: nye, newyear, saojoao, easter, halloween, bonfire, valentine, birthday,
+    # anniversary, none, or a celebration's key from secrets.yaml (its name in lower case); empty follows the calendar.
     - action: debug_festivity
       variables:
         name: string
       then:
-        - lambda: tab5_scene::s.fest_override = tab5_scene::festivity_named(name);
+        - lambda: tab5_scene::override_festivity(name);
         - script.execute: update_scene
     # A pane slide, as a swipe would start it (forward: to the next pane), to measure the slide path.
     - action: debug_slide
