@@ -73,7 +73,7 @@ The Tube pane shows TfL's live arrivals at the stops listed here, on a schematic
 
 The map places trains from TfL's `currentLocation`. “Between X and Y” places a train halfway between two mapped stations, and “At Platform” places it at the destination stop. A train needs a usable position within the schematic to get a marker. The Elizabeth and DLR feeds used here supply times for the cards and leave their positions blank.
 
-`home-assistant/tab5-tube.yaml` polls every 30 seconds while **Tube Shown** is on and `when` allows it. Each update carries up to four rows per stop, line and direction. Times are computed from TfL's timestamps so a cached response cannot reset the countdown. The package sends the responding feeds during a partial outage and lets the panel's previous update age if all requests fail. Put the generated file in Home Assistant's packages folder. Set Home Assistant's time zone to Europe/London when using `journeys`.
+`home-assistant/tab5-tube.yaml` polls every 30 seconds while **Tube Shown** is on and `when` allows it. Each update carries up to four rows per stop, line and direction. Times are computed from TfL's timestamps so a cached response cannot reset the countdown. The package sends the responding feeds during a partial outage and lets the panel's previous update age if all requests fail. Set Home Assistant's time zone to Europe/London when using `journeys`.
 
 Run the Python feed script from the repository root to inspect a live payload, capture a response set or replay one. The unit tests run without a device, Home Assistant, or network access.
 
@@ -112,7 +112,7 @@ tab5_journey_mafalda:
   at: "51.5080,-0.1281"              # latitude,longitude, where the trip ends
 ```
 
-`home-assistant/tab5-journeys.yaml` runs every 2 minutes while **Journeys Shown** is on and `when` allows it, and again when **Journey Directions** changes (the panel publishes each card's direction, `W` or `H`, in `people` order). It asks only for the directions shown. Drives need the [Waze Travel Time](https://www.home-assistant.io/integrations/waze_travel_time) integration set up once, for its `waze_travel_time.get_travel_times` action. A request that fails leaves its row out; if every request fails the panel keeps the previous rows and the header turns into **No update for N min** after 7 minutes. Put the generated file in Home Assistant's packages folder.
+`home-assistant/tab5-journeys.yaml` runs every 2 minutes while **Journeys Shown** is on and `when` allows it, and again when **Journey Directions** changes (the panel publishes each card's direction, `W` or `H`, in `people` order). It asks only for the directions shown. Drives need the [Waze Travel Time](https://www.home-assistant.io/integrations/waze_travel_time) integration set up once, for its `waze_travel_time.get_travel_times` action. `make import-ha` installs the generated file in Home Assistant's `packages` folder and includes it, once the secrets are in place. A request that fails leaves its row out; if every request fails the panel keeps the previous rows and the header turns into **No update for N min** after 7 minutes.
 
 TfL does not say how many minutes a delay adds, so a route on a line with a disruption shows the line's status in its note (in the alert colour) rather than an amber delay block.
 

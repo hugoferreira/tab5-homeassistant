@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 import yaml
 
-from tools.ha_import_remote import CONFIG, DASHBOARD, TUBE, digest, install, read_files
+from tools.ha_import_remote import CONFIG, DASHBOARD, JOURNEYS, TUBE, digest, install, read_files
 from tools.import_home_assistant import includes_config, replace_dashboard, ssh_command
 
 OLD = """- id: 'before'
@@ -62,9 +62,17 @@ class DashboardImportTest(unittest.TestCase):
         self.assertNotIn('\n', updated.replace('\r\n', ''))
 
     def test_discovers_the_configured_files(self):
-        includes_config(CORE)
-        with self.assertRaisesRegex(ValueError, 'packages entry'):
-            includes_config(CORE.replace('packages/tab5-tube.yaml', 'something-else.yaml'))
+        self.assertEqual(includes_config(CORE, [TUBE]), CORE)
+        with self.assertRaisesRegex(ValueError, 'automation: !include'):
+            includes_config(CORE.replace('automation: !include', 'automation: !include_dir_list'))
+
+    def test_adds_a_missing_package_include_after_the_others(self):
+        updated = includes_config(CORE, [TUBE, JOURNEYS])
+        self.assertEqual(updated, CORE.replace('tab5-tube.yaml\n',
+                                               'tab5-tube.yaml\n    tab5_journeys: !include packages/tab5-journeys.yaml\n'))
+        self.assertEqual(includes_config(updated, [TUBE, JOURNEYS]), updated)
+        with self.assertRaisesRegex(ValueError, 'block of homeassistant.packages'):
+            includes_config('automation: !include automations.yaml\nhomeassistant: {packages: {}}\n', [JOURNEYS])
 
     def test_refuses_multiple_dashboard_entries(self):
         with self.assertRaisesRegex(ValueError, 'found 2'):
@@ -102,7 +110,7 @@ class ImportTransactionTest(unittest.TestCase):
 
     def test_successful_import_backs_up_and_reloads(self):
         self.run_import()
-        self.assertEqual(read_files(self.directory), {CONFIG: CORE, **self.payload['files']})
+        self.assertEqual(read_files(self.directory), {CONFIG: CORE, JOURNEYS: None, **self.payload['files']})
         backup, = self.directory.glob('.tab5-import-backup-*')
         self.assertEqual((backup / DASHBOARD).read_text(), OLD)
         self.assertEqual((backup / 'tab5-tube.yaml').read_text(), self.original[TUBE])
@@ -114,14 +122,14 @@ class ImportTransactionTest(unittest.TestCase):
         self.check.side_effect = ValueError('config check failed')
         with self.assertRaisesRegex(ValueError, 'config check failed'):
             self.run_import()
-        self.assertEqual(read_files(self.directory), self.original)
+        self.assertEqual(read_files(self.directory), {**self.original, JOURNEYS: None})
         self.reload.assert_not_called()
 
     def test_failed_reload_restores_both_files_and_reloads_the_backup(self):
         self.reload.side_effect = [OSError('reload failed'), None]
         with self.assertRaisesRegex(OSError, 'reload failed'):
             self.run_import()
-        self.assertEqual(read_files(self.directory), self.original)
+        self.assertEqual(read_files(self.directory), {**self.original, JOURNEYS: None})
         self.assertEqual(self.reload.call_count, 2)
 
     def test_concurrent_edit_prevents_writes(self):
@@ -171,6 +179,35 @@ class ImportTransactionTest(unittest.TestCase):
         self.assertEqual(path.read_text(), modified)
         self.assertEqual((self.directory / TUBE).read_text(), self.original[TUBE])
         self.assertEqual(self.reload.call_count, 2)
+
+    def new_package(self):
+        self.payload['files'][JOURNEYS] = 'journeys package: !secret tab5_journey_ana\n'
+        self.payload['files'][CONFIG] = includes_config(CORE, [TUBE, JOURNEYS])
+        self.payload['secrets'] = ['tab5_journey_ana']
+
+    def test_a_new_package_is_created_and_included(self):
+        self.new_package()
+        (self.directory / 'secrets.yaml').write_text('tab5_journey_ana:\n  place: Somewhere\n')
+        self.run_import()
+        self.assertEqual(read_files(self.directory), self.payload['files'] | {TUBE: 'updated package\n'})
+        backup, = self.directory.glob('.tab5-import-backup-*')
+        self.assertEqual((backup / CONFIG).read_text(), CORE)
+
+    def test_a_new_package_needs_its_secrets_first(self):
+        self.new_package()
+        (self.directory / 'secrets.yaml').write_text('other: 1\n')
+        with self.assertRaisesRegex(ValueError, 'Add tab5_journey_ana'):
+            self.run_import()
+        self.assertEqual(read_files(self.directory), {**self.original, JOURNEYS: None})
+        self.check.assert_not_called()
+
+    def test_a_failed_check_removes_the_new_package_and_its_include(self):
+        self.new_package()
+        (self.directory / 'secrets.yaml').write_text('tab5_journey_ana: x\n')
+        self.check.side_effect = ValueError('config check failed')
+        with self.assertRaisesRegex(ValueError, 'config check failed'):
+            self.run_import()
+        self.assertEqual(read_files(self.directory), {**self.original, JOURNEYS: None})
 
     def test_matching_files_are_reloaded_without_new_backups(self):
         self.payload['files'] = {name: self.original[name] for name in (DASHBOARD, TUBE)}

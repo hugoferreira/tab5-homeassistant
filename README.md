@@ -198,6 +198,6 @@ Describe your home in [`house.yaml`](house.yaml) (rooms, lights, plugs, sensors,
 
 For an existing Dashboard automation and [Tube package include](docs/house-config.md#tube), set `ha_ssh_host` and `ha_ssh_user` in the ignored `secrets.yaml`. Set `ha_ssh_port` or `ha_ssh_identity_file` if your SSH setup needs them. The importer uses SSH key authentication to the Advanced SSH & Web Terminal app, with Python 3 and passwordless `sudo` on the app. It gets the Supervisor token on Home Assistant.
 
-Run `make import-ha` after regenerating the YAML. The target uses PyYAML from the configured Python or an environment managed by `uv`. This keeps the Dashboard automation ID, backs up changed configuration files, validates the update, and reloads the automations and TfL REST command.
+Run `make import-ha` after regenerating the YAML. The target uses PyYAML from the configured Python or an environment managed by `uv`. This keeps the Dashboard automation ID, installs the Tube and Journeys packages and adds their `!include` lines to `configuration.yaml` when missing, backs up changed configuration files, validates the update, and reloads the automations and REST commands. It stops before changing anything if a secret the packages read is missing from Home Assistant's `secrets.yaml`.
 
 [ESPHome command-line guide](https://esphome.io/guides/cli/) · [Wi-Fi setup portal](https://esphome.io/components/captive_portal/) · [M5Stack factory firmware restore](https://docs.m5stack.com/en/guide/tab5/restore_factory)
