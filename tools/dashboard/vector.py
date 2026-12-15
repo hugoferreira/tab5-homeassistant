@@ -1,9 +1,8 @@
-"""Illustrations drawn on the panel from a short list of shapes instead of stored as pictures.
+"""The heroes of the other panes (Lights & TV, Power, Forecast, the purifier, the TV), each a short list of shapes.
 
-Each art piece is a list of shapes (rounded rectangles and circles, polygons, lines). The same list becomes
-C++ tables that LVGL draws at runtime (dashboard-art.h, see draw()) and an SVG that images/render.py turns into
-a preview, so the panel and the previews can't drift apart. A 640 x 520 hero costs about a kilobyte this way,
-against 650 KB as a picture. Coordinates are the art's own pixels.
+Each art piece is a list of shapes (rounded rectangles and circles, polygons, lines) that svg() turns into an
+SVG; images/render.py rasterises it into a picture with transparent rounded corners, stored LZ4-compressed like
+every other picture. Coordinates are the art's own pixels.
 """
 from dataclasses import dataclass, field
 
@@ -74,43 +73,6 @@ def quad(p0, p1, p2, n=6):
 
 def polyline(points):
     return list(zip(points, points[1:]))
-
-
-def _area(points):
-    return sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1])) / 2
-
-
-def triangulate(points):
-    """Ear clipping for a simple polygon (no holes): a list of triangles."""
-    pts = [p for i, p in enumerate(points) if p != points[i - 1]]
-    if _area(pts) < 0:
-        pts = pts[::-1]  # counter-clockwise in y-down screen space means positive area here
-
-    def inside(p, a, b, c):
-        def side(p1, p2, p3):
-            return (p1[0] - p3[0]) * (p2[1] - p3[1]) - (p2[0] - p3[0]) * (p1[1] - p3[1])
-        d1, d2, d3 = side(p, a, b), side(p, b, c), side(p, c, a)
-        return not ((d1 < 0 or d2 < 0 or d3 < 0) and (d1 > 0 or d2 > 0 or d3 > 0))
-
-    tris = []
-    idx = list(range(len(pts)))
-    guard = 0
-    while len(idx) > 3 and guard < 10000:
-        guard += 1
-        for k in range(len(idx)):
-            i0, i1, i2 = idx[k - 1], idx[k], idx[(k + 1) % len(idx)]
-            a, b, c = pts[i0], pts[i1], pts[i2]
-            if (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) <= 0:
-                continue  # reflex corner
-            if any(inside(pts[j], a, b, c) for j in idx if j not in (i0, i1, i2)):
-                continue
-            tris.append((a, b, c))
-            idx.pop(k)
-            break
-        else:
-            raise ValueError('polygon could not be triangulated')
-    tris.append(tuple(pts[i] for i in idx))
-    return tris
 
 
 def scaled(shape, dx, dy, s):
@@ -187,7 +149,7 @@ def tv():
 
 
 ARTS = {a.name: a for a in (lights(), power(), forecast(), purifier(), tv())}
-# The pane each is drawn on: a home without that pane has no widget to attach it to.
+# The pane each is shown on: a home without that pane does not carry its picture.
 PANE_OF = dict(lights_hero='lights', power_hero='power', forecast_hero='forecast', purifier_art='air', tv_art='lights')
 
 
@@ -197,7 +159,7 @@ def _hex(c):
 
 
 def svg(art):
-    """The art as an SVG, the way the panel draws it (render.py makes previews from it)."""
+    """The art as an SVG: images/render.py rasterises it into the picture the panel shows."""
     out = []
     shapes = ([Rect(0, 0, art.w, art.h, art.background)] if art.background is not None else []) + art.shapes
     for s in shapes:
@@ -226,139 +188,3 @@ def svg(art):
             clip = f'<path d="M{r} 0 H{art.w} V{art.h} H{r} A{r} {r} 0 0 1 0 {art.h - r} V{r} A{r} {r} 0 0 1 {r} 0 Z"/>'
         body = f'<clipPath id="c">{clip}</clipPath><g clip-path="url(#c)">{body}</g>'
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{art.w}" height="{art.h}" viewBox="0 0 {art.w} {art.h}">{body}</svg>'
-
-
-def header():
-    """dashboard-art.h: the shape tables and the LVGL draw callback."""
-    lines = []
-    for art in ARTS.values():
-        shapes = ([Rect(0, 0, art.w, art.h, art.background, radius=art.radius if art.corners == 'all' else 0)]
-                  if art.background is not None else []) + art.shapes
-        entries = []
-        for i, s in enumerate(shapes):
-            name = f'{art.name}_{i}'
-            if isinstance(s, Rect):
-                v = [s.x, s.y, s.w, s.h]
-                entries.append((name, 'RECT', s.colour, s.opa, s.radius, s.border, s.border_w, 1, v))
-            elif isinstance(s, Poly):
-                v = [c for tri in triangulate(s.points) for p in tri for c in p]
-                entries.append((name, 'TRIS', s.colour, s.opa, 0, 0, 0, len(v) // 6, v))
-            else:
-                v = [c for a, b in s.segments for p in (a, b) for c in p]
-                entries.append((name, 'LINES', s.colour, s.opa, 0, 0, round(s.width), len(v) // 4, v))
-        for name, *_, v in entries:
-            lines.append(f'inline constexpr int16_t {name}[] = {{{", ".join(str(round(c)) for c in v)}}};')
-        lines.append(f'inline constexpr Shape {art.name}_shapes[] = {{')
-        for name, kind, colour, opa, radius, border, bw, n, _ in entries:
-            radius = 'LV_RADIUS_CIRCLE' if radius == CIRCLE else round(radius)
-            lines.append(f'    {{{kind}, 0x{colour:06X}, {opa}, {radius}, 0x{border:06X}, {bw}, {n}, {name}}},')
-        lines.append('};')
-        corners = {'all': 'ALL', 'left': 'LEFT', 'none': 'NONE'}[art.corners]
-        lines.append(f'inline constexpr Art {art.name} = {{{art.radius}, {corners}, '
-                     f'sizeof({art.name}_shapes) / sizeof(Shape), {art.name}_shapes}};')
-    tables = '\n'.join(lines)
-    return f'''#pragma once
-// {GENERATED}
-// Illustrations drawn from shapes (tools/dashboard/vector.py): attach() hooks a table to an LVGL object.
-#include "lvgl.h"
-
-namespace tab5_art {{
-
-enum Kind : uint8_t {{ RECT, TRIS, LINES }};
-enum Corners : uint8_t {{ NONE, ALL, LEFT }};
-// RECT: x, y, w, h (width = border); TRIS: n triangles of 3 points; LINES: n segments of 2 points.
-struct Shape {{
-  Kind kind;
-  uint32_t colour;
-  uint8_t opa;
-  int16_t radius;
-  uint32_t border;
-  uint8_t width;
-  uint16_t count;
-  const int16_t *v;
-}};
-struct Art {{
-  int16_t radius;
-  Corners corners;
-  uint16_t count;
-  const Shape *shapes;
-}};
-
-{tables}
-
-inline void draw(lv_event_t *event) {{
-  const auto *art = static_cast<const Art *>(lv_event_get_user_data(event));
-  lv_obj_t *obj = lv_event_get_target_obj(event);
-  lv_layer_t *layer = lv_event_get_layer(event);
-  lv_area_t box;
-  lv_obj_get_coords(obj, &box);
-  const int32_t ox = box.x1, oy = box.y1;
-  for (uint16_t i = 0; i < art->count; i++) {{
-    const Shape &s = art->shapes[i];
-    if (s.kind == RECT) {{
-      lv_draw_rect_dsc_t d;
-      lv_draw_rect_dsc_init(&d);
-      d.bg_color = lv_color_hex(s.colour);
-      d.bg_opa = s.opa;
-      d.radius = s.radius;
-      d.border_color = lv_color_hex(s.border);
-      d.border_width = s.width;
-      d.border_opa = s.width ? LV_OPA_COVER : LV_OPA_TRANSP;
-      lv_area_t a = {{ox + s.v[0], oy + s.v[1], ox + s.v[0] + s.v[2] - 1, oy + s.v[1] + s.v[3] - 1}};
-      lv_draw_rect(layer, &d, &a);
-    }} else if (s.kind == TRIS) {{
-      lv_draw_triangle_dsc_t d;
-      lv_draw_triangle_dsc_init(&d);
-      d.color = lv_color_hex(s.colour);
-      d.opa = s.opa;
-      for (uint16_t t = 0; t < s.count; t++) {{
-        const int16_t *p = s.v + 6 * t;
-        for (int k = 0; k < 3; k++) {{
-          d.p[k].x = ox + p[2 * k];
-          d.p[k].y = oy + p[2 * k + 1];
-        }}
-        lv_draw_triangle(layer, &d);
-      }}
-    }} else {{
-      lv_draw_line_dsc_t d;
-      lv_draw_line_dsc_init(&d);
-      d.color = lv_color_hex(s.colour);
-      d.opa = s.opa;
-      d.width = s.width;
-      d.round_start = 1;
-      d.round_end = 1;
-      for (uint16_t t = 0; t < s.count; t++) {{
-        const int16_t *p = s.v + 4 * t;
-        d.p1.x = ox + p[0];
-        d.p1.y = oy + p[1];
-        d.p2.x = ox + p[2];
-        d.p2.y = oy + p[3];
-        lv_draw_line(layer, &d);
-      }}
-    }}
-  }}
-  if (art->corners == NONE) return;
-  // Round the corners off over anything that crossed them: a border of the page's colour whose inner edge is
-  // the art's rounded outline. Sides without rounded corners are pushed outside the object, where it is clipped.
-  const int32_t r = art->radius, b = 2 * r;
-  lv_draw_rect_dsc_t d;
-  lv_draw_rect_dsc_init(&d);
-  d.bg_opa = LV_OPA_TRANSP;
-  d.radius = r + b;
-  d.border_width = b;
-  d.border_color = lv_obj_get_style_bg_color(lv_obj_get_screen(obj), LV_PART_MAIN);
-  d.border_opa = LV_OPA_COVER;
-  lv_area_t a = {{box.x1 - b, box.y1 - b, box.x2 + b, box.y2 + b}};
-  if (art->corners == LEFT) a.x2 += 2 * (r + b);
-  lv_draw_rect(layer, &d, &a);
-}}
-
-inline void attach(lv_obj_t *obj, const Art &art) {{
-  lv_obj_add_event_cb(obj, draw, LV_EVENT_DRAW_MAIN, const_cast<Art *>(&art));
-}}
-
-}}  // namespace tab5_art
-'''
-
-
-GENERATED = 'Generated by tools/lay_out_panes.py: edit tools/dashboard/vector.py, not this file.'

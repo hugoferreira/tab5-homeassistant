@@ -37,7 +37,7 @@ Every state is also a word or a number. Text meets 4.5:1 on its own fill.
 
 ## Illustrations
 
-Card art is in [`images/`](../images): `render.py` draws the heroes and icons from SVG, and `floorplan.py` traces the walls from `floorplan-source.jpg`. Both need `cairosvg` / OpenCV and Pillow. Heroes are stored as RGB565 without alpha (corners baked over the canvas colour); icons use an alpha channel. Hero art has transparent corners so it sits on either canvas; single-colour icons are white masks recoloured by the theme. The floor plan is built from LVGL objects (rooms, markers, presence badges) in the layout generator, using the room geometry from the design canvas.
+Card art is in [`images/`](../images): `render.py` draws the heroes and icons from SVG, and `floorplan.py` traces the walls from `floorplan-source.jpg`. Both need `cairosvg` / OpenCV and Pillow. Heroes and icons are RGB565 with an alpha channel: hero art has transparent corners so it sits on either canvas, and the other panes' heroes are drawn from the shapes in `tools/dashboard/vector.py`; single-colour icons are white masks recoloured by the theme. The floor plan is built from LVGL objects (rooms, markers, presence badges) in the layout generator, using the room geometry from the design canvas.
 
 ## Navigation
 

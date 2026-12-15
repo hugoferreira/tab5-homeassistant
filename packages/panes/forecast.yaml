@@ -43,15 +43,11 @@
         clickable: false
         scrollable: false
         align: LEFT_MID
-- obj:
-    id: art_forecast_hero
+- image:
     x: 48
     y: 100
-    width: 460
-    height: 520
-    styles: s_plain
-    clickable: false
-    scrollable: false
+    src: img_forecast_hero
+    id: art_forecast_hero
 - label:
     x: 84
     y: 130
