@@ -12,12 +12,25 @@ On festive days the [Home scene](home-scene.md) dresses up. Each festivity is a 
 | **Halloween** (31 October): a pumpkin sits by the door, lit and glowing at night. The windows glow orange, bats cross the night sky, and Yoshi wears a witch's hat. | <img src="festivities/day-halloween.png" alt="Halloween by day" width="200"> <img src="festivities/night-halloween.png" alt="Halloween at night" width="200"> |
 | **Bonfire Night** (5 November): after dark a bonfire flickers on the hill with a soft glow, under fireworks until 23:00. | <img src="festivities/night-bonfire.png" alt="Bonfire Night" width="200"> |
 | **Valentine's Day** (14 February): hearts in both windows. | <img src="festivities/day-valentine.png" alt="Valentine's Day" width="200"> |
+| **A birthday** (from `secrets.yaml`): Yoshi wears the party hat, three balloons are tied by the house, confetti lies on the grass, and a sign above the door shows the name and the age. | <img src="festivities/day-birthday.png" alt="A birthday" width="200"> |
+| **The wedding anniversary** (from `secrets.yaml`): Yoshi runs to and fro across the grass with a bouquet of roses in his mouth, petals drift down over the scene, and hearts show in both windows. At bedtime he still goes to bed. | <img src="festivities/day-anniversary.png" alt="The wedding anniversary" width="200"> |
 
-The pictures were captured from the panel with the `debug_festivity` and `debug_xmas` actions (see [Debugging](debugging.md)); the fireworks are random, so a capture shows only the bursts in the air at that moment.
+## The household's celebrations
+
+Birthdays and anniversaries are personal dates, so they are kept out of the repository, in `secrets.yaml` (ignored by git), as one line that the panel reads at boot:
+
+```yaml
+celebrations: "birthday 2020-03-14 Rex; anniversary 2015-09-05 Wedding"
+```
+
+Each entry is `birthday` or `anniversary`, the date, and a name; entries are separated by `;`, and an empty string means none. Each comes back every year on its day and month; the year gives the age on the birthday sign ("Rex 6"). A celebration wins over a festivity on the same day, and of two on one day the first listed wins. An entry the panel can't read is skipped with a warning in the log. `debug_festivity` takes a celebration's key, its name in lower case with `_` for anything else (`rex`), or `birthday` and `anniversary` alone, which name nobody: the sign then reads "Birthday".
+
+The pictures were captured from the panel with the `debug_festivity`, `debug_xmas` and `debug_bedtime` actions (see [Debugging](debugging.md)); the fireworks are random, so a capture shows only the bursts in the air at that moment.
 
 ## How they move
 
 - **Fireworks**: six burst slots. Each burst is one object whose twelve sparks are drawn by a draw callback for the burst's age: the ring grows, drops a little and fades over about 1.4 s. A new burst starts at a random spot in the sky, clear of the clock and the text.
+- **Petals and the run** (the anniversary) step together every 160 ms: eight petals drift down and to the left, fluttering, and one that reaches the grass starts again above the sky. Yoshi moves 20 hero units a step, about a quarter of a stride, so his feet keep pace with the ground, between x = 110 and 500, clear of the pond full screen, showing the next frame of a four-frame gallop that faces the way he runs; the frames are stepped with the run rather than by their own timer, so a step is one redraw. Any other pose (a door opening, an arrival, bedtime) puts him back by the door.
 - **Lanterns and bats** move a few pixels every 80 ms; lanterns that leave the top start again behind the hills, and bats cross from right to left at random heights.
 - **Bonfire and bats** flap and flicker with two-frame animations.
 - All of this moves only while Home or the screensaver is on screen, and holds still in sleep mode. The twinkle of the Christmas lights follows the same rule.
@@ -25,4 +38,4 @@ The pictures were captured from the panel with the `debug_festivity` and `debug_
 
 ## Yoshi's hats
 
-The party hat (New Year) and the witch's hat (Halloween) are small pictures placed on Yoshi's head for each pose, from the head positions in [`golden.py`](../tools/dashboard/golden.py); they tilt with the head and are darkened at night like Yoshi. The hat keeps its place through a pose's frames rather than following each small movement, and is left off when Yoshi lies belly up or circles.
+The party hat (New Year and birthdays) and the witch's hat (Halloween) are small pictures placed on Yoshi's head for each pose, from the head positions in [`golden.py`](../tools/dashboard/golden.py); they tilt with the head and are darkened at night like Yoshi. The hat keeps its place through a pose's frames rather than following each small movement, and is left off when Yoshi lies belly up, circles or runs.

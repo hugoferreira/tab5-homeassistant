@@ -69,7 +69,7 @@ When the crash happens too early to reach the log, a diagnostic build that delay
 ### The board
 
 - Without a battery the charger's status output blinks at about 2 Hz. Sampling it once a second aliases and can read steady; `tab5.yaml` reads it every 250 ms.
-- The debug pose (`debug_golden_pose`) lasts only until the next five-second refresh, which may put Yoshi back to bed after sunset.
+- The debug pose (`debug_golden_pose`) lasts only until the next five-second refresh, which may put Yoshi back to bed in his bed hours.
 
 ## Decisions
 
