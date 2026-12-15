@@ -357,19 +357,14 @@ def peeing(f):  # the near hind leg lifted towards the tree behind him, a stream
             c(-2.5, 19.5, 2.2, INK), p('M8 13.6 q1.5 1.2 3 0', INK, 1.2), p('M-1 24.5 Q2.5 26.5 6 24', INK, 1.2)]
 
 
-def watching(f):  # sitting facing out, following butterflies: the head turns and the eyes look left, up or right
-    turn, look = [(-12, -1.2), (0, 0), (12, 1.2)][f], [0, -1, 0][f]
-    tilt, eyes = turn[0], turn[1]
-    return [p('M38 54 C46 55 50 51 49 46', w=5),
-            e(19, 51, 7, 5.5, SHADE), e(41, 51, 7, 5.5, SHADE), e(30, 41, 11, 13),
-            *leg([(25.5, 40), (25.5, 50), (25.5, 54)], COAT, 6, (3.8, 2), 0),
-            *leg([(34.5, 40), (34.5, 50), (34.5, 54)], COAT, 6, (3.8, 2), 0),
-            e(30, 33, 6.5, 5, BELLY),
-            *rot(tilt, 30, 26, e(19.5, 22, 4.5, 8.5, SHADE, rot=10), e(40.5, 22, 4.5, 8.5, SHADE, rot=-10), c(30, 19, 10),
-                 e(30, 26 + look / 2, 5.6, 4.6, BELLY), c(30 + eyes, 24 + look / 2, 2.1, INK),
-                 p(f'M27 {29 + look / 2} Q30 {31 + look / 2} 33 {29 + look / 2}', INK, 1.1),
-                 c(25.5 + eyes, 17 + look, 1.7, INK), c(34.5 + eyes, 17 + look, 1.7, INK),
-                 c(25.9 + eyes, 16.5 + look, 0.5, WHITE), c(34.9 + eyes, 16.5 + look, 0.5, WHITE))]
+def watching(f):  # sitting by the door, the head turned out to follow butterflies: looking left, up, or right
+    dx, up, tilt = [(-2.2, 0, -8), (0, -1.2, 0), (2.2, 0, 10)][f]
+    return [*sitting_body(-10),
+            *rot(tilt, 20, 22, e(11, 17, 4.3, 9, SHADE, rot=14), c(20, 13, 10), e(30.5, 17.5, 4.1, 8.8, SHADE, rot=-18),
+                 e(20 + dx, 20 + up / 2, 6.2, 5.2), c(20 + dx, 18 + up / 2, 2.2, INK),
+                 p(f'M17 {23.5 + up / 2} Q{20 + dx} {25.5 + up / 2} 23 {23.5 + up / 2}', INK, 1.1),
+                 c(16.2 + dx, 11.5 + up, 1.6, INK), c(23.8 + dx, 11.5 + up, 1.6, INK),
+                 c(16.6 + dx, 11 + up, 0.5, WHITE), c(24.2 + dx, 11 + up, 0.5, WHITE))]
 
 
 # pose: (draw, frames, playback order, ms per step). Stylised, so slow: about half a second a step. Yoshi faces left;
@@ -422,7 +417,7 @@ HAT = {'awake': (19, 4.5, 12), 'asleep': (12, 35, -8), 'alert': (17, 3.5, -8), '
        'happy': (13, 6.2, 10), 'sniffing': (9, 32.5, -30), 'stretch': (10, 31, -14), 'bellyup': None,
        'sprawl': (5, 38.5, -50), 'circling': None, 'running': None, 'running_ball': None, 'running_kong': None,
        'running_tongue': None, 'walking': None, 'sniff_pine': (51, 32.5, 30), 'peeing': (13, 7.2, 10),
-       'sniff_pond': (51, 32.5, 30), 'watching': (30, 9, 0)}
+       'sniff_pond': (51, 32.5, 30), 'watching': (20, 3.5, 0)}
 HAT.update({name + BACK: HAT[name] and (60 - HAT[name][0], HAT[name][1], -HAT[name][2]) for name in FACING})
 
 
