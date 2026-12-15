@@ -10,7 +10,7 @@ The sheet is `make calibration-swatches`; the panel's list is packages/calibrati
 
 The correction (CORRECTION) comes from the neutral ramp alone, one curve per channel in linear light: on the
 2026-12-15 matches it halved the error on the held-out palette patches, while a 3x3 channel mix fitted to the
-primaries made it worse (docs/colour-calibration.md)."""
+primaries made it worse (docs/colour-calibration.md). calibration/first-pass.json keeps the first session."""
 import json
 from pathlib import Path
 
@@ -67,9 +67,13 @@ def correction(path=MATCHES):
     neutrals = [m for m in (matches.get(pid) for pid, _, _ in NEUTRALS) if m]
     if len(neutrals) < len(NEUTRALS):
         return None
+    # The backlight sets the brightness; the tables set only balance and curve, so the brightest channel of the
+    # white match runs at full.
+    white = next(m for m in neutrals if m['srgb'].upper() == '#FFFFFF')
+    scale = max(step / top for step, top in zip(white['steps'], MAX))
     tables = []
     for c, top in enumerate(MAX):
-        points = sorted((linear(rgb(m['srgb'])[c]), m['steps'][c] / top) for m in neutrals)
+        points = sorted((linear(rgb(m['srgb'])[c]), min(1.0, m['steps'][c] / top / scale)) for m in neutrals)
         xs, ys = [0.0] + [x for x, _ in points], [0.0] + [y for _, y in points]
         for i in range(1, len(ys)):  # a match that dips below a darker one is noise in the eye, not the panel
             ys[i] = max(ys[i], ys[i - 1])
