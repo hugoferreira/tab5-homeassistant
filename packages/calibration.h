@@ -1,6 +1,8 @@
 // Colour calibration mode: one patch full screen, three sliders for what the display actually sends (in its RGB565
 // steps), matched by eye against the swatch with the same ID on a colour-managed screen. A tap on the colour hides
-// the controls. Save reports the match through on_save and moves to the next patch.
+// the controls. Save keeps the match on the device (store, restored across restarts), reports it through on_save
+// and moves to the next patch. Each patch opens at its last match: saved on the device, else the one in the
+// repository's calibration files, else the uncorrected colour.
 //
 // The patch list is calibration-patches.h, generated from tools/dashboard/calibration.py with the swatch sheet.
 #pragma once
@@ -24,6 +26,10 @@ inline Steps nearest(uint32_t srgb) {
   return {(r * 31 + 127) / 255, (g * 63 + 127) / 255, (b * 31 + 127) / 255};
 }
 
+inline Steps unpack(uint32_t v) { return {int(v & 0xFF), int((v >> 8) & 0xFF), int((v >> 16) & 0xFF)}; }
+inline uint32_t pack(const Steps &st) { return uint32_t(st.r) | uint32_t(st.g) << 8 | uint32_t(st.b) << 16; }
+inline constexpr uint32_t STORED = 1u << 24;  // marks a store entry in use
+
 // The 8-bit colour that LVGL turns back into exactly these steps.
 inline lv_color_t colour(const Steps &s) {
   return lv_color_make((s.r << 3) | (s.r >> 2), (s.g << 2) | (s.g >> 4), (s.b << 3) | (s.b >> 2));
@@ -33,7 +39,8 @@ struct State {
   bool bound{false};
   int index{0};
   Steps steps[PATCH_COUNT];
-  bool saved[PATCH_COUNT]{};
+  bool saved[PATCH_COUNT]{};  // saved on the device (this session or before)
+  uint32_t *store{nullptr};   // PATCH_COUNT entries kept across restarts: pack(steps) | STORED, or 0
   lv_obj_t *root{nullptr}, *controls{nullptr}, *title{nullptr}, *progress{nullptr};
   lv_obj_t *sliders[3]{}, *values[3]{};
   std::function<void(const Patch &, const Steps &)> on_save;
@@ -88,6 +95,7 @@ inline void save() {
   const Patch &p = PATCHES[s.index];
   const Steps &st = s.steps[s.index];
   s.saved[s.index] = true;
+  if (s.store != nullptr) s.store[s.index] = pack(st) | STORED;
   ESP_LOGI("calibration", "Match %s #%06X: r%d g%d b%d", p.id, (unsigned) p.srgb, st.r, st.g, st.b);
   if (s.on_save) s.on_save(p, st);
   go(s.index + 1);
@@ -117,9 +125,14 @@ inline lv_obj_t *label(lv_obj_t *parent, const lv_font_t *font) {
 }
 
 // Builds the screen, hidden, on LVGL's top layer. on_exit runs when Exit is pressed.
-inline void bind(const lv_font_t *font, std::function<void(const Patch &, const Steps &)> on_save,
+inline void bind(const lv_font_t *font, uint32_t *store, std::function<void(const Patch &, const Steps &)> on_save,
                  std::function<void()> on_exit) {
-  for (int i = 0; i < PATCH_COUNT; i++) s.steps[i] = nearest(PATCHES[i].srgb);
+  s.store = store;
+  for (int i = 0; i < PATCH_COUNT; i++) {
+    s.saved[i] = store != nullptr && (store[i] & STORED) != 0;
+    s.steps[i] = s.saved[i] ? unpack(store[i]) : PATCHES[i].matched >= 0 ? unpack(PATCHES[i].matched)
+                                                                          : nearest(PATCHES[i].srgb);
+  }
   s.on_save = std::move(on_save);
   s.on_exit = std::move(on_exit);
   lv_obj_t *root = s.root = lv_obj_create(lv_layer_top());

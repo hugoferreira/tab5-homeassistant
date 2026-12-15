@@ -7,35 +7,36 @@ namespace tab5_calibration {
 
 struct Patch {
   const char *id, *name;
-  uint32_t srgb;  // 0xRRGGBB
+  uint32_t srgb;     // 0xRRGGBB
+  int32_t matched;   // the last match in calibration/*.json, r | g << 8 | b << 16; -1: none
 };
 
 inline constexpr Patch PATCHES[] = {
-    {"N0", "White", 0xFFFFFF},
-    {"N1", "Grey 224", 0xE0E0E0},
-    {"N2", "Grey 192", 0xC0C0C0},
-    {"N3", "Grey 160", 0xA0A0A0},
-    {"N4", "Grey 128", 0x808080},
-    {"N5", "Grey 96", 0x606060},
-    {"N6", "Grey 64", 0x404040},
-    {"N7", "Grey 32", 0x202020},
-    {"P1", "Red", 0xFF0000},
-    {"P2", "Green", 0x00FF00},
-    {"P3", "Blue", 0x0000FF},
-    {"P4", "Cyan", 0x00FFFF},
-    {"P5", "Magenta", 0xFF00FF},
-    {"P6", "Yellow", 0xFFFF00},
-    {"P7", "Half red", 0x800000},
-    {"P8", "Half green", 0x008000},
-    {"P9", "Half blue", 0x000080},
-    {"T1", "Canvas", 0xF1EFE6},
-    {"T2", "Accent", 0x22523D},
-    {"T3", "Ink", 0x1C2B25},
-    {"T4", "Rain", 0x3E7CB1},
-    {"T5", "Open", 0xB4552D},
-    {"T6", "Gold", 0xF0C75E},
-    {"T7", "Sky", 0xAFC4D8},
-    {"T8", "Dark canvas", 0x111714}
+    {"N0", "White", 0xFFFFFF, 0x162E1C},
+    {"N1", "Grey 224", 0xE0E0E0, 0x142B1A},
+    {"N2", "Grey 192", 0xC0C0C0, 0x102215},
+    {"N3", "Grey 160", 0xA0A0A0, 0x0F1F13},
+    {"N4", "Grey 128", 0x808080, 0x0A150D},
+    {"N5", "Grey 96", 0x606060, 0x070F09},
+    {"N6", "Grey 64", 0x404040, 0x050A06},
+    {"N7", "Grey 32", 0x202020, 0x010302},
+    {"P1", "Red", 0xFF0000, 0x00001C},
+    {"P2", "Green", 0x00FF00, 0x002D00},
+    {"P3", "Blue", 0x0000FF, 0x160000},
+    {"P4", "Cyan", 0x00FFFF, 0x152D00},
+    {"P5", "Magenta", 0xFF00FF, 0x16001C},
+    {"P6", "Yellow", 0xFFFF00, 0x002A19},
+    {"P7", "Half red", 0x800000, 0x00000E},
+    {"P8", "Half green", 0x008000, 0x001503},
+    {"P9", "Half blue", 0x000080, 0x090000},
+    {"T1", "Canvas", 0xF1EFE6, 0x122818},
+    {"T2", "Accent", 0x22523D, 0x050D04},
+    {"T3", "Ink", 0x1C2B25, 0x020602},
+    {"T4", "Rain", 0x3E7CB1, 0x121808},
+    {"T5", "Open", 0xB4552D, 0x030F15},
+    {"T6", "Gold", 0xF0C75E, 0x08251D},
+    {"T7", "Sky", 0xAFC4D8, 0x142513},
+    {"T8", "Dark canvas", 0x111714, 0x000300}
 };
 inline constexpr int PATCH_COUNT = 25;
 

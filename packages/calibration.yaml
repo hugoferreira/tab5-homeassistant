@@ -9,13 +9,20 @@
 esphome:
   includes: [calibration-patches.h, calibration.h]
 
+# Every saved match, kept across restarts so a patch reopens where it was left (calibration.h: pack | STORED).
+globals:
+  - id: calibration_saved
+    type: std::array<uint32_t, tab5_calibration::PATCH_COUNT>
+    restore_value: true
+    initial_value: '{}'
+
 script:
   # Run once at boot, after the panes are bound (home-assistant.yaml).
   - id: bind_calibration
     then:
       - lambda: |-
           tab5_calibration::bind(
-              lv_obj_get_style_text_font(id(backlight_active_value), LV_PART_MAIN),
+              lv_obj_get_style_text_font(id(backlight_active_value), LV_PART_MAIN), id(calibration_saved).data(),
               [](const tab5_calibration::Patch &p, const tab5_calibration::Steps &st) {
                 id(calibration_match).publish_state(str_sprintf("%s;#%06X;%d,%d,%d", p.id, (unsigned) p.srgb,
                                                                 st.r, st.g, st.b));
