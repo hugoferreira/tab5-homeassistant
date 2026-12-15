@@ -269,13 +269,15 @@ journeys:
   lines:
     - {key: district, name: District, colour: 0x007D32}
   people:
-    # `transit`: one row per route, TfL's fastest trip through `via` (a stop's NaPTAN ID), at most 3.
+    # `transit`: the `routes` quickest different ways (by the lines they ride), from TfL's fastest trips and its
+    # fastest through each `via` stop (a NaPTAN ID), which bring in ways TfL alone would leave out.
     - key: mafalda
       name: Mafalda
       transit:
-        - {name: via Mansion House, via: 940GZZLUMSH}
-        - {name: via Liverpool St, via: 910GLIVST}
-        - {name: via Bank, via: 940GZZLUBNK}
+        routes: 3
+        via:
+          - 940GZZLUWHM  # West Ham: the DLR and the District
+          - 910GLIVST    # Liverpool Street: the Elizabeth line
     # `drive`: one row, a block per stretch of road, timed by Waze now and as usual. Each stretch but the last
     # ends `at` [latitude, longitude], a point on the road where the next begins; the first starts at home and the
     # last ends at work.

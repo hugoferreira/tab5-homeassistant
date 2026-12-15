@@ -133,9 +133,9 @@ def journey_env():
     return e
 
 
-@pytest.mark.parametrize('direction, drop', [('W', ()), ('H', ()), ('W', ('mafalda_1', 'hugo_3_now')),
-                                             ('H', ('hugo_0_usual',))])
-def test_journeys_snapshot_matches_the_python_feed(journey_automations, direction, drop):
+@pytest.mark.parametrize('direction, drop, rows', [('W', (), 4), ('H', (), 4), ('W', ('mafalda_trips', 'hugo_3_now'), 2),
+                                                   ('H', ('hugo_0_usual', 'mafalda_via_0'), 4)])
+def test_journeys_snapshot_matches_the_python_feed(journey_automations, direction, drop, rows):
     """Each automation's template, rendered with stand-ins for Home Assistant's time functions, gives the arrays
     journey_feed.snapshot gives its people for the same replies, with some of them missing."""
     capture = json.loads((ROOT / 'tests' / 'fixtures' / 'journeys.json').read_text())
@@ -150,7 +150,7 @@ def test_journeys_snapshot_matches_the_python_feed(journey_automations, directio
         assert arrays(rendered) == journey_feed.snapshot(journeys.JOURNEYS, replies, now, directions, who)
         assert {o['person'] for o in rendered['options']} <= set(who)
         options += len(rendered['options'])
-    assert options == len(journeys.PEOPLE[0]['transit']) + 1 - ('hugo_3_now' in drop) - ('mafalda_1' in drop)
+    assert options == rows
 
 
 def test_journeys_snapshot_is_invalid_when_nothing_answered(journey_automations):
@@ -182,8 +182,8 @@ def test_journeys_alert_only_on_trouble_and_the_worst(journey_automations, statu
     who, variables = sent(automation)
     expected = journey_feed.snapshot(journeys.JOURNEYS, replies, now, directions, who)
     assert arrays(convert(variables, replies, directions, now)) == expected
-    first = journey_feed.transit(journey_feed.sources(journeys.JOURNEYS)[route], content, 'W', now.timestamp(),
-                                 {x['key']: x['name'] for x in journeys.JOURNEYS['all_lines']})
+    first = journey_feed.transit(3, [content], 'W', now.timestamp(),
+                                 {x['key']: x['name'] for x in journeys.JOURNEYS['all_lines']})[0]
     assert first['alert'] == (1 if note else 0)
     assert note is None or first['note'].endswith(': ' + note)
 
@@ -270,3 +270,24 @@ def test_transit_asks_again_only_when_its_own_card_turns(journey_automations):
         trigger = dict(id='turned', from_state=state(' '.join(before)), to_state=state(' '.join(after)))
         assert env().from_string(template).render(trigger=trigger).strip() == str(asks)
     assert env().from_string(template).render(trigger=dict(id='poll')).strip() == 'True'
+
+
+def test_transit_rows_are_the_quickest_different_ways(journey_automations):
+    """All of a person's searches pooled: the soonest trip of each way (the lines it rides), soonest first, at most
+    `routes` of them; a later trip the same way and a slower fourth way are left out."""
+    capture = json.loads((ROOT / 'tests' / 'fixtures' / 'journeys.json').read_text())
+    now = datetime.fromisoformat(capture['now'])
+    replies = capture['replies']
+    contents = [replies[k]['content'] for k in ('mafalda_trips', 'mafalda_via_0', 'mafalda_via_1')]
+    names = {x['key']: x['name'] for x in journeys.JOURNEYS['all_lines']}
+    rows = journey_feed.transit(3, contents, 'W', now.timestamp(), names)
+    assert [r['name'] for r in rows] == ['DLR + District', 'Central', 'DLR + Central']
+    assert rows[1]['alert'] == 1 and rows[1]['note'] == 'Central: minor delays'
+    assert rows[0]['note'].startswith('08:') and ' from ' in rows[0]['note']
+    four = journey_feed.transit(3 + 1, contents, 'W', now.timestamp(), names)
+    assert [r['name'] for r in four][3:] == ['Elizabeth']
+    directions = {p['key']: 'W' for p in journeys.PEOPLE}
+    automation = next(a for a in journey_automations if 'mafalda' in sent(a)[0])
+    who, variables = sent(automation)
+    assert arrays(convert(variables, replies, directions, now)) == \
+        journey_feed.snapshot(journeys.JOURNEYS, replies, now, directions, who)

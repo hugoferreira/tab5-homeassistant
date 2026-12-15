@@ -21,10 +21,10 @@
     {%- if times.list -%}{{ times.list | min }}{%- endif -%}
   {%- endif -%}
 {%- endmacro -%}
-{#- A segment onto t.segs: waits and changes next to each other make one gap. -#}
+{#- A segment onto t.segs: waits next to each other make one gap, walks one walk. -#}
 {%- macro add(t, kind, mins, label='') -%}
   {%- if mins > 0 -%}
-    {%- if kind == 'gap' and t.segs and t.segs[-1].kind == 'gap' -%}
+    {%- if kind in ['gap', 'walk'] and t.segs and t.segs[-1].kind == kind -%}
       {%- set t.segs = t.segs[:-1] + [dict(t.segs[-1], mins=t.segs[-1].mins + mins)] -%}
     {%- else -%}
       {%- set t.segs = t.segs + [dict(kind=kind, mins=mins, label=label, usual=0)] -%}
@@ -65,92 +65,113 @@
       {%- set out.segments = out.segments + d.segs -%}
     {%- endif -%}
   {%- endif -%}
+  {#- Every trip of the person's searches, and the trouble on their lines (journey_feed.transit). -#}
+  {%- set found = namespace(list=[], routes=0) -%}
+  {%- set statuses = namespace(map={}) -%}
   {%- for key, source in feed_plan.items() if source.kind == 'transit' and source.person == person.key -%}
+    {%- set found.routes = source.routes -%}
     {%- set reply = replies.get(key) -%}
     {%- set content = reply.get('content') if reply is mapping and reply.get('status') == 200 else none -%}
     {%- set trips = content.get('journeys') if content is mapping else none -%}
-    {%- set best = namespace(at=none, legs=[]) -%}
     {%- for trip in (trips if trips is list else []) if trip is mapping -%}
       {%- set arrive = stamp(trip.get('arrivalDateTime')) | float(none) -%}
-      {%- if trip.get('legs') is list and trip.legs and arrive is not none and (best.at is none or arrive < best.at) -%}
-        {%- set best.at = arrive -%}
-        {%- set best.legs = trip.legs | select('mapping') | list -%}
+      {%- if trip.get('legs') is list and trip.legs and arrive is not none -%}
+        {%- set found.list = found.list + [dict(at=arrive, legs=trip.legs | select('mapping') | list)] -%}
       {%- endif -%}
     {%- endfor -%}
-    {%- if best.at is not none -%}
-      {%- set statuses = namespace(map={}) -%}
-      {%- for line in content.get('lines') or [] if line is mapping -%}
-        {%- set worst = namespace(severity=none, text='') -%}
-        {%- for status in (line.lineStatuses if line.get('lineStatuses') is list else [])
-              if status is mapping and status.get('statusSeverity') is integer and status.statusSeverity not in fine_service -%}
-          {%- if worst.severity is none or status.statusSeverity < worst.severity -%}
-            {%- set worst.severity = status.statusSeverity -%}
-            {%- set worst.text = status.get('statusSeverityDescription', '') | string | lower -%}
-          {%- endif -%}
-        {%- endfor -%}
-        {%- if worst.severity is not none -%}
-          {%- set statuses.map = dict(statuses.map, **{line.get('id') | string: worst.text}) -%}
+    {%- for line in (content.get('lines') or [] if content is mapping else []) if line is mapping -%}
+      {%- set worst = namespace(severity=none, text='') -%}
+      {%- for status in (line.lineStatuses if line.get('lineStatuses') is list else [])
+            if status is mapping and status.get('statusSeverity') is integer and status.statusSeverity not in fine_service -%}
+        {%- if worst.severity is none or status.statusSeverity < worst.severity -%}
+          {%- set worst.severity = status.statusSeverity -%}
+          {%- set worst.text = status.get('statusSeverityDescription', '') | string | lower -%}
         {%- endif -%}
       {%- endfor -%}
-      {%- set rides = namespace(list=[]) -%}
-      {%- for leg in best.legs -%}
-        {%- if (leg.get('mode') or {}).get('id') != 'walking' -%}
-          {%- set rides.list = rides.list + [loop.index0] -%}
-        {%- endif -%}
-      {%- endfor -%}
-      {%- set t = namespace(segs=[], at=snapshot_time, names=[], alert='', first_walk=0, last_walk=0) -%}
-      {%- for leg in best.legs -%}
-        {%- set i = loop.index0 -%}
-        {%- set duration = leg.get('duration') if leg.get('duration') is integer and leg.get('duration') is not boolean else 0 -%}
-        {%- if i not in rides.list -%}
-          {%- set outside = not rides.list or i < rides.list[0] or i > rides.list[-1] -%}
-          {{- add(t, 'walk' if outside else 'gap', duration) -}}
-          {%- if rides.list and i < rides.list[0] -%}{%- set t.first_walk = t.first_walk + duration -%}{%- endif -%}
-          {%- if rides.list and i > rides.list[-1] -%}{%- set t.last_walk = t.last_walk + duration -%}{%- endif -%}
-          {%- set t.at = t.at + duration * 60 -%}
-        {%- else -%}
-          {%- set depart = stamp(leg.get('departureTime')) | float(none) -%}
-          {%- set arrive = stamp(leg.get('arrivalTime')) | float(none) -%}
-          {%- if depart is not none and depart > t.at -%}
-            {{- add(t, 'gap', ((depart - t.at + 30) // 60) | int) -}}
-            {%- set t.at = depart -%}
-          {%- endif -%}
-          {%- set ride = ((arrive - depart + 30) // 60) | int if depart is not none and arrive is not none and arrive > depart else duration -%}
-          {%- set options = leg.get('routeOptions') or [{}] -%}
-          {%- set option = options[0] if options[0] is mapping else {} -%}
-          {%- set ident = option.get('lineIdentifier') if option.get('lineIdentifier') is mapping else {} -%}
-          {%- set line_key = ident.get('id') or (leg.get('mode') or {}).get('id') or '' -%}
-          {%- set name = line_names.get(line_key) or ident.get('name') or option.get('name') or line_key -%}
-          {{- add(t, 'ride', ride, line_key) -}}
-          {%- set t.at = t.at + ride * 60 -%}
-          {%- if name not in t.names -%}{%- set t.names = t.names + [name] -%}{%- endif -%}
-          {%- if line_key in statuses.map and not t.alert -%}
-            {%- set t.alert = name ~ ': ' ~ statuses.map[line_key] -%}
-          {%- endif -%}
-        {%- endif -%}
-      {%- endfor -%}
-      {%- if t.segs -%}
-        {%- set c = namespace(changes=[], parts=[]) -%}
-        {%- for i in rides.list[:-1] -%}
-          {%- set stop = place(best.legs[i].get('arrivalPoint')) -%}
-          {%- if stop and stop not in c.changes -%}{%- set c.changes = c.changes + [stop] -%}{%- endif -%}
-        {%- endfor -%}
-        {%- if direction == 'H' and t.first_walk -%}
-          {%- set c.parts = c.parts + [t.first_walk ~ ' min walk to ' ~ place(best.legs[rides.list[0]].get('departurePoint'))] -%}
-        {%- endif -%}
-        {%- if c.changes -%}
-          {%- set c.parts = c.parts + ['change at ' ~ listed(c.changes)] -%}
-        {%- endif -%}
-        {%- if direction == 'W' and t.last_walk -%}
-          {%- set c.parts = c.parts + [t.last_walk ~ ' min walk from ' ~ place(best.legs[rides.list[-1]].get('arrivalPoint'))] -%}
-        {%- endif -%}
-        {%- set caption = c.parts | join(' · ') -%}
-        {%- set out.options = out.options + [dict(person=person.key, dir=direction, name=source.name,
-              note=t.alert or t.names | join(' · '), alert=1 if t.alert else 0,
-              caption=caption[:1] | upper ~ caption[1:], segs=t.segs | count)] -%}
-        {%- set out.segments = out.segments + t.segs -%}
+      {%- if worst.severity is not none -%}
+        {%- set statuses.map = dict(statuses.map, **{line.get('id') | string: worst.text}) -%}
       {%- endif -%}
-    {%- endif -%}
+    {%- endfor -%}
   {%- endfor -%}
+    {#- The soonest arrival of each different way (the lines ridden, in order), soonest first (journey_feed.transit). -#}
+    {%- set picked = namespace(ways=[], rows=0) -%}
+    {%- for trip in found.list | sort(attribute='at') if picked.rows < found.routes -%}
+      {%- set rode = namespace(lines=[]) -%}
+      {%- for leg in trip.legs if (leg.get('mode') if leg.get('mode') is mapping else {}).get('id') != 'walking' -%}
+        {%- set options = leg.get('routeOptions') -%}
+        {%- set option = options[0] if options is list and options and options[0] is mapping else {} -%}
+        {%- set ident = option.get('lineIdentifier') -%}
+        {%- set rode.lines = rode.lines + [(ident.get('id') or '') if ident is mapping else ''] -%}
+      {%- endfor -%}
+      {%- if rode.lines not in picked.ways -%}
+        {%- set picked.ways = picked.ways + [rode.lines] -%}
+        {%- set rides = namespace(list=[]) -%}
+        {%- for leg in trip.legs -%}
+          {%- if (leg.get('mode') or {}).get('id') != 'walking' -%}
+            {%- set rides.list = rides.list + [loop.index0] -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {%- set t = namespace(segs=[], at=snapshot_time, names=[], alert='', first_walk=0, last_walk=0) -%}
+        {%- for leg in trip.legs -%}
+          {%- set i = loop.index0 -%}
+          {%- set duration = leg.get('duration') if leg.get('duration') is integer and leg.get('duration') is not boolean else 0 -%}
+          {%- if i not in rides.list -%}
+            {%- set outside = not rides.list or i < rides.list[0] or i > rides.list[-1] -%}
+            {{- add(t, 'walk' if outside else 'gap', duration) -}}
+            {%- if rides.list and i < rides.list[0] -%}{%- set t.first_walk = t.first_walk + duration -%}{%- endif -%}
+            {%- if rides.list and i > rides.list[-1] -%}{%- set t.last_walk = t.last_walk + duration -%}{%- endif -%}
+            {%- set t.at = t.at + duration * 60 -%}
+          {%- else -%}
+            {%- set depart = stamp(leg.get('departureTime')) | float(none) -%}
+            {%- set arrive = stamp(leg.get('arrivalTime')) | float(none) -%}
+            {%- if depart is not none and depart > t.at -%}
+              {{- add(t, 'gap', ((depart - t.at + 30) // 60) | int) -}}
+              {%- set t.at = depart -%}
+            {%- endif -%}
+            {%- set ride = ((arrive - depart + 30) // 60) | int if depart is not none and arrive is not none and arrive > depart else duration -%}
+            {%- set options = leg.get('routeOptions') or [{}] -%}
+            {%- set option = options[0] if options[0] is mapping else {} -%}
+            {%- set ident = option.get('lineIdentifier') if option.get('lineIdentifier') is mapping else {} -%}
+            {%- set line_key = ident.get('id') or (leg.get('mode') or {}).get('id') or '' -%}
+            {%- set name = line_names.get(line_key) or ident.get('name') or option.get('name') or line_key -%}
+            {{- add(t, 'ride', ride, line_key) -}}
+            {%- set t.at = t.at + ride * 60 -%}
+            {%- if name not in t.names -%}{%- set t.names = t.names + [name] -%}{%- endif -%}
+            {%- if line_key in statuses.map and not t.alert -%}
+              {%- set t.alert = name ~ ': ' ~ statuses.map[line_key] -%}
+            {%- endif -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {%- if t.segs -%}
+          {%- set c = namespace(changes=[], parts=[], leaves='') -%}
+          {%- for i in rides.list[:-1] -%}
+            {%- set stop = place(trip.legs[i].get('arrivalPoint')) -%}
+            {%- if stop and stop not in c.changes -%}{%- set c.changes = c.changes + [stop] -%}{%- endif -%}
+          {%- endfor -%}
+          {%- if direction == 'H' and t.first_walk -%}
+            {%- set c.parts = c.parts + [t.first_walk ~ ' min walk to ' ~ place(trip.legs[rides.list[0]].get('departurePoint'))] -%}
+          {%- endif -%}
+          {%- if c.changes -%}
+            {%- set c.parts = c.parts + ['change at ' ~ listed(c.changes)] -%}
+          {%- endif -%}
+          {%- if direction == 'W' and t.last_walk -%}
+            {%- set c.parts = c.parts + [t.last_walk ~ ' min walk from ' ~ place(trip.legs[rides.list[-1]].get('arrivalPoint'))] -%}
+          {%- endif -%}
+          {%- if rides.list -%}
+            {%- set first = trip.legs[rides.list[0]] -%}
+            {%- set when = first.get('departureTime') -%}
+            {%- set stop = place(first.get('departurePoint')) -%}
+            {%- set c.leaves = (((when[11:16] ~ ' ') if when is string and when | length >= 16 else '')
+                                ~ ('from ' ~ stop if stop else '')) | trim -%}
+          {%- endif -%}
+          {%- set caption = c.parts | join(' · ') -%}
+          {%- set out.options = out.options + [dict(person=person.key, dir=direction,
+                name=t.names | join(' + ') if t.names else 'Walk', note=t.alert or c.leaves, alert=1 if t.alert else 0,
+                caption=caption[:1] | upper ~ caption[1:], segs=t.segs | count)] -%}
+          {%- set out.segments = out.segments + t.segs -%}
+          {%- set picked.rows = picked.rows + 1 -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
 {%- endfor -%}
 {{ {'valid': out.valid, 'options': out.options, 'segments': out.segments} }}

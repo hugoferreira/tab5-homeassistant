@@ -6,7 +6,421 @@
   "hugo": "W"
  },
  "replies": {
-  "mafalda_0": {
+  "mafalda_trips": {
+   "status": 200,
+   "content": {
+    "journeys": [
+     {
+      "startDateTime": "2026-12-15T08:12:00",
+      "arrivalDateTime": "2026-12-15T08:46:00",
+      "duration": 0,
+      "legs": [
+       {
+        "duration": 3,
+        "departureTime": "2026-12-15T08:12:00",
+        "arrivalTime": "2026-12-15T08:15:00",
+        "departurePoint": {
+         "commonName": "Home"
+        },
+        "arrivalPoint": {
+         "commonName": "Stratford International DLR Station"
+        },
+        "mode": {
+         "id": "walking",
+         "name": "walking"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "walking to Stratford International DLR Station"
+        },
+        "routeOptions": [
+         {
+          "name": ""
+         }
+        ]
+       },
+       {
+        "duration": 2,
+        "departureTime": "2026-12-15T08:17:00",
+        "arrivalTime": "2026-12-15T08:19:00",
+        "departurePoint": {
+         "commonName": "Stratford International DLR Station"
+        },
+        "arrivalPoint": {
+         "commonName": "Stratford DLR Station"
+        },
+        "mode": {
+         "id": "walking",
+         "name": "walking"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "Walk to Stratford"
+        }
+       },
+       {
+        "duration": 3,
+        "departureTime": "2026-12-15T08:19:00",
+        "arrivalTime": "2026-12-15T08:22:00",
+        "departurePoint": {
+         "commonName": "Stratford DLR Station"
+        },
+        "arrivalPoint": {
+         "commonName": "Stratford Underground Station"
+        },
+        "mode": {
+         "id": "walking",
+         "name": "walking"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "walking to Stratford Underground Station"
+        },
+        "routeOptions": [
+         {
+          "name": ""
+         }
+        ]
+       },
+       {
+        "duration": 19,
+        "departureTime": "2026-12-15T08:22:00",
+        "arrivalTime": "2026-12-15T08:41:00",
+        "departurePoint": {
+         "commonName": "Stratford Underground Station"
+        },
+        "arrivalPoint": {
+         "commonName": "Bank Underground Station"
+        },
+        "mode": {
+         "id": "tube",
+         "name": "tube"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "tube to Bank Underground Station"
+        },
+        "routeOptions": [
+         {
+          "name": "Central",
+          "lineIdentifier": {
+           "id": "central",
+           "name": "Central"
+          }
+         }
+        ]
+       },
+       {
+        "duration": 5,
+        "departureTime": "2026-12-15T08:41:00",
+        "arrivalTime": "2026-12-15T08:46:00",
+        "departurePoint": {
+         "commonName": "Bank Underground Station"
+        },
+        "arrivalPoint": {
+         "commonName": "Work"
+        },
+        "mode": {
+         "id": "walking",
+         "name": "walking"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "walking to Work"
+        },
+        "routeOptions": [
+         {
+          "name": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "startDateTime": "2026-12-15T08:12:00",
+      "arrivalDateTime": "2026-12-15T08:46:00",
+      "duration": 0,
+      "legs": [
+       {
+        "duration": 3,
+        "departureTime": "2026-12-15T08:12:00",
+        "arrivalTime": "2026-12-15T08:15:00",
+        "departurePoint": {
+         "commonName": "Home"
+        },
+        "arrivalPoint": {
+         "commonName": "Stratford International DLR Station"
+        },
+        "mode": {
+         "id": "walking",
+         "name": "walking"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "walking to Stratford International DLR Station"
+        },
+        "routeOptions": [
+         {
+          "name": ""
+         }
+        ]
+       },
+       {
+        "duration": 2,
+        "departureTime": "2026-12-15T08:17:00",
+        "arrivalTime": "2026-12-15T08:19:00",
+        "departurePoint": {
+         "commonName": "Stratford International DLR Station"
+        },
+        "arrivalPoint": {
+         "commonName": "Stratford DLR Station"
+        },
+        "mode": {
+         "id": "dlr",
+         "name": "dlr"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "dlr to Stratford DLR Station"
+        },
+        "routeOptions": [
+         {
+          "name": "DLR",
+          "lineIdentifier": {
+           "id": "dlr",
+           "name": "DLR"
+          }
+         }
+        ]
+       },
+       {
+        "duration": 3,
+        "departureTime": "2026-12-15T08:19:00",
+        "arrivalTime": "2026-12-15T08:22:00",
+        "departurePoint": {
+         "commonName": "Stratford DLR Station"
+        },
+        "arrivalPoint": {
+         "commonName": "Stratford Underground Station"
+        },
+        "mode": {
+         "id": "walking",
+         "name": "walking"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "walking to Stratford Underground Station"
+        },
+        "routeOptions": [
+         {
+          "name": ""
+         }
+        ]
+       },
+       {
+        "duration": 19,
+        "departureTime": "2026-12-15T08:22:00",
+        "arrivalTime": "2026-12-15T08:41:00",
+        "departurePoint": {
+         "commonName": "Stratford Underground Station"
+        },
+        "arrivalPoint": {
+         "commonName": "Bank Underground Station"
+        },
+        "mode": {
+         "id": "tube",
+         "name": "tube"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "tube to Bank Underground Station"
+        },
+        "routeOptions": [
+         {
+          "name": "Central",
+          "lineIdentifier": {
+           "id": "central",
+           "name": "Central"
+          }
+         }
+        ]
+       },
+       {
+        "duration": 5,
+        "departureTime": "2026-12-15T08:41:00",
+        "arrivalTime": "2026-12-15T08:46:00",
+        "departurePoint": {
+         "commonName": "Bank Underground Station"
+        },
+        "arrivalPoint": {
+         "commonName": "Work"
+        },
+        "mode": {
+         "id": "walking",
+         "name": "walking"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "walking to Work"
+        },
+        "routeOptions": [
+         {
+          "name": ""
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "startDateTime": "2026-12-15T08:20:00",
+      "arrivalDateTime": "2026-12-15T08:54:00",
+      "duration": 0,
+      "legs": [
+       {
+        "duration": 3,
+        "departureTime": "2026-12-15T08:20:00",
+        "arrivalTime": "2026-12-15T08:23:00",
+        "departurePoint": {
+         "commonName": "Home"
+        },
+        "arrivalPoint": {
+         "commonName": "Stratford International DLR Station"
+        },
+        "mode": {
+         "id": "walking",
+         "name": "walking"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "walking to Stratford International DLR Station"
+        },
+        "routeOptions": [
+         {
+          "name": ""
+         }
+        ]
+       },
+       {
+        "duration": 2,
+        "departureTime": "2026-12-15T08:25:00",
+        "arrivalTime": "2026-12-15T08:27:00",
+        "departurePoint": {
+         "commonName": "Stratford International DLR Station"
+        },
+        "arrivalPoint": {
+         "commonName": "Stratford DLR Station"
+        },
+        "mode": {
+         "id": "walking",
+         "name": "walking"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "Walk to Stratford"
+        }
+       },
+       {
+        "duration": 3,
+        "departureTime": "2026-12-15T08:27:00",
+        "arrivalTime": "2026-12-15T08:30:00",
+        "departurePoint": {
+         "commonName": "Stratford DLR Station"
+        },
+        "arrivalPoint": {
+         "commonName": "Stratford Underground Station"
+        },
+        "mode": {
+         "id": "walking",
+         "name": "walking"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "walking to Stratford Underground Station"
+        },
+        "routeOptions": [
+         {
+          "name": ""
+         }
+        ]
+       },
+       {
+        "duration": 19,
+        "departureTime": "2026-12-15T08:30:00",
+        "arrivalTime": "2026-12-15T08:49:00",
+        "departurePoint": {
+         "commonName": "Stratford Underground Station"
+        },
+        "arrivalPoint": {
+         "commonName": "Bank Underground Station"
+        },
+        "mode": {
+         "id": "tube",
+         "name": "tube"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "tube to Bank Underground Station"
+        },
+        "routeOptions": [
+         {
+          "name": "Central",
+          "lineIdentifier": {
+           "id": "central",
+           "name": "Central"
+          }
+         }
+        ]
+       },
+       {
+        "duration": 5,
+        "departureTime": "2026-12-15T08:49:00",
+        "arrivalTime": "2026-12-15T08:54:00",
+        "departurePoint": {
+         "commonName": "Bank Underground Station"
+        },
+        "arrivalPoint": {
+         "commonName": "Work"
+        },
+        "mode": {
+         "id": "walking",
+         "name": "walking"
+        },
+        "isDisrupted": false,
+        "instruction": {
+         "summary": "walking to Work"
+        },
+        "routeOptions": [
+         {
+          "name": ""
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "lines": [
+     {
+      "id": "dlr",
+      "lineStatuses": [
+       {
+        "statusSeverity": 10,
+        "statusSeverityDescription": "Good Service"
+       }
+      ]
+     },
+     {
+      "id": "central",
+      "lineStatuses": [
+       {
+        "statusSeverity": 9,
+        "statusSeverityDescription": "Minor Delays"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "mafalda_via_0": {
    "status": 200,
    "content": {
     "journeys": [
@@ -88,34 +502,6 @@
         "routeOptions": [
          {
           "name": ""
-         }
-        ]
-       },
-       {
-        "duration": 3,
-        "departureTime": "2026-12-15T08:22:00",
-        "arrivalTime": "2026-12-15T08:25:00",
-        "departurePoint": {
-         "commonName": "Stratford Underground Station"
-        },
-        "arrivalPoint": {
-         "commonName": "Mile End Underground Station"
-        },
-        "mode": {
-         "id": "tube",
-         "name": "tube"
-        },
-        "isDisrupted": false,
-        "instruction": {
-         "summary": "tube to Mile End Underground Station"
-        },
-        "routeOptions": [
-         {
-          "name": "Central",
-          "lineIdentifier": {
-           "id": "central",
-           "name": "Central"
-          }
          }
         ]
        },
@@ -255,34 +641,6 @@
         ]
        },
        {
-        "duration": 3,
-        "departureTime": "2026-12-15T08:22:00",
-        "arrivalTime": "2026-12-15T08:25:00",
-        "departurePoint": {
-         "commonName": "Stratford Underground Station"
-        },
-        "arrivalPoint": {
-         "commonName": "Mile End Underground Station"
-        },
-        "mode": {
-         "id": "tube",
-         "name": "tube"
-        },
-        "isDisrupted": false,
-        "instruction": {
-         "summary": "tube to Mile End Underground Station"
-        },
-        "routeOptions": [
-         {
-          "name": "Central",
-          "lineIdentifier": {
-           "id": "central",
-           "name": "Central"
-          }
-         }
-        ]
-       },
-       {
         "duration": 13,
         "departureTime": "2026-12-15T08:27:00",
         "arrivalTime": "2026-12-15T08:40:00",
@@ -368,19 +726,19 @@
     ]
    }
   },
-  "mafalda_1": {
+  "mafalda_via_1": {
    "status": 200,
    "content": {
     "journeys": [
      {
-      "startDateTime": "2026-12-15T08:12:00",
-      "arrivalDateTime": "2026-12-15T08:43:00",
+      "startDateTime": "2026-12-15T08:24:00",
+      "arrivalDateTime": "2026-12-15T08:58:00",
       "duration": 0,
       "legs": [
        {
         "duration": 3,
-        "departureTime": "2026-12-15T08:12:00",
-        "arrivalTime": "2026-12-15T08:15:00",
+        "departureTime": "2026-12-15T08:24:00",
+        "arrivalTime": "2026-12-15T08:27:00",
         "departurePoint": {
          "commonName": "Home"
         },
@@ -403,170 +761,8 @@
        },
        {
         "duration": 2,
-        "departureTime": "2026-12-15T08:17:00",
-        "arrivalTime": "2026-12-15T08:19:00",
-        "departurePoint": {
-         "commonName": "Stratford International DLR Station"
-        },
-        "arrivalPoint": {
-         "commonName": "Stratford DLR Station"
-        },
-        "mode": {
-         "id": "dlr",
-         "name": "dlr"
-        },
-        "isDisrupted": false,
-        "instruction": {
-         "summary": "dlr to Stratford DLR Station"
-        },
-        "routeOptions": [
-         {
-          "name": "DLR",
-          "lineIdentifier": {
-           "id": "dlr",
-           "name": "DLR"
-          }
-         }
-        ]
-       },
-       {
-        "duration": 4,
-        "departureTime": "2026-12-15T08:19:00",
-        "arrivalTime": "2026-12-15T08:23:00",
-        "departurePoint": {
-         "commonName": "Stratford DLR Station"
-        },
-        "arrivalPoint": {
-         "commonName": "Stratford Rail Station"
-        },
-        "mode": {
-         "id": "walking",
-         "name": "walking"
-        },
-        "isDisrupted": false,
-        "instruction": {
-         "summary": "walking to Stratford Rail Station"
-        },
-        "routeOptions": [
-         {
-          "name": ""
-         }
-        ]
-       },
-       {
-        "duration": 6,
-        "departureTime": "2026-12-15T08:23:00",
-        "arrivalTime": "2026-12-15T08:29:00",
-        "departurePoint": {
-         "commonName": "Stratford Rail Station"
-        },
-        "arrivalPoint": {
-         "commonName": "Liverpool Street Rail Station"
-        },
-        "mode": {
-         "id": "elizabeth-line",
-         "name": "elizabeth-line"
-        },
-        "isDisrupted": false,
-        "instruction": {
-         "summary": "elizabeth-line to Liverpool Street Rail Station"
-        },
-        "routeOptions": [
-         {
-          "name": "Elizabeth line",
-          "lineIdentifier": {
-           "id": "elizabeth",
-           "name": "Elizabeth line"
-          }
-         }
-        ]
-       },
-       {
-        "duration": 14,
         "departureTime": "2026-12-15T08:29:00",
-        "arrivalTime": "2026-12-15T08:43:00",
-        "departurePoint": {
-         "commonName": "Liverpool Street Rail Station"
-        },
-        "arrivalPoint": {
-         "commonName": "Work"
-        },
-        "mode": {
-         "id": "walking",
-         "name": "walking"
-        },
-        "isDisrupted": false,
-        "instruction": {
-         "summary": "walking to Work"
-        },
-        "routeOptions": [
-         {
-          "name": ""
-         }
-        ]
-       }
-      ]
-     }
-    ],
-    "lines": [
-     {
-      "id": "dlr",
-      "lineStatuses": [
-       {
-        "statusSeverity": 10,
-        "statusSeverityDescription": "Good Service"
-       }
-      ]
-     },
-     {
-      "id": "elizabeth",
-      "lineStatuses": [
-       {
-        "statusSeverity": 10,
-        "statusSeverityDescription": "Good Service"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  "mafalda_2": {
-   "status": 200,
-   "content": {
-    "journeys": [
-     {
-      "startDateTime": "2026-12-15T08:12:00",
-      "arrivalDateTime": "2026-12-15T08:46:00",
-      "duration": 0,
-      "legs": [
-       {
-        "duration": 3,
-        "departureTime": "2026-12-15T08:12:00",
-        "arrivalTime": "2026-12-15T08:15:00",
-        "departurePoint": {
-         "commonName": "Home"
-        },
-        "arrivalPoint": {
-         "commonName": "Stratford International DLR Station"
-        },
-        "mode": {
-         "id": "walking",
-         "name": "walking"
-        },
-        "isDisrupted": false,
-        "instruction": {
-         "summary": "walking to Stratford International DLR Station"
-        },
-        "routeOptions": [
-         {
-          "name": ""
-         }
-        ]
-       },
-       {
-        "duration": 2,
-        "departureTime": "2026-12-15T08:17:00",
-        "arrivalTime": "2026-12-15T08:19:00",
+        "arrivalTime": "2026-12-15T08:31:00",
         "departurePoint": {
          "commonName": "Stratford International DLR Station"
         },
@@ -574,27 +770,18 @@
          "commonName": "Stratford DLR Station"
         },
         "mode": {
-         "id": "dlr",
-         "name": "dlr"
+         "id": "walking",
+         "name": "walking"
         },
         "isDisrupted": false,
         "instruction": {
-         "summary": "dlr to Stratford DLR Station"
-        },
-        "routeOptions": [
-         {
-          "name": "DLR",
-          "lineIdentifier": {
-           "id": "dlr",
-           "name": "DLR"
-          }
-         }
-        ]
+         "summary": "Walk to Stratford"
+        }
        },
        {
         "duration": 3,
-        "departureTime": "2026-12-15T08:19:00",
-        "arrivalTime": "2026-12-15T08:22:00",
+        "departureTime": "2026-12-15T08:31:00",
+        "arrivalTime": "2026-12-15T08:34:00",
         "departurePoint": {
          "commonName": "Stratford DLR Station"
         },
@@ -617,8 +804,8 @@
        },
        {
         "duration": 19,
-        "departureTime": "2026-12-15T08:22:00",
-        "arrivalTime": "2026-12-15T08:41:00",
+        "departureTime": "2026-12-15T08:34:00",
+        "arrivalTime": "2026-12-15T08:53:00",
         "departurePoint": {
          "commonName": "Stratford Underground Station"
         },
@@ -626,8 +813,8 @@
          "commonName": "Bank Underground Station"
         },
         "mode": {
-         "id": "tube",
-         "name": "tube"
+         "id": "elizabeth-line",
+         "name": "elizabeth-line"
         },
         "isDisrupted": false,
         "instruction": {
@@ -635,18 +822,18 @@
         },
         "routeOptions": [
          {
-          "name": "Central",
+          "name": "Elizabeth line",
           "lineIdentifier": {
-           "id": "central",
-           "name": "Central"
+           "id": "elizabeth",
+           "name": "Elizabeth line"
           }
          }
         ]
        },
        {
         "duration": 5,
-        "departureTime": "2026-12-15T08:41:00",
-        "arrivalTime": "2026-12-15T08:46:00",
+        "departureTime": "2026-12-15T08:53:00",
+        "arrivalTime": "2026-12-15T08:58:00",
         "departurePoint": {
          "commonName": "Bank Underground Station"
         },
@@ -672,22 +859,14 @@
     ],
     "lines": [
      {
-      "id": "dlr",
+      "id": "elizabeth",
       "lineStatuses": [
        {
         "statusSeverity": 10,
         "statusSeverityDescription": "Good Service"
        }
-      ]
-     },
-     {
-      "id": "central",
-      "lineStatuses": [
-       {
-        "statusSeverity": 9,
-        "statusSeverityDescription": "Minor Delays"
-       }
-      ]
+      ],
+      "name": "Elizabeth line"
      }
     ]
    }

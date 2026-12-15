@@ -46,7 +46,7 @@ if DRIVE_EVERY > 30:
 
 
 def rows(person):
-    return len(person['transit']) if 'transit' in person else 1
+    return person['transit']['routes'] if 'transit' in person else 1
 
 
 def card_height(person):
@@ -166,6 +166,9 @@ def firmware():
     sensor = '''  # On while the Journeys pane shows: Home Assistant asks TfL and Waze only then (home-assistant/tab5-journeys.yaml).
   - platform: template
     id: journeys_shown
+    # Read from the pane's flag rather than published on page changes, so that it is off from boot and Home
+    # Assistant never sees it unknown (which would stop every poll until the pane next showed).
+    lambda: return tab5_journeys::s.shown;
     name: Journeys Shown
     icon: mdi:map-marker-path'''
     text = '''  # The direction each Journeys card shows, W (to work) or H (home), in house.yaml's order: Home Assistant asks
@@ -310,17 +313,19 @@ def _automation(ident, alias, description, people, every, throttle, calls):
 
 
 def _transit_calls(people):
+    """Each person's TfL searches (journey_feed.sources): the fastest trips, then the fastest through each `via`."""
     calls = []
-    for p in people:
-        k = p['key']
-        for i, route in enumerate(p['transit']):
-            start = f"{{{{ home if dirs.{k} == 'W' else places.{k}.at }}}}"
-            end = f"{{{{ places.{k}.at if dirs.{k} == 'W' else home }}}}"
-            path = journey_feed.transit_path('ORIGIN', 'DESTINATION', route['via'])
-            calls += ['      - action: rest_command.tab5_tfl_journey',
-                      '        continue_on_error: true',
-                      f'        data: {{path: "{path.replace("ORIGIN", start).replace("DESTINATION", end)}"}}',
-                      f'        response_variable: {k}_{i}']
+    for key, source in journey_feed.sources(JOURNEYS, [p['key'] for p in people]).items():
+        if source['kind'] != 'transit':
+            continue
+        k = source['person']
+        start = f"{{{{ home if dirs.{k} == 'W' else places.{k}.at }}}}"
+        end = f"{{{{ places.{k}.at if dirs.{k} == 'W' else home }}}}"
+        path = journey_feed.transit_path('ORIGIN', 'DESTINATION', source.get('via'))
+        calls += ['      - action: rest_command.tab5_tfl_journey',
+                  '        continue_on_error: true',
+                  f'        data: {{path: "{path.replace("ORIGIN", start).replace("DESTINATION", end)}"}}',
+                  f'        response_variable: {key}']
     return calls
 
 
