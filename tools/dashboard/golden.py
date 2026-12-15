@@ -298,10 +298,11 @@ def tongue(f):
 nothing = lambda *f: []
 HINGE = (9.5, 23.6)  # the corner of the mouth, where the lower jaw pivots
 OPEN_JAW = group(f'rotate(-16 {HINGE[0]} {HINGE[1]})', e(4.5, 24, 5.5, 2.4))  # the jaw closed, swung open on its hinge
+CHEEK = e(11, 24.6, 4.2, 3.6)  # the corner of the mouth, over a bone's shaft, so the jaw stays joined to the head
 CARRY = {
     'bouquet': (nothing, nothing, stems, lambda f: [e(4.5, 24, 5.5, 2.4)], blooms),
     'ball': (nothing, ball, nothing, lambda f: OPEN_JAW, nothing),
-    'kong': (nothing, kong, nothing, lambda f: OPEN_JAW, nothing),
+    'kong': (nothing, kong, nothing, lambda f: [*OPEN_JAW, CHEEK], nothing),
     'tongue': (nothing, nothing, nothing, lambda f: [*tongue(f), e(4, 25, 5.5, 2.4, rot=10)], nothing),
 }
 
