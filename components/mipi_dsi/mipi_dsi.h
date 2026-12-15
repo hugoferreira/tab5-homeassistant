@@ -90,6 +90,8 @@ class MipiDsi final : public display::Display {
   }
   uint32_t panel_width() const { return this->width_; }
   uint32_t panel_height() const { return this->height_; }
+  // Log late refreshes and scanout underruns seen since the last call (both are counted in interrupts).
+  void report_scanout();
 #endif
 
   void smark_failed(const LogString *message, esp_err_t err);
@@ -204,6 +206,14 @@ class MipiDsi final : public display::Display {
   uint32_t slide_frames_{0};
   uint32_t slide_started_ms_{0};
   uint32_t slide_copy_ms_{0};
+  // Scanout health, written by the frame-complete interrupt: microseconds between consecutive refreshes. A refresh
+  // much longer than the shortest means the DMA was restarted late or starved, and the panel lost its picture.
+  volatile uint32_t refresh_last_us_{0};
+  volatile uint32_t refresh_min_us_{UINT32_MAX};
+  volatile uint32_t refresh_max_us_{0};
+  volatile uint32_t refresh_count_{0};
+  volatile uint32_t refresh_late_{0};
+  uint32_t refresh_period_us_{0};     // the shortest seen since boot: the panel's own refresh
 #endif
 
   void draw_pixels_internal(int x_start, int y_start, int w, int h, const uint8_t *ptr, display::ColorBitness bitness,
