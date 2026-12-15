@@ -167,9 +167,9 @@ def mirror(parts):
 def belly_up(f):  # on its back, paws in the air; the belly rises, a hind then a front paw twitches
     rise, hind, front = [0, 0.8, 0][f], [0, 12, 0][f], [0, 0, -12][f]
     # up from the shoulder to the elbow, the forearm folded over towards the head with the paw hanging; the hind
-    # leg up to the knee, the lower leg bent back towards the tail
+    # leg up and back to the knee, the lower leg and paw folded forward towards the head
     fore = lambda x, deg, fill: rot(deg, x, 44, *leg([(x, 44), (x + 1, 34), (x - 6, 30)], fill, 5, (3.2, 2.4), -0.5))
-    hind_leg = lambda x, deg, fill: rot(deg, x, 44, *leg([(x, 44), (x - 2, 34), (x + 6, 29)], fill, 5.5, (3.2, 2.4), 0.8))
+    hind_leg = lambda x, deg, fill: rot(deg, x, 44, *leg([(x, 44), (x + 6, 35), (x + 1, 28)], fill, 5.5, (3.2, 2.4), -0.8))
     return [p('M54 49 C60 50 64 52 67 54', w=5),
             *fore(17, 14 + front, SHADE), *hind_leg(48, -14 + hind, SHADE),
             e(33, 48 - rise / 2, 22, 8 + rise / 2), e(33, 45 - rise, 13, 4 + rise / 2, BELLY),
