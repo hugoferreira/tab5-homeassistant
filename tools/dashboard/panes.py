@@ -29,7 +29,7 @@ def hero(r, st):
         {'clock': 'f176', 'temperature': 'f88', 'condition': 'f36r', 'forecast': 'f30'}
     return [
         *hero_layers(r, st),
-        {'animimg': dict(id=n('golden'), x=x + P(232), y=y + P(415), auto_start=True,  # by the door; set_pose
+        {'animimg': dict(id=n('golden'), x=x + P(golden.AT[0]), y=y + P(golden.AT[1]), auto_start=True,  # by the door; set_pose
                          src=[f'img_golden_awake_{f}{st.suffix}' for f in golden.POSES['awake'][2]],
                          duration=f"{golden.POSES['awake'][3] * len(golden.POSES['awake'][2])}ms")},
         # The f128 line box adds about 38 px above the digits and 4 px of side bearing: this puts the digits
@@ -124,6 +124,8 @@ def festive_land(r, st):
         return box(P(cx) - P(8), P(cy) - P(8), P(16), P(16), radius=P(8), id=n(id), hidden=True, bg_color=colour,
                    bg_opa='25%', shadow_color=colour, shadow_width=P(d), shadow_spread=P(d) // 6, shadow_opa=opa)
     sx, sy, sw, sh = festive.SIGN
+    bx, by, bw, bh = festive.BIRTHDAY_SIGN
+    sign_font = 'f20m' if st is sky.CARD else 'f26m'
     line = lambda wire: {'line': dict(points=[[P(px), P(py)] for px, py in wire], line_width=P(2),
                                       line_color=sky.XMAS_WIRE, line_opa='70%', line_rounded=True)}
     eggs = festive.eggs(st)
@@ -149,10 +151,18 @@ def festive_land(r, st):
                              src=[f'img_fest_bonfire_0{s}', f'img_fest_bonfire_1{s}'], duration='500ms', auto_start=True)}]),
         layer(r, n('fest_valentine'), [image(f'img_fest_heart{s}', P(wx + 10), P(wy + 11), image_recolor=0xE85A7A,
                                              image_recolor_opa='COVER') for wx, wy in festive.WINDOWS]),
+        layer(r, n('fest_confetti'), [  # New Year's Day and birthdays
+            box(P(cx), P(cy), P(cw), P(ch), bg_color=colour) for cx, cy, cw, ch, colour in festive.confetti(st)]),
         layer(r, n('fest_newyear'), [
-            *[box(P(cx), P(cy), P(cw), P(ch), bg_color=colour) for cx, cy, cw, ch, colour in festive.confetti(st)],
             box(P(sx), P(sy), P(sw), P(sh), radius=P(6), bg_color=0xC0392B, children=[
-                label('2027', 0, 0, 'f20m' if st is sky.CARD else 'f26m', 'white', id=n('fest_year'), align='CENTER')])]),
+                label('2027', 0, 0, sign_font, 'white', id=n('fest_year'), align='CENTER')])]),
+        layer(r, n('fest_birthday'), [
+            image(f'img_fest_balloons{s}', P(festive.BALLOONS_AT[0]), P(festive.BALLOONS_AT[1])),
+            box(P(bx), P(by), P(bw), P(bh), radius=P(6), bg_color=festive.BIRTHDAY_SIGN_COLOUR, children=[
+                label('', 0, 0, sign_font, 'white', id=n('fest_name'), align='CENTER')])]),
+        # The anniversary's petals: scene.h moves them every 80 ms while they show.
+        layer(r, n('fest_petals'), [image(f'img_fest_petal{s}', P(-40), 0, image_recolor=colour, image_recolor_opa='COVER')
+                                    for _, colour in zip(range(festive.PETALS), festive.PETAL_COLOURS * festive.PETALS)]),
     ]
 
 

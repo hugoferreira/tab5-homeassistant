@@ -4,24 +4,32 @@
 esphome:
   includes: [dashboard-scene.h, scene.h]
 
+substitutions:
+  # The household's birthdays and anniversaries, kept in secrets.yaml so their dates stay out of the repository.
+  celebrations: !secret celebrations
+
 script:
   # Day or night, tonight's moon, the weather, the calendar and Yoshi: on a change of sun, each minute and from
   # the debug actions.
   - id: update_scene
     then:
       - lambda: |-
+          static const bool loaded = (tab5_scene::load_celebrations(R"__(${celebrations})__"), true);
+          (void) loaded;
           tab5_scene::update(id(sun_state).state == "below_horizon", tab5_scene::date_of(id(panel_time).now()));
       - script.execute: refresh_golden
 
+  # Yoshi's pose; in bed from house.yaml's scene.bedtime to scene.wake (tab5_scene::in_bed), not from sunset.
   - id: refresh_golden
     then:
       - lambda: |-
-          const bool night = id(sun_state).state == "below_horizon";
-          tab5_scene::refresh_yoshi({tab5_panes::anyone_home(), night, tab5_panes::any_leak(),
-                                     tab5_panes::watched_open(), id(sun_state).has_state()});
-          if (night && !id(golden_night).is_running()) id(golden_night)->execute();
+          const auto now = id(panel_time).now();
+          const bool in_bed = tab5_scene::in_bed(tab5_scene::date_of(now), id(sun_state).state == "below_horizon");
+          tab5_scene::refresh_yoshi({tab5_panes::anyone_home(), in_bed, tab5_panes::any_leak(),
+                                     tab5_panes::watched_open(), now.is_valid() || id(sun_state).has_state()});
+          if (in_bed && !id(golden_night).is_running()) id(golden_night)->execute();
 
-  # At night Yoshi sleeps in a spot picked at random (golden.NIGHT_SPOTS) and every 15-45 minutes wakes, circles
+  # In bed Yoshi sleeps in a spot picked at random (golden.NIGHT_SPOTS) and every 15-45 minutes wakes, circles
   # and settles into a new one.
   - id: golden_night
     mode: single
@@ -30,7 +38,8 @@ script:
       - script.execute: refresh_golden
       - while:
           condition:
-            lambda: return id(sun_state).state == "below_horizon";
+            lambda: |-
+              return tab5_scene::in_bed(tab5_scene::date_of(id(panel_time).now()), id(sun_state).state == "below_horizon");
           then:
             - delay: !lambda return 15 * 60 * 1000 + random_uint32() % (30 * 60 * 1000);
             - script.execute: golden_shuffle
@@ -41,7 +50,8 @@ script:
     then:
       - if:
           condition:
-            lambda: return id(sun_state).state == "below_horizon";
+            lambda: |-
+              return tab5_scene::in_bed(tab5_scene::date_of(id(panel_time).now()), id(sun_state).state == "below_horizon");
           then:
             - lambda: tab5_scene::s.night_pose = "circling";
             - script.execute: refresh_golden
