@@ -106,7 +106,7 @@ Home Assistant asks TfL every 30 seconds while the pane shows and someone is hom
 
 One card per person, with the ways to work, or home, if they left now. Each row is one way to go, its bar the journey laid out in time: dotted for walking, grey for waiting or changing, the line's colour for a ride, and for a drive one block per stretch of road, green as usual, amber slow and red queueing. Rows are sorted by total time; the quickest has a sage band and a **Fastest** tag. On the right are the total and the arrival time. Under a transit route's name are its lines, or a line's status when it is not good service; under a drive's, what the traffic adds now and where. A card shows **To work** before noon and **Home** after it; tap its switch to turn it round until the next noon or midnight.
 
-Home Assistant asks TfL's Journey Planner (one route through each `via` stop) and Waze (each stretch, now and as usual) every two minutes while the pane shows and someone is home, only for the direction each card shows. Where each person works is kept in Home Assistant's `secrets.yaml`, not in this repository. [House configuration](docs/house-config.md#journeys)
+While the pane shows and someone is home, Home Assistant asks TfL's Journey Planner (one route through each `via` stop) every two minutes, and Waze (each stretch) less often, within its request quota; only for the direction each card shows. Where each person works is kept in Home Assistant's `secrets.yaml`, not in this repository. [House configuration](docs/house-config.md#journeys)
 
 ### Status
 

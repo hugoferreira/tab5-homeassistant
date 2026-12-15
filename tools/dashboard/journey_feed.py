@@ -21,7 +21,8 @@ from .tfl_feed import API, DEST_SUFFIX
 LONDON = ZoneInfo('Europe/London')
 # The modes a transit route may use: TfL's Journey Planner `mode` parameter.
 MODES = 'tube,dlr,elizabeth-line,overground,national-rail,walking'
-GOOD_SERVICE = 10  # TfL's statusSeverity for "Good Service"
+# TfL's statusSeverity values that mean no trouble: Good Service, No Issues, Information. Lower numbers are worse.
+FINE_SERVICE = (10, 18, 19)
 ROAD = r'^[ABM][0-9]+'  # a road number at the start of a stretch's name ("M11 to J8"): named in the drive's row
 OPTION_FIELDS = ('person', 'dir', 'name', 'note', 'alert', 'caption', 'segs')
 SEGMENT_FIELDS = ('kind', 'mins', 'label', 'usual')
@@ -31,11 +32,13 @@ ACTION_FIELDS = dict(zip(OPTION_FIELDS, ('opt_people', 'opt_dirs', 'opt_names', 
 ACTION_FIELDS.update(zip(SEGMENT_FIELDS, ('seg_kinds', 'seg_mins', 'seg_labels', 'seg_usual')))
 
 
-def sources(journeys):
+def sources(journeys, keys=None):
     """Each request a snapshot reads, by the name of its reply: `<person>_<route>` for TfL, `<person>_<stretch>_now`
-    and `<person>_<stretch>_usual` for Waze, stretches counted in the direction of travel."""
+    and `<person>_<stretch>_usual` for Waze, stretches counted in the direction of travel. `keys`: only these people."""
     plan = {}
     for person in journeys['people']:
+        if keys is not None and person['key'] not in keys:
+            continue
         key = person['key']
         for i, route in enumerate(person.get('transit', [])):
             plan[f'{key}_{i}'] = dict(kind='transit', person=key, name=route['name'], via=route['via'])
@@ -48,13 +51,6 @@ def sources(journeys):
 def transit_path(origin, destination, via):
     return (f'Journey/JourneyResults/{quote(origin, safe=",.-")}/to/{quote(destination, safe=",.-")}'
             f'?via={via}&mode={MODES}&journeyPreference=leasttime')
-
-
-def drive_points(person, home, work, direction):
-    """[latitude, longitude] texts from one end to the other, in the direction of travel; and the stretches' names."""
-    points = [home, *(f"{a},{b}" for a, b in (s['at'] for s in person['drive'][:-1])), work]
-    names = [s['name'] for s in person['drive']]
-    return (points, names) if direction == 'W' else (points[::-1], names[::-1])
 
 
 def stamp(text):
@@ -92,11 +88,17 @@ def transit(source, content, direction, now, line_names):
             best = (arrive, [leg for leg in legs if isinstance(leg, dict)])
     if best is None:
         return None
-    statuses = {}
+    statuses = {}  # line id -> its worst status that is trouble
     for line in content.get('lines') or []:
-        status = (line.get('lineStatuses') or [{}])[0] if isinstance(line, dict) else {}
-        if isinstance(status, dict) and status.get('statusSeverity', GOOD_SERVICE) != GOOD_SERVICE:
-            statuses[line.get('id')] = str(status.get('statusSeverityDescription', '')).lower()
+        listed_statuses = line.get('lineStatuses') if isinstance(line, dict) else None
+        worst = None
+        for status in listed_statuses if isinstance(listed_statuses, list) else []:
+            severity = status.get('statusSeverity') if isinstance(status, dict) else None
+            if isinstance(severity, int) and not isinstance(severity, bool) and severity not in FINE_SERVICE \
+                    and (worst is None or severity < worst['statusSeverity']):
+                worst = status
+        if worst is not None:
+            statuses[line.get('id')] = str(worst.get('statusSeverityDescription', '')).lower()
     legs = best[1]
     rides = [i for i, leg in enumerate(legs) if (leg.get('mode') or {}).get('id') != 'walking']
     segs, at = [], now
@@ -187,15 +189,17 @@ def answered(source, reply):
     return isinstance(reply, dict) and isinstance(reply.get('routes'), list)
 
 
-def snapshot(journeys, replies, now, directions):
+def snapshot(journeys, replies, now, directions, keys=None):
     """The panel_journeys action's arrays, or None if no request was answered. `directions`: person key -> 'W' (to
-    work) or 'H' (home); `now` a datetime."""
-    plan = sources(journeys)
+    work) or 'H' (home); `now` a datetime; `keys`: only these people (one automation's), default all."""
+    plan = sources(journeys, keys)
     if not any(answered(source, replies.get(key)) for key, source in plan.items()):
         return None
     line_names = {line['key']: line['name'] for line in journeys['all_lines']}
     options = []
     for person in journeys['people']:
+        if keys is not None and person['key'] not in keys:
+            continue
         direction = directions[person['key']]
         found = []
         if 'drive' in person:

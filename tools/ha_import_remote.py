@@ -167,8 +167,12 @@ def main():
                        env={**os.environ, 'SUPERVISOR_TOKEN': token})
 
     def reload():
-        request('services/rest_command/reload', post=True)
-        request('services/automation/reload', post=True)
+        available = {entry['domain']: entry['services'] for entry in request('services')}
+        for domain in payload.get('reload', ['rest_command', 'automation']):
+            if 'reload' in available.get(domain, {}):
+                request(f'services/{domain}/reload', post=True)
+            else:  # an integration set up for the first time loads only at start
+                print(f'Restart Home Assistant to load the new {domain} configuration', flush=True)
 
     def verify():
         entities = request('states')

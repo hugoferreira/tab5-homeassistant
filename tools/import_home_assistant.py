@@ -147,7 +147,7 @@ def main():
 
         source_dir = ROOT / 'home-assistant'
         dashboard, dashboard_id = replace_dashboard(snapshot[DASHBOARD], (source_dir / 'tab5-dashboard.yaml').read_text())
-        updates, ids, rest_commands, needed = {DASHBOARD: dashboard}, [dashboard_id], [], []
+        updates, ids, rest_commands, needed, domains = {DASHBOARD: dashboard}, [dashboard_id], [], [], set()
         for name in PACKAGES:  # the packages this home generates (house.yaml)
             source = source_dir / Path(name).name
             if not source.exists():
@@ -155,7 +155,8 @@ def main():
             text = source.read_bytes().decode()
             package = yaml.load(text, Loader=HomeAssistantLoader)
             updates[name] = text
-            ids.append(package['automation'][0]['id'])
+            ids += [automation['id'] for automation in package['automation']]
+            domains |= set(package) & {'rest_command', 'template'}
             rest_commands += list(package.get('rest_command', {}))
             needed += re.findall(r'!secret\s+([A-Za-z0-9_]+)', text)
         config = includes_config(snapshot[CONFIG], [name for name in PACKAGES if name in updates])
@@ -167,6 +168,7 @@ def main():
             'ids': ids,
             'rest_commands': rest_commands,
             'secrets': sorted(set(needed)),
+            'reload': [*sorted(domains), 'automation'],
         }
         subprocess.run(command + ['apply'], input=json.dumps(payload), text=True, check=True, timeout=300)
         return 0

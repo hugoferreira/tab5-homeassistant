@@ -5,6 +5,7 @@ laid out here; packages/journeys.h fills them: it picks each card's direction, s
 bar from the segments Home Assistant sends (home-assistant/tab5-journeys.yaml, built by ha_package below).
 """
 import json
+from math import ceil
 from pathlib import Path
 from textwrap import indent
 
@@ -23,9 +24,22 @@ NAME_W, TRACK_W, TOTAL_W, COLUMN_GAP = 236, 710, 132, 24   # a row's three colum
 TRACK_X = ROW_INSET + NAME_W + COLUMN_GAP                 # the bar, from the row's left
 TOTAL_X = TRACK_X + TRACK_W + COLUMN_GAP
 DIR_W = 104                         # each half of the To work / Home switch
-SEGS = 10                           # segments in one row's bar, made by journeys.h; a longer trip loses its tail
+SEGS = 10                           # segments in one row's bar, made by journeys.h; it merges a longer trip's tail
 SEG_GAP = 3                         # between segments
 DIRECTIONS = (('W', 'To work'), ('H', 'Home'))
+
+# How often Home Assistant asks, in minutes, while the pane shows. TfL's Journey Planner can be asked every 2 minutes.
+# Waze can't: Home Assistant's Waze integration assumes about 100 route requests per 2 hours per public address
+# (ROUTING_REQUEST_QUOTA), shared with its own sensors. A drive asks once per stretch, so the drives get WAZE_BUDGET
+# requests per 2 hours for the times now; the usual times are kept for USUAL_HOURS.
+TRANSIT_EVERY = 2
+WAZE_BUDGET = 40
+USUAL_HOURS = 3
+STRETCHES = sum(len(p.get('drive', [])) for p in PEOPLE)
+DRIVE_EVERY = max(5, ceil(120 * STRETCHES / WAZE_BUDGET)) if STRETCHES else 0
+if DRIVE_EVERY > 30:
+    raise HouseError(f'house.yaml: journeys: {STRETCHES} stretches of road would leave Waze asked only every '
+                     f'{DRIVE_EVERY} minutes; use fewer stretches')
 
 
 def rows(person):
@@ -185,44 +199,36 @@ def firmware():
 
 
 # ------------------------------------------------------------------ Home Assistant (home-assistant/tab5-journeys.yaml)
-def ha_package(notice):
-    """The automation that asks TfL and Waze for the directions the cards show, and its tested conversion."""
+USUAL_SENSOR = 'sensor.tab5_journeys_usual_times'
+PEOPLE_BY_KEY = {p['key']: p for p in PEOPLE}
+
+
+def _fastest(reply):
+    """Jinja: the quickest of a Waze reply's routes, in minutes, or none (journey_feed.fastest)."""
+    times = f"({reply}.routes | map(attribute='duration') | select('number') | reject('boolean') | list)"
+    return f"({times} | min if {reply} is mapping and {reply}.get('routes') is list and {times} else none)"
+
+
+def _points(k):
+    """Jinja: a drive's points on the way to work, home first."""
+    fixed = '[' + ', '.join(f"'{a},{b}'" for a, b in (s['at'] for s in PEOPLE_BY_KEY[k]['drive'][:-1])) + ']'
+    return f"[home] + {fixed} + [places.{k}.at]"
+
+
+def _automation(ident, alias, description, people, every, throttle, calls):
+    """One automation: ask for `people`'s rows, convert the replies (journey_feed.jinja) and send them to the panel."""
     node = f'binary_sensor.{NODE}_journeys_shown'
     asked = f'sensor.{NODE}_journey_directions'
-    keys = [p['key'] for p in PEOPLE]
+    all_keys = [p['key'] for p in PEOPLE]
+    keys = [p['key'] for p in people]
     places = '\n'.join(f'            {k}: !secret tab5_journey_{k}' for k in keys)
-    noon = JOURNEYS['home_after_min']
-    calls = []
-    for p in PEOPLE:
-        k = p['key']
-        if 'transit' in p:
-            for i, route in enumerate(p['transit']):
-                start = f"{{{{ home if dirs.{k} == 'W' else places.{k}.at }}}}"
-                end = f"{{{{ places.{k}.at if dirs.{k} == 'W' else home }}}}"
-                calls += ['      - action: rest_command.tab5_tfl_journey',
-                          '        continue_on_error: true',
-                          f'        data: {{path: "{journey_feed.transit_path("ORIGIN", "DESTINATION", route["via"]).replace("ORIGIN", start).replace("DESTINATION", end)}"}}',
-                          f'        response_variable: {k}_{i}']
-        else:
-            fixed = json.dumps([f"{a},{b}" for a, b in (s['at'] for s in p['drive'][:-1])])
-            calls += ['      - variables:',
-                      f"          {k}_points: >-",
-                      f"            {{% set points = [home] + {fixed} + [places.{k}.at] %}}",
-                      f"            {{{{ points if dirs.{k} == 'W' else points | reverse | list }}}}"]
-            for j in range(len(p['drive'])):
-                for when, realtime in (('now', 'true'), ('usual', 'false')):
-                    calls += ['      - action: waze_travel_time.get_travel_times',
-                              '        continue_on_error: true',
-                              f'        data: {{origin: "{{{{ {k}_points[{j}] }}}}", destination: "{{{{ {k}_points[{j + 1}] }}}}", '
-                              f'region: eu, realtime: {realtime}}}',
-                              f'        response_variable: {k}_{j}_{when}']
-    plan = journey_feed.sources(JOURNEYS)
+    plan = journey_feed.sources(JOURNEYS, keys)
     replies = ', '.join(f"'{key}': {key} | default({{}})" for key in plan)
-    people = [dict(key=p['key'], drive=[s['name'] for s in p['drive']] if 'drive' in p else []) for p in PEOPLE]
-    bindings = dict(feed_plan=plan, people=people,
+    bindings = dict(feed_plan=plan,
+                    people=[dict(key=p['key'], drive=[s['name'] for s in p.get('drive', [])]) for p in people],
                     line_names={line['key']: line['name'] for line in JOURNEYS['all_lines']},
                     dest_suffix=journey_feed.DEST_SUFFIX, road_pattern=journey_feed.ROAD,
-                    good_service=journey_feed.GOOD_SERVICE)
+                    fine_service=list(journey_feed.FINE_SERVICE))
     variables = '\n'.join(f'          {key}: {json.dumps(value, ensure_ascii=False)}' for key, value in bindings.items())
     convert = indent(Path(__file__).with_name('journey_feed.jinja').read_text().rstrip(), '            ')
     fields = {**{name: f'snapshot.options | map(attribute=\'{f}\') | list'
@@ -238,35 +244,29 @@ def ha_package(notice):
     condition = f'''
       - condition: template
         value_template: "{{{{ states('{when}') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}}}"''' if when else ''
-    return f'''# {notice}
-# Sources: house.yaml and tools/dashboard/journey_feed.jinja.
-# Include this file as a Home Assistant package. It needs, in Home Assistant's secrets.yaml, one entry per person:
-#   tab5_journey_<key>: {{place: <where they work>, address: <its street address>, at: "<latitude>,<longitude>"}}
-# and the Waze Travel Time integration for the drives (docs/house-config.md#journeys).
-rest_command:
-  tab5_tfl_journey:
-    url: "https://api.tfl.gov.uk/{{{{ path }}}}"
-    method: GET
-    timeout: 10
-
-automation:
-  - id: tab5_journeys
-    alias: Tab5 Journeys
-    description: Sends the Tab5 panel each person's ways to work or home while its Journeys pane shows.
-    mode: single
-    max_exceeded: silent  # a slow reply can outlast the 2 minutes: skip that poll rather than warn
+    noon = JOURNEYS['home_after_min']
+    return f'''  - id: {ident}
+    alias: {alias}
+    description: {description}
+    # A tap on a card's switch while a request is out waits for it rather than for the next poll.
+    mode: queued
+    max: 2
+    max_exceeded: silent
     triggers:
       - trigger: state
         entity_id: {node}
         to: "on"
+        id: shown
       - trigger: state
         entity_id: {asked}
+        id: turned
       - trigger: time_pattern
-        minutes: "/2"
+        minutes: "/{every}"
+        id: poll
     conditions:
       - condition: state
         entity_id: {node}
-        state: "on"{condition}
+        state: "on"{condition}{throttle}
     actions:
       - variables:
           home: "{{{{ state_attr('zone.home', 'latitude') }}}},{{{{ state_attr('zone.home', 'longitude') }}}}"
@@ -276,7 +276,7 @@ automation:
           dirs: >-
             {{%- set asked = states('{asked}').split(' ') -%}}
             {{%- set auto = 'W' if now().hour * 60 + now().minute < {noon} else 'H' -%}}
-            {{%- set keys = {json.dumps(keys)} -%}}
+            {{%- set keys = {json.dumps(all_keys)} -%}}
             {{{{ dict(zip(keys, (asked if asked | count == keys | count and asked | reject('in', ['W', 'H']) | list | count == 0
                                  else [auto] * keys | count))) }}}}
 {chr(10).join(calls)}
@@ -294,5 +294,144 @@ automation:
         state: "on"
       - action: esphome.{NODE}_panel_journeys
         data:
-{payload}
+{payload}'''
+
+
+def _transit_calls(people):
+    calls = []
+    for p in people:
+        k = p['key']
+        for i, route in enumerate(p['transit']):
+            start = f"{{{{ home if dirs.{k} == 'W' else places.{k}.at }}}}"
+            end = f"{{{{ places.{k}.at if dirs.{k} == 'W' else home }}}}"
+            path = journey_feed.transit_path('ORIGIN', 'DESTINATION', route['via'])
+            calls += ['      - action: rest_command.tab5_tfl_journey',
+                      '        continue_on_error: true',
+                      f'        data: {{path: "{path.replace("ORIGIN", start).replace("DESTINATION", end)}"}}',
+                      f'        response_variable: {k}_{i}']
+    return calls
+
+
+def _waze(origin, destination, realtime, name, pad='      '):
+    return [f'{pad}- action: waze_travel_time.get_travel_times',
+            f'{pad}  continue_on_error: true',
+            f'{pad}  data: {{origin: "{{{{ {origin} }}}}", destination: "{{{{ {destination} }}}}", region: eu, '
+            f'realtime: {realtime}}}',
+            f'{pad}  response_variable: {name}']
+
+
+def _drive_calls(people):
+    """The usual times, both ways, when the kept ones (USUAL_SENSOR) are older than USUAL_HOURS; then the times now
+    for the direction each card shows."""
+    pad = '          '
+    usual, times = [], []
+    for p in people:
+        k = p['key']
+        usual += [f'{pad}- variables:', f'{pad}    {k}_way: "{{{{ {_points(k)} }}}}"']
+        for d in 'WH':
+            for j in range(len(p['drive'])):
+                a, b = (j, j + 1) if d == 'W' else (-j - 1, -j - 2)
+                usual += _waze(f'{k}_way[{a}]', f'{k}_way[{b}]', 'false', f'usual_{k}_{d}_{j}', pad)
+        times.append(f"'{k}': {{" + ', '.join(
+            f"'{d}': [" + ', '.join(_fastest(f'usual_{k}_{d}_{j}') for j in range(len(p['drive']))) + ']'
+            for d in 'WH') + '}')
+    every = ' and '.join(f"usual_times.{p['key']}.{d} | select('number') | list | count == {len(p['drive'])}"
+                         for p in people for d in 'WH')
+    stale = f"as_timestamp(states('{USUAL_SENSOR}'), 0) < as_timestamp(now()) - {USUAL_HOURS * 3600}"
+    calls = [
+        '      - if:',
+        '          - condition: template',
+        f'            value_template: "{{{{ {stale} }}}}"',
+        '        then:',
+        *usual,
+        f'{pad}- variables:',
+        f'{pad}    usual_times: "{{{{ {{{", ".join(times)}}} }}}}"',
+        f'{pad}# Keep them only if every stretch answered, so that a failed refresh is tried again next time.',
+        f'{pad}- if:',
+        f'{pad}    - condition: template',
+        f'{pad}      value_template: "{{{{ {every} }}}}"',
+        f'{pad}  then:',
+        f'{pad}    - event: tab5_journeys_usual',
+        f'{pad}      event_data:',
+        f'{pad}        times: "{{{{ usual_times }}}}"',
+        f"{pad}    - wait_template: \"{{{{ as_timestamp(states('{USUAL_SENSOR}'), 0) > as_timestamp(now()) - 60 }}}}\"",
+        f'{pad}      timeout: 10',
+        f'{pad}      continue_on_timeout: true',
+        '      - variables:',
+    ]
+    for p in people:
+        k = p['key']
+        calls.append(f"          {k}_points: \"{{{{ {_points(k)} if dirs.{k} == 'W' else ({_points(k)}) | reverse | list }}}}\"")
+    for p in people:
+        k = p['key']
+        for j in range(len(p['drive'])):
+            calls += _waze(f'{k}_points[{j}]', f'{k}_points[{j + 1}]', 'true', f'{k}_{j}_now')
+    calls += ['      - variables:',
+              f"          usual_kept: \"{{{{ state_attr('{USUAL_SENSOR}', 'times') or {{}} }}}}\"",
+              '      # The kept usual times, in the shape of Waze replies for the conversion.',
+              '      - variables:']
+    for p in people:
+        k = p['key']
+        for j in range(len(p['drive'])):
+            kept = f"(((usual_kept.get('{k}') or {{}}).get(dirs.{k}) or [])[{j}:{j + 1}] | select('number') | list)"
+            calls.append(f"          {k}_{j}_usual: \"{{{{ {{'routes': [{{'duration': {kept}[0]}}]}} if {kept} else {{}} }}}}\"")
+    return calls
+
+
+def ha_package(notice):
+    """The automations that ask TfL and Waze for the directions the cards show, and their tested conversion."""
+    transit = [p for p in PEOPLE if 'transit' in p]
+    drives = [p for p in PEOPLE if 'drive' in p]
+    automations = []
+    if transit:
+        automations.append(_automation(
+            'tab5_journeys', 'Tab5 Journeys', 'Sends the Tab5 panel the transit routes to work or home while its '
+            'Journeys pane shows.', transit, TRANSIT_EVERY, '', _transit_calls(transit)))
+    if drives:
+        turned = ' or '.join(f'before[{i}:{i + 1}] != after[{i}:{i + 1}]' for i in (PEOPLE.index(p) for p in drives))
+        throttle = f'''
+      # Waze is asked at most every {DRIVE_EVERY} minutes ({STRETCHES} requests each time, about {WAZE_BUDGET} in 2 hours),
+      # and again whenever a drive's card turns round.
+      - condition: template
+        value_template: >-
+          {{%- if trigger.id == 'turned' -%}}
+            {{%- set before = (trigger.from_state.state if trigger.from_state else '').split(' ') -%}}
+            {{%- set after = trigger.to_state.state.split(' ') -%}}
+            {{{{ {turned} }}}}
+          {{%- else -%}}
+            {{%- set last = this.attributes.last_triggered -%}}
+            {{{{ last is none or now() - last >= timedelta(minutes={DRIVE_EVERY - 1}) }}}}
+          {{%- endif -%}}'''
+        automations.append(_automation(
+            'tab5_journeys_drive', 'Tab5 Journeys drive', 'Sends the Tab5 panel each drive to work or home, stretch '
+            'by stretch, while its Journeys pane shows.', drives, DRIVE_EVERY, throttle, _drive_calls(drives)))
+    rest = '''rest_command:
+  tab5_tfl_journey:
+    url: "https://api.tfl.gov.uk/{{ path }}"
+    method: GET
+    timeout: 10
+''' if transit else ''
+    template = '''
+# The drives' usual times (Waze without live traffic), both ways, kept between polls and restarts.
+template:
+  - triggers:
+      - trigger: event
+        event_type: tab5_journeys_usual
+    sensor:
+      - name: Tab5 journeys usual times
+        unique_id: tab5_journeys_usual_times
+        device_class: timestamp
+        state: "{{ now().isoformat() }}"
+        attributes:
+          times: "{{ trigger.event.data.times }}"
+''' if drives else ''
+    newline = '\n'
+    return f'''# {notice}
+# Sources: house.yaml and tools/dashboard/journey_feed.jinja.
+# Include this file as a Home Assistant package. It needs, in Home Assistant's secrets.yaml, one entry per person:
+#   tab5_journey_<key>: {{place: <where they work>, address: <its street address>, at: "<latitude>,<longitude>"}}
+# and the Waze Travel Time integration for the drives (docs/house-config.md#journeys).
+{rest}{template}
+automation:
+{(newline * 2).join(automations)}
 '''
