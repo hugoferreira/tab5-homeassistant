@@ -126,11 +126,11 @@ inline void bind(const lv_font_t *font, std::function<void(const Patch &, const 
   lv_obj_remove_style_all(root);
   lv_obj_set_size(root, LV_PCT(100), LV_PCT(100));
   lv_obj_set_style_bg_opa(root, LV_OPA_COVER, LV_PART_MAIN);
-  lv_obj_set_flag(root, LV_OBJ_FLAG_CLICKABLE, true);
-  lv_obj_set_flag(root, LV_OBJ_FLAG_SCROLLABLE, false);
+  lv_obj_set_clickable(root, true);
+  lv_obj_set_scrollable(root, false);
   lv_obj_add_event_cb(root, [](lv_event_t *e) {
     if (lv_event_get_target(e) == s.root) {
-      lv_obj_set_hidden(s.controls, !lv_obj_has_flag(s.controls, LV_OBJ_FLAG_HIDDEN));
+      lv_obj_set_hidden(s.controls, !lv_obj_is_hidden(s.controls));
     }
   }, LV_EVENT_CLICKED, nullptr);
   lv_obj_set_hidden(root, true);
@@ -143,7 +143,7 @@ inline void bind(const lv_font_t *font, std::function<void(const Patch &, const 
   lv_obj_set_style_bg_color(box, lv_color_hex(0x707070), LV_PART_MAIN);
   lv_obj_set_style_bg_opa(box, LV_OPA_COVER, LV_PART_MAIN);
   lv_obj_set_style_radius(box, 18, LV_PART_MAIN);
-  lv_obj_set_flag(box, LV_OBJ_FLAG_SCROLLABLE, false);
+  lv_obj_set_scrollable(box, false);
 
   s.title = label(box, font);
   lv_obj_set_pos(s.title, 24, 16);
