@@ -4,3 +4,4 @@ __pycache__/
 /tools/.esphome/
 /.venv/
 .pytest_cache/
+.DS_Store
