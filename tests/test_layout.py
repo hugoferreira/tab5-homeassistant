@@ -36,3 +36,29 @@ def test_presets():
     assert len(widgets(r'light_tone_\w+')) == len(entities.TONES)
     assert len(widgets(r'fan_(?!off)\w+_button')) == len(entities.FAN_SPEEDS)
     assert len(widgets(r'saver_\d+')) == len(panes.SCREENSAVER)
+
+
+def test_screensaver_viewports():
+    from dashboard import ui
+    import pytest
+
+    def index(tree):
+        return {v['id']: v for w in tree['obj']['widgets'] for v in w.values()}
+
+    baseline = panes.screensaver()
+    taller = panes.screensaver(ui.TAB_M8)
+    assert baseline == panes.screensaver(ui.TAB5)
+    assert (baseline['obj']['width'], baseline['obj']['height']) == (1280, 720)
+    assert (taller['obj']['width'], taller['obj']['height']) == (1280, 800)
+    old, new = index(baseline), index(taller)
+    assert old.keys() == new.keys()
+    assert new['home_sky_fs']['height'] == 800
+    for name in ('golden_fs', 'home_land_fs', 'xmas_fs', 'sky_roof_snow_fs', 'fest_halloween_fs'):
+        assert new[name] == dict(old[name], y=old[name]['y'] + 80)
+    assert new['sky_sun_fs']['width'] == new['sky_sun_fs']['height'] == old['sky_sun_fs']['width']
+    assert new['clock_time_fs']['text_font'] == old['clock_time_fs']['text_font']
+    for star in new['sky_stars_fs']['widgets']:
+        dot = star['obj']
+        assert 0 <= dot['y'] < new['sky_stars_fs']['height']
+    with pytest.raises(ValueError, match='No screensaver layout'):
+        panes.screensaver(ui.Viewport(800, 1280))

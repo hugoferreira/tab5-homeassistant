@@ -7,7 +7,7 @@ from . import festive, floorplan, golden, journeys as journeys_pane, sky, tube a
 from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, HouseError, wid
 from .theme import fixed
-from .ui import (CONTENT, H, W, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
+from .ui import (CONTENT, H, W, TAB5, TAB_M8, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
                  check_only, chip, columns, dialog, fixed_box, fixed_card, header, image, label, markers, muted,
                  row, rule, set_text, stack, switch, text_button, toggled, turning)
 
@@ -191,13 +191,35 @@ def xmas_lights(r, st):
                 image_recolor_opa='COVER') for sx, sy in stars]])
 
 
-def screensaver():
-    """The Home scene full screen (sky.FULL): over the panes and dialogs, under the update screen. A double tap on
-    Home's hero or a spell without touches shows it (screensaver.yaml); a touch goes back to Home."""
-    return box(0, 0, W, H, id='screensaver', hidden=True, clickable=True, bg_opa='TRANSP',
+def screensaver(viewport=TAB5):
+    """Full screen. Both displays use the same 1280-wide picture and sprite coordinates."""
+    if viewport not in (TAB5, TAB_M8):
+        raise ValueError(f'No screensaver layout for {viewport}')
+    children = hero(Rect(0, 0, W, H), sky.FULL)
+    extra = viewport.height - TAB5.height
+    if extra:
+        # Only the fresh widget tree changes. Ground effects and visitors move with the
+        # landscape. The clock and sky objects get a smaller inset above the horizon.
+        for widget in children:
+            node = next(iter(widget.values()))
+            name = node['id'].removesuffix(sky.FULL.suffix)
+            if name == 'home_sky':
+                node['height'] = viewport.height
+            elif name == 'sky_stars':
+                old = node['height']
+                node['height'] += extra
+                for star in node['widgets']:
+                    point = star['obj']
+                    point['y'] = round(point['y'] * node['height'] / old)
+            elif name in ('home_moon', 'sky_sun', 'sky_halo', 'clock_time', 'outside_temperature',
+                          'outside_condition', 'today_forecast') or name.startswith('sky_puff_'):
+                node['y'] += extra // 3
+            else:
+                node['y'] += extra
+    return box(0, 0, viewport.width, viewport.height, id='screensaver', hidden=True, clickable=True, bg_opa='TRANSP',
                on_press=[{'lambda': 'lv_indev_wait_release(lv_indev_active());'},
                          {'script.execute': 'leave_screensaver'}],
-               children=hero(Rect(0, 0, W, H), sky.FULL))
+               children=children)
 
 
 def home(position):

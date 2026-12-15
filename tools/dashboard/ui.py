@@ -1,5 +1,6 @@
 """The screen grid and the widget builders (each returns one widget's ESPHome LVGL YAML as a dict)."""
 from collections import namedtuple
+from dataclasses import dataclass
 
 from .theme import FIXED, fixed
 from .vector import ARTS
@@ -9,6 +10,17 @@ MARGIN, GAP, RADIUS = 48, 24, 32   # content edge and header title x, gap betwee
 PILL_Y, PILL_H, SUBTITLE_Y = 32, 44, 44
 Rect = namedtuple('Rect', 'x y w h')
 CONTENT = Rect(MARGIN, 100, W - 2 * MARGIN, 520)
+
+
+@dataclass(frozen=True)
+class Viewport:
+    """Physical landscape pixels. The existing firmware uses TAB5 by default."""
+    width: int
+    height: int
+
+
+TAB5 = Viewport(W, H)
+TAB_M8 = Viewport(1280, 800)
 
 
 def columns(area, *widths, gap=GAP):

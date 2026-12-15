@@ -2,6 +2,10 @@
 
 The hero card on Home is an illustrated scene: a house in a green valley, pines on the hills, and Yoshi, our golden retriever, by the door. It follows the sun, the weather, what the house's sensors report and the calendar. Everything here is drawn on the panel from a few pictures and plain LVGL shapes; the geometry lives in [`tools/dashboard/sky.py`](../tools/dashboard/sky.py), Yoshi in [`tools/dashboard/golden.py`](../tools/dashboard/golden.py) and the festivities in [`tools/dashboard/festive.py`](../tools/dashboard/festive.py) (see [Festivities](festivities.md)). [`images/render.py`](../images/render.py) draws the pictures from the same numbers that place them.
 
+## Screensaver viewports
+
+`panes.screensaver()` defaults to the original 1280 × 720 Tab5 profile. The Android exporter passes `ui.TAB_M8` for 1280 × 800. The builder distributes stars over the taller sky, lowers the clock and celestial bodies by 26 px and moves the terrain, dog and decorations down by 80 px. Keep fixed-size sprites at their native scale. Run the layout tests and generator check after editing either target.
+
 ## Code layout
 
 - **Numbers** (positions, colours, opacities, poses, festivity dates and sizes) live only in the Python modules above. `tools/lay_out_panes.py` writes them into `packages/dashboard-scene.h` as C++ constants, and writes a `bind_scene` script that hands the scene the ESPHome widget and picture ids listed in [`tools/dashboard/scene.py`](../tools/dashboard/scene.py).
