@@ -23,6 +23,7 @@ packages:
   screensaver: !include packages/screensaver.yaml
   audio: !include packages/audio.yaml
   backlight: !include packages/backlight.yaml
+  calibration: !include packages/calibration.yaml
   # Debug only: screen captures over HTTP (off until the Screenshot server switch is on).
   debug_screenshot: !include packages/debug-screenshot.yaml
   # Profiling only: per-component and per-task CPU time in the logs every 30 s.
