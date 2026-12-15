@@ -57,10 +57,16 @@ api:
               - script.execute: enter_screensaver
             else:
               - script.execute: leave_screensaver
-    # Yoshi: wake, circle and settle in a new spot now (at night), or show a pose for a few seconds.
+    # Yoshi: walk to a new spot and settle there now (at night), go on an outing now ("play", "pine", "pond",
+    # "watch", "chase"; by day, resting by the door), or show a pose for a few seconds.
     - action: debug_golden_shuffle
       then:
         - script.execute: golden_shuffle
+    - action: debug_golden_outing
+      variables:
+        outing: string
+      then:
+        - lambda: tab5_scene::debug_outing(outing);
     - action: debug_golden_pose
       variables:
         pose: string

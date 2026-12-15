@@ -197,7 +197,7 @@ for name, (size, body, vb) in masks.items():
 
 
 # The weather in the Home hero's sky: A8 masks, recoloured on the panel.
-for name, make in {**sky.MASKS, **festive.MASKS, **festive.SPRITES}.items():  # festive: masks and colour sprites
+for name, make in {**sky.MASKS, **festive.MASKS, **golden.MASKS, **festive.SPRITES}.items():  # festive: masks and colour sprites
     w, h, body = make()
     save(name, icon(w, h, body))
     if name not in sky.MASKS or name == 'xmas_star':  # pictures placed by their corner: the same, scaled up

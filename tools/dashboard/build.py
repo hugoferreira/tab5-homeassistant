@@ -41,13 +41,13 @@ IMAGES = [(n, n, 'alpha') for n in ['home_land', 'home_land_night']] + \
                                              'dev_server dev_printer sliders auto sun moon lock'.split()] + \
     [(f'glyph_{g}',) * 2 + ('mask',) for g in 'sofa desk bath plant'.split()] + \
     [(f'golden_{p}_{i}',) * 2 + ('alpha',) for p, (_, n, _, _) in golden.POSES.items() for i in range(n)] + \
-    [(name,) * 2 + ('mask',) for name in [*sky.MASKS, *festive.MASKS]] + \
+    [(name,) * 2 + ('mask',) for name in [*sky.MASKS, *festive.MASKS, *golden.MASKS]] + \
     [(name,) * 2 + ('alpha',) for name in festive.SPRITES] + \
     [(name,) * 2 + ('alpha',) for name in vector.ARTS if shows(vector.PANE_OF[name])]  # transparent corners
 # The screensaver's pictures (sky.FULL): the scene's, drawn again at its scale.
 IMAGES += [(f'{n}_fs',) * 2 + ('alpha',) for n in ['home_land', 'home_land_night', *[f'moon_{i}' for i in range(8)]]] + \
     [(f'golden_{p}_{i}_fs',) * 2 + ('alpha',) for p, (_, n, _, _) in golden.POSES.items() for i in range(n)] + \
-    [(f'{name}_fs',) * 2 + ('mask',) for name in [*sky.masks(sky.FULL), 'xmas_star', *festive.MASKS]] + \
+    [(f'{name}_fs',) * 2 + ('mask',) for name in [*sky.masks(sky.FULL), 'xmas_star', *festive.MASKS, *golden.MASKS]] + \
     [(f'{name}_fs',) * 2 + ('alpha',) for name in festive.SPRITES]
 POLLED = ('tube',)
 SWIPE = '''  styles: b_canvas

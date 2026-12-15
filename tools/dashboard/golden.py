@@ -6,6 +6,7 @@ import math
 
 COAT, SHADE, INK, MARK, TONGUE, WATER, BELLY = ('#E9CC93', '#D3AE6C', '#2B2219', '#5A6B61', '#E58C8C', '#3E7CB1',
                                                '#F4E2BC')
+SHINE, PEE, WHITE = '#CFE3EE', '#EFD45A', '#FFFEFA'
 VIEWBOX = '-10 0 80 60'
 SCALE = 1.6   # on the Home hero: 128 × 96 px, beside the door of the 3x house
 AT = (232, 415)  # the frame's top-left corner on the hero, in hero units: by the door
@@ -34,15 +35,47 @@ def group(transform, *parts):
     return [f'<g transform="{transform}">', *parts, '</g>']
 
 
+def leg(points, fill=COAT, w=6, paw=(3.6, 2.6), toe=-1):
+    """A leg through its joints (shoulder or hip, then elbow, knee or hock, ...) to the paw: the paw is an
+    ellipse at the last point, `toe` units towards the head."""
+    (x, y), *rest = points
+    d = f'M{x:g} {y:g}' + ''.join(f' L{x:g} {y:g}' for x, y in rest)
+    (px, py), (rx, ry) = points[-1], paw
+    return [p(d, fill, w), e(round(px + toe, 2), round(py, 2), rx, ry, fill)]
+
+
+def shift(points, dx, dy=0):
+    return [(x + dx, y + dy) for x, y in points]
+
+
+# Standing: the front leg nearly straight, the wrist a little back; the hind leg's hock angled back. Paws on the
+# ground line (y = 56). The far legs are the near ones moved along the body, in the shade.
+FORE = [(17, 37), (17.8, 49.5), (16.5, 53.4)]
+HIND = [(50, 37), (54, 47.5), (51, 53.4)]
+
+
+def far_legs(fore=FORE, hind=HIND):
+    return [*leg(shift(hind, -6), SHADE), *leg(shift(fore, 6), SHADE)]
+
+
+def near_legs(fore=FORE, hind=HIND):
+    return [*leg(hind), *leg(fore)]
+
+
+# Sitting: the front legs straight down to the wrist, the paws forward; the hind foot lies flat along the ground
+# from the hock at the back of the haunch.
+SIT_FORE, SIT_FORE_FAR = [(19, 38), (19.4, 50), (18, 53.4)], [(28, 39), (28.4, 50), (27, 53.4)]
+SIT_HIND = [(49, 52), (50, 53.6), (37, 53.6)]
+
+
 def sitting_body(tail):
     return [*group(f'rotate({tail} 46 46)', p('M46 46 C56 44 62 34 60 24')),
-            e(36, 42, 17, 14), e(40, 47, 9, 7, SHADE), e(22, 31, 10, 15), r(15, 36, 8, 20), r(24, 37, 8, 19, SHADE)]
+            *leg(SIT_FORE_FAR, SHADE, 7.5, (4, 2.6)), e(36, 42, 17, 14), e(40, 47, 9, 7, SHADE),
+            *leg(SIT_HIND, COAT, 5.5, (4.2, 2.5), -1.5), e(22, 31, 10, 15), *leg(SIT_FORE, COAT, 7.5, (4, 2.6))]
 
 
 def standing_body(bounce=0):
-    return [r(42, 36, 6, 20, SHADE), r(20, 36, 6, 20, SHADE),
-            *group(f'translate(0 {bounce})', e(34, 32, 20, 10), e(46, 33, 9, 8, SHADE)),
-            r(48, 36, 6, 20), r(14, 36, 6, 20)]
+    return [*far_legs(), *group(f'translate(0 {bounce})', e(34, 32, 20, 10), e(46, 33, 9, 8, SHADE)), *near_legs()]
 
 
 def awake(f):  # sitting by the door, wagging
@@ -58,7 +91,8 @@ def asleep(f):  # breathing, the Zz rising
           [('M17 0 h6 l-6 7 h6', 1.6), ('M27 -12 h8 l-8 9 h8', 1.9)]][f]
     return group('translate(0 23)',
                  e(34, 20 - lift, 27, 12 + lift), e(48, 17 - lift, 13, 10, SHADE), p('M58 24 C64 31 52 36 38 33', w=6),
-                 r(-2, 26, 22, 7), e(11, 20, 11, 8.5), e(2, 24, 6.5, 4.2), e(15, 21, 4.2, 7, SHADE, rot=-25),
+                 *leg([(52, 28), (54, 30.4), (40, 30.4)], SHADE, 5, (4, 2.3), -1.5),
+                 r(-2, 26, 22, 7), e(-1, 30, 4, 2.6), e(11, 20, 11, 8.5), e(2, 24, 6.5, 4.2), e(15, 21, 4.2, 7, SHADE, rot=-25),
                  c(-3.6, 23.4, 2, INK), p('M5 18 Q7.5 20.2 10 18', INK, 1.4), *[p(d, MARK, w) for d, w in zz])
 
 
@@ -73,8 +107,9 @@ def alert(f):  # ears up, one twitching; a bouncing "!"
 
 def lying(f):  # head up, the tail thumping
     tail = ['M58 48 C66 50 65 53.5 55 53.5', 'M58 48 C65 44 68 47 64 52', 'M58 48 C66 50 65 53.5 55 53.5'][f]
-    return [p(tail, w=5), e(36, 46, 24, 10), e(50, 45, 12, 9, SHADE), r(-1, 50, 24, 6), r(4, 47, 20, 6, SHADE),
-            e(17, 40, 9, 11),
+    return [p(tail, w=5), *leg([(22, 46), (21, 50), (7, 50)], SHADE, 6, (3.6, 2.6), -1.5), e(36, 46, 24, 10),
+            e(50, 45, 12, 9, SHADE), *leg([(54, 51.5), (55.5, 53.4), (42, 53.4)], COAT, 5.5, (4, 2.5), -1.5),
+            e(17, 40, 9, 11), *leg([(20, 47), (19, 53), (2, 53)], COAT, 6, (4, 2.8), -1.5),
             *group(f'rotate({[0, -6, 0][f]} 16 34)', c(14, 26, 9.5), e(5, 29.5, 6.5, 4.6), e(20, 28, 4.2, 7.5, SHADE),
                    c(-0.6, 28.4, 2.1, INK), c(10.5, 23.5, 1.5, INK), p('M3 33 Q5.5 34.8 8 33', INK, 1.2))]
 
@@ -87,23 +122,35 @@ def happy(f):  # standing, wagging and panting
                    c(9.5, 12.8, 1.5, INK), p('M-1 24.5 Q2.5 26.5 6 24', INK, 1.2))]
 
 
-def sniffing(f):  # nose to a drop of water
+def sniffing(f, what='water'):  # nose down: to a drop of water (a leak), the ground at a pine's foot, or the pond
     bob = [0, 1.5][f]
     marks = [['M-8 44 q-1.5 -1.5 0 -3'], ['M-4.5 42 q-1.5 -1.5 0 -3', 'M-1 40 q-1.5 -1.5 0 -3']][f]
-    return [p('M52 30 C59 27 62 20 60 13'),
-            r(42, 36, 6, 20, SHADE), r(20, 38, 6, 18, SHADE), e(34, 32, 20, 10), e(46, 33, 9, 8, SHADE),
-            r(48, 36, 6, 20), r(14, 38, 6, 18), e(15, 36, 8, 8),
+    fore = [(17, 39), (15.5, 47), (16.5, 53.4)]
+    return [p('M52 30 C59 27 62 20 60 13'), *far_legs(fore), e(34, 32, 20, 10), e(46, 33, 9, 8, SHADE),
+            *near_legs(fore), e(15, 36, 8, 8),
             *group(f'translate(0 {bob})', c(10, 41, 9), e(1.5, 47, 6.5, 4.5, rot=30), e(15, 41, 4.2, 7.5, SHADE, rot=-15),
                    c(-3, 50.5 - bob, 2, INK), c(6.5, 38.5, 1.4, INK)),
-            f'<path d="M-6 47 C-6 47 -9 51 -9 52.5 a3 3 0 0 0 6 0 C-3 51 -6 47 -6 47 Z" fill="{WATER}"/>',
+            *{'water': [f'<path d="M-6 47 C-6 47 -9 51 -9 52.5 a3 3 0 0 0 6 0 C-3 51 -6 47 -6 47 Z" fill="{WATER}"/>'],
+              'ground': [],
+              'pond': [ring(-4, 55, 3 + 3 * f, 0.9 + 0.6 * f), ring(-4, 55, 7 - 3 * f, 1.8 - 0.6 * f)]}[what],
             *[p(d, MARK, 1) for d in marks]]
+
+
+def ring(cx, cy, rx, ry):  # a ripple on the water
+    return f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="none" stroke="{SHINE}" stroke-width="0.9"/>'
+
+
+# The play bow: the hind legs up from the paws to the hip, the hock back; the forearms flat from elbow to paw.
+BOW_HIND = [(46, 31), (51, 44), (46.5, 53.4)]
+BOW_FORE = [(20, 51), (17, 53), (-2, 53)]
 
 
 def stretch(f):  # play bow, wagging
     sink = [0, 1.2, 0.6][f]
     return [*group(f'rotate({[0, -16, 14][f]} 52 27)', p('M52 27 C58 20 60 12 57 5')),
-            r(44, 30, 6, 26, SHADE), e(32, 36 + sink / 2, 21, 9, rot=-24), e(46, 30, 9, 8, SHADE), r(50, 30, 6, 26),
-            r(-4, 50, 24, 6), r(2, 46.5, 18, 5.5, SHADE),
+            *leg(BOW_HIND, SHADE), *leg(shift(BOW_FORE, 5, -3.5), SHADE, 5.5, (3.4, 2.4)),
+            e(32, 36 + sink / 2, 21, 9, rot=-24), e(46, 30, 9, 8, SHADE), *leg(shift(BOW_HIND, 6)),
+            *leg(BOW_FORE, COAT, 6, (4, 2.8), -1.5),
             *group(f'translate(0 {sink})', c(11, 40, 9.5), e(2, 44, 6.5, 4.6), e(16, 41, 4.2, 7.5, SHADE, rot=-10),
                    c(-3.6, 43, 2.1, INK), c(7.5, 37.5, 1.4, INK), p('M0 47.5 Q2.5 49.3 5 47.5', INK, 1.2))]
 
@@ -119,11 +166,14 @@ def mirror(parts):
 
 def belly_up(f):  # on its back, paws in the air; the belly rises, a hind then a front paw twitches
     rise, hind, front = [0, 0.8, 0][f], [0, 12, 0][f], [0, 0, -12][f]
-    leg = lambda x, y, deg, fill: rot(deg, x, y + 14, r(x - 2.5, y, 5, 15, fill), c(x, y + 1, 3.4, fill))
+    # up from the shoulder to the elbow, the forearm folded over towards the head with the paw hanging; the hind
+    # leg up to the knee, the lower leg bent back towards the tail
+    fore = lambda x, deg, fill: rot(deg, x, 44, *leg([(x, 44), (x + 1, 34), (x - 6, 30)], fill, 5, (3.2, 2.4), -0.5))
+    hind_leg = lambda x, deg, fill: rot(deg, x, 44, *leg([(x, 44), (x - 2, 34), (x + 6, 29)], fill, 5.5, (3.2, 2.4), 0.8))
     return [p('M54 49 C60 50 64 52 67 54', w=5),
-            *leg(17, 30, 18 + front, SHADE), *leg(48, 30, -18 + hind, SHADE),
+            *fore(17, 14 + front, SHADE), *hind_leg(48, -14 + hind, SHADE),
             e(33, 48 - rise / 2, 22, 8 + rise / 2), e(33, 45 - rise, 13, 4 + rise / 2, BELLY),
-            *leg(22, 31, 28 + front, COAT), *leg(43, 31, -28 + hind, COAT),
+            *fore(23, 24 + front, COAT), *hind_leg(42, -24 + hind, COAT),
             e(10, 54, 6.5, 2.6, SHADE), c(7, 48, 8.5), e(-1.5, 45, 5.5, 4, rot=-35),
             c(-5, 41.6, 1.9, INK), p('M4 49.5 Q6.5 47.8 9 49.5', INK, 1.2), e(-5.2, 49.2, 1.7, 3, TONGUE, rot=-12),
             p('M28 24 h4 l-4 5 h4', MARK, 1.3)]
@@ -131,25 +181,28 @@ def belly_up(f):  # on its back, paws in the air; the belly rises, a hind then a
 
 def sprawl(f):  # flat on its side, legs out, paddling in a dream
     run = [0, 10, -10][f]
+    fore = [(18, 50), (8, 51.5), (0, 50)]
+    hind = [(46, 50), (55, 52), (64, 50.5)]
     return [p('M54 47 C60 47 64 49 68 49', w=5),
-            *rot(run, 18, 49, r(-2, 47, 22, 5, SHADE)), *rot(-run, 46, 49, r(44, 47, 22, 5, SHADE)),
+            *rot(run, 18, 49, *leg(shift(fore, 0, -3), SHADE, 5, (3.2, 2.4), -1)),
+            *rot(-run, 46, 49, *leg(shift(hind, 0, -3), SHADE, 5, (3.2, 2.4), 1)),
             e(32, 45, 22, 9.5), e(46, 45, 9, 7.5, SHADE),
-            *rot(-run, 18, 51, r(0, 50.5, 20, 5)), *rot(run, 46, 51, r(43, 50.5, 22, 5)),
+            *rot(-run, 18, 51, *leg(fore, COAT, 5.5, (3.4, 2.5), -1)), *rot(run, 46, 51, *leg(hind, COAT, 5.5, (3.4, 2.5), 1)),
             e(11, 50, 6, 3, SHADE), c(9, 45.5, 8), e(0, 48.5, 6, 4.2),
             c(-5, 48.3, 1.9, INK), p('M6 43 Q8.5 44.8 11 43', INK, 1.2),
             p('M24 27 h5 l-5 6 h5', MARK, 1.4) if f else p('M24 29 h4 l-4 5 h4', MARK, 1.2)]
 
 
 def stand():
-    return [r(42, 36, 6, 20, SHADE), r(20, 36, 6, 20, SHADE), e(34, 32, 20, 10), e(46, 33, 9, 8, SHADE),
-            p('M52 30 C58 30 62 34 64 40'), r(48, 36, 6, 20), r(14, 36, 6, 20), e(16, 29, 8, 10),
+    return [*far_legs(), e(34, 32, 20, 10), e(46, 33, 9, 8, SHADE),
+            p('M52 30 C58 30 62 34 64 40'), *near_legs(), e(16, 29, 8, 10),
             c(13, 17, 10), e(3, 21, 7, 5), e(18, 19, 4.5, 8, SHADE), c(-2.5, 19.5, 2.2, INK),
             c(9.5, 13.8, 1.5, INK), p('M-1 24.5 Q2.5 26.5 6 24', INK, 1.2)]
 
 
 def curve_side():  # bent into a C: head swung back and down, nose to the floor looking for the spot
-    return [p('M50 31 C57 25 57 17 53 12'), r(42, 36, 6, 20, SHADE), r(20, 36, 6, 20, SHADE),
-            e(33, 32, 19, 10, rot=-4), e(46, 32, 9, 8, SHADE), r(48, 36, 6, 20), r(14, 36, 6, 20),
+    return [p('M50 31 C57 25 57 17 53 12'), *far_legs(),
+            e(33, 32, 19, 10, rot=-4), e(46, 32, 9, 8, SHADE), *near_legs(),
             e(18, 29, 8, 9), e(28, 27, 10, 6, rot=12),
             *rot(28, 41, 27, c(41, 27, 9), e(49.5, 30.5, 6.3, 4.4, rot=10), e(36, 29, 4.2, 7.5, SHADE, rot=12),
                  c(55.2, 31.8, 2, INK), c(44.5, 24, 1.4, INK))]
@@ -165,7 +218,8 @@ def front_view():  # facing out mid-turn, head tilted down to the floor
 
 def rear_view():  # walking away mid-turn: rump, hind legs, tail up, the head down behind the back
     return [*rot(10, 30, 24, e(21.5, 25, 4.3, 7.5, SHADE), e(38.5, 25, 4.3, 7.5, SHADE), c(30, 23, 8.5)),
-            e(30, 30, 11, 8.5, SHADE), r(21, 36, 7, 20, SHADE), r(32, 36, 7, 20, SHADE),
+            e(30, 30, 11, 8.5, SHADE), *leg([(24.5, 38), (23.5, 48), (24.5, 54)], SHADE, 7, (4, 2)),
+            *leg([(35.5, 38), (36.5, 48), (35.5, 54)], SHADE, 7, (4, 2)),
             e(30, 37, 12.5, 11.5), p('M30 31 C30 23 34 17 39 13')]
 
 
@@ -213,7 +267,43 @@ GALLOP = [((58, -10), (-38, -12), -3, 0),
 FRONT_LEG, HIND_LEG = (11, 12), (12, 11.5)
 
 
-def running(f):  # galloping, the bouquet in the mouth
+BALL, BALL_SEAM, KONG, KONG_SHINE = '#CFE04A', '#F6F8E4', '#222222', '#4C4C4C'
+
+
+def ball():
+    """A tennis ball held in the front teeth."""
+    return [c(-3, 23.5, 4.3, BALL), p('M-6.6 21.2 C-4.5 23 -4.5 25 -6.1 26.6', BALL_SEAM, 0.9),
+            p('M0.5 20.6 C-1.5 22.4 -1.5 24.8 0.1 26.6', BALL_SEAM, 0.9)]
+
+
+def knob(x, y):
+    return [c(x, y - 2.4, 2.9, KONG), c(x, y + 2.4, 2.9, KONG)]
+
+
+def kong():
+    """A big black rubber bone held in the jaws, along the muzzle: one end out in front, the other under the cheek."""
+    return [p('M-5 22.5 L15.5 26.5', KONG, 4.6), *knob(-5.5, 22.5), *knob(16, 26.6), p('M-3 21.6 L11 24.2', KONG_SHINE, 0.9)]
+
+
+def tongue(f):
+    """Mouth open, the tongue out of its side, flapping back in the wind."""
+    flap = [0, 14, 4, -8][f]
+    return [e(6.5, 28, 2.4, 4.6, TONGUE, rot=28 + flap)]
+
+
+# What he carries on a run: the anniversary's bouquet, a toy, or nothing with his tongue out. Per carry: what is
+# drawn behind the head, between the muzzle and the lower jaw, the jaw and what lies over it, and over the cheek.
+nothing = lambda *f: []
+CARRY = {
+    'bouquet': (nothing, stems, lambda f: [e(4.5, 24, 5.5, 2.4)], blooms),
+    'ball': (nothing, nothing, lambda f: [e(4.5, 24, 5.5, 2.4), *ball()], nothing),
+    'kong': (nothing, nothing, lambda f: [e(4.5, 24, 5.5, 2.4), *kong()], nothing),
+    'tongue': (nothing, nothing, lambda f: [*tongue(f), e(4, 25, 5.5, 2.4, rot=10)], nothing),
+}
+
+
+def running(f, carry='bouquet'):  # galloping, something in the mouth
+    behind, under, jaw, over = CARRY[carry]
     (fu, fl), (hu, hl), lift, tilt = GALLOP[f]
     shoulder, hip = (17, 33 + lift), (47, 33 + lift)
     return group(f'rotate({tilt} 34 32)',
@@ -222,13 +312,68 @@ def running(f):  # galloping, the bouquet in the mouth
                  *limb(*hip, hu - 14, hl, HIND_LEG, SHADE), *limb(*shoulder, fu - 14, fl, FRONT_LEG, SHADE),
                  e(34, 31 + lift, 21, 9.5, rot=-3),
                  *limb(*hip, hu, hl, HIND_LEG, COAT), *limb(*shoulder, fu, fl, FRONT_LEG, COAT),
-                 *group(f'translate(0 {lift})', e(47.5, 32, 9, 8, SHADE), e(17.5, 33, 6.5, 7.5),
-                        e(15, 27, 8, 9.5), c(13, 15, 10), e(3, 19.5, 7, 4.2), *stems(), e(4.5, 24, 5.5, 2.4),
+                 *group(f'translate(0 {lift})', e(47.5, 32, 9, 8, SHADE), *behind(), e(17.5, 33, 6.5, 7.5),
+                        e(15, 27, 8, 9.5), c(13, 15, 10), e(3, 19.5, 7, 4.2), *under(), *jaw(f),
                         e(19.5, 16.5, 4.5, 8, SHADE, rot=[28, 36, 28, 20][f]), c(-2.5, 18, 2.2, INK),
-                        c(9.5, 11.8, 1.5, INK), *blooms(f)))
+                        c(9.5, 11.8, 1.5, INK), *over(f)))
 
 
-# pose: (draw, frames, playback order, ms per step). Stylised, so slow: about half a second a step.
+# ------------------------------------------------------------------ outings: walking, at a pine, by the pond
+# The walk in four steps. Each leg's paw moves back along the ground for two steps, then swings forward lifted;
+# the near front and far hind legs move together, the other pair half a stride later. Per phase: (dx, lift).
+STRIDE = [(-3.5, 0), (0, 0), (3.5, 0), (0, 3)]
+
+
+def walk_fore(phase, dx=0):
+    sx, lift = STRIDE[phase]
+    return [(17 + dx, 37), (17.8 + dx + sx / 2 + (2 if lift else 0), 49.5 - lift), (16.5 + dx + sx, 53.4 - lift)]
+
+
+def walk_hind(phase, dx=0):
+    sx, lift = STRIDE[phase]
+    return [(50 + dx, 37), (54 + dx + sx * 0.6 + (1.5 if lift else 0), 47.5 - lift * 0.6), (51 + dx + sx, 53.4 - lift)]
+
+
+def walking(f):  # trotting along, head up, the tail waving
+    bob = [0, -0.6, 0, -0.6][f]
+    near, far = f, (f + 2) % 4
+    return [*group(f'rotate({[6, -4, 6, -4][f]} 52 29)', p('M52 29 C59 26 63 19 61 12')),
+            *leg(walk_hind(near, -6), SHADE), *leg(walk_fore(far, 6), SHADE),
+            *group(f'translate(0 {bob})', e(34, 32, 20, 10), e(46, 33, 9, 8, SHADE)),
+            *leg(walk_hind(far)), *leg(walk_fore(near)),
+            *group(f'translate(0 {bob})', e(16, 29, 8, 10), c(13, 17, 10), e(3, 21, 7, 5),
+                   e(18, 19, 4.5, 8, SHADE, rot=[4, -4, 4, -4][f]), c(-2.5, 19.5, 2.2, INK),
+                   c(9.5, 13.8, 1.5, INK), p('M-1 24.5 Q2.5 26.5 6 24', INK, 1.2))]
+
+
+def peeing(f):  # the near hind leg lifted towards the tree behind him, a stream, a puddle at its foot
+    stream = [None, 'M55 41 C61 38 65 41 67.5 48', 'M55 41 C61 37.5 65.5 40 68 47'][f]
+    lifted = [(49, 36), (58, 31), (65, 33)]
+    return [*group('rotate(-10 52 29)', p('M52 29 C59 24 62 16 58 9')), *far_legs(),
+            e(34, 32, 20, 10), e(46, 33, 9, 8, SHADE),
+            *([p(stream, PEE, 1.5), e(66.5, 55.6, 3 + f, 0.9, PEE)] if stream else []),
+            *leg(lifted, COAT, 6, (3.4, 2.4), 1), *leg(FORE),
+            e(16, 29, 8, 10), c(13, 17, 10), e(3, 21, 7, 5), e(18, 19, 4.5, 8, SHADE),
+            c(-2.5, 19.5, 2.2, INK), p('M8 13.6 q1.5 1.2 3 0', INK, 1.2), p('M-1 24.5 Q2.5 26.5 6 24', INK, 1.2)]
+
+
+def watching(f):  # sitting facing out, following butterflies: the head turns and the eyes look left, up or right
+    turn, look = [(-12, -1.2), (0, 0), (12, 1.2)][f], [0, -1, 0][f]
+    tilt, eyes = turn[0], turn[1]
+    return [p('M38 54 C46 55 50 51 49 46', w=5),
+            e(19, 51, 7, 5.5, SHADE), e(41, 51, 7, 5.5, SHADE), e(30, 41, 11, 13),
+            *leg([(25.5, 40), (25.5, 50), (25.5, 54)], COAT, 6, (3.8, 2), 0),
+            *leg([(34.5, 40), (34.5, 50), (34.5, 54)], COAT, 6, (3.8, 2), 0),
+            e(30, 33, 6.5, 5, BELLY),
+            *rot(tilt, 30, 26, e(19.5, 22, 4.5, 8.5, SHADE, rot=10), e(40.5, 22, 4.5, 8.5, SHADE, rot=-10), c(30, 19, 10),
+                 e(30, 26 + look / 2, 5.6, 4.6, BELLY), c(30 + eyes, 24 + look / 2, 2.1, INK),
+                 p(f'M27 {29 + look / 2} Q30 {31 + look / 2} 33 {29 + look / 2}', INK, 1.1),
+                 c(25.5 + eyes, 17 + look, 1.7, INK), c(34.5 + eyes, 17 + look, 1.7, INK),
+                 c(25.9 + eyes, 16.5 + look, 0.5, WHITE), c(34.9 + eyes, 16.5 + look, 0.5, WHITE))]
+
+
+# pose: (draw, frames, playback order, ms per step). Stylised, so slow: about half a second a step. Yoshi faces left;
+# a pose he also plays facing right has a mirrored twin named with BACK (see FACING).
 POSES = {
     'awake': (awake, 2, [0, 1], 500),
     'asleep': (asleep, 3, [0, 1, 2, 1], 700),
@@ -240,11 +385,26 @@ POSES = {
     'bellyup': (belly_up, 3, [0, 1, 0, 2], 600),
     'sprawl': (sprawl, 3, [0, 1, 0, 2], 500),
     'circling': (circling, 7, [0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6], 450),  # played once, then a sleeping spot
-    # The anniversary, running left and back to the right; scene.h steps the frames with his run
-    # (festive.ANNIVERSARY_TICKS), so ms here is only what the step works out to.
+    # Runs and walks: scene.h steps their frames with his movement (festive.ANNIVERSARY_TICKS), so ms here is only
+    # what the step works out to. 'running' carries the anniversary's bouquet; the others are play.
     'running': (running, 4, [0, 1, 2, 3], 160),
-    'running_back': (lambda f: mirror(running(f)), 4, [0, 1, 2, 3], 160),
+    'running_ball': (lambda f: running(f, 'ball'), 4, [0, 1, 2, 3], 160),
+    'running_kong': (lambda f: running(f, 'kong'), 4, [0, 1, 2, 3], 160),
+    'running_tongue': (lambda f: running(f, 'tongue'), 4, [0, 1, 2, 3], 160),
+    'walking': (walking, 4, [0, 1, 2, 3], 160),
+    # Outings: at the pine's foot (he faces it, on his right, then turns his back to it) and at the pond's edge.
+    'sniff_pine': (lambda f: mirror(sniffing(f, 'ground')), 2, [0, 1], 500),
+    'peeing': (peeing, 3, [0, 1, 2, 1, 2, 1, 2], 450),
+    'sniff_pond': (lambda f: mirror(sniffing(f, 'pond')), 2, [0, 1], 500),
+    'watching': (watching, 3, [1, 0, 1, 2], 700),  # scene.h picks the frame by where the butterflies are
 }
+BACK = '_back'
+STEPPED = ('running', 'walking', 'watching')  # scene.h steps these poses' frames itself
+FACING = ['asleep', 'bellyup', 'sprawl', 'circling', 'running', 'running_ball', 'running_kong', 'running_tongue',
+          'walking']
+POSES.update({name + BACK: ((lambda draw: lambda f: mirror(draw(f)))(POSES[name][0]), *POSES[name][1:])
+              for name in FACING})
+TOYS = ['running_ball', 'running_kong', 'running_tongue']  # a play run: one of these, at random
 # At night Yoshi sleeps in one of these, picked at random (weights), and every so often circles to a new one.
 NIGHT_SPOTS = {'asleep': 5, 'sprawl': 3, 'bellyup': 2}
 
@@ -257,7 +417,53 @@ def svg(pose, frame, k=1):
 
 
 # Where a hat sits on Yoshi's head in each pose: (x, y) of the top of the head in the frame's coordinates and a
-# tilt in degrees (clockwise). None: no hat (belly up, circling).
+# tilt in degrees (clockwise). None: no hat (belly up, circling, on the move). A mirrored pose's comes from its twin's.
 HAT = {'awake': (19, 4.5, 12), 'asleep': (12, 35, -8), 'alert': (17, 3.5, -8), 'lying': (14, 16.8, 10),
        'happy': (13, 6.2, 10), 'sniffing': (9, 32.5, -30), 'stretch': (10, 31, -14), 'bellyup': None,
-       'sprawl': (5, 38.5, -50), 'circling': None, 'running': None, 'running_back': None}
+       'sprawl': (5, 38.5, -50), 'circling': None, 'running': None, 'running_ball': None, 'running_kong': None,
+       'running_tongue': None, 'walking': None, 'sniff_pine': (51, 32.5, 30), 'peeing': (13, 7.2, 10),
+       'sniff_pond': (51, 32.5, 30), 'watching': (30, 9, 0)}
+HAT.update({name + BACK: HAT[name] and (60 - HAT[name][0], HAT[name][1], -HAT[name][2]) for name in FACING})
+
+
+# ------------------------------------------------------------------ where he goes (scene.h moves him)
+# Places are the frame's top-left corner in hero units, as AT. He walks WALK_STEP and runs festive.RUN_STEP a step
+# (one frame, every festive.ANNIVERSARY_TICKS ticks of 80 ms): a quarter of a stride, so the feet keep pace.
+WALK_STEP = 5.6
+PINE_AT = (397, 380)  # at the foot of the near pine (sky.MID_PINES[0]): facing it, his nose at the trunk; turned
+#                       round, his lifted hind leg at it
+POND_AT = (555, 415)  # full screen only: at the pond's left edge (sky.POND), nose over the water
+# Where he sleeps: (x, y, full screen only). At bedtime he walks to one at random and, each time he wakes to
+# circle, to another, facing either way at random.
+SPOTS = [(232, 415, False),   # by the door
+         (40, 418, False),    # on the lawn left of the path
+         (372, 414, False),   # right of the house
+         (452, 398, False),   # on the slope under the pines
+         (530, 420, True),    # between the pines and the pond
+         (785, 420, True)]    # past the pond, under the far pines
+
+# By day, every OUTING_EVERY minutes (at random within it) while he rests by the door and the scene shows, he goes
+# on an outing, picked at random (weights). The pond is full screen only: in the hero he goes to the pine instead.
+# Butterflies need a dry day: otherwise he plays.
+OUTING_EVERY = (10, 30)
+OUTINGS = {'play': 4, 'pine': 3, 'pond': 2, 'watch': 2, 'chase': 2}
+PLAY_LAPS = 3       # a play run: to and fro this many times, then home
+HOLD = {'sniff_pine': 25, 'peeing': 22, 'sniff_pond': 32, 'watching': 110}  # steps (of 160 ms) each lasts
+
+# Butterflies (the watch and the chase): small masks, each its own colour, the wings beating between two frames.
+BUTTERFLIES = 3
+BUTTERFLY = (18, 14)
+BUTTERFLY_COLOURS = [0xF4D35E, 0xFFFEFA, 0xF29E4C]
+
+
+def butterfly_svg(frame):
+    w, h = BUTTERFLY
+    fore, hind = [('M9 7 C6 0 1 0 1 4 C1 7 5 8 9 7', 'M9 7.5 C5 8 2 11 3.5 13 C5 14 8 11 9 8'),
+                  ('M9 7 C8 2 6 2 5.5 5 C5.5 7 7.5 7.5 9 7', 'M9 7.5 C7 8 5.5 10.5 6.5 12 C7.5 12.5 8.6 10 9 8')][frame]
+    wings = f'<path d="{fore} Z"/><path d="{hind} Z"/>'
+    return w, h, (f'<g fill="#000000">{wings}<g transform="translate({w} 0) scale(-1 1)">{wings}</g>'
+                  f'<ellipse cx="9" cy="8" rx="1.1" ry="4.5"/></g>'
+                  '<path d="M8.6 3.8 L7 1 M9.4 3.8 L11 1" stroke="#000000" stroke-width="0.7" fill="none"/>')
+
+
+MASKS = {'scene_butterfly_0': lambda: butterfly_svg(0), 'scene_butterfly_1': lambda: butterfly_svg(1)}
