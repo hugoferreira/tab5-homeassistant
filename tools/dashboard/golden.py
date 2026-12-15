@@ -6,7 +6,7 @@ import math
 
 COAT, SHADE, INK, MARK, TONGUE, WATER, BELLY = ('#E9CC93', '#D3AE6C', '#2B2219', '#5A6B61', '#E58C8C', '#3E7CB1',
                                                '#F4E2BC')
-SHINE, PEE, WHITE = '#CFE3EE', '#EFD45A', '#FFFEFA'
+SHINE, PEE, WHITE = '#CFE3EE', '#5B9BD5', '#FFFEFA'  # the pee is blue, like water, rather than yellow
 VIEWBOX = '-10 0 80 60'
 SCALE = 1.6   # on the Home hero: 128 × 96 px, beside the door of the 3x house
 AT = (232, 415)  # the frame's top-left corner on the hero, in hero units: by the door
