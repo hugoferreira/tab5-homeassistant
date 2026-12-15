@@ -6,6 +6,8 @@ namespace tab5_layout {
 inline constexpr int TUBE_ROWS = 4;  // trains on a Tube card (tube.py)
 inline constexpr int TUBE_STATION_GAP = 8, TUBE_STATION_MIN_X = 110, TUBE_STATION_TEXT = 40;
 inline constexpr int TUBE_MINS_X = -48, TUBE_UNIT_X = -10;
+inline constexpr int JOURNEY_SEGS = 10, JOURNEY_SEG_GAP = 3;  // a Journeys row's bar (journeys.py)
+inline constexpr int JOURNEY_TRACK = 710;
 inline constexpr int FORECAST_HOURS = 12, FORECAST_DAYS = 6;  // the Forecast pane's columns and rows (panes.py)
 inline constexpr int FORECAST_TRACK = 302;  // the week's range bars: the track's width in pixels
 inline constexpr int FORECAST_PAGE = 1;  // the idle rotation's other pane; -1: none

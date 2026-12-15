@@ -13,6 +13,7 @@
 | `packages/dashboard-house.yaml` | The listed devices' Home Assistant sensors, the panel's command event types, the `panel_contacts` action and `bind_panes` |
 | `home-assistant/tab5-dashboard.yaml` | The automation's trigger lists, plug map and device routing |
 | `home-assistant/tab5-tube.yaml` | With a Tube pane: the TfL request and the automation that sends the panel its trains |
+| `home-assistant/tab5-journeys.yaml` | With a Journeys pane: the TfL and Waze requests and the automation that sends the panel each person's routes |
 
 The firmware's logic for listed devices is hand-written and generic, in [`packages/panes.h`](../packages/panes.h): the Power rows and plug taps, presence, the Home banner, the Doors & Alerts chips and plan markers, and the air-quality grades. `bind_panes` hands it its lists at boot; like the Home scene, it ignores calls until then.
 
@@ -22,7 +23,7 @@ A `key` names an item in IDs, entity substitutions and panel commands: lower-cas
 
 | Key | Holds | Limits |
 | --- | --- | --- |
-| `panes` | `kind` and `title` of each pane, in swipe order: `home`, `forecast`, `lights`, `air`, `power`, `alerts`, `tube` | `home` first; any of the others, each at most once, in any order. The idle rotation alternates Home with Forecast when there is one |
+| `panes` | `kind` and `title` of each pane, in swipe order: `home`, `forecast`, `lights`, `air`, `power`, `alerts`, `tube`, `journeys` | `home` first; any of the others, each at most once, in any order. The idle rotation alternates Home with Forecast when there is one |
 | `weather` | The `weather.` entity for Home's hero and Forecast | |
 | `timezone` | The clock's time zone (an IANA name, such as `Europe/London`): the clock, the festivities' dates and the sleep schedule | Optional; `Europe/London` when left out |
 | `home.room` | The room on Home's temperature card (a key in `rooms`) | Its tiles are `lights.main` and the purifier |
@@ -40,6 +41,7 @@ A `key` names an item in IDs, entity substitutions and panel commands: lower-cas
 | `alerts.floorplan` | The floor plan; leave it out for a list alone | |
 | `scene` | When Yoshi goes to bed and gets up on the Home scene: `bedtime` and `wake` (`'HH:MM'`, quoted; default `'22:00'` and `'07:00'`). Birthdays and anniversaries are in `secrets.yaml` ([Festivities](festivities.md#the-households-celebrations)) | Optional |
 | `tube` | The Tube pane: `lines`, `stops`, `cards`, `map`, optional `when` | Only with a `tube` pane; 1 to 8 cards |
+| `journeys` | The Journeys pane: `people`, optional `when`, `home_after`, `lines` | Only with a `journeys` pane; 1 to 3 people, as many as fit 520 px |
 
 The Doors & Alerts list holds about nine items with all three headings; the generator stops if it would overflow.
 
@@ -87,6 +89,41 @@ The generated automation can also be replayed through a disposable Home Assistan
 docker run --rm -v "$PWD:/repo:ro" -w /repo -e PYTHONPATH=/repo \
   --entrypoint python ghcr.io/home-assistant/home-assistant:2026.12.2 tests/verify_tfl_automation.py
 ```
+
+### Journeys
+
+The Journeys pane shows one card per person with their ways to work, or home, if they left now. Its logic is [`packages/journeys.h`](../packages/journeys.h); `bind_panes` hands it the people and the lines at boot.
+
+- `people`: `key`, `name` (the card's title; its first letter fills the round badge) and either `transit` or `drive`.
+  - `transit`: one row per route, at most 3: `name` and `via`, the NaPTAN ID of a stop the route must pass (look it up with TfL's `/StopPoint/Search/{name}`). Home Assistant asks TfL's Journey Planner for the quickest trip through it by Tube, DLR, Elizabeth line, Overground and National Rail, and the panel shows that trip's walks, waits and rides.
+  - `drive`: one row, a block per stretch of road, at most 8: `name` (shown under the block; a road number at its start, such as `M11`, also names the row) and, for every stretch but the last, `at` [latitude, longitude], the point on the road where the next stretch begins. The first stretch starts at home (`zone.home`) and the last ends at work. Home Assistant asks Waze for each stretch twice, with live traffic and without, and the panel colours each block by the ratio: up to 1.15 as usual (green), up to 1.5 slow (amber), above that queueing (red).
+- `home_after`: the time of day (`'HH:MM'`, quoted; default `'12:00'`) from which the cards show the way home. Tapping a card's switch overrides it until the next `home_after` or midnight.
+- `lines`: lines a route can take that `tube.lines` doesn't list: `key` (TfL's line id), `name` and `colour`. A line in neither is drawn grey under TfL's own name.
+- `when`: as for the Tube, poll only while this entity is on, home or above 0.
+
+Each card's height depends on its rows: 90 px plus 76 a row, cards 20 px apart, in 520 px. The generator stops if they don't fit.
+
+Where people work stays out of this repository. Home Assistant's `secrets.yaml` holds one entry per person, read by the generated package:
+
+```yaml
+tab5_journey_mafalda:
+  place: Example Ltd                 # "to Example Ltd, 1 Example Street" and "home from Example Ltd"
+  address: 1 Example Street
+  at: "51.5080,-0.1281"              # latitude,longitude, where the trip ends
+```
+
+`home-assistant/tab5-journeys.yaml` runs every 2 minutes while **Journeys Shown** is on and `when` allows it, and again when **Journey Directions** changes (the panel publishes each card's direction, `W` or `H`, in `people` order). It asks only for the directions shown. Drives need the [Waze Travel Time](https://www.home-assistant.io/integrations/waze_travel_time) integration set up once, for its `waze_travel_time.get_travel_times` action. A request that fails leaves its row out; if every request fails the panel keeps the previous rows and the header turns into **No update for N min** after 7 minutes. Put the generated file in Home Assistant's packages folder.
+
+TfL does not say how many minutes a delay adds, so a route on a line with a disruption shows the line's status in its note (in the alert colour) rather than an amber delay block.
+
+Run the Python conversion from the repository root to see what the panel would receive for a live TfL reply (transit only; Waze is reached through Home Assistant), or replay a capture:
+
+```sh
+python3 -m tools.dashboard.journey_feed --home 51.53,-0.12 --work mafalda=51.50,-0.13 --capture /tmp/journeys.json
+python3 -m tools.dashboard.journey_feed --replay tests/fixtures/journeys.json
+```
+
+`tests/test_home_assistant.py` checks that the generated template gives the same arrays as the Python conversion. `tests/fixtures/journeys.json` is hand-made in the shape of TfL's and Waze's replies.
 
 ## Not covered yet
 
