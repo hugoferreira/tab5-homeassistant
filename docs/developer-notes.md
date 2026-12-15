@@ -5,7 +5,7 @@ How the pieces fit together, the pitfalls met so far, and the decisions taken, w
 ## How the pieces fit
 
 ```
-tools/dashboard/*.py ──lay_out_panes.py──▶ packages/panes/*.yaml, dashboard-ui.yaml, dashboard-{theme,art,scene,panes}.h,
+tools/dashboard/*.py ──lay_out_panes.py──▶ packages/panes/*.yaml, dashboard-ui.yaml, dashboard-{theme,scene,panes}.h,
         │                                  dashboard-entities.yaml, home-assistant/tab5-dashboard.yaml
         │
         └── same numbers ──images/render.py──▶ images/*.png ──components/lz4_image──▶ LZ4 arrays in flash
@@ -79,7 +79,7 @@ When the crash happens too early to reach the log, a diagnostic build that delay
 | One LVGL draw unit | Two draw units, one on each core | About 10 % more of a core in draw threads, frames no faster: most of the loop is LVGL's bookkeeping, not drawing |
 | Rotate each changed rectangle | One bounding box per update | Twinkling lights: 13–15 % → 3–7 % of the screen rotated |
 | One object per firework burst, drawn by a callback | Twelve spark objects per burst | Main loop ~32 % → 22–26 % of a core during fireworks |
-| Heroes on other panes drawn from shapes (`vector.py`) | Pictures | Firmware 79.1 % → 55.6 % of the app partition |
+| Heroes on other panes described as shapes (`vector.py`) and stored as compressed pictures | Drawing the shapes on the panel | Drawing them saved flash before pictures were compressed (79.1 % → 55.6 % of the app partition), but LVGL anti-aliases each triangle of a polygon on its own, which left hairlines along the edges the triangles share. As LZ4 pictures the five cost 31,870 bytes of flash and 2.7 MB of image cache, and cairo draws the outlines |
 | Pictures LZ4-compressed by a local `image:` platform | Raw DEFLATE, PNG, QOI, `runtime_image`, 8-bit palettes | On these pictures: LZ4 69,755 bytes, DEFLATE 59,534, PNG 92,473, QOI 109,360 (from 1,521,381). DEFLATE needs a decoder of our own and `runtime_image` decodes PNG and QOI only through the main loop into a full buffer; palettes lose colour. LZ4 is read by LVGL's own decoder and cache. Firmware 55.6 % → 24.6 % |
 | One picture per landscape | Transparent strips around an opaque middle | The split saved the alpha plane in flash; compressed, that plane costs almost nothing |
 | Image cache sized from the pictures | A fixed size | Holds every picture decompressed (3.3 MiB of 32 MiB PSRAM), so each is decompressed once per boot |

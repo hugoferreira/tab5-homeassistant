@@ -134,6 +134,11 @@ image:
   - {platform: lz4_image, id: img_fest_hat_party, file: "${images}/fest_hat_party.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_hat_witch, file: "${images}/fest_hat_witch.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_fest_balloons, file: "${images}/fest_balloons.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_lights_hero, file: "${images}/lights_hero.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_power_hero, file: "${images}/power_hero.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_forecast_hero, file: "${images}/forecast_hero.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_purifier_art, file: "${images}/purifier_art.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_tv_art, file: "${images}/tv_art.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_home_land_fs, file: "${images}/home_land_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_home_land_night_fs, file: "${images}/home_land_night_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_moon_0_fs, file: "${images}/moon_0_fs.png", type: RGB565, transparency: alpha_channel}
@@ -483,7 +488,7 @@ script:
       - script.execute: repaint_dynamic
       - lambda: tab5_tube::render();
 
-  # The Home scene's widgets and pictures for packages/scene.h, and the shapes' draw callbacks (dashboard-art.h).
+  # The Home scene's widgets and pictures for packages/scene.h.
   - id: bind_scene
     then:
       - lambda: |-
@@ -724,9 +729,4 @@ script:
           tab5_scene::update_screen.screen = id(update_screen);
           tab5_scene::update_screen.yoshi = id(update_yoshi);
           tab5_scene::update_screen.progress = id(update_progress);
-          tab5_art::attach(id(art_lights_hero), tab5_art::lights_hero);
-          tab5_art::attach(id(art_power_hero), tab5_art::power_hero);
-          tab5_art::attach(id(art_forecast_hero), tab5_art::forecast_hero);
-          tab5_art::attach(id(art_purifier_art), tab5_art::purifier_art);
-          tab5_art::attach(id(art_tv_art), tab5_art::tv_art);
           tab5_scene::bound();  // last: the scene ignores calls until its widgets are in

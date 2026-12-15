@@ -2,6 +2,7 @@
 from collections import namedtuple
 
 from .theme import FIXED, fixed
+from .vector import ARTS
 
 W, H = 1280, 720
 MARGIN, GAP, RADIUS = 48, 24, 32   # content edge and header title x, gap between cards, card corner
@@ -86,9 +87,10 @@ def image(src, x=0, y=0, recolor=None, **kw):
 
 
 def art(name, r):
-    """An illustration drawn from shapes on the panel (vector.py); attach_art hooks its draw callback at boot."""
-    return {'obj': dict(id=f'art_{name}', x=r.x, y=r.y, width=r.w, height=r.h, styles='s_plain', clickable=False,
-                        scrollable=False)}
+    """A hero drawn from shapes (vector.py) and rendered to a picture of the box's size by images/render.py."""
+    art = ARTS[name]
+    assert (art.w, art.h) == (r.w, r.h), f'{name} is drawn {art.w} x {art.h}, its box is {r.w} x {r.h}'
+    return image(f'img_{name}', r.x, r.y, id=f'art_{name}')
 
 
 def rule(x, y, w):
