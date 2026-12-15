@@ -33,24 +33,30 @@ ACTION_FIELDS.update(zip(SEGMENT_FIELDS, ('seg_kinds', 'seg_mins', 'seg_labels',
 
 
 def sources(journeys, keys=None):
-    """Each request a snapshot reads, by the name of its reply: `<person>_<route>` for TfL, `<person>_<stretch>_now`
+    """Each request a snapshot reads, by the name of its reply: `<person>_trips` for TfL's fastest trips and
+    `<person>_via_<n>` for those through each of the person's `via` stops, `<person>_<stretch>_now`
     and `<person>_<stretch>_usual` for Waze, stretches counted in the direction of travel. `keys`: only these people."""
     plan = {}
     for person in journeys['people']:
         if keys is not None and person['key'] not in keys:
             continue
         key = person['key']
-        for i, route in enumerate(person.get('transit', [])):
-            plan[f'{key}_{i}'] = dict(kind='transit', person=key, name=route['name'], via=route['via'])
+        if 'transit' in person:
+            routes = person['transit']['routes']
+            plan[f'{key}_trips'] = dict(kind='transit', person=key, routes=routes)
+            for n, via in enumerate(person['transit'].get('via', [])):
+                plan[f'{key}_via_{n}'] = dict(kind='transit', person=key, routes=routes, via=via)
         for j in range(len(person.get('drive', []))):
             for when in ('now', 'usual'):
                 plan[f'{key}_{j}_{when}'] = dict(kind='drive', person=key, stretch=j, when=when)
     return plan
 
 
-def transit_path(origin, destination, via):
+def transit_path(origin, destination, via=None):
+    """TfL's few fastest trips (usually three, often two of them the same way at different times); `via` a stop's
+    NaPTAN ID that the trips must pass through."""
     return (f'Journey/JourneyResults/{quote(origin, safe=",.-")}/to/{quote(destination, safe=",.-")}'
-            f'?via={via}&mode={MODES}&journeyPreference=leasttime')
+            f'?mode={MODES}&journeyPreference=leasttime' + (f'&via={quote(via)}' if via else ''))
 
 
 def stamp(text):
@@ -77,18 +83,24 @@ def listed(names):
     return names[0] if len(names) == 1 else ', '.join(names[:-1]) + ' and ' + names[-1]
 
 
-def transit(source, content, direction, now, line_names):
-    """One row from TfL's reply: its fastest trip, laid out from now."""
-    trips = content.get('journeys') if isinstance(content, dict) else None
-    best = None
-    for trip in trips if isinstance(trips, list) else []:
-        legs = trip.get('legs') if isinstance(trip, dict) else None
-        arrive = stamp(trip.get('arrivalDateTime')) if isinstance(trip, dict) else None
-        if isinstance(legs, list) and legs and arrive is not None and (best is None or arrive < best[0]):
-            best = (arrive, [leg for leg in legs if isinstance(leg, dict)])
-    if best is None:
-        return None
-    statuses = {}  # line id -> its worst status that is trouble
+def line_of(leg):
+    """A leg's TfL line id ('central'), or '' for a walk or an unknown leg."""
+    options = leg.get('routeOptions') if isinstance(leg, dict) else None
+    option = options[0] if isinstance(options, list) and options and isinstance(options[0], dict) else {}
+    ident = option.get('lineIdentifier')
+    return ident.get('id') or '' if isinstance(ident, dict) else ''
+
+
+def ridden(legs):
+    """The lines a trip rides, in order: its legs other than walks."""
+    return [line_of(leg) for leg in legs
+            if isinstance(leg, dict) and ((leg.get('mode') if isinstance(leg.get('mode'), dict) else {}).get('id')
+                                          != 'walking')]
+
+
+def statuses_of(content):
+    """Line id -> the worst of its statuses that is trouble, in lower case ('minor delays')."""
+    statuses = {}
     for line in content.get('lines') or []:
         listed_statuses = line.get('lineStatuses') if isinstance(line, dict) else None
         worst = None
@@ -99,7 +111,38 @@ def transit(source, content, direction, now, line_names):
                 worst = status
         if worst is not None:
             statuses[line.get('id')] = str(worst.get('statusSeverityDescription', '')).lower()
-    legs = best[1]
+    return statuses
+
+
+def transit(routes, contents, direction, now, line_names):
+    """Up to `routes` rows from TfL's replies to one person's searches: the soonest arrival of each different way (the
+    lines ridden, in order), soonest first, each laid out from now. A row on a line with trouble says so in its note."""
+    found, statuses = [], {}
+    for content in contents:
+        trips = content.get('journeys')
+        for trip in trips if isinstance(trips, list) else []:
+            legs = trip.get('legs') if isinstance(trip, dict) else None
+            arrive = stamp(trip.get('arrivalDateTime')) if isinstance(trip, dict) else None
+            if isinstance(legs, list) and legs and arrive is not None:
+                found.append((arrive, [leg for leg in legs if isinstance(leg, dict)]))
+        statuses.update(statuses_of(content))
+    found.sort(key=lambda trip: trip[0])  # stable: a tie keeps the order of the searches
+    rows, ways = [], []
+    for _, legs in found:
+        way = ridden(legs)
+        if way in ways:
+            continue
+        ways.append(way)
+        row = trip_row(legs, statuses, direction, now, line_names)
+        if row:
+            rows.append(row)
+        if len(rows) == routes:
+            break
+    return rows
+
+
+def trip_row(legs, statuses, direction, now, line_names):
+    """One trip as a row: named by its lines, its note when and where it leaves (or a line's trouble), its bar."""
     rides = [i for i, leg in enumerate(legs) if (leg.get('mode') or {}).get('id') != 'walking']
     segs, at = [], now
     names, alert, first_walk, last_walk = [], '', 0, 0
@@ -107,7 +150,7 @@ def transit(source, content, direction, now, line_names):
     def add(kind, mins, label='', usual=0):
         if mins <= 0:
             return
-        if kind == 'gap' and segs and segs[-1]['kind'] == 'gap':
+        if kind in ('gap', 'walk') and segs and segs[-1]['kind'] == kind:  # one block per wait or walk
             segs[-1]['mins'] += mins
         else:
             segs.append(dict(kind=kind, mins=mins, label=label, usual=usual))
@@ -153,7 +196,14 @@ def transit(source, content, direction, now, line_names):
     if direction == 'W' and last_walk:
         parts.append(f'{last_walk} min walk from {place(legs[rides[-1]].get("arrivalPoint"))}')
     caption = ' · '.join(parts)
-    return dict(name=source['name'], note=alert or ' · '.join(names), alert=1 if alert else 0,
+    leaves = ''
+    if rides:
+        first = legs[rides[0]]
+        when = first.get('departureTime')
+        stop = place(first.get('departurePoint'))
+        leaves = ((when[11:16] + ' ' if isinstance(when, str) and len(when) >= 16 else '') +
+                  ('from ' + stop if stop else '')).strip()
+    return dict(name=' + '.join(names) if names else 'Walk', note=alert or leaves, alert=1 if alert else 0,
                 caption=caption[:1].upper() + caption[1:], segments=segs)
 
 
@@ -205,11 +255,12 @@ def snapshot(journeys, replies, now, directions, keys=None):
         if 'drive' in person:
             names = [s['name'] for s in person['drive']]
             found.append(drive(person, replies, names if direction == 'W' else names[::-1]))
-        for key, source in plan.items():
-            if source['kind'] == 'transit' and source['person'] == person['key']:
-                reply = replies.get(key)
-                if answered(source, reply):
-                    found.append(transit(source, reply['content'], direction, now.timestamp(), line_names))
+        searches = [(source, replies.get(key)) for key, source in plan.items()
+                    if source['kind'] == 'transit' and source['person'] == person['key']]
+        if searches:
+            found += transit(searches[0][0]['routes'],
+                             [reply['content'] for source, reply in searches if answered(source, reply)],
+                             direction, now.timestamp(), line_names)
         options += [dict(o, person=person['key'], dir=direction) for o in found if o]
     out = {ACTION_FIELDS[f]: [] for f in (*OPTION_FIELDS, *SEGMENT_FIELDS)}
     for o in options:
@@ -252,7 +303,7 @@ def main():
         for key, source in sources(journeys).items():
             if source['kind'] == 'transit' and source['person'] in work:
                 ends = (args.home, work[source['person']])[::1 if args.direction == 'W' else -1]
-                replies[key] = fetch(transit_path(*ends, source['via']))
+                replies[key] = fetch(transit_path(*ends, source.get('via')))
         capture = dict(now=datetime.now(timezone.utc).isoformat(),
                        directions={p['key']: args.direction for p in journeys['people']}, replies=replies)
     if args.capture:

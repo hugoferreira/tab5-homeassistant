@@ -112,11 +112,17 @@ binary_sensor:
   # On while the Tube pane shows: Home Assistant polls TfL only then (home-assistant/tab5-tube.yaml).
   - platform: template
     id: tube_shown
+    # Read from the pane's flag rather than published on page changes, so that it is off from boot and Home
+    # Assistant never sees it unknown (which would stop every poll until the pane next showed).
+    lambda: return tab5_tube::s.shown;
     name: Tube Shown
     icon: mdi:subway-variant
   # On while the Journeys pane shows: Home Assistant asks TfL and Waze only then (home-assistant/tab5-journeys.yaml).
   - platform: template
     id: journeys_shown
+    # Read from the pane's flag rather than published on page changes, so that it is off from boot and Home
+    # Assistant never sees it unknown (which would stop every poll until the pane next showed).
+    lambda: return tab5_journeys::s.shown;
     name: Journeys Shown
     icon: mdi:map-marker-path
   - platform: homeassistant

@@ -19,7 +19,7 @@ KEY = re.compile(r'[a-z][a-z0-9_]*\Z')
 # Air-quality readings the Air & Comfort cards can grade: key -> (format, measure in panes.h).
 QUALITY = {'pm': ('%.1f µg/m³', 'PM25'), 'co2': ('%.0f ppm', 'CO2')}
 LIMITS = {'lights.others': (0, 2), 'rooms': (1, 4), 'power.plugs': (1, 5), 'journeys.people': (1, 3),
-          'journeys.transit': (1, 3), 'journeys.drive': (1, 8)}
+          'journeys.routes': (1, 3), 'journeys.via': (0, 3), 'journeys.drive': (1, 8)}
 
 
 class HouseError(ValueError):
@@ -404,11 +404,17 @@ def _journeys(journeys, tube):
         lines[item['key']] = item
     journeys['all_lines'] = list(lines.values())
 
-    def route(item, path):
-        _fields(item, path, ('name', 'via'))
-        _text(item['name'], f'{path}.name')
-        if not isinstance(item['via'], str) or not NAPTAN.match(item['via']):
-            _fail(f'{path}.via', f"{item['via']!r} is not a NaPTAN stop ID such as 940GZZLUBNK")
+    def transit(item, path):
+        _fields(item, path, (), ('routes', 'via'))
+        routes = item.setdefault('routes', LIMITS['journeys.routes'][1])
+        low, high = LIMITS['journeys.routes']
+        if isinstance(routes, bool) or not isinstance(routes, int) or not low <= routes <= high:
+            _fail(f'{path}.routes', f'expected a whole number from {low} to {high}')
+
+        def stop(via, p):
+            if not isinstance(via, str) or not NAPTAN.match(via):
+                _fail(p, f"{via!r} is not a NaPTAN stop ID such as 940GZZLUBNK")
+        _items(item.setdefault('via', []), f'{path}.via', stop, 'journeys.via')
 
     def person(item, path):
         _fields(item, path, ('key', 'name'), ('transit', 'drive'))
@@ -417,7 +423,7 @@ def _journeys(journeys, tube):
         if ('transit' in item) == ('drive' in item):
             _fail(path, 'expected either transit or drive')
         if 'transit' in item:
-            _items(item['transit'], f'{path}.transit', route, 'journeys.transit')
+            transit(item['transit'], f'{path}.transit')
             return
         stretches = item['drive']
         _items(stretches, f'{path}.drive', lambda s, p: None, 'journeys.drive')

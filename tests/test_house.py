@@ -46,7 +46,7 @@ def test_panes_can_be_left_out_or_reordered(example, kinds):
 def journeys(example):
     example['panes'].append({'kind': 'journeys', 'title': 'Journeys'})
     example['journeys'] = {'people': [
-        {'key': 'ana', 'name': 'Ana', 'transit': [{'name': 'via Bank', 'via': '940GZZLUBNK'}]},
+        {'key': 'ana', 'name': 'Ana', 'transit': {'routes': 2, 'via': ['940GZZLUBNK']}},
         {'key': 'rui', 'name': 'Rui', 'drive': [{'name': 'A12', 'at': [51.5, 0.04]}, {'name': 'M11'}]},
     ]}
     return example
@@ -60,8 +60,9 @@ def test_journeys_load_and_fill_in(example):
 
 @pytest.mark.parametrize('break_it, where', [
     (lambda j: j['people'][0].__setitem__('drive', []), r'people\[0\]'),
-    (lambda j: j['people'][0]['transit'][0].__setitem__('via', 'Bank'), r'transit\[0\]\.via'),
-    (lambda j: j['people'][0]['transit'].extend([{'name': 'x', 'via': '940GZZLUBNK'}] * 3), r'transit'),
+    (lambda j: j['people'][0]['transit']['via'].__setitem__(0, 'Bank'), r'transit\.via\[0\]'),
+    (lambda j: j['people'][0]['transit'].__setitem__('routes', 4), r'transit\.routes'),
+    (lambda j: j['people'][0]['transit']['via'].extend(['940GZZLUBNK'] * 3), r'transit\.via'),
     (lambda j: j['people'][1]['drive'][0].pop('at'), r'drive\[0\]'),
     (lambda j: j['people'][1]['drive'][0].__setitem__('at', [51.5]), r'drive\[0\]\.at'),
     (lambda j: j.__setitem__('home_after', '12'), 'home_after'),

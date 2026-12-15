@@ -215,9 +215,9 @@ def page_list(pages):
 
 def files():
     """Repository-relative path -> generated text."""
-    # A pane that polls while it shows (the Tube) tells its logic when it comes and goes.
-    shown = lambda stem, on: (f'\n    - lambda: |-\n        tab5_{stem}::shown({str(on).lower()});'
-                              f'\n        id({stem}_shown).publish_state({str(on).lower()});') if stem in POLLED else ''
+    # A pane that polls while it shows (Tube, Journeys) tells its logic when it comes and goes; its `_shown` binary
+    # sensor reads that flag.
+    shown = lambda stem, on: (f'\n    - lambda: tab5_{stem}::shown({str(on).lower()});') if stem in POLLED else ''
     pages = [f'  id: {stem}_page\n  on_load:\n    - logger.log: "Pane loaded: {title}"{shown(stem, True)}'
              + (f'\n  on_unload:{shown(stem, False)}' if stem in POLLED else '') + f'\n  widgets: !include {stem}.yaml'
              for stem, title, _ in PANES]

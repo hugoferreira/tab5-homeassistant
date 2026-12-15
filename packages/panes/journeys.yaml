@@ -239,6 +239,7 @@
                 styles: t_muted
                 id: jr_c0_r0_note
                 flex_grow: 1
+                height: 21
                 long_mode: DOT
         - obj:
             x: 274
@@ -377,6 +378,7 @@
                 styles: t_muted
                 id: jr_c0_r1_note
                 flex_grow: 1
+                height: 21
                 long_mode: DOT
         - obj:
             x: 274
@@ -515,6 +517,7 @@
                 styles: t_muted
                 id: jr_c0_r2_note
                 flex_grow: 1
+                height: 21
                 long_mode: DOT
         - obj:
             x: 274
@@ -781,6 +784,7 @@
                 styles: t_muted
                 id: jr_c1_r0_note
                 flex_grow: 1
+                height: 21
                 long_mode: DOT
         - obj:
             x: 274
