@@ -36,6 +36,15 @@ The screensaver, measured the same way on 14 December 2026, with Home's hero alo
 | Screensaver with New Year's Eve fireworks | ~24 % | 3–4 % | ~3 ms |
 | Screensaver in sleep mode, at night | ~10 % | 2–11 % | 5.5–18 ms |
 
+The wedding anniversary (Yoshi galloping, eight petals, hearts), measured on 15 December 2026 by day with `debug_bedtime 0`:
+
+| On screen | Main loop | Screen rotated per update | Rotation per update |
+| --- | --- | --- | --- |
+| Home with the anniversary | 26–27 % | 4–12 % at 7–7.6 fps | 4–7 ms |
+| Screensaver with the anniversary | 36–37 % | 7–14 % at 7 fps | 5.5–8.5 ms |
+
+A first version moved sixteen rotating petals, Yoshi and his gallop's frames each on their own timer: most of the screen redrew 12–14 times a second, at 60 % of the main loop on Home and 73 % full screen. Stepping them together every 160 ms (one redraw a step) and dropping the petals' rotation, which draws each through a transformed layer, brought it to the figures above; the run's speed and the drawing of the legs made no measurable difference.
+
 Full screen, the lights and fireworks cost about one and a half times what they cost in the hero: the lights run along a roof and pines 1.4 times larger, and the bursts are larger. Sleep mode's red filter runs over every rotated pixel, so its rotation time follows the share of the screen that changed. Showing the screensaver redraws the whole screen in one LVGL pass of 260–380 ms (the first time also decompressing its pictures), which LVGL's watchdog reports as "took a long time"; leaving it redraws Home in about 100 ms.
 
 Nearly all of it is LVGL: deciding what to redraw and drawing it. Wi-Fi, the Home Assistant connection, sensors and the festive animation code each take about 1 % or less.

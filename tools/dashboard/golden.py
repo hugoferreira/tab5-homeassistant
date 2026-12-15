@@ -2,10 +2,13 @@
 Character — Golden boards). Frames share one 80 × 60 frame with the ground line at y = 56, so any frame
 replaces another in place. images/render.py rasterises them; the dashboard plays them with an animimg.
 """
+import math
+
 COAT, SHADE, INK, MARK, TONGUE, WATER, BELLY = ('#E9CC93', '#D3AE6C', '#2B2219', '#5A6B61', '#E58C8C', '#3E7CB1',
                                                '#F4E2BC')
 VIEWBOX = '-10 0 80 60'
 SCALE = 1.6   # on the Home hero: 128 × 96 px, beside the door of the 3x house
+AT = (232, 415)  # the frame's top-left corner on the hero, in hero units: by the door
 NIGHT_DARKEN = 38  # after sunset Yoshi (and his hat) are recoloured black at this opacity, 0-255
 
 
@@ -171,6 +174,60 @@ def circling(f):  # wakes, gets up, circles nose down looking for the spot, sink
             lambda: stretch(0)][f]()
 
 
+# ------------------------------------------------------------------ the wedding anniversary: running with a bouquet
+STEM, LEAF, ROSE, ROSE_IN, BLOOM, RIBBON = '#6E9B4E', '#86B06E', '#F2A9BA', '#DE7F97', '#FFFEFA', '#EE9DB2'
+
+
+def stems():
+    """The bouquet's stems, held crosswise between the jaws: the cut ends stick out under the nose."""
+    return [*[p(d, STEM, 1.3) for d in ('M9 21.5 L-8.5 23.5', 'M9 22.5 L-8 25.5', 'M8 21 L-7.5 20.5')],
+            e(-5.5, 21.5, 2.6, 1.2, LEAF, rot=-10)]
+
+
+def blooms(f):
+    """The flowers, on the far side of the mouth against the cheek and chest; the ribbon's tails flutter."""
+    flutter = [0, 2, 0, -2][f]
+    return [e(10, 31, 3.6, 1.6, LEAF, rot=-30), e(19, 27, 3.4, 1.5, LEAF, rot=20), e(14, 34, 3, 1.4, LEAF, rot=60),
+            c(9.5, 26.5, 3.8, ROSE), c(9.5, 26.5, 1.7, ROSE_IN), c(15, 29.5, 3.3, BLOOM), c(16.5, 24.5, 3.2, ROSE),
+            c(16.5, 24.5, 1.4, ROSE_IN), c(12, 32.5, 2.6, ROSE), c(12, 32.5, 1.1, ROSE_IN),
+            *[c(x, y, 0.9, BLOOM) for x, y in ((6.5, 31), (20, 30), (18.5, 32.5), (8, 33.5))],
+            p(f'M6 23 C4 27 {2 + flutter} 30 {3 + flutter} 35', RIBBON, 1.6),
+            p(f'M6.5 23 C7.5 27 {9 + flutter} 30 {8 + flutter} 36', RIBBON, 1.6), c(6.2, 22.8, 1.9, RIBBON)]
+
+
+def limb(x, y, upper, lower, lengths, fill):
+    """A leg from the hip or shoulder at (x, y): two segments at these angles from straight down, in degrees,
+    positive towards the head (left); the paw at the end."""
+    (l1, l2), a1, a2 = lengths, math.radians(upper), math.radians(upper + lower)
+    kx, ky = x - l1 * math.sin(a1), y + l1 * math.cos(a1)
+    px, py = kx - l2 * math.sin(a2), ky + l2 * math.cos(a2)
+    return [p(f'M{x} {y} L{kx:.2f} {ky:.2f} L{px:.2f} {py:.2f}', fill, 6), e(round(px - 1, 2), round(py, 2), 3.6, 2.6, fill)]
+
+
+# The gallop in four steps: stretched out in the air, the front paws land, gathered in the air, the hind paws push
+# off. Per step: (front upper, front lower), (hind upper, hind lower), lift, tilt (degrees, positive nose up).
+GALLOP = [((58, -10), (-38, -12), -3, 0),
+          ((12, -4), (10, -64), 0, -3),
+          ((-18, -48), (52, -34), -4, 2),
+          ((34, -70), (22, -36), -1, 4)]
+FRONT_LEG, HIND_LEG = (11, 12), (12, 11.5)
+
+
+def running(f):  # galloping, the bouquet in the mouth
+    (fu, fl), (hu, hl), lift, tilt = GALLOP[f]
+    shoulder, hip = (17, 33 + lift), (47, 33 + lift)
+    return group(f'rotate({tilt} 34 32)',
+                 p(f'M52 {30 + lift} C57 {28 - lift} 61 {25 + [0, 2, 0, -2][f]} 64 {22 + lift}', w=6),
+                 # the far legs a little behind the near ones in the stride, in the shade
+                 *limb(*hip, hu - 14, hl, HIND_LEG, SHADE), *limb(*shoulder, fu - 14, fl, FRONT_LEG, SHADE),
+                 e(34, 31 + lift, 21, 9.5, rot=-3),
+                 *limb(*hip, hu, hl, HIND_LEG, COAT), *limb(*shoulder, fu, fl, FRONT_LEG, COAT),
+                 *group(f'translate(0 {lift})', e(47.5, 32, 9, 8, SHADE), e(17.5, 33, 6.5, 7.5),
+                        e(15, 27, 8, 9.5), c(13, 15, 10), e(3, 19.5, 7, 4.2), *stems(), e(4.5, 24, 5.5, 2.4),
+                        e(19.5, 16.5, 4.5, 8, SHADE, rot=[28, 36, 28, 20][f]), c(-2.5, 18, 2.2, INK),
+                        c(9.5, 11.8, 1.5, INK), *blooms(f)))
+
+
 # pose: (draw, frames, playback order, ms per step). Stylised, so slow: about half a second a step.
 POSES = {
     'awake': (awake, 2, [0, 1], 500),
@@ -183,6 +240,10 @@ POSES = {
     'bellyup': (belly_up, 3, [0, 1, 0, 2], 600),
     'sprawl': (sprawl, 3, [0, 1, 0, 2], 500),
     'circling': (circling, 7, [0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6], 450),  # played once, then a sleeping spot
+    # The anniversary, running left and back to the right; scene.h steps the frames with his run
+    # (festive.ANNIVERSARY_TICKS), so ms here is only what the step works out to.
+    'running': (running, 4, [0, 1, 2, 3], 160),
+    'running_back': (lambda f: mirror(running(f)), 4, [0, 1, 2, 3], 160),
 }
 # At night Yoshi sleeps in one of these, picked at random (weights), and every so often circles to a new one.
 NIGHT_SPOTS = {'asleep': 5, 'sprawl': 3, 'bellyup': 2}
@@ -199,4 +260,4 @@ def svg(pose, frame, k=1):
 # tilt in degrees (clockwise). None: no hat (belly up, circling).
 HAT = {'awake': (19, 4.5, 12), 'asleep': (12, 35, -8), 'alert': (17, 3.5, -8), 'lying': (14, 16.8, 10),
        'happy': (13, 6.2, 10), 'sniffing': (9, 32.5, -30), 'stretch': (10, 31, -14), 'bellyup': None,
-       'sprawl': (5, 38.5, -50), 'circling': None}
+       'sprawl': (5, 38.5, -50), 'circling': None, 'running': None, 'running_back': None}
