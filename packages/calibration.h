@@ -99,7 +99,7 @@ inline lv_obj_t *button(lv_obj_t *parent, const char *text, const lv_font_t *fon
   lv_obj_set_style_radius(b, 12, LV_PART_MAIN);
   lv_obj_set_style_shadow_width(b, 0, LV_PART_MAIN);
   lv_obj_set_style_pad_hor(b, 22, LV_PART_MAIN);
-  lv_obj_set_height(b, 56);
+  lv_obj_set_size(b, 144, 56);
   lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, data);
   lv_obj_t *l = lv_label_create(b);
   lv_obj_set_style_text_font(l, font, LV_PART_MAIN);
@@ -126,15 +126,14 @@ inline void bind(const lv_font_t *font, std::function<void(const Patch &, const 
   lv_obj_remove_style_all(root);
   lv_obj_set_size(root, LV_PCT(100), LV_PCT(100));
   lv_obj_set_style_bg_opa(root, LV_OPA_COVER, LV_PART_MAIN);
-  lv_obj_add_flag(root, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_flag(root, LV_OBJ_FLAG_CLICKABLE, true);
+  lv_obj_set_flag(root, LV_OBJ_FLAG_SCROLLABLE, false);
   lv_obj_add_event_cb(root, [](lv_event_t *e) {
     if (lv_event_get_target(e) == s.root) {
-      if (lv_obj_has_flag(s.controls, LV_OBJ_FLAG_HIDDEN)) lv_obj_remove_flag(s.controls, LV_OBJ_FLAG_HIDDEN);
-      else lv_obj_add_flag(s.controls, LV_OBJ_FLAG_HIDDEN);
+      lv_obj_set_hidden(s.controls, !lv_obj_has_flag(s.controls, LV_OBJ_FLAG_HIDDEN));
     }
   }, LV_EVENT_CLICKED, nullptr);
-  lv_obj_add_flag(root, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(root, true);
 
   // The controls sit on the swatch sheet's surround grey, which is no patch's colour.
   lv_obj_t *box = s.controls = lv_obj_create(root);
@@ -144,7 +143,7 @@ inline void bind(const lv_font_t *font, std::function<void(const Patch &, const 
   lv_obj_set_style_bg_color(box, lv_color_hex(0x707070), LV_PART_MAIN);
   lv_obj_set_style_bg_opa(box, LV_OPA_COVER, LV_PART_MAIN);
   lv_obj_set_style_radius(box, 18, LV_PART_MAIN);
-  lv_obj_remove_flag(box, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_flag(box, LV_OBJ_FLAG_SCROLLABLE, false);
 
   s.title = label(box, font);
   lv_obj_set_pos(s.title, 24, 16);
@@ -182,36 +181,35 @@ inline void bind(const lv_font_t *font, std::function<void(const Patch &, const 
     lv_obj_set_pos(s.values[c], 1004, y + 14);
   }
 
-  lv_obj_t *row = lv_obj_create(box);
-  lv_obj_remove_style_all(row);
-  lv_obj_set_size(row, 1152, 56);
-  lv_obj_set_pos(row, 24, 260);
-  lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-  lv_obj_set_style_pad_column(row, 16, LV_PART_MAIN);
-  button(row, "< Back", font, [](lv_event_t *) { go(s.index - 1); }, nullptr);
-  button(row, "Skip >", font, [](lv_event_t *) { go(s.index + 1); }, nullptr);
-  button(row, "Reset", font, [](lv_event_t *) { reset(); }, nullptr);
-  lv_obj_t *keep = button(row, "Save and next", font, [](lv_event_t *) { save(); }, nullptr);
+  // The action row, laid out by hand (the build has no flex layout).
+  const int y = 260;
+  lv_obj_set_pos(button(box, "< Back", font, [](lv_event_t *) { go(s.index - 1); }, nullptr), 24, y);
+  lv_obj_set_pos(button(box, "Skip >", font, [](lv_event_t *) { go(s.index + 1); }, nullptr), 184, y);
+  lv_obj_set_pos(button(box, "Reset", font, [](lv_event_t *) { reset(); }, nullptr), 344, y);
+  lv_obj_t *keep = button(box, "Save and next", font, [](lv_event_t *) { save(); }, nullptr);
   lv_obj_set_style_bg_color(keep, lv_color_hex(0x1F6B45), LV_PART_MAIN);
-  lv_obj_set_flex_grow(keep, 1);
-  button(row, "Exit", font, [](lv_event_t *) {
+  lv_obj_set_pos(keep, 504, y);
+  lv_obj_set_width(keep, 480);
+  lv_obj_t *quit = button(box, "Exit", font, [](lv_event_t *) {
     if (s.on_exit) s.on_exit();
   }, nullptr);
+  lv_obj_set_pos(quit, 1004, y);
+  lv_obj_set_width(quit, 172);
   s.bound = true;
 }
 
 inline void enter() {
   if (!s.bound) return;
   active = true;
-  lv_obj_remove_flag(s.controls, LV_OBJ_FLAG_HIDDEN);
-  lv_obj_remove_flag(s.root, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_hidden(s.controls, false);
+  lv_obj_set_hidden(s.root, false);
   lv_obj_move_foreground(s.root);
   show();
 }
 
 inline void leave() {
   active = false;
-  if (s.bound) lv_obj_add_flag(s.root, LV_OBJ_FLAG_HIDDEN);
+  if (s.bound) lv_obj_set_hidden(s.root, true);
 }
 
 }  // namespace tab5_calibration
