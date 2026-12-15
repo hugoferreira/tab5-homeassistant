@@ -15,14 +15,15 @@ Sleep mode's red comes from the display, not from a palette: after an area is ro
 
 ## Colour correction
 
-[Colour correction](colour-calibration.md) runs in the same pass: when sleep mode is off, each rotated pixel goes through three per-channel tables. It costs about as much as the rotation itself, per pixel changed. Measured on 15 December 2026 with `profile.yaml`, light theme by day, no festivity, the **Colour correction** switch flipped over the API (one 64-update window per state):
+[Colour correction](colour-calibration.md) runs in the same pass: when sleep mode is off, each rotated pixel goes through the correction instead. Whichever map is active is built into one 65,536-entry table in internal RAM (128 KiB) when it changes, so each pixel is one lookup; computing it per pixel from three per-channel tables cost about twice as much. Measured on 15 December 2026 with `profile.yaml`, light theme by day, no festivity, the **Colour correction** switch flipped over the API (64-update windows), rotation time per update:
 
-| On screen | Screen rotated per update | Rotation per update, off → on | Main loop, off → on |
-| --- | --- | --- | --- |
-| Home | 1 % | 2.0 → 4.0 ms | 6.5 → 7.1 % |
-| Screensaver | 2 % | 2.5 → 5.3 ms | 7.5 → 7.8–8.2 % |
+| On screen | Screen rotated | Off | On, per-channel tables | On, one table |
+| --- | --- | --- | --- | --- |
+| Home | 1 % | 1.8–2.0 ms | 4.0 ms | 3.0 ms |
+| Screensaver | 2 % | 2.4–2.5 ms | 5.3 ms | 3.9 ms |
+| Screensaver | 3 % | 2.7 ms | | 4.5 ms |
 
-The share of screen is logged in whole percent, so the cost per pixel is approximate: about 2 ms per percent of the screen. An update that rotates much of the screen, such as leaving the screensaver, pays it in proportion. Waiting for the panel was unchanged.
+With the table the correction adds about 0.6 ms per percent of the screen rotated, half a point of one core by day. Sleep mode's red filter uses the same table: 3.8 ms at 2 % on the screensaver at night. The share of screen is logged in whole percent, so these are approximate. Waiting for the panel was unchanged. Free internal RAM fell from 433 to 305 KiB; if the table cannot be allocated, the map is computed per pixel as before.
 
 ## What the CPU spends
 
