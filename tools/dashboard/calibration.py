@@ -83,6 +83,67 @@ def correction(path=MATCHES):
     return tables
 
 
+def encode(v):
+    """Linear light 0-1 to sRGB code value 0-255."""
+    v = min(1.0, max(0.0, v))
+    return round(255 * (12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055))
+
+
+def uncorrected(path=MATCHES, gamma=1.9):
+    """The correction run backwards: per channel, for each sRGB code value 0-255, the sRGB value that shows what
+    the panel shows uncorrected; None without a complete neutral ramp. Sent as is, a value becomes its RGB565 step,
+    and the panel shows that drive as the calibrated screen shows the input the correction maps to it. Above the
+    white match's drive (green and blue) there is no match, so the curve continues as a power law at the panel's
+    mid-tone gamma. The result is scaled so the brightest channel at full drive is white: the eye takes the panel's
+    own white as full brightness, and keeps its tint."""
+    try:
+        matches = json.loads(Path(path).read_text())['matches']
+    except FileNotFoundError:
+        return None
+    neutrals = [m for m in (matches.get(pid) for pid, _, _ in NEUTRALS) if m]
+    if len(neutrals) < len(NEUTRALS):
+        return None
+    white = next(m for m in neutrals if m['srgb'].upper() == '#FFFFFF')
+    scale = max(step / top for step, top in zip(white['steps'], MAX))
+    curves = []
+    for c, top in enumerate(MAX):
+        drives, lights = [0.0], [0.0]  # the correction's curve, drive against linear light, rising strictly
+        for light, drive in sorted((linear(rgb(m['srgb'])[c]), min(1.0, m['steps'][c] / top / scale))
+                                   for m in neutrals):
+            if drive > drives[-1]:
+                drives.append(drive)
+                lights.append(light)
+        top_drive = drives[-1]
+        curve = []
+        for v in range(256):
+            drive = round(v * top / 255) / top
+            curve.append((drive / top_drive) ** gamma if drive > top_drive else interp(drive, drives, lights))
+        curves.append(curve)
+    brightest = max(curve[-1] for curve in curves)
+    return [[encode(v / brightest) for v in curve] for curve in curves]
+
+
+def uncorrected_image(source, path, label=True):
+    """A screenshot (LVGL's frame: the intended colours) beside the same frame as the uncorrected panel shows it."""
+    from PIL import Image, ImageDraw, ImageFont
+    tables = uncorrected()
+    frame = Image.open(source).convert('RGB')
+    width, height = frame.size
+    gap, top = 24, 56 if label else 0
+    sheet = Image.new('RGB', (2 * width + gap, height + top), (255, 255, 255))
+    sheet.paste(frame, (0, top))
+    sheet.paste(frame.point(tables[0] + tables[1] + tables[2]), (width + gap, top))
+    if label:
+        draw = ImageDraw.Draw(sheet)
+        try:
+            font = ImageFont.truetype('DejaVuSans.ttf', 28)
+        except OSError:
+            font = ImageFont.load_default(28)
+        draw.text((8, 12), 'Corrected (as designed)', fill=(0, 0, 0), font=font)
+        draw.text((width + gap + 8, 12), 'Uncorrected (estimated)', fill=(0, 0, 0), font=font)
+    sheet.save(path)
+
+
 def last_matches(paths=(FIRST_PASS, MATCHES)):
     """Each patch's latest match, as display steps: the calibration screen starts from them."""
     latest = {}

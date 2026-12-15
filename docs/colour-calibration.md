@@ -8,6 +8,22 @@ This page is also a worked example of calibrating an RGB565 panel without instru
 
 Uncorrected, white and every grey are green-blue, and mid-tones are light: to look neutral, green needs about 0.80 and blue about 0.78 of red's drive, at every level from white to dark grey. The ILI9881C's gamma tables are the same as M5Stack's factory firmware and ESPHome's, so this is the panel's own response, not the driver.
 
+### What the uncorrected panel looks like
+
+The correction run backwards estimates it. The corrected panel driven at a step shows what the calibrated screen shows for the input the tables map to that step; uncorrected, every input is sent as its own step, so it shows the input whose correction is that step. Each channel's curve is inverted in linear light, and where green and blue are driven above the white match there is no match to invert, so their curves continue at the panel's mid-tone gamma (1.9). The result is scaled so the brightest channel at full drive is white: the eye takes the panel's white as full brightness but still sees its tint against the Mac.
+
+| sRGB | Uncorrected, estimated |
+| --- | --- |
+| White `#FFFFFF` | `#D0F9FF` |
+| Grey 128 `#808080` | `#6E7D7F` |
+| Grey 64 `#404040` | `#3F4B4F` |
+
+![Home in the light theme: as designed, and as the uncorrected panel shows it](uncorrected/home-light.png)
+
+![Home in the dark theme: as designed, and as the uncorrected panel shows it](uncorrected/home-dark.png)
+
+The light canvas turns pale cyan, warm colours lose red (the thermometer's orange goes brown), and the dark theme's whites go cyan. This is an estimate from the same matches the tables come from, not a photograph: the gamma above white sets how strong the tint is (1.6 gives a white of `#D7FAFF`, 2.2 `#CAF8FF`), and it holds only as well as the matches do. `make calibration-uncorrected` redraws the pictures from `docs/screens` (`uncorrected()` in `tools/dashboard/calibration.py`).
+
 ## How it was measured
 
 [Debugging](debugging.md#colour-calibration) describes the tools. Patches were matched against an sRGB swatch sheet on a MacBook Pro (Liquid Retina XDR, "Internet & Web (sRGB)" preset, True Tone and Night Shift off), in display steps (red and blue 0–31, green 0–63). Two sessions on 2026-12-15:
