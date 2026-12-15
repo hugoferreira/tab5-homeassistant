@@ -296,11 +296,18 @@ def tongue(f):
 # muzzle closes over (a toy, so the jaws hold it), what lies between the muzzle and the lower jaw, the jaw, and what
 # lies over the cheek.
 nothing = lambda *f: []
-OPEN_JAW = e(3.5, 27.6, 5.6, 2.4, rot=12)  # dropped to hold a toy
+HINGE = (9.5, 23.6)  # the corner of the mouth, where the lower jaw pivots
+OPEN_JAW = group(f'rotate(-16 {HINGE[0]} {HINGE[1]})', e(4.5, 24, 5.5, 2.4))  # the jaw closed, swung open on its hinge
+MOUTH = '#7A3B36'
+
+
+def open_mouth(toy):
+    """The inside of the open mouth, then the toy in it: the muzzle and the swung jaw, drawn after, close over it."""
+    return lambda f=0: [f'<path d="M{HINGE[0]} {HINGE[1]} L-1.5 22.2 L-0.5 27.6 Z" fill="{MOUTH}"/>', *toy(f)]
 CARRY = {
     'bouquet': (nothing, stems, lambda f: [e(4.5, 24, 5.5, 2.4)], blooms),
-    'ball': (ball, nothing, lambda f: [OPEN_JAW], nothing),
-    'kong': (kong, nothing, lambda f: [OPEN_JAW], nothing),
+    'ball': (open_mouth(ball), nothing, lambda f: OPEN_JAW, nothing),
+    'kong': (open_mouth(kong), nothing, lambda f: OPEN_JAW, nothing),
     'tongue': (nothing, nothing, lambda f: [*tongue(f), e(4, 25, 5.5, 2.4, rot=10)], nothing),
 }
 
