@@ -280,16 +280,19 @@ def knob(x, y):
     return [c(x, y - 2.4, 2.9, KONG), c(x, y + 2.4, 2.9, KONG)]
 
 
+# The Kong bone is held crosswise, behind the canines, so from the side it points at us: the far end peeks out
+# behind the head above the muzzle, the shaft crosses the open mouth, the near end hangs out below the lips.
+def kong_far():
+    return [p('M3.5 12 L5 20', KONG, 4), c(1.6, 11.4, 2.3, KONG), c(5.4, 11, 2.3, KONG)]
+
+
 def kong(f=0):
-    """A big black rubber bone held across the mouth behind the nose, angled down: the far end behind the cheek,
-    the near end out below the chin."""
-    return [p('M13 20.5 L0 31.5', KONG, 4.6), *knob_at(13.5, 20, 36), *knob_at(-0.5, 32, 36),
-            p('M11 21 L2 28.6', KONG_SHINE, 0.9)]
+    return [p('M5 20 L6 27', KONG, 4.4)]
 
 
-def knob_at(x, y, deg):
-    """A bone's end: two knobs side by side across the bone, which runs at `deg` from the horizontal."""
-    return rot(deg, x, y, *knob(x, y))
+def kong_near():
+    return [p('M6 25 L6.8 30', KONG, 4.8), c(4.2, 31.4, 3.1, KONG), c(9.4, 31.4, 3.1, KONG),
+            p('M5.2 25.5 L5.8 29.5', KONG_SHINE, 0.9)]
 
 
 def tongue(f):
@@ -298,9 +301,9 @@ def tongue(f):
     return [e(6.5, 28, 2.4, 4.6, TONGUE, rot=28 + flap)]
 
 
-# What he carries on a run: the anniversary's bouquet, a toy, or nothing with his tongue out. Per carry: what the
-# muzzle closes over (a toy, so the jaws hold it), what lies between the muzzle and the lower jaw, the jaw, and what
-# lies over the cheek.
+# What he carries on a run: the anniversary's bouquet, a toy, or nothing with his tongue out. Per carry: what lies
+# behind the head, what the muzzle closes over (a toy, so the jaws hold it), what lies between the muzzle and the
+# lower jaw, the jaw and what lies over it, and what lies over the cheek.
 nothing = lambda *f: []
 HINGE = (9.5, 23.6)  # the corner of the mouth, where the lower jaw pivots
 OPEN_JAW = group(f'rotate(-16 {HINGE[0]} {HINGE[1]})', e(4.5, 24, 5.5, 2.4))  # the jaw closed, swung open on its hinge
@@ -311,15 +314,15 @@ def open_mouth(toy):
     """The inside of the open mouth, then the toy in it: the muzzle and the swung jaw, drawn after, close over it."""
     return lambda f=0: [f'<path d="M{HINGE[0]} {HINGE[1]} L-1.5 22.2 L-0.5 27.6 Z" fill="{MOUTH}"/>', *toy(f)]
 CARRY = {
-    'bouquet': (nothing, stems, lambda f: [e(4.5, 24, 5.5, 2.4)], blooms),
-    'ball': (open_mouth(ball), nothing, lambda f: OPEN_JAW, nothing),
-    'kong': (open_mouth(kong), nothing, lambda f: OPEN_JAW, nothing),
-    'tongue': (nothing, nothing, lambda f: [*tongue(f), e(4, 25, 5.5, 2.4, rot=10)], nothing),
+    'bouquet': (nothing, nothing, stems, lambda f: [e(4.5, 24, 5.5, 2.4)], blooms),
+    'ball': (nothing, open_mouth(ball), nothing, lambda f: OPEN_JAW, nothing),
+    'kong': (kong_far, open_mouth(kong), nothing, lambda f: [*OPEN_JAW, *kong_near()], nothing),
+    'tongue': (nothing, nothing, nothing, lambda f: [*tongue(f), e(4, 25, 5.5, 2.4, rot=10)], nothing),
 }
 
 
 def running(f, carry='bouquet'):  # galloping, something in the mouth
-    held, under, jaw, over = CARRY[carry]
+    far, held, under, jaw, over = CARRY[carry]
     (fu, fl), (hu, hl), lift, tilt = GALLOP[f]
     shoulder, hip = (17, 33 + lift), (47, 33 + lift)
     return group(f'rotate({tilt} 34 32)',
@@ -329,7 +332,7 @@ def running(f, carry='bouquet'):  # galloping, something in the mouth
                  e(34, 31 + lift, 21, 9.5, rot=-3),
                  *limb(*hip, hu, hl, HIND_LEG, COAT), *limb(*shoulder, fu, fl, FRONT_LEG, COAT),
                  *group(f'translate(0 {lift})', e(47.5, 32, 9, 8, SHADE), e(17.5, 33, 6.5, 7.5),
-                        e(15, 27, 8, 9.5), c(13, 15, 10), *held(), e(3, 19.5, 7, 4.2), *under(), *jaw(f),
+                        e(15, 27, 8, 9.5), *far(), c(13, 15, 10), *held(), e(3, 19.5, 7, 4.2), *under(), *jaw(f),
                         e(19.5, 16.5, 4.5, 8, SHADE, rot=[28, 36, 28, 20][f]), c(-2.5, 18, 2.2, INK),
                         c(9.5, 11.8, 1.5, INK), *over(f)))
 
