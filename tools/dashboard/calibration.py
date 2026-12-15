@@ -6,8 +6,18 @@ display's own RGB565 steps) until it looks like the swatch with the same ID. The
 tone curve, the primaries and secondaries the mix between channels, and the palette patches are left out of the fit
 to check its predictions.
 
-The sheet is `make calibration-swatches`; the panel's list is packages/calibration-patches.h."""
+The sheet is `make calibration-swatches`; the panel's list is packages/calibration-patches.h.
+
+The correction (CORRECTION) comes from the neutral ramp alone, one curve per channel in linear light: on the
+2026-12-15 matches it halved the error on the held-out palette patches, while a 3x3 channel mix fitted to the
+primaries made it worse (docs/colour-calibration.md)."""
+import json
+from pathlib import Path
+
 from .theme import DARK, FIXED, LIGHT
+
+MATCHES = Path(__file__).resolve().parents[2] / 'calibration' / 'matches.json'
+MAX = (31, 63, 31)
 
 # id, name, sRGB colour. White first: it sets the white point the rest are matched under.
 NEUTRALS = [('N0', 'White', '#FFFFFF')] + [(f'N{i}', f'Grey {v}', f'#{v:02X}{v:02X}{v:02X}')
@@ -30,7 +40,57 @@ def to565(r, g, b):
     return round(r * 31 / 255), round(g * 63 / 255), round(b * 31 / 255)
 
 
+def linear(v):
+    """sRGB code value 0-255 to linear light 0-1."""
+    v /= 255
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+def interp(x, xs, ys):
+    """Piecewise linear through (xs, ys), xs increasing; clamped at the ends."""
+    if x <= xs[0]:
+        return ys[0]
+    for (x0, y0), (x1, y1) in zip(zip(xs, ys), zip(xs[1:], ys[1:])):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0) if x1 > x0 else y1
+    return ys[-1]
+
+
+def correction(path=MATCHES):
+    """Per channel, for each of its RGB565 input steps, the step the panel needs to show that value as the
+    calibrated screen does; None without a complete neutral ramp. The curve runs through black and every
+    neutral match, in linear light, and never falls as the input rises."""
+    try:
+        matches = json.loads(Path(path).read_text())['matches']
+    except FileNotFoundError:
+        return None
+    neutrals = [m for m in (matches.get(pid) for pid, _, _ in NEUTRALS) if m]
+    if len(neutrals) < len(NEUTRALS):
+        return None
+    tables = []
+    for c, top in enumerate(MAX):
+        points = sorted((linear(rgb(m['srgb'])[c]), m['steps'][c] / top) for m in neutrals)
+        xs, ys = [0.0] + [x for x, _ in points], [0.0] + [y for _, y in points]
+        for i in range(1, len(ys)):  # a match that dips below a darker one is noise in the eye, not the panel
+            ys[i] = max(ys[i], ys[i - 1])
+        expand = (lambda i: i * 255 / 31) if top == 31 else (lambda i: i * 255 / 63)
+        tables.append([round(interp(linear(expand(i)), xs, ys) * top) for i in range(top + 1)])
+    return tables
+
+
 def header(notice):
+    tables = correction()
+    if tables:
+        shifted = [[v << 11 for v in tables[0]], [v << 5 for v in tables[1]], tables[2]]
+        table = lambda name, values: (f'inline constexpr uint16_t {name}[{len(values)}] = {{'
+                                      + ', '.join(f'0x{v:04X}' for v in values) + '};')
+        tables_text = ('// The colour correction from calibration/matches.json, each channel already in place in RGB565.\n'
+                       'inline constexpr bool HAS_CORRECTION = true;\n'
+                       + '\n'.join(table(n, t) for n, t in zip(('CORRECTION_R', 'CORRECTION_G', 'CORRECTION_B'), shifted)))
+    else:
+        tables_text = ('// No complete neutral ramp in calibration/matches.json: no correction.\n'
+                       'inline constexpr bool HAS_CORRECTION = false;\n'
+                       'inline constexpr uint16_t CORRECTION_R[1] = {0}, CORRECTION_G[1] = {0}, CORRECTION_B[1] = {0};')
     rows = ',\n'.join(f'    {{"{pid}", "{name}", 0x{hex_colour[1:].upper()}}}' for pid, name, hex_colour in PATCHES)
     return f'''// {notice}
 #pragma once
@@ -48,6 +108,8 @@ inline constexpr Patch PATCHES[] = {{
 {rows}
 }};
 inline constexpr int PATCH_COUNT = {len(PATCHES)};
+
+{tables_text}
 
 }}  // namespace tab5_calibration
 '''

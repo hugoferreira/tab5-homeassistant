@@ -38,7 +38,7 @@ The **Colour calibration** switch shows one colour patch full screen with three 
 2. `make calibrate` switches the mode on and records each saved match to `calibration/matches.json` until Ctrl-C or **Exit** on the panel. A patch saved again replaces its earlier match.
 3. Match White (N0) first, the neutral ramp next, then the primaries; the palette patches (T1–T8) are kept out of any fit and check it.
 
-The patches are listed in `tools/dashboard/calibration.py`; `make generate` writes them to `packages/calibration-patches.h`.
+The patches are listed in `tools/dashboard/calibration.py`; `make generate` writes them, and the correction tables fitted from `calibration/matches.json`, to `packages/calibration-patches.h` ([Colour calibration](colour-calibration.md)). `make panel-check` turns the correction off while it compares, since the LVGL capture is uncorrected.
 
 ## CPU profile
 

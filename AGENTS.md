@@ -69,4 +69,5 @@ Nothing is done until it has run on the panel:
 - [Design language](docs/design-language.md): colours, type, layout, touch.
 - [Performance](docs/performance.md): the display path, CPU and flash measurements.
 - [Debugging](docs/debugging.md): screenshots, debug actions, profiling, device scripts.
+- [Colour calibration](docs/colour-calibration.md): the per-channel correction, how it was measured, its limits.
 - [M5Stack Tab5](docs/tab5.md): the hardware.
