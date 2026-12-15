@@ -4,31 +4,36 @@ The panel's colours are corrected per channel by tables measured on this panel b
 
 ## Why
 
-Uncorrected, greys show green and blue, white is slightly blue, and mid-tones are too light. The ILI9881C's gamma tables are the same as M5Stack's factory firmware and ESPHome's, so the difference is the panel's own response, not the driver.
+Uncorrected, white and every grey are green-blue: to look neutral, green needs about 0.80 and blue about 0.78 of red's drive, at every level from white to dark grey. The ILI9881C's gamma tables are the same as M5Stack's factory firmware and ESPHome's, so this is the panel's own response, not the driver.
 
 ## How it was measured
 
-[Debugging](debugging.md#colour-calibration) describes the tools. On 2026-12-15 the patches were matched against an sRGB swatch sheet on a MacBook Pro (Liquid Retina XDR, "Internet & Web (sRGB)" preset, True Tone and Night Shift off), with the panel's backlight at about 20 % (the file's `backlight_percent`, 90, is the "while in use" setting, not the level shown). The backlight is PWM-dimmed and scales all channels alike, so the level does not change the tint; the brightness gap to the reference screen can bias the lightness of the matches. The matches are in `calibration/matches.json`, in display steps (red and blue 0–31, green 0–63).
+[Debugging](debugging.md#colour-calibration) describes the tools. Patches were matched against an sRGB swatch sheet on a MacBook Pro (Liquid Retina XDR, "Internet & Web (sRGB)" preset, True Tone and Night Shift off), in display steps (red and blue 0–31, green 0–63). Two sessions on 2026-12-15:
 
-What the neutral ramp shows, as the drive each channel needs over the uncorrected value:
+| | Backlight | White | Used for |
+| --- | --- | --- | --- |
+| `first-pass.json` | about 20 % | left at full red and green, not matched in brightness | all 25 patches; its theme colours (T1–T8) test the fit |
+| `matches.json` | 5 % | matched in brightness and tint to the Mac's white | the neutral ramp (N0–N7) the tables come from |
 
-| Patch | Uncorrected R G B | Matched R G B |
-| --- | --- | --- |
-| N0 White | 31 63 31 | 31 63 28 |
-| N2 Grey 192 | 23 47 23 | 21 40 19 |
-| N4 Grey 128 | 16 32 16 | 13 21 10 |
-| N6 Grey 64 | 8 16 8 | 7 12 6 |
+Drive per channel as a share of its range, second session:
 
-Green and blue need the most reduction in the mid-tones; red the least.
+| Patch | R | G | B | G/R | B/R |
+| --- | --- | --- | --- | --- | --- |
+| N0 White | 0.90 | 0.73 | 0.71 | 0.81 | 0.79 |
+| N2 Grey 192 | 0.68 | 0.54 | 0.52 | 0.80 | 0.76 |
+| N4 Grey 128 | 0.42 | 0.33 | 0.32 | 0.79 | 0.77 |
+| N6 Grey 64 | 0.19 | 0.16 | 0.16 | 0.82 | 0.83 |
+
+Against each channel's white, the ramp runs close to the sRGB code values (the panel's tone curve is near sRGB already) except below Grey 64, which the panel shows lighter than sRGB.
 
 ## The model
 
-One curve per channel, through black and the eight neutral matches, in linear light; a match darker than the one below it is raised to it. The tables in `packages/calibration-patches.h` give the output step for each RGB565 input step. `make generate` rebuilds them from `calibration/matches.json`; with no complete neutral ramp there is no correction.
+One curve per channel through black and the eight neutral matches, in linear light, never falling as the input rises. The white match is scaled so its brightest channel runs at full: the backlight sets brightness, the tables only balance and curve. The tables in `packages/calibration-patches.h` give the output step for each RGB565 input step; `make generate` rebuilds them from `calibration/matches.json`, and without a complete neutral ramp there is no correction.
 
-The eight theme colours (T1–T8) were matched too but left out of the fit, to test it. Summed over them, the distance between the uncorrected output and the match (in steps, green halved to weigh as red and blue) was 77; with the curves, 35. A 3x3 mix between channels fitted to the primaries (P1–P9) made it worse (45): full primaries were matched darker than the same channel inside white (red 28, green 45, blue 22), which no linear model of the panel reproduces, so they are not used.
+Test: the first session's theme colours, matched under different conditions and not used in the fit. Summed over them, the distance from the match (in steps, green halved to weigh as red and blue) is 77 uncorrected and 35 corrected; curves fitted to the first session's own greys gave 35 too. A 3x3 mix between channels fitted to the primaries (P1–P9) made it worse (45): full primaries were matched darker than the same channel inside white (red 28, green 45, blue 22), which no linear model of the panel reproduces, so they are not used.
 
 ## Limits
 
-- One observer, one session, one backlight level. The light canvas (T1) was matched much darker than the white ramp predicts (24 40 18 against 28 56 24); near-white fields judged against a differently bright reference screen are the least reliable matches.
-- The output stays RGB565. Compressing the mid-tones merges some input steps: 32 red steps into 28, 64 green into 53, 32 blue into 26, which can show as banding in smooth gradients.
+- One observer, by eye. The light canvas (T1) was matched much darker than either ramp predicts; near-white fields judged against a screen of different brightness are the least reliable matches.
+- The output stays RGB565, and balancing white takes range from green and blue: 32 red steps map to 27 outputs, 64 green to 48, 32 blue to 22. Smooth gradients can band more.
 - Calibration mode turns the correction off: its sliders set the raw output.
