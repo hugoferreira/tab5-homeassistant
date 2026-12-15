@@ -37,9 +37,10 @@ async def main():
     data = load()
     async with session(awake=True) as p:
         mode, match = p.by['colour_calibration'].key, p.by['calibration_match'].key
-        brightness = p.by.get('brightness_while_in_use')
-        if brightness and brightness.key in p.states:
-            data['backlight_percent'] = p.states[brightness.key].state
+        # The level the backlight actually shows: changing a brightness level meanwhile moves it.
+        backlight = p.by.get('display_backlight')
+        if backlight and backlight.key in p.states:
+            data['backlight_percent'] = round(p.states[backlight.key].brightness * 100)
         p.switch('colour_calibration', True)
         try:
             last = p.states[match].state if match in p.states else None
@@ -53,7 +54,9 @@ async def main():
                 last = value
                 pid, srgb, steps = value.split(';')
                 r, g, b = map(int, steps.split(','))
-                data['matches'][pid] = {'srgb': srgb, 'steps': [r, g, b], 'at': time.strftime('%Y-%m-%dT%H:%M:%S')}
+                shown = p.states.get(backlight.key) if backlight else None
+                data['matches'][pid] = {'srgb': srgb, 'steps': [r, g, b], 'at': time.strftime('%Y-%m-%dT%H:%M:%S'),
+                                        **({'backlight_percent': round(shown.brightness * 100)} if shown else {})}
                 write(data)
                 print(f'{pid} {srgb} -> r{r} g{g} b{b}  ({len(data["matches"])} saved)')
             print('Calibration switched off on the panel.')
