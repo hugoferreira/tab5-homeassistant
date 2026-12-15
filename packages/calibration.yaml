@@ -16,7 +16,7 @@ globals:
   - id: calibration_saved
     type: std::array<uint32_t, 25>
     restore_value: true
-    initial_value: '{}'
+    initial_value: 'std::array<uint32_t, 25>{}'
 
 script:
   # Run once at boot, after the panes are bound (home-assistant.yaml).
