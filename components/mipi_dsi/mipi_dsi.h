@@ -129,6 +129,7 @@ class MipiDsi final : public display::Display {
   void rotate_area_(const uint8_t *pixels, const lv_area_t &area, void *destination);
   void apply_pixel_map_(const lv_area_t &area, void *destination, bool written_by_dma);
   bool maps_pixels_() const { return this->red_filter_ || this->colour_red_ != nullptr; }
+  void build_pixel_lut_();
   // Every pixel of the rotated area's rows through map, two pixels per 32-bit access where aligned.
   template<typename Map>
   void map_rows_(uint16_t *base, int32_t first_row, int32_t last_row, const lv_area_t &area, Map map) {
@@ -165,6 +166,11 @@ class MipiDsi final : public display::Display {
   bool synchronized_lvgl_{false};
   bool red_filter_{false};
   const uint16_t *colour_red_{nullptr}, *colour_green_{nullptr}, *colour_blue_{nullptr};
+  // The active pixel map (red filter or colour correction) for every RGB565 value, in internal RAM: one lookup per
+  // pixel instead of three plus the shifts. Allocated on first use; nullptr if that failed, and the map is then
+  // computed per pixel as before.
+  uint16_t *pixel_lut_{nullptr};
+  bool pixel_lut_ready_{false};
   bool swap_pending_{false};
   bool has_presented_{false};
   uint8_t visible_buffer_{0};

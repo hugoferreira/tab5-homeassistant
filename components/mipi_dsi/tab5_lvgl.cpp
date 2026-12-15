@@ -267,7 +267,10 @@ void MipiDsi::apply_pixel_map_(const lv_area_t &area, void *destination, bool wr
   if (written_by_dma) {
     esp_cache_msync(reinterpret_cast<void *>(start), end - start, ESP_CACHE_MSYNC_FLAG_DIR_M2C | ESP_CACHE_MSYNC_FLAG_TYPE_DATA);
   }
-  if (this->red_filter_) {
+  if (this->pixel_lut_ready_) {
+    const uint16_t *lut = this->pixel_lut_;
+    this->map_rows_(base, first_row, last_row, area, [lut](uint32_t v) -> uint32_t { return lut[v]; });
+  } else if (this->red_filter_) {
     this->map_rows_(base, first_row, last_row, area, [](uint32_t v) -> uint32_t { return red565(v); });
   } else {
     const uint16_t *r = this->colour_red_, *g = this->colour_green_, *b = this->colour_blue_;
@@ -277,6 +280,31 @@ void MipiDsi::apply_pixel_map_(const lv_area_t &area, void *destination, bool wr
   }
   // Write back so later DMA copies (slides) and the scanout see the mapped pixels.
   esp_cache_msync(reinterpret_cast<void *>(start), end - start, ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_TYPE_DATA);
+}
+
+// Fill the table with whichever map is active. 64K entries take about a millisecond; done only when the map
+// changes (sleep mode, the correction switch).
+void MipiDsi::build_pixel_lut_() {
+  this->pixel_lut_ready_ = false;
+  if (!this->maps_pixels_()) {
+    return;
+  }
+  if (this->pixel_lut_ == nullptr) {
+    this->pixel_lut_ = static_cast<uint16_t *>(
+        heap_caps_malloc(65536 * sizeof(uint16_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    if (this->pixel_lut_ == nullptr) {
+      ESP_LOGW(TAG, "No internal RAM for the pixel table; mapping per channel");
+      return;
+    }
+  }
+  uint16_t *lut = this->pixel_lut_;
+  if (this->red_filter_) {
+    for (uint32_t v = 0; v < 65536; v++) lut[v] = red565(v);
+  } else {
+    const uint16_t *r = this->colour_red_, *g = this->colour_green_, *b = this->colour_blue_;
+    for (uint32_t v = 0; v < 65536; v++) lut[v] = r[(v >> 11) & 0x1F] | g[(v >> 5) & 0x3F] | b[v & 0x1F];
+  }
+  this->pixel_lut_ready_ = true;
 }
 
 void MipiDsi::set_colour_tables(const uint16_t *red, const uint16_t *green, const uint16_t *blue) {
@@ -290,6 +318,7 @@ void MipiDsi::set_colour_tables(const uint16_t *red, const uint16_t *green, cons
   this->colour_green_ = green;
   this->colour_blue_ = blue;
   ESP_LOGI(TAG, "Colour correction %s", red != nullptr ? "on" : "off");
+  this->build_pixel_lut_();
   if (this->lvgl_display_ == nullptr) {
     return;
   }
@@ -303,6 +332,7 @@ void MipiDsi::set_red_filter(bool on) {
   }
   this->red_filter_ = on;
   ESP_LOGI(TAG, "Red night-stand colours %s", on ? "on" : "off");
+  this->build_pixel_lut_();
   if (this->lvgl_display_ == nullptr) {
     return;
   }
