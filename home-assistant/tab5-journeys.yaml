@@ -9,20 +9,38 @@ rest_command:
     method: GET
     timeout: 10
 
+# The drives' usual times (Waze without live traffic), both ways, kept between polls and restarts.
+template:
+  - triggers:
+      - trigger: event
+        event_type: tab5_journeys_usual
+    sensor:
+      - name: Tab5 journeys usual times
+        unique_id: tab5_journeys_usual_times
+        device_class: timestamp
+        state: "{{ now().isoformat() }}"
+        attributes:
+          times: "{{ trigger.event.data.times }}"
+
 automation:
   - id: tab5_journeys
     alias: Tab5 Journeys
-    description: Sends the Tab5 panel each person's ways to work or home while its Journeys pane shows.
-    mode: single
-    max_exceeded: silent  # a slow reply can outlast the 2 minutes: skip that poll rather than warn
+    description: Sends the Tab5 panel the transit routes to work or home while its Journeys pane shows.
+    # A tap on a card's switch while a request is out waits for it rather than for the next poll.
+    mode: queued
+    max: 2
+    max_exceeded: silent
     triggers:
       - trigger: state
         entity_id: binary_sensor.m5stack_tab5_journeys_shown
         to: "on"
+        id: shown
       - trigger: state
         entity_id: sensor.m5stack_tab5_journey_directions
+        id: turned
       - trigger: time_pattern
         minutes: "/2"
+        id: poll
     conditions:
       - condition: state
         entity_id: binary_sensor.m5stack_tab5_journeys_shown
@@ -34,7 +52,6 @@ automation:
           home: "{{ state_attr('zone.home', 'latitude') }},{{ state_attr('zone.home', 'longitude') }}"
           places:
             mafalda: !secret tab5_journey_mafalda
-            hugo: !secret tab5_journey_hugo
           # The panel says which way each card faces; before it has, the time of day does.
           dirs: >-
             {%- set asked = states('sensor.m5stack_tab5_journey_directions').split(' ') -%}
@@ -55,67 +72,15 @@ automation:
         data: {path: "Journey/JourneyResults/{{ home if dirs.mafalda == 'W' else places.mafalda.at }}/to/{{ places.mafalda.at if dirs.mafalda == 'W' else home }}?via=940GZZLUBNK&mode=tube,dlr,elizabeth-line,overground,national-rail,walking&journeyPreference=leasttime"}
         response_variable: mafalda_2
       - variables:
-          hugo_points: >-
-            {% set points = [home] + ["0.0,-0.0", "0.0,0.0", "0.0,0.0", "0.0,0.0", "0.0,0.0"] + [places.hugo.at] %}
-            {{ points if dirs.hugo == 'W' else points | reverse | list }}
-      - action: waze_travel_time.get_travel_times
-        continue_on_error: true
-        data: {origin: "{{ hugo_points[0] }}", destination: "{{ hugo_points[1] }}", region: eu, realtime: true}
-        response_variable: hugo_0_now
-      - action: waze_travel_time.get_travel_times
-        continue_on_error: true
-        data: {origin: "{{ hugo_points[0] }}", destination: "{{ hugo_points[1] }}", region: eu, realtime: false}
-        response_variable: hugo_0_usual
-      - action: waze_travel_time.get_travel_times
-        continue_on_error: true
-        data: {origin: "{{ hugo_points[1] }}", destination: "{{ hugo_points[2] }}", region: eu, realtime: true}
-        response_variable: hugo_1_now
-      - action: waze_travel_time.get_travel_times
-        continue_on_error: true
-        data: {origin: "{{ hugo_points[1] }}", destination: "{{ hugo_points[2] }}", region: eu, realtime: false}
-        response_variable: hugo_1_usual
-      - action: waze_travel_time.get_travel_times
-        continue_on_error: true
-        data: {origin: "{{ hugo_points[2] }}", destination: "{{ hugo_points[3] }}", region: eu, realtime: true}
-        response_variable: hugo_2_now
-      - action: waze_travel_time.get_travel_times
-        continue_on_error: true
-        data: {origin: "{{ hugo_points[2] }}", destination: "{{ hugo_points[3] }}", region: eu, realtime: false}
-        response_variable: hugo_2_usual
-      - action: waze_travel_time.get_travel_times
-        continue_on_error: true
-        data: {origin: "{{ hugo_points[3] }}", destination: "{{ hugo_points[4] }}", region: eu, realtime: true}
-        response_variable: hugo_3_now
-      - action: waze_travel_time.get_travel_times
-        continue_on_error: true
-        data: {origin: "{{ hugo_points[3] }}", destination: "{{ hugo_points[4] }}", region: eu, realtime: false}
-        response_variable: hugo_3_usual
-      - action: waze_travel_time.get_travel_times
-        continue_on_error: true
-        data: {origin: "{{ hugo_points[4] }}", destination: "{{ hugo_points[5] }}", region: eu, realtime: true}
-        response_variable: hugo_4_now
-      - action: waze_travel_time.get_travel_times
-        continue_on_error: true
-        data: {origin: "{{ hugo_points[4] }}", destination: "{{ hugo_points[5] }}", region: eu, realtime: false}
-        response_variable: hugo_4_usual
-      - action: waze_travel_time.get_travel_times
-        continue_on_error: true
-        data: {origin: "{{ hugo_points[5] }}", destination: "{{ hugo_points[6] }}", region: eu, realtime: true}
-        response_variable: hugo_5_now
-      - action: waze_travel_time.get_travel_times
-        continue_on_error: true
-        data: {origin: "{{ hugo_points[5] }}", destination: "{{ hugo_points[6] }}", region: eu, realtime: false}
-        response_variable: hugo_5_usual
-      - variables:
-          feed_plan: {"mafalda_0": {"kind": "transit", "person": "mafalda", "name": "via Mansion House", "via": "940GZZLUMSH"}, "mafalda_1": {"kind": "transit", "person": "mafalda", "name": "via Liverpool St", "via": "910GLIVST"}, "mafalda_2": {"kind": "transit", "person": "mafalda", "name": "via Bank", "via": "940GZZLUBNK"}, "hugo_0_now": {"kind": "drive", "person": "hugo", "stretch": 0, "when": "now"}, "hugo_0_usual": {"kind": "drive", "person": "hugo", "stretch": 0, "when": "usual"}, "hugo_1_now": {"kind": "drive", "person": "hugo", "stretch": 1, "when": "now"}, "hugo_1_usual": {"kind": "drive", "person": "hugo", "stretch": 1, "when": "usual"}, "hugo_2_now": {"kind": "drive", "person": "hugo", "stretch": 2, "when": "now"}, "hugo_2_usual": {"kind": "drive", "person": "hugo", "stretch": 2, "when": "usual"}, "hugo_3_now": {"kind": "drive", "person": "hugo", "stretch": 3, "when": "now"}, "hugo_3_usual": {"kind": "drive", "person": "hugo", "stretch": 3, "when": "usual"}, "hugo_4_now": {"kind": "drive", "person": "hugo", "stretch": 4, "when": "now"}, "hugo_4_usual": {"kind": "drive", "person": "hugo", "stretch": 4, "when": "usual"}, "hugo_5_now": {"kind": "drive", "person": "hugo", "stretch": 5, "when": "now"}, "hugo_5_usual": {"kind": "drive", "person": "hugo", "stretch": 5, "when": "usual"}}
-          people: [{"key": "mafalda", "drive": []}, {"key": "hugo", "drive": ["Local", "A12", "A406", "M11 to J8", "M11 J8–J11", "Cambridge"]}]
+          feed_plan: {"mafalda_0": {"kind": "transit", "person": "mafalda", "name": "via Mansion House", "via": "940GZZLUMSH"}, "mafalda_1": {"kind": "transit", "person": "mafalda", "name": "via Liverpool St", "via": "910GLIVST"}, "mafalda_2": {"kind": "transit", "person": "mafalda", "name": "via Bank", "via": "940GZZLUBNK"}}
+          people: [{"key": "mafalda", "drive": []}]
           line_names: {"central": "Central", "jubilee": "Jubilee", "elizabeth": "Elizabeth", "dlr": "DLR", "district": "District"}
           dest_suffix: " (Underground|DLR|Rail) Station$"
           road_pattern: "^[ABM][0-9]+"
-          good_service: 10
+          fine_service: [10, 18, 19]
           snapshot_time: "{{ as_timestamp(now()) }}"
           snapshot: >-
-            {%- set replies = {'mafalda_0': mafalda_0 | default({}), 'mafalda_1': mafalda_1 | default({}), 'mafalda_2': mafalda_2 | default({}), 'hugo_0_now': hugo_0_now | default({}), 'hugo_0_usual': hugo_0_usual | default({}), 'hugo_1_now': hugo_1_now | default({}), 'hugo_1_usual': hugo_1_usual | default({}), 'hugo_2_now': hugo_2_now | default({}), 'hugo_2_usual': hugo_2_usual | default({}), 'hugo_3_now': hugo_3_now | default({}), 'hugo_3_usual': hugo_3_usual | default({}), 'hugo_4_now': hugo_4_now | default({}), 'hugo_4_usual': hugo_4_usual | default({}), 'hugo_5_now': hugo_5_now | default({}), 'hugo_5_usual': hugo_5_usual | default({})} -%}
+            {%- set replies = {'mafalda_0': mafalda_0 | default({}), 'mafalda_1': mafalda_1 | default({}), 'mafalda_2': mafalda_2 | default({})} -%}
             {# Keep this conversion in parity with journey_feed.snapshot. #}
             {%- macro stamp(value) -%}
               {%- set dt = as_datetime(value, none) if value is string else none -%}
@@ -137,6 +102,16 @@ automation:
                   {%- set times.list = times.list + [r.duration] -%}
                 {%- endfor -%}
                 {%- if times.list -%}{{ times.list | min }}{%- endif -%}
+              {%- endif -%}
+            {%- endmacro -%}
+            {#- A segment onto t.segs: waits and changes next to each other make one gap. -#}
+            {%- macro add(t, kind, mins, label='') -%}
+              {%- if mins > 0 -%}
+                {%- if kind == 'gap' and t.segs and t.segs[-1].kind == 'gap' -%}
+                  {%- set t.segs = t.segs[:-1] + [dict(t.segs[-1], mins=t.segs[-1].mins + mins)] -%}
+                {%- else -%}
+                  {%- set t.segs = t.segs + [dict(kind=kind, mins=mins, label=label, usual=0)] -%}
+                {%- endif -%}
               {%- endif -%}
             {%- endmacro -%}
             {%- set out = namespace(valid=false, options=[], segments=[]) -%}
@@ -188,9 +163,16 @@ automation:
                 {%- if best.at is not none -%}
                   {%- set statuses = namespace(map={}) -%}
                   {%- for line in content.get('lines') or [] if line is mapping -%}
-                    {%- set status = (line.get('lineStatuses') or [{}])[0] -%}
-                    {%- if status is mapping and status.get('statusSeverity', good_service) != good_service -%}
-                      {%- set statuses.map = dict(statuses.map, **{line.get('id') | string: (status.get('statusSeverityDescription', '') | string | lower)}) -%}
+                    {%- set worst = namespace(severity=none, text='') -%}
+                    {%- for status in (line.lineStatuses if line.get('lineStatuses') is list else [])
+                          if status is mapping and status.get('statusSeverity') is integer and status.statusSeverity not in fine_service -%}
+                      {%- if worst.severity is none or status.statusSeverity < worst.severity -%}
+                        {%- set worst.severity = status.statusSeverity -%}
+                        {%- set worst.text = status.get('statusSeverityDescription', '') | string | lower -%}
+                      {%- endif -%}
+                    {%- endfor -%}
+                    {%- if worst.severity is not none -%}
+                      {%- set statuses.map = dict(statuses.map, **{line.get('id') | string: worst.text}) -%}
                     {%- endif -%}
                   {%- endfor -%}
                   {%- set rides = namespace(list=[]) -%}
@@ -205,14 +187,7 @@ automation:
                     {%- set duration = leg.get('duration') if leg.get('duration') is integer and leg.get('duration') is not boolean else 0 -%}
                     {%- if i not in rides.list -%}
                       {%- set outside = not rides.list or i < rides.list[0] or i > rides.list[-1] -%}
-                      {%- set kind = 'walk' if outside else 'gap' -%}
-                      {%- if duration > 0 -%}
-                        {%- if kind == 'gap' and t.segs and t.segs[-1].kind == 'gap' -%}
-                          {%- set t.segs = t.segs[:-1] + [dict(t.segs[-1], mins=t.segs[-1].mins + duration)] -%}
-                        {%- else -%}
-                          {%- set t.segs = t.segs + [dict(kind=kind, mins=duration, label='', usual=0)] -%}
-                        {%- endif -%}
-                      {%- endif -%}
+                      {{- add(t, 'walk' if outside else 'gap', duration) -}}
                       {%- if rides.list and i < rides.list[0] -%}{%- set t.first_walk = t.first_walk + duration -%}{%- endif -%}
                       {%- if rides.list and i > rides.list[-1] -%}{%- set t.last_walk = t.last_walk + duration -%}{%- endif -%}
                       {%- set t.at = t.at + duration * 60 -%}
@@ -220,14 +195,7 @@ automation:
                       {%- set depart = stamp(leg.get('departureTime')) | float(none) -%}
                       {%- set arrive = stamp(leg.get('arrivalTime')) | float(none) -%}
                       {%- if depart is not none and depart > t.at -%}
-                        {%- set wait = ((depart - t.at + 30) // 60) | int -%}
-                        {%- if wait > 0 -%}
-                          {%- if t.segs and t.segs[-1].kind == 'gap' -%}
-                            {%- set t.segs = t.segs[:-1] + [dict(t.segs[-1], mins=t.segs[-1].mins + wait)] -%}
-                          {%- else -%}
-                            {%- set t.segs = t.segs + [dict(kind='gap', mins=wait, label='', usual=0)] -%}
-                          {%- endif -%}
-                        {%- endif -%}
+                        {{- add(t, 'gap', ((depart - t.at + 30) // 60) | int) -}}
                         {%- set t.at = depart -%}
                       {%- endif -%}
                       {%- set ride = ((arrive - depart + 30) // 60) | int if depart is not none and arrive is not none and arrive > depart else duration -%}
@@ -236,9 +204,7 @@ automation:
                       {%- set ident = option.get('lineIdentifier') if option.get('lineIdentifier') is mapping else {} -%}
                       {%- set line_key = ident.get('id') or (leg.get('mode') or {}).get('id') or '' -%}
                       {%- set name = line_names.get(line_key) or ident.get('name') or option.get('name') or line_key -%}
-                      {%- if ride > 0 -%}
-                        {%- set t.segs = t.segs + [dict(kind='ride', mins=ride, label=line_key, usual=0)] -%}
-                      {%- endif -%}
+                      {{- add(t, 'ride', ride, line_key) -}}
                       {%- set t.at = t.at + ride * 60 -%}
                       {%- if name not in t.names -%}{%- set t.names = t.names + [name] -%}{%- endif -%}
                       {%- if line_key in statuses.map and not t.alert -%}
@@ -279,10 +245,351 @@ automation:
         state: "on"
       - action: esphome.m5stack_tab5_panel_journeys
         data:
-          who: ["mafalda", "hugo"]
-          dirs: "{{ [dirs.mafalda, dirs.hugo] }}"
-          places: "{{ [places.mafalda.place, places.hugo.place] }}"
-          addresses: "{{ [places.mafalda.address, places.hugo.address] }}"
+          who: ["mafalda"]
+          dirs: "{{ [dirs.mafalda] }}"
+          places: "{{ [places.mafalda.place] }}"
+          addresses: "{{ [places.mafalda.address] }}"
+          opt_people: "{{ snapshot.options | map(attribute='person') | list }}"
+          opt_dirs: "{{ snapshot.options | map(attribute='dir') | list }}"
+          opt_names: "{{ snapshot.options | map(attribute='name') | list }}"
+          opt_notes: "{{ snapshot.options | map(attribute='note') | list }}"
+          opt_alerts: "{{ snapshot.options | map(attribute='alert') | list }}"
+          opt_captions: "{{ snapshot.options | map(attribute='caption') | list }}"
+          opt_segs: "{{ snapshot.options | map(attribute='segs') | list }}"
+          seg_kinds: "{{ snapshot.segments | map(attribute='kind') | list }}"
+          seg_mins: "{{ snapshot.segments | map(attribute='mins') | list }}"
+          seg_labels: "{{ snapshot.segments | map(attribute='label') | list }}"
+          seg_usual: "{{ snapshot.segments | map(attribute='usual') | list }}"
+
+  - id: tab5_journeys_drive
+    alias: Tab5 Journeys drive
+    description: Sends the Tab5 panel each drive to work or home, stretch by stretch, while its Journeys pane shows.
+    # A tap on a card's switch while a request is out waits for it rather than for the next poll.
+    mode: queued
+    max: 2
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.m5stack_tab5_journeys_shown
+        to: "on"
+        id: shown
+      - trigger: state
+        entity_id: sensor.m5stack_tab5_journey_directions
+        id: turned
+      - trigger: time_pattern
+        minutes: "/18"
+        id: poll
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.m5stack_tab5_journeys_shown
+        state: "on"
+      - condition: template
+        value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
+      # Waze is asked at most every 18 minutes (6 requests each time, about 40 in 2 hours),
+      # and again whenever a drive's card turns round.
+      - condition: template
+        value_template: >-
+          {%- if trigger.id == 'turned' -%}
+            {%- set before = (trigger.from_state.state if trigger.from_state else '').split(' ') -%}
+            {%- set after = trigger.to_state.state.split(' ') -%}
+            {{ before[1:2] != after[1:2] }}
+          {%- else -%}
+            {%- set last = this.attributes.last_triggered -%}
+            {{ last is none or now() - last >= timedelta(minutes=17) }}
+          {%- endif -%}
+    actions:
+      - variables:
+          home: "{{ state_attr('zone.home', 'latitude') }},{{ state_attr('zone.home', 'longitude') }}"
+          places:
+            hugo: !secret tab5_journey_hugo
+          # The panel says which way each card faces; before it has, the time of day does.
+          dirs: >-
+            {%- set asked = states('sensor.m5stack_tab5_journey_directions').split(' ') -%}
+            {%- set auto = 'W' if now().hour * 60 + now().minute < 720 else 'H' -%}
+            {%- set keys = ["mafalda", "hugo"] -%}
+            {{ dict(zip(keys, (asked if asked | count == keys | count and asked | reject('in', ['W', 'H']) | list | count == 0
+                                 else [auto] * keys | count))) }}
+      - if:
+          - condition: template
+            value_template: "{{ as_timestamp(states('sensor.tab5_journeys_usual_times'), 0) < as_timestamp(now()) - 10800 }}"
+        then:
+          - variables:
+              hugo_way: "{{ [home] + ['0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0'] + [places.hugo.at] }}"
+          - action: waze_travel_time.get_travel_times
+            continue_on_error: true
+            data: {origin: "{{ hugo_way[0] }}", destination: "{{ hugo_way[1] }}", region: eu, realtime: false}
+            response_variable: usual_hugo_W_0
+          - action: waze_travel_time.get_travel_times
+            continue_on_error: true
+            data: {origin: "{{ hugo_way[1] }}", destination: "{{ hugo_way[2] }}", region: eu, realtime: false}
+            response_variable: usual_hugo_W_1
+          - action: waze_travel_time.get_travel_times
+            continue_on_error: true
+            data: {origin: "{{ hugo_way[2] }}", destination: "{{ hugo_way[3] }}", region: eu, realtime: false}
+            response_variable: usual_hugo_W_2
+          - action: waze_travel_time.get_travel_times
+            continue_on_error: true
+            data: {origin: "{{ hugo_way[3] }}", destination: "{{ hugo_way[4] }}", region: eu, realtime: false}
+            response_variable: usual_hugo_W_3
+          - action: waze_travel_time.get_travel_times
+            continue_on_error: true
+            data: {origin: "{{ hugo_way[4] }}", destination: "{{ hugo_way[5] }}", region: eu, realtime: false}
+            response_variable: usual_hugo_W_4
+          - action: waze_travel_time.get_travel_times
+            continue_on_error: true
+            data: {origin: "{{ hugo_way[5] }}", destination: "{{ hugo_way[6] }}", region: eu, realtime: false}
+            response_variable: usual_hugo_W_5
+          - action: waze_travel_time.get_travel_times
+            continue_on_error: true
+            data: {origin: "{{ hugo_way[-1] }}", destination: "{{ hugo_way[-2] }}", region: eu, realtime: false}
+            response_variable: usual_hugo_H_0
+          - action: waze_travel_time.get_travel_times
+            continue_on_error: true
+            data: {origin: "{{ hugo_way[-2] }}", destination: "{{ hugo_way[-3] }}", region: eu, realtime: false}
+            response_variable: usual_hugo_H_1
+          - action: waze_travel_time.get_travel_times
+            continue_on_error: true
+            data: {origin: "{{ hugo_way[-3] }}", destination: "{{ hugo_way[-4] }}", region: eu, realtime: false}
+            response_variable: usual_hugo_H_2
+          - action: waze_travel_time.get_travel_times
+            continue_on_error: true
+            data: {origin: "{{ hugo_way[-4] }}", destination: "{{ hugo_way[-5] }}", region: eu, realtime: false}
+            response_variable: usual_hugo_H_3
+          - action: waze_travel_time.get_travel_times
+            continue_on_error: true
+            data: {origin: "{{ hugo_way[-5] }}", destination: "{{ hugo_way[-6] }}", region: eu, realtime: false}
+            response_variable: usual_hugo_H_4
+          - action: waze_travel_time.get_travel_times
+            continue_on_error: true
+            data: {origin: "{{ hugo_way[-6] }}", destination: "{{ hugo_way[-7] }}", region: eu, realtime: false}
+            response_variable: usual_hugo_H_5
+          - variables:
+              usual_times: "{{ {'hugo': {'W': [((usual_hugo_W_0.routes | map(attribute='duration') | select('number') | reject('boolean') | list) | min if usual_hugo_W_0 is mapping and usual_hugo_W_0.get('routes') is list and (usual_hugo_W_0.routes | map(attribute='duration') | select('number') | reject('boolean') | list) else none), ((usual_hugo_W_1.routes | map(attribute='duration') | select('number') | reject('boolean') | list) | min if usual_hugo_W_1 is mapping and usual_hugo_W_1.get('routes') is list and (usual_hugo_W_1.routes | map(attribute='duration') | select('number') | reject('boolean') | list) else none), ((usual_hugo_W_2.routes | map(attribute='duration') | select('number') | reject('boolean') | list) | min if usual_hugo_W_2 is mapping and usual_hugo_W_2.get('routes') is list and (usual_hugo_W_2.routes | map(attribute='duration') | select('number') | reject('boolean') | list) else none), ((usual_hugo_W_3.routes | map(attribute='duration') | select('number') | reject('boolean') | list) | min if usual_hugo_W_3 is mapping and usual_hugo_W_3.get('routes') is list and (usual_hugo_W_3.routes | map(attribute='duration') | select('number') | reject('boolean') | list) else none), ((usual_hugo_W_4.routes | map(attribute='duration') | select('number') | reject('boolean') | list) | min if usual_hugo_W_4 is mapping and usual_hugo_W_4.get('routes') is list and (usual_hugo_W_4.routes | map(attribute='duration') | select('number') | reject('boolean') | list) else none), ((usual_hugo_W_5.routes | map(attribute='duration') | select('number') | reject('boolean') | list) | min if usual_hugo_W_5 is mapping and usual_hugo_W_5.get('routes') is list and (usual_hugo_W_5.routes | map(attribute='duration') | select('number') | reject('boolean') | list) else none)], 'H': [((usual_hugo_H_0.routes | map(attribute='duration') | select('number') | reject('boolean') | list) | min if usual_hugo_H_0 is mapping and usual_hugo_H_0.get('routes') is list and (usual_hugo_H_0.routes | map(attribute='duration') | select('number') | reject('boolean') | list) else none), ((usual_hugo_H_1.routes | map(attribute='duration') | select('number') | reject('boolean') | list) | min if usual_hugo_H_1 is mapping and usual_hugo_H_1.get('routes') is list and (usual_hugo_H_1.routes | map(attribute='duration') | select('number') | reject('boolean') | list) else none), ((usual_hugo_H_2.routes | map(attribute='duration') | select('number') | reject('boolean') | list) | min if usual_hugo_H_2 is mapping and usual_hugo_H_2.get('routes') is list and (usual_hugo_H_2.routes | map(attribute='duration') | select('number') | reject('boolean') | list) else none), ((usual_hugo_H_3.routes | map(attribute='duration') | select('number') | reject('boolean') | list) | min if usual_hugo_H_3 is mapping and usual_hugo_H_3.get('routes') is list and (usual_hugo_H_3.routes | map(attribute='duration') | select('number') | reject('boolean') | list) else none), ((usual_hugo_H_4.routes | map(attribute='duration') | select('number') | reject('boolean') | list) | min if usual_hugo_H_4 is mapping and usual_hugo_H_4.get('routes') is list and (usual_hugo_H_4.routes | map(attribute='duration') | select('number') | reject('boolean') | list) else none), ((usual_hugo_H_5.routes | map(attribute='duration') | select('number') | reject('boolean') | list) | min if usual_hugo_H_5 is mapping and usual_hugo_H_5.get('routes') is list and (usual_hugo_H_5.routes | map(attribute='duration') | select('number') | reject('boolean') | list) else none)]}} }}"
+          # Keep them only if every stretch answered, so that a failed refresh is tried again next time.
+          - if:
+              - condition: template
+                value_template: "{{ usual_times.hugo.W | select('number') | list | count == 6 and usual_times.hugo.H | select('number') | list | count == 6 }}"
+            then:
+              - event: tab5_journeys_usual
+                event_data:
+                  times: "{{ usual_times }}"
+              - wait_template: "{{ as_timestamp(states('sensor.tab5_journeys_usual_times'), 0) > as_timestamp(now()) - 60 }}"
+                timeout: 10
+                continue_on_timeout: true
+      - variables:
+          hugo_points: "{{ [home] + ['0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0'] + [places.hugo.at] if dirs.hugo == 'W' else ([home] + ['0.0,-0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0', '0.0,0.0'] + [places.hugo.at]) | reverse | list }}"
+      - action: waze_travel_time.get_travel_times
+        continue_on_error: true
+        data: {origin: "{{ hugo_points[0] }}", destination: "{{ hugo_points[1] }}", region: eu, realtime: true}
+        response_variable: hugo_0_now
+      - action: waze_travel_time.get_travel_times
+        continue_on_error: true
+        data: {origin: "{{ hugo_points[1] }}", destination: "{{ hugo_points[2] }}", region: eu, realtime: true}
+        response_variable: hugo_1_now
+      - action: waze_travel_time.get_travel_times
+        continue_on_error: true
+        data: {origin: "{{ hugo_points[2] }}", destination: "{{ hugo_points[3] }}", region: eu, realtime: true}
+        response_variable: hugo_2_now
+      - action: waze_travel_time.get_travel_times
+        continue_on_error: true
+        data: {origin: "{{ hugo_points[3] }}", destination: "{{ hugo_points[4] }}", region: eu, realtime: true}
+        response_variable: hugo_3_now
+      - action: waze_travel_time.get_travel_times
+        continue_on_error: true
+        data: {origin: "{{ hugo_points[4] }}", destination: "{{ hugo_points[5] }}", region: eu, realtime: true}
+        response_variable: hugo_4_now
+      - action: waze_travel_time.get_travel_times
+        continue_on_error: true
+        data: {origin: "{{ hugo_points[5] }}", destination: "{{ hugo_points[6] }}", region: eu, realtime: true}
+        response_variable: hugo_5_now
+      - variables:
+          usual_kept: "{{ state_attr('sensor.tab5_journeys_usual_times', 'times') or {} }}"
+      # The kept usual times, in the shape of Waze replies for the conversion.
+      - variables:
+          hugo_0_usual: "{{ {'routes': [{'duration': (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[0:1] | select('number') | list)[0]}]} if (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[0:1] | select('number') | list) else {} }}"
+          hugo_1_usual: "{{ {'routes': [{'duration': (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[1:2] | select('number') | list)[0]}]} if (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[1:2] | select('number') | list) else {} }}"
+          hugo_2_usual: "{{ {'routes': [{'duration': (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[2:3] | select('number') | list)[0]}]} if (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[2:3] | select('number') | list) else {} }}"
+          hugo_3_usual: "{{ {'routes': [{'duration': (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[3:4] | select('number') | list)[0]}]} if (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[3:4] | select('number') | list) else {} }}"
+          hugo_4_usual: "{{ {'routes': [{'duration': (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[4:5] | select('number') | list)[0]}]} if (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[4:5] | select('number') | list) else {} }}"
+          hugo_5_usual: "{{ {'routes': [{'duration': (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[5:6] | select('number') | list)[0]}]} if (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[5:6] | select('number') | list) else {} }}"
+      - variables:
+          feed_plan: {"hugo_0_now": {"kind": "drive", "person": "hugo", "stretch": 0, "when": "now"}, "hugo_0_usual": {"kind": "drive", "person": "hugo", "stretch": 0, "when": "usual"}, "hugo_1_now": {"kind": "drive", "person": "hugo", "stretch": 1, "when": "now"}, "hugo_1_usual": {"kind": "drive", "person": "hugo", "stretch": 1, "when": "usual"}, "hugo_2_now": {"kind": "drive", "person": "hugo", "stretch": 2, "when": "now"}, "hugo_2_usual": {"kind": "drive", "person": "hugo", "stretch": 2, "when": "usual"}, "hugo_3_now": {"kind": "drive", "person": "hugo", "stretch": 3, "when": "now"}, "hugo_3_usual": {"kind": "drive", "person": "hugo", "stretch": 3, "when": "usual"}, "hugo_4_now": {"kind": "drive", "person": "hugo", "stretch": 4, "when": "now"}, "hugo_4_usual": {"kind": "drive", "person": "hugo", "stretch": 4, "when": "usual"}, "hugo_5_now": {"kind": "drive", "person": "hugo", "stretch": 5, "when": "now"}, "hugo_5_usual": {"kind": "drive", "person": "hugo", "stretch": 5, "when": "usual"}}
+          people: [{"key": "hugo", "drive": ["Local", "A12", "A406", "M11 to J8", "M11 J8–J11", "Cambridge"]}]
+          line_names: {"central": "Central", "jubilee": "Jubilee", "elizabeth": "Elizabeth", "dlr": "DLR", "district": "District"}
+          dest_suffix: " (Underground|DLR|Rail) Station$"
+          road_pattern: "^[ABM][0-9]+"
+          fine_service: [10, 18, 19]
+          snapshot_time: "{{ as_timestamp(now()) }}"
+          snapshot: >-
+            {%- set replies = {'hugo_0_now': hugo_0_now | default({}), 'hugo_0_usual': hugo_0_usual | default({}), 'hugo_1_now': hugo_1_now | default({}), 'hugo_1_usual': hugo_1_usual | default({}), 'hugo_2_now': hugo_2_now | default({}), 'hugo_2_usual': hugo_2_usual | default({}), 'hugo_3_now': hugo_3_now | default({}), 'hugo_3_usual': hugo_3_usual | default({}), 'hugo_4_now': hugo_4_now | default({}), 'hugo_4_usual': hugo_4_usual | default({}), 'hugo_5_now': hugo_5_now | default({}), 'hugo_5_usual': hugo_5_usual | default({})} -%}
+            {# Keep this conversion in parity with journey_feed.snapshot. #}
+            {%- macro stamp(value) -%}
+              {%- set dt = as_datetime(value, none) if value is string else none -%}
+              {%- if dt is not none -%}
+                {{ as_timestamp(as_local(dt) if dt.tzinfo is none else dt) }}
+              {%- endif -%}
+            {%- endmacro -%}
+            {%- macro place(point) -%}
+              {{ point.get('commonName') | regex_replace(dest_suffix, '') if point is mapping and point.get('commonName') is string else '' }}
+            {%- endmacro -%}
+            {%- macro listed(names) -%}
+              {{ names[0] if names | count == 1 else names[:-1] | join(', ') ~ ' and ' ~ names[-1] }}
+            {%- endmacro -%}
+            {%- macro fastest(reply) -%}
+              {%- set routes = reply.get('routes') if reply is mapping else none -%}
+              {%- if routes is list -%}
+                {%- set times = namespace(list=[]) -%}
+                {%- for r in routes if r is mapping and r.get('duration') is number and r.get('duration') is not boolean -%}
+                  {%- set times.list = times.list + [r.duration] -%}
+                {%- endfor -%}
+                {%- if times.list -%}{{ times.list | min }}{%- endif -%}
+              {%- endif -%}
+            {%- endmacro -%}
+            {#- A segment onto t.segs: waits and changes next to each other make one gap. -#}
+            {%- macro add(t, kind, mins, label='') -%}
+              {%- if mins > 0 -%}
+                {%- if kind == 'gap' and t.segs and t.segs[-1].kind == 'gap' -%}
+                  {%- set t.segs = t.segs[:-1] + [dict(t.segs[-1], mins=t.segs[-1].mins + mins)] -%}
+                {%- else -%}
+                  {%- set t.segs = t.segs + [dict(kind=kind, mins=mins, label=label, usual=0)] -%}
+                {%- endif -%}
+              {%- endif -%}
+            {%- endmacro -%}
+            {%- set out = namespace(valid=false, options=[], segments=[]) -%}
+            {%- for key, source in feed_plan.items() -%}
+              {%- set reply = replies.get(key) -%}
+              {%- if source.kind == 'transit' and reply is mapping and reply.get('status') == 200 and reply.get('content') is mapping
+                     or source.kind == 'drive' and reply is mapping and reply.get('routes') is list -%}
+                {%- set out.valid = true -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {%- for person in people -%}
+              {%- set direction = dirs[person.key] -%}
+              {%- if person.drive -%}
+                {%- set names = person.drive if direction == 'W' else person.drive | reverse | list -%}
+                {%- set d = namespace(ok=true, segs=[], roads=[]) -%}
+                {%- for name in names -%}
+                  {%- set now_mins = fastest(replies.get(person.key ~ '_' ~ loop.index0 ~ '_now')) | float(none) -%}
+                  {%- set usual_mins = fastest(replies.get(person.key ~ '_' ~ loop.index0 ~ '_usual')) | float(none) -%}
+                  {%- if now_mins is none -%}
+                    {%- set d.ok = false -%}
+                  {%- else -%}
+                    {%- set usual_mins = now_mins if usual_mins is none else usual_mins -%}
+                    {%- set d.segs = d.segs + [dict(kind='road', mins=[1, (now_mins + 0.5) | int] | max, label=name,
+                                                    usual=[1, (usual_mins + 0.5) | int] | max)] -%}
+                  {%- endif -%}
+                  {%- set road = name | regex_findall(road_pattern) -%}
+                  {%- if road and road[0] not in d.roads -%}
+                    {%- set d.roads = d.roads + [road[0]] -%}
+                  {%- endif -%}
+                {%- endfor -%}
+                {%- if d.ok -%}
+                  {%- set out.options = out.options + [dict(person=person.key, dir=direction,
+                        name='via ' ~ listed(d.roads) if d.roads else 'by road', note='', alert=0, caption='', segs=d.segs | count)] -%}
+                  {%- set out.segments = out.segments + d.segs -%}
+                {%- endif -%}
+              {%- endif -%}
+              {%- for key, source in feed_plan.items() if source.kind == 'transit' and source.person == person.key -%}
+                {%- set reply = replies.get(key) -%}
+                {%- set content = reply.get('content') if reply is mapping and reply.get('status') == 200 else none -%}
+                {%- set trips = content.get('journeys') if content is mapping else none -%}
+                {%- set best = namespace(at=none, legs=[]) -%}
+                {%- for trip in (trips if trips is list else []) if trip is mapping -%}
+                  {%- set arrive = stamp(trip.get('arrivalDateTime')) | float(none) -%}
+                  {%- if trip.get('legs') is list and trip.legs and arrive is not none and (best.at is none or arrive < best.at) -%}
+                    {%- set best.at = arrive -%}
+                    {%- set best.legs = trip.legs | select('mapping') | list -%}
+                  {%- endif -%}
+                {%- endfor -%}
+                {%- if best.at is not none -%}
+                  {%- set statuses = namespace(map={}) -%}
+                  {%- for line in content.get('lines') or [] if line is mapping -%}
+                    {%- set worst = namespace(severity=none, text='') -%}
+                    {%- for status in (line.lineStatuses if line.get('lineStatuses') is list else [])
+                          if status is mapping and status.get('statusSeverity') is integer and status.statusSeverity not in fine_service -%}
+                      {%- if worst.severity is none or status.statusSeverity < worst.severity -%}
+                        {%- set worst.severity = status.statusSeverity -%}
+                        {%- set worst.text = status.get('statusSeverityDescription', '') | string | lower -%}
+                      {%- endif -%}
+                    {%- endfor -%}
+                    {%- if worst.severity is not none -%}
+                      {%- set statuses.map = dict(statuses.map, **{line.get('id') | string: worst.text}) -%}
+                    {%- endif -%}
+                  {%- endfor -%}
+                  {%- set rides = namespace(list=[]) -%}
+                  {%- for leg in best.legs -%}
+                    {%- if (leg.get('mode') or {}).get('id') != 'walking' -%}
+                      {%- set rides.list = rides.list + [loop.index0] -%}
+                    {%- endif -%}
+                  {%- endfor -%}
+                  {%- set t = namespace(segs=[], at=snapshot_time, names=[], alert='', first_walk=0, last_walk=0) -%}
+                  {%- for leg in best.legs -%}
+                    {%- set i = loop.index0 -%}
+                    {%- set duration = leg.get('duration') if leg.get('duration') is integer and leg.get('duration') is not boolean else 0 -%}
+                    {%- if i not in rides.list -%}
+                      {%- set outside = not rides.list or i < rides.list[0] or i > rides.list[-1] -%}
+                      {{- add(t, 'walk' if outside else 'gap', duration) -}}
+                      {%- if rides.list and i < rides.list[0] -%}{%- set t.first_walk = t.first_walk + duration -%}{%- endif -%}
+                      {%- if rides.list and i > rides.list[-1] -%}{%- set t.last_walk = t.last_walk + duration -%}{%- endif -%}
+                      {%- set t.at = t.at + duration * 60 -%}
+                    {%- else -%}
+                      {%- set depart = stamp(leg.get('departureTime')) | float(none) -%}
+                      {%- set arrive = stamp(leg.get('arrivalTime')) | float(none) -%}
+                      {%- if depart is not none and depart > t.at -%}
+                        {{- add(t, 'gap', ((depart - t.at + 30) // 60) | int) -}}
+                        {%- set t.at = depart -%}
+                      {%- endif -%}
+                      {%- set ride = ((arrive - depart + 30) // 60) | int if depart is not none and arrive is not none and arrive > depart else duration -%}
+                      {%- set options = leg.get('routeOptions') or [{}] -%}
+                      {%- set option = options[0] if options[0] is mapping else {} -%}
+                      {%- set ident = option.get('lineIdentifier') if option.get('lineIdentifier') is mapping else {} -%}
+                      {%- set line_key = ident.get('id') or (leg.get('mode') or {}).get('id') or '' -%}
+                      {%- set name = line_names.get(line_key) or ident.get('name') or option.get('name') or line_key -%}
+                      {{- add(t, 'ride', ride, line_key) -}}
+                      {%- set t.at = t.at + ride * 60 -%}
+                      {%- if name not in t.names -%}{%- set t.names = t.names + [name] -%}{%- endif -%}
+                      {%- if line_key in statuses.map and not t.alert -%}
+                        {%- set t.alert = name ~ ': ' ~ statuses.map[line_key] -%}
+                      {%- endif -%}
+                    {%- endif -%}
+                  {%- endfor -%}
+                  {%- if t.segs -%}
+                    {%- set c = namespace(changes=[], parts=[]) -%}
+                    {%- for i in rides.list[:-1] -%}
+                      {%- set stop = place(best.legs[i].get('arrivalPoint')) -%}
+                      {%- if stop and stop not in c.changes -%}{%- set c.changes = c.changes + [stop] -%}{%- endif -%}
+                    {%- endfor -%}
+                    {%- if direction == 'H' and t.first_walk -%}
+                      {%- set c.parts = c.parts + [t.first_walk ~ ' min walk to ' ~ place(best.legs[rides.list[0]].get('departurePoint'))] -%}
+                    {%- endif -%}
+                    {%- if c.changes -%}
+                      {%- set c.parts = c.parts + ['change at ' ~ listed(c.changes)] -%}
+                    {%- endif -%}
+                    {%- if direction == 'W' and t.last_walk -%}
+                      {%- set c.parts = c.parts + [t.last_walk ~ ' min walk from ' ~ place(best.legs[rides.list[-1]].get('arrivalPoint'))] -%}
+                    {%- endif -%}
+                    {%- set caption = c.parts | join(' · ') -%}
+                    {%- set out.options = out.options + [dict(person=person.key, dir=direction, name=source.name,
+                          note=t.alert or t.names | join(' · '), alert=1 if t.alert else 0,
+                          caption=caption[:1] | upper ~ caption[1:], segs=t.segs | count)] -%}
+                    {%- set out.segments = out.segments + t.segs -%}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endfor -%}
+            {{ {'valid': out.valid, 'options': out.options, 'segments': out.segments} }}
+      # If nothing answered, let the panel's previous rows age rather than clear them.
+      - condition: template
+        value_template: "{{ snapshot.valid }}"
+      - condition: state
+        entity_id: binary_sensor.m5stack_tab5_journeys_shown
+        state: "on"
+      - action: esphome.m5stack_tab5_panel_journeys
+        data:
+          who: ["hugo"]
+          dirs: "{{ [dirs.hugo] }}"
+          places: "{{ [places.hugo.place] }}"
+          addresses: "{{ [places.hugo.address] }}"
           opt_people: "{{ snapshot.options | map(attribute='person') | list }}"
           opt_dirs: "{{ snapshot.options | map(attribute='dir') | list }}"
           opt_names: "{{ snapshot.options | map(attribute='name') | list }}"

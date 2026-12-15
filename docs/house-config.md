@@ -112,9 +112,16 @@ tab5_journey_mafalda:
   at: "51.5080,-0.1281"              # latitude,longitude, where the trip ends
 ```
 
-`home-assistant/tab5-journeys.yaml` runs every 2 minutes while **Journeys Shown** is on and `when` allows it, and again when **Journey Directions** changes (the panel publishes each card's direction, `W` or `H`, in `people` order). It asks only for the directions shown. Drives need the [Waze Travel Time](https://www.home-assistant.io/integrations/waze_travel_time) integration set up once, for its `waze_travel_time.get_travel_times` action. `make import-ha` installs the generated file in Home Assistant's `packages` folder and includes it, once the secrets are in place. A request that fails leaves its row out; if every request fails the panel keeps the previous rows and the header turns into **No update for N min** after 7 minutes.
+`home-assistant/tab5-journeys.yaml` holds two automations, each sending the panel only its own people's rows, while **Journeys Shown** is on and `when` allows it. Both ask only for the direction each card shows (the panel publishes them as **Journey Directions**, `W` or `H` in `people` order) and run again when it changes.
 
-TfL does not say how many minutes a delay adds, so a route on a line with a disruption shows the line's status in its note (in the alert colour) rather than an amber delay block.
+- **Tab5 Journeys** asks TfL for the transit routes every 2 minutes.
+- **Tab5 Journeys drive** asks Waze, once per stretch, at most every `DRIVE_EVERY` minutes (`journeys.py`: 18 for six stretches), and at once when a drive's card turns round. Home Assistant's Waze integration assumes about 100 route requests per 2 hours from one address, shared with its own Waze sensors; the drives' times now take about 40 of them while the pane shows. The usual times (Waze without live traffic) are asked both ways at most every 3 hours and kept in **Tab5 journeys usual times** (`sensor.tab5_journeys_usual_times`), which survives restarts. A refresh that misses a stretch isn't kept, so it is tried again next poll.
+
+Drives need the [Waze Travel Time](https://www.home-assistant.io/integrations/waze_travel_time) integration set up once, for its `waze_travel_time.get_travel_times` action. Setting it up makes a route sensor that polls on its own; turn off its polling (the entry's system options) unless it is a route you want, so the quota stays with the pane. `make import-ha` installs the generated file in Home Assistant's `packages` folder and includes it, once the secrets are in place; the first time a package brings a `template:` section to a Home Assistant without one, it asks for a restart.
+
+A request that fails leaves its row out, and a card that gets no update keeps its previous rows. The header turns into **No update for N min** when a card has gone three polls and a minute without one: 7 minutes for transit, 55 for a drive at 18. A transit row's arrival time counts from its update, since the trip is timetabled; a drive's from now.
+
+TfL does not say how many minutes a delay adds, so a route on a line with trouble shows the line's worst status in its note (in the alert colour) rather than an amber delay block. **Good Service**, **No Issues** and **Information** are not trouble.
 
 Run the Python conversion from the repository root to see what the panel would receive for a live TfL reply (transit only; Waze is reached through Home Assistant), or replay a capture:
 
@@ -123,7 +130,7 @@ python3 -m tools.dashboard.journey_feed --home 51.53,-0.12 --work mafalda=51.50,
 python3 -m tools.dashboard.journey_feed --replay tests/fixtures/journeys.json
 ```
 
-`tests/test_home_assistant.py` checks that the generated template gives the same arrays as the Python conversion. `tests/fixtures/journeys.json` is hand-made in the shape of TfL's and Waze's replies.
+`tests/test_home_assistant.py` checks that each automation's template gives the same arrays as the Python conversion, and the Waze throttle and the kept usual times. `tests/fixtures/journeys.json` is hand-made in the shape of TfL's and Waze's replies.
 
 ## Not covered yet
 

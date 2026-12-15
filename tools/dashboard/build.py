@@ -186,6 +186,8 @@ inline constexpr int TUBE_STATION_GAP = {tube.STATION_GAP}, TUBE_STATION_MIN_X =
 inline constexpr int TUBE_MINS_X = {tube.MINS_X}, TUBE_UNIT_X = {tube.UNIT_X};
 inline constexpr int JOURNEY_SEGS = {journeys.SEGS}, JOURNEY_SEG_GAP = {journeys.SEG_GAP};  // a Journeys row's bar (journeys.py)
 inline constexpr int JOURNEY_TRACK = {journeys.TRACK_W};
+// How often Home Assistant sends each kind of Journeys row while the pane shows, in minutes (journeys.py).
+inline constexpr int JOURNEY_TRANSIT_EVERY = {journeys.TRANSIT_EVERY}, JOURNEY_DRIVE_EVERY = {journeys.DRIVE_EVERY};
 inline constexpr int FORECAST_HOURS = {HOURS}, FORECAST_DAYS = {DAYS};  // the Forecast pane's columns and rows (panes.py)
 inline constexpr int FORECAST_TRACK = {TRACK};  // the week's range bars: the track's width in pixels
 inline constexpr int FORECAST_PAGE = {STEMS.index('forecast') if 'forecast' in STEMS else -1};  // the idle rotation's other pane; -1: none

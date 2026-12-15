@@ -2,9 +2,10 @@
 //
 // Who the cards are for comes from house.yaml: bind_panes (dashboard-house.yaml) fills the lists at boot. Each card
 // faces To work before `home_after` and Home after it; a tap on its switch overrides that until the next half-day.
-// The panel publishes the directions (journey_directions) and Home Assistant answers with each person's place and
-// options, segment by segment (panel_journeys). Here the rows are sorted, the fastest marked, the bars drawn to one
-// scale per card, and the arrival times kept up to date between updates.
+// The panel publishes the directions (journey_directions) and Home Assistant answers with some people's places and
+// options, segment by segment (panel_journeys): transit every few minutes, drives less often (Waze's request quota).
+// Here the rows are sorted, the fastest marked, the bars drawn to one scale per card, and the arrival times kept up to
+// date between updates.
 #pragma once
 
 #include <algorithm>
@@ -29,7 +30,7 @@ using namespace tab5_dashboard;
 constexpr int SEGS = tab5_layout::JOURNEY_SEGS;      // segments a row's bar can show (journeys.py)
 constexpr int SEG_GAP = tab5_layout::JOURNEY_SEG_GAP;
 constexpr int TRACK = tab5_layout::JOURNEY_TRACK;    // the bar's width
-constexpr uint32_t STALE_MS = 420000;  // no update for this long (three polls) while the pane shows: say so
+constexpr int STALE_POLLS = 3;  // a card not updated for this many polls and a minute while the pane shows: say so
 constexpr uint32_t WHITE = 0xFFFFFF, GREY_LINE = 0x7D8C84;
 constexpr uint32_t TRAFFIC[] = {0x3F8C64, 0xD9952E, 0xC8452E};  // usual, slow, queue
 constexpr float SLOW = 1.15f, QUEUE = 1.5f;  // time now over the usual time, per stretch
@@ -55,11 +56,12 @@ struct Option {  // one way to go, as Home Assistant sent it
   bool alert;
   std::vector<Segment> segs;
   int total;
+  int at;  // minutes after midnight when it arrived, -1 if the clock wasn't set
 };
 
 struct SegView {  // one piece of a bar: a block with its text, a dotted line for a walk, a caption under it
   lv_obj_t *block, *text, *walk, *caption;
-  lv_point_precise_t points[2];
+  lv_point_precise_t points[2]{};  // x 0 until first set
 };
 
 struct RowView {
@@ -76,6 +78,13 @@ struct Person {
   int chosen_half{-1};
   char answered{0};     // the direction Home Assistant last answered for
   std::string place, address;
+  uint32_t received{0};  // millis() of its last update, 0: none yet
+
+  uint32_t stale_ms() const {
+    return (STALE_POLLS * (drive ? tab5_layout::JOURNEY_DRIVE_EVERY : tab5_layout::JOURNEY_TRANSIT_EVERY) + 1) * 60000u;
+  }
+  uint32_t age() const { return received ? millis() - received : 0; }
+  bool stale() const { return received && age() > stale_ms(); }
 };
 
 struct Widgets {
@@ -91,7 +100,6 @@ struct State {
   int home_after{720};  // minutes after midnight
   int now{-1}, day{-1};  // minutes after midnight and day of the year, -1 until the clock is set
   bool shown{false};
-  uint32_t received{0};  // millis() of the last panel_journeys, 0: none yet
 };
 inline State s;
 
@@ -142,21 +150,38 @@ inline Kind kind_of(const std::string &text) {
   return text == "walk" ? Kind::Walk : text == "ride" ? Kind::Ride : text == "road" ? Kind::Road : Kind::Gap;
 }
 
+// A bar holds SEGS segments: fold a longer trip's tail into its last one, so the bar still spans the whole trip.
+inline void fit(std::vector<Segment> &segs) {
+  while (segs.size() > static_cast<size_t>(SEGS)) {
+    Segment last = std::move(segs.back());
+    segs.pop_back();
+    Segment &into = segs.back();
+    if (last.mins > into.mins) std::swap(into.kind, last.kind), std::swap(into.label, last.label);
+    into.mins += last.mins;
+    into.usual += last.usual;
+  }
+}
+
 // Strings and numbers arrive as ESPHome's vectors (FixedVector in an API action): any indexable list will do.
-// Options and their segments come in two runs: option i has opt_segs[i] segments, taken in turn from the seg_ lists.
+// `who` lists the people this update is for; everyone else keeps their rows. Options and their segments come in two
+// runs: option i has opt_segs[i] segments, taken in turn from the seg_ lists.
 template<typename Texts, typename Numbers>
 void receive(const Texts &who, const Texts &dirs, const Texts &places, const Texts &addresses,
              const Texts &opt_people, const Texts &opt_dirs, const Texts &opt_names, const Texts &opt_notes,
              const Texts &opt_captions, const Numbers &opt_alerts, const Numbers &opt_segs, const Texts &seg_kinds,
              const Numbers &seg_mins, const Texts &seg_labels, const Numbers &seg_usual) {
+  std::vector<bool> updated(s.people.size(), false);
   for (size_t i = 0; i < std::min({who.size(), dirs.size(), places.size(), addresses.size()}); i++) {
     const int p = person_index(who[i]);
     if (p < 0) continue;
+    updated[p] = true;
     s.people[p].answered = dirs[i].empty() ? 0 : dirs[i][0];
     s.people[p].place = places[i];
     s.people[p].address = addresses[i];
+    s.people[p].received = std::max<uint32_t>(1, millis());
   }
-  s.options.clear();
+  s.options.erase(std::remove_if(s.options.begin(), s.options.end(), [&](const Option &o) { return updated[o.person]; }),
+                  s.options.end());
   const size_t n = std::min({opt_people.size(), opt_dirs.size(), opt_names.size(), opt_notes.size(),
                              opt_captions.size(), opt_alerts.size(), opt_segs.size()});
   const size_t m = std::min({seg_kinds.size(), seg_mins.size(), seg_labels.size(), seg_usual.size()});
@@ -164,15 +189,15 @@ void receive(const Texts &who, const Texts &dirs, const Texts &places, const Tex
   for (size_t i = 0; i < n; i++) {
     const size_t count = std::max<int>(0, opt_segs[i]);
     Option o{person_index(opt_people[i]), opt_dirs[i].empty() ? '\0' : opt_dirs[i][0], opt_names[i], opt_notes[i],
-             opt_captions[i], opt_alerts[i] != 0, {}, 0};
+             opt_captions[i], opt_alerts[i] != 0, {}, 0, s.now};
     for (size_t k = 0; k < count && next < m; k++, next++) {
       o.segs.push_back({kind_of(seg_kinds[next]), std::max<int>(0, seg_mins[next]), std::max<int>(0, seg_usual[next]),
                         seg_labels[next]});
       o.total += o.segs.back().mins;
     }
-    if (o.person >= 0 && !o.segs.empty()) s.options.push_back(std::move(o));
+    fit(o.segs);
+    if (o.person >= 0 && updated[o.person] && !o.segs.empty()) s.options.push_back(std::move(o));
   }
-  s.received = millis();
   ESP_LOGD("journeys", "%u options", static_cast<unsigned>(s.options.size()));
 }
 
@@ -261,9 +286,12 @@ inline void draw_bar(RowView &row, const Option &o, float scale) {
     if (seg.kind == Kind::Walk) {
       lv_obj_set_pos(sv.walk, x, 9);
       lv_obj_set_size(sv.walk, width, 6);
-      sv.points[0] = {3, 3};
-      sv.points[1] = {static_cast<lv_value_precise_t>(std::max(3, width - 3)), 3};
-      lv_line_set_points(sv.walk, sv.points, 2);
+      const auto end = static_cast<lv_value_precise_t>(std::max(3, width - 3));
+      if (sv.points[1].x != end || sv.points[0].x != 3) {  // setting the points always repaints the line
+        sv.points[0] = {3, 3};
+        sv.points[1] = {end, 3};
+        lv_line_set_points(sv.walk, sv.points, 2);
+      }
       tab5_dashboard::style_line_color(sv.walk, lv_color_hex(c(WALK)), LV_PART_MAIN);
     } else {
       const int h = seg.kind == Kind::Gap ? 8 : 24;
@@ -334,7 +362,7 @@ inline void render_person(int index) {
   for (size_t r = 0; r < person.rows.size(); r++) {
     RowView &row = person.rows[r];
     if (r >= list.size()) {
-      const bool waiting = !s.received || person.answered != dir;
+      const bool waiting = !person.received || person.answered != dir;
       clear_row(row, r > 0 ? "" : waiting ? "Waiting for journeys" : "No routes found");
       continue;
     }
@@ -359,16 +387,22 @@ inline void render_person(int index) {
       tab5_dashboard::label_text(row.total, str_sprintf("%d h %02d", o.total / 60, o.total % 60).c_str());
       tab5_dashboard::label_text(row.unit, "");
     }
-    const std::string arrive = s.now < 0 ? std::string("") : "arrive " + clock(s.now + o.total);
+    // A drive leaves whenever you do; a transit trip's total runs to a timetabled arrival, counted from its update.
+    const int from = person.drive || o.at < 0 ? s.now : o.at;
+    const std::string arrive = from < 0 ? std::string("") : "arrive " + clock(from + o.total);
     tab5_dashboard::label_text(row.arrive, arrive.c_str());
   }
 }
 
 inline void render_header() {
   if (s.w.updated == nullptr) return;
-  const uint32_t age = s.received ? millis() - s.received : 0;
-  const bool stale = s.received && age > STALE_MS;
-  const std::string text = !s.received ? std::string("Waiting for journeys")
+  bool any = false, stale = false;
+  uint32_t age = 0;
+  for (const auto &person : s.people) {
+    any |= person.received != 0;
+    if (person.stale()) stale = true, age = std::max(age, person.age());
+  }
+  const std::string text = !any ? std::string("Waiting for journeys")
                            : stale ? str_sprintf("No update for %u min", static_cast<unsigned>(age / 60000))
                            : s.now < 0 ? std::string("Leaving now")
                                        : "Leaving now · " + clock(s.now);
@@ -390,14 +424,18 @@ inline void shown(bool on) {
   s.shown = on;
   if (!on) return;
   // Home Assistant asks only while the pane shows: options from an earlier visit are out of date, not late.
-  if (s.received && millis() - s.received > STALE_MS) {
-    s.options.clear();
-    s.received = 0;
+  for (size_t p = 0; p < s.people.size(); p++) {
+    if (!s.people[p].stale()) continue;
+    s.people[p].received = 0;
+    s.options.erase(std::remove_if(s.options.begin(), s.options.end(),
+                                   [p](const Option &o) { return o.person == static_cast<int>(p); }),
+                    s.options.end());
   }
   render();
 }
 
-inline void tick(int now, int day) {  // every few seconds: the clock, arrival times, the switch at noon
+inline void tick(int now, int day) {  // every few seconds: the clock, arrival times, the switch at noon, staleness
+  if (now == s.now && day == s.day) return;  // nothing shown changes within a minute
   s.now = now;
   s.day = day;
   if (s.shown) render();
