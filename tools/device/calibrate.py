@@ -1,0 +1,59 @@
+# Colour calibration: switches the panel's calibration mode on and records every saved match until Ctrl-C (or Exit
+# on the panel), then switches it off. python calibrate.py [matches.json]
+#
+# Each match is the patch's sRGB colour and the display steps (red and blue 0-31, green 0-63) that looked the same
+# as the swatch sheet. The file is rewritten after every save; a patch saved again replaces its earlier match.
+import asyncio
+import json
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(__file__))
+from common import HOST, session  # noqa: E402
+
+PATH = sys.argv[1] if len(sys.argv) > 1 else 'calibration/matches.json'
+
+
+def load():
+    try:
+        with open(PATH) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {'panel': HOST, 'matches': {}}
+
+
+def write(data):
+    os.makedirs(os.path.dirname(PATH) or '.', exist_ok=True)
+    with open(PATH + '.tmp', 'w') as f:
+        json.dump(data, f, indent=2, sort_keys=True)
+        f.write('\n')
+    os.replace(PATH + '.tmp', PATH)
+
+
+async def main():
+    data = load()
+    async with session(awake=True) as p:
+        mode, match = p.by['colour_calibration'].key, p.by['calibration_match'].key
+        brightness = p.by.get('brightness_while_in_use')
+        if brightness and brightness.key in p.states:
+            data['backlight_percent'] = p.states[brightness.key].state
+        p.switch('colour_calibration', True)
+        last = p.states[match].state if match in p.states else None
+        print(f'Recording to {PATH}; {len(data["matches"])} matches so far. Ctrl-C or Exit on the panel to stop.')
+        await asyncio.sleep(2)
+        while p.states.get(mode) is None or p.states[mode].state:
+            await asyncio.sleep(0.3)
+            value = p.states[match].state if match in p.states else None
+            if not value or value == last:
+                continue
+            last = value
+            pid, srgb, steps = value.split(';')
+            r, g, b = map(int, steps.split(','))
+            data['matches'][pid] = {'srgb': srgb, 'steps': [r, g, b], 'at': time.strftime('%Y-%m-%dT%H:%M:%S')}
+            write(data)
+            print(f'{pid} {srgb} -> r{r} g{g} b{b}  ({len(data["matches"])} saved)')
+        print('Calibration switched off on the panel.')
+    write(data)
+
+asyncio.run(main())

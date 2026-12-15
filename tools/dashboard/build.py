@@ -1,10 +1,10 @@
-"""Assembles the generated files: pane YAML, the page list, dashboard-ui.yaml, the C++ headers, the entity
-mappings and the Home Assistant automation."""
+"""Assembles the generated files: pane YAML, the page list, dashboard-ui.yaml, the C++ headers (calibration patches
+included), the entity mappings and the Home Assistant automation."""
 import json
 
 import yaml
 
-from . import entities, festive, firmware, golden, scene, sky, tube, vector
+from . import calibration, entities, festive, firmware, golden, scene, sky, tube, vector
 from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE
 from .panes import DAYS, HOURS, PANES, SCREENSAVER, THEMES, TRACK, WX_ICONS, dialogs
@@ -223,6 +223,7 @@ def files():
             'packages/dashboard-panes.h': panes_header(),
             'packages/dashboard-art.h': vector.header(),
             'packages/dashboard-scene.h': scene.header(),
+            'packages/calibration-patches.h': calibration.header(NOTICE),
             'packages/dashboard-entities.yaml': entities.entities_yaml(NOTICE),
             'packages/dashboard-house.yaml': firmware.house_yaml(NOTICE),
             'home-assistant/tab5-dashboard.yaml': entities.automation_yaml(NOTICE),

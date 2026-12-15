@@ -1,0 +1,59 @@
+# Colour calibration mode (calibration.h): each patch full screen with sliders for what the display sends, matched
+# by eye against the swatch sheet (`make calibration-swatches`). `make calibrate` switches it on and records each
+# saved match from "Calibration match"; the mode can also be switched from Home Assistant.
+# While it is on, the backlight holds the "while in use" level, sleep mode's red filter is off, and the screensaver
+# and idle dimming wait.
+esphome:
+  includes: [calibration-patches.h, calibration.h]
+
+script:
+  # Run once at boot, after the panes are bound (home-assistant.yaml).
+  - id: bind_calibration
+    then:
+      - lambda: |-
+          tab5_calibration::bind(
+              lv_obj_get_style_text_font(id(backlight_active_value), LV_PART_MAIN),
+              [](const tab5_calibration::Patch &p, const tab5_calibration::Steps &st) {
+                id(calibration_match).publish_state(str_sprintf("%s;#%06X;%d,%d,%d", p.id, (unsigned) p.srgb,
+                                                                st.r, st.g, st.b));
+              },
+              [] { id(calibration_mode).turn_off(); });
+
+switch:
+  - platform: template
+    id: calibration_mode
+    name: Colour calibration
+    icon: mdi:palette
+    entity_category: config
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - script.execute: leave_screensaver
+      - lambda: |-
+          tab5_calibration::enter();
+          id(tab5_display).set_red_filter(false);
+          id(display_backlight).turn_on().set_brightness(id(backlight_active).state / 100.0f)
+              .set_transition_length(300).set_save(false).perform();
+          ESP_LOGI("calibration", "Calibration on");
+    turn_off_action:
+      - lambda: |-
+          tab5_calibration::leave();
+          ESP_LOGI("calibration", "Calibration off");
+      - script.execute: apply_theme_mode
+      - script.execute: apply_backlight
+
+# "<id>;#RRGGBB;<r>,<g>,<b>": the patch, its sRGB colour, and the display steps that matched it (red and blue 0-31,
+# green 0-63). Each save publishes one.
+text_sensor:
+  - platform: template
+    id: calibration_match
+    name: Calibration match
+    icon: mdi:palette-swatch
+    entity_category: diagnostic
+
+# Counts as a touch, so the screensaver, idle dimming and the idle pane rotation keep waiting.
+interval:
+  - interval: 5s
+    then:
+      - lambda: |-
+          if (tab5_calibration::active) lv_display_trigger_activity(id(home_panel).get_disp());
