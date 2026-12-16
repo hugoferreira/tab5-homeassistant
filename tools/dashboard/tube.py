@@ -24,6 +24,14 @@ MINS_X, UNIT_X = -48, -10           # the minutes and their unit, from the row's
 TRAINS = 24                         # train markers on the map, made by tube.h
 PAGER_X, PAGER_Y, PAGER_H = 1238, 250, 44
 LABEL_W = 220                       # the box a centred or right-aligned map label is set in
+VIEWER = 'input_text.tab_m8_tube_view'
+REPORT_EVENT = 'tab5_tube_report'
+
+
+def viewer_active(entity, seconds=65):
+    """A viewer sends unique heartbeats. Use HA's clock so a client clock cannot extend its lease."""
+    return (f"states('{entity}').rsplit('|', 1)[-1] | int(0) > 0 and "
+            f"0 <= as_timestamp(now()) - as_timestamp(states.{entity}.last_changed, 0) < {seconds}")
 
 
 def areas():
@@ -263,6 +271,8 @@ def ha_package(notice):
     convert = indent(Path(__file__).with_name('tfl_feed.jinja').read_text().rstrip(), '            ')
     payload = '\n'.join(f'          {name}: "{{{{ snapshot.rows | map(attribute=\'{field}\') | list }}}}"'
                         for name, field in zip(tfl_feed.ACTION_FIELDS, tfl_feed.FIELDS))
+    tab5_view = f"is_state('binary_sensor.{NODE}_tube_shown', 'on')"
+    viewer = f'{tab5_view} or ({viewer_active(VIEWER)})'
     when = TUBE.get('when')
     condition = f'''
       - condition: template
@@ -279,19 +289,24 @@ rest_command:
 automation:
   - id: tab5_tube
     alias: Tab5 Tube
-    description: Sends the Tab5 panel the next trains at its stops while its Tube pane shows.
+    description: Refreshes one departure snapshot while a panel shows Tube.
     mode: single
     max_exceeded: silent  # a slow TfL reply can outlast the 30 s: skip that poll rather than warn
     triggers:
       - trigger: state
         entity_id: binary_sensor.{NODE}_tube_shown
         to: "on"
+      - trigger: state
+        entity_id: {VIEWER}
       - trigger: time_pattern
         seconds: "/30"
     conditions:
-      - condition: state
-        entity_id: binary_sensor.{NODE}_tube_shown
-        state: "on"{condition}
+      - condition: template
+        value_template: "{{{{ {viewer} }}}}"{condition}
+      - condition: template
+        value_template: >-
+          {{{{ this.attributes.last_triggered is none or
+               as_timestamp(now()) - as_timestamp(this.attributes.last_triggered) >= 29 }}}}
     actions:
 {chr(10).join(calls)}
       - variables:
@@ -306,10 +321,14 @@ automation:
       # answered, let the previous snapshot age without refreshing its clock.
       - condition: template
         value_template: "{{{{ snapshot.valid }}}}"
-      - condition: state
-        entity_id: binary_sensor.{NODE}_tube_shown
-        state: "on"{condition}
-      - action: esphome.{NODE}_panel_tube
-        data:
+      - condition: template
+        value_template: "{{{{ {viewer} }}}}"{condition}
+      - event: {REPORT_EVENT}
+        event_data:
 {payload}
+      - if: "{{{{ {tab5_view} }}}}"
+        then:
+          - action: esphome.{NODE}_panel_tube
+            data:
+{indent(payload, '    ')}
 '''

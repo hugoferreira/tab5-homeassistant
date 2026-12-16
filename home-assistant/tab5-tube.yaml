@@ -10,21 +10,26 @@ rest_command:
 automation:
   - id: tab5_tube
     alias: Tab5 Tube
-    description: Sends the Tab5 panel the next trains at its stops while its Tube pane shows.
+    description: Refreshes one departure snapshot while a panel shows Tube.
     mode: single
     max_exceeded: silent  # a slow TfL reply can outlast the 30 s: skip that poll rather than warn
     triggers:
       - trigger: state
         entity_id: binary_sensor.m5stack_tab5_tube_shown
         to: "on"
+      - trigger: state
+        entity_id: input_text.tab_m8_tube_view
       - trigger: time_pattern
         seconds: "/30"
     conditions:
-      - condition: state
-        entity_id: binary_sensor.m5stack_tab5_tube_shown
-        state: "on"
+      - condition: template
+        value_template: "{{ is_state('binary_sensor.m5stack_tab5_tube_shown', 'on') or (states('input_text.tab_m8_tube_view').rsplit('|', 1)[-1] | int(0) > 0 and 0 <= as_timestamp(now()) - as_timestamp(states.input_text.tab_m8_tube_view.last_changed, 0) < 65) }}"
       - condition: template
         value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
+      - condition: template
+        value_template: >-
+          {{ this.attributes.last_triggered is none or
+               as_timestamp(now()) - as_timestamp(this.attributes.last_triggered) >= 29 }}
     actions:
       - action: rest_command.tab5_tfl_feed
         continue_on_error: true
@@ -163,13 +168,12 @@ automation:
       # answered, let the previous snapshot age without refreshing its clock.
       - condition: template
         value_template: "{{ snapshot.valid }}"
-      - condition: state
-        entity_id: binary_sensor.m5stack_tab5_tube_shown
-        state: "on"
+      - condition: template
+        value_template: "{{ is_state('binary_sensor.m5stack_tab5_tube_shown', 'on') or (states('input_text.tab_m8_tube_view').rsplit('|', 1)[-1] | int(0) > 0 and 0 <= as_timestamp(now()) - as_timestamp(states.input_text.tab_m8_tube_view.last_changed, 0) < 65) }}"
       - condition: template
         value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
-      - action: esphome.m5stack_tab5_panel_tube
-        data:
+      - event: tab5_tube_report
+        event_data:
           stops: "{{ snapshot.rows | map(attribute='stop') | list }}"
           lines: "{{ snapshot.rows | map(attribute='line') | list }}"
           dirs: "{{ snapshot.rows | map(attribute='dir') | list }}"
@@ -177,3 +181,14 @@ automation:
           wheres: "{{ snapshot.rows | map(attribute='where') | list }}"
           secs: "{{ snapshot.rows | map(attribute='secs') | list }}"
           vehicles: "{{ snapshot.rows | map(attribute='vehicle') | list }}"
+      - if: "{{ is_state('binary_sensor.m5stack_tab5_tube_shown', 'on') }}"
+        then:
+          - action: esphome.m5stack_tab5_panel_tube
+            data:
+              stops: "{{ snapshot.rows | map(attribute='stop') | list }}"
+              lines: "{{ snapshot.rows | map(attribute='line') | list }}"
+              dirs: "{{ snapshot.rows | map(attribute='dir') | list }}"
+              dests: "{{ snapshot.rows | map(attribute='dest') | list }}"
+              wheres: "{{ snapshot.rows | map(attribute='where') | list }}"
+              secs: "{{ snapshot.rows | map(attribute='secs') | list }}"
+              vehicles: "{{ snapshot.rows | map(attribute='vehicle') | list }}"
