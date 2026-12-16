@@ -1,6 +1,7 @@
 // The forecast from Home Assistant (the panel_forecast action): Home's summary line and the Forecast pane's twelve
-// hours and week. bind_panes (dashboard-house.yaml) hands over the widgets at boot; the counts and the week's
-// track width come from the generator (dashboard-panes.h), so the rows and this code can't disagree.
+// hours and week. What they show is forecast_logic (generated/logic/forecast_logic.h, shared with the Tab M8). The
+// action, generated into dashboard-house.yaml from entities.FORECAST_FIELDS, reads its lists into s.f; this applies
+// the result. bind_panes (dashboard-house.yaml) hands over the widgets at boot.
 #pragma once
 
 #include <algorithm>
@@ -12,6 +13,7 @@
 #include "lvgl.h"
 #include "dashboard-format.h"
 #include "dashboard-panes.h"
+#include "forecast_logic.h"
 
 namespace tab5_forecast {
 
@@ -29,11 +31,6 @@ struct Day {
   lv_obj_t *day, *icon, *rain, *low, *range, *high;
 };
 
-struct Icon {
-  const char *name;  // as the automation sends it: sun, part, cloud, rain, moon, mooncloud, snow, fog, storm
-  const lv_image_dsc_t *image;
-};
-
 struct Widgets {
   lv_obj_t *home_line, *home_line_fs;  // Home's summary, on the hero and the screensaver
   lv_obj_t *summary, *rain, *daylight, *rain_caption, *updated, *now_marker;
@@ -43,93 +40,62 @@ struct State {
   bool bound{false};
   std::array<Hour, FORECAST_HOURS> hours{};
   std::array<Day, FORECAST_DAYS> days{};
-  std::vector<Icon> icons;  // the first is the fallback
+  std::array<const lv_image_dsc_t *, forecast_logic::ICONS> icons{};  // in forecast_logic::ICON_NAMES order
   Widgets w{};
+  forecast_logic::Forecast f;
 };
 inline State s;
 
-inline const void *icon(const std::string &name) {
-  for (const auto &i : s.icons)
-    if (name == i.name) return i.image;
-  return s.icons.empty() ? nullptr : s.icons.front().image;
+static_assert(forecast_logic::HOURS == FORECAST_HOURS && forecast_logic::DAYS == FORECAST_DAYS &&
+              forecast_logic::TRACK == FORECAST_TRACK, "forecast_logic's counts are the widgets'");
+
+// How many entries the panel_forecast action's lists give: the shortest list's, at most `most`. ESPHome hands an
+// action's lists over as its own vector type: any list with size() will do.
+template<typename... Lists> int count(int most, const Lists &...lists) {
+  return static_cast<int>(std::min({static_cast<size_t>(most), static_cast<size_t>(lists.size())...}));
 }
 
-// Home has room for the short form of the rain note: "Dry" or "Rain at 15:00".
-inline std::string home_line(const std::string &summary, std::string note) {
-  if (note.rfind("Dry", 0) == 0) note = "Dry";
-  else if (note.rfind("Rain from ", 0) == 0) note = "Rain at " + note.substr(10);
-  return note.empty() ? summary : summary + " · " + note;
-}
-
-// ESPHome hands an action's lists over as its own vector type: any indexable list will do.
-template<typename Texts, typename Numbers>
-void receive(const std::string &summary, const std::string &rain_note, const std::string &rain_chip,
-             const std::string &daylight, const std::string &rain_unit, const Texts &hours, const Texts &hour_icons,
-             const Numbers &hour_temps, const Numbers &hour_rain, const Texts &days, const Texts &day_icons,
-             const Numbers &day_lows, const Numbers &day_highs, const Numbers &day_rain, const char *updated,
-             float current) {
+// The panel_forecast action (entities.FORECAST_FIELDS; firmware.py writes it) reads Home Assistant's lists into s.f,
+// then calls this with the time now (minutes after midnight, -1 before the clock is set) and the temperature now.
+inline void apply(int now, float current) {
   if (!s.bound) return;
-  const auto line = home_line(summary, rain_note);
-  label_text(s.w.home_line, line.c_str());
-  label_text(s.w.home_line_fs, line.c_str());
-  label_text(s.w.summary, summary.c_str());
-  label_text(s.w.rain, rain_chip.c_str());
-  label_text(s.w.daylight, daylight.c_str());
-  const bool percent = rain_unit == "%";
-  label_text(s.w.rain_caption, percent ? "Rain chance" : "Rain, mm");
-  label_text(s.w.updated, updated);
+  auto &f = s.f;
+  f.now = now;
+  f.current = current;
+  f.current_known = std::isfinite(current);
+  forecast_logic::update(f);
 
-  auto rain_text = [&](float value) -> std::string {
-    if (!std::isfinite(value)) return "";
-    if (percent) return str_sprintf("%.0f%%", value);
-    return value >= 0.05f ? str_sprintf("%.1f", value) : std::string("0");
-  };
-  auto rain_level = [&](float value) -> int {
-    if (!std::isfinite(value)) return 0;
-    return std::clamp<int>(std::lround(percent ? value : value * 25.0f), 0, 100);
-  };
-
+  label_text(s.w.home_line, f.home_line.c_str());
+  label_text(s.w.home_line_fs, f.home_line.c_str());
+  label_text(s.w.summary, f.summary.c_str());
+  label_text(s.w.rain, f.rain_chip.c_str());
+  label_text(s.w.daylight, f.daylight.c_str());
+  label_text(s.w.rain_caption, f.rain_caption.c_str());
+  label_text(s.w.updated, f.updated.c_str());
   if (s.hours[0].time == nullptr) return;  // no Forecast pane in this home: Home's line only
   for (size_t i = 0; i < FORECAST_HOURS; i++) {
     const auto &w = s.hours[i];
-    const bool known = i < hours.size() && i < hour_icons.size() && i < hour_temps.size() && i < hour_rain.size();
-    label_text(w.time, known ? hours[i].c_str() : "--");
-    image_src(w.icon, icon(known ? hour_icons[i] : std::string()));
-    label_text(w.temp, known && std::isfinite(hour_temps[i]) ? str_sprintf("%.0f°", hour_temps[i]).c_str() : "--");
-    lv_bar_set_value(w.bar, known ? rain_level(hour_rain[i]) : 0, LV_ANIM_OFF);
-    label_text(w.rain, known ? rain_text(hour_rain[i]).c_str() : "");
+    const auto &r = f.hour[i];
+    label_text(w.time, r.time.c_str());
+    image_src(w.icon, s.icons[r.icon]);
+    label_text(w.temp, r.temp.c_str());
+    lv_bar_set_value(w.bar, r.bar, LV_ANIM_OFF);
+    label_text(w.rain, r.rain.c_str());
   }
-
-  // The week's bars share one scale, from the lowest low to the highest high.
-  const size_t count = std::min({days.size(), day_icons.size(), day_lows.size(), day_highs.size(), day_rain.size(),
-                                 static_cast<size_t>(FORECAST_DAYS)});
-  float lowest = NAN, highest = NAN;
-  for (size_t i = 0; i < count; i++) {
-    if (std::isfinite(day_lows[i])) lowest = std::isfinite(lowest) ? std::min(lowest, day_lows[i]) : day_lows[i];
-    if (std::isfinite(day_highs[i])) highest = std::isfinite(highest) ? std::max(highest, day_highs[i]) : day_highs[i];
-  }
-  const float span = std::isfinite(lowest) && std::isfinite(highest) && highest > lowest ? highest - lowest : 1.0f;
   for (size_t i = 0; i < FORECAST_DAYS; i++) {
     const auto &w = s.days[i];
-    const bool listed = i < count, known = listed && std::isfinite(day_lows[i]) && std::isfinite(day_highs[i]);
-    label_text(w.day, listed ? days[i].c_str() : "--");
-    image_src(w.icon, icon(listed ? day_icons[i] : std::string()));
-    label_text(w.rain, listed ? rain_text(day_rain[i]).c_str() : "");
-    label_text(w.low, known ? str_sprintf("%.0f°", day_lows[i]).c_str() : "");
-    label_text(w.high, known ? str_sprintf("%.0f°", day_highs[i]).c_str() : "");
-    const int32_t x = known ? std::lround((day_lows[i] - lowest) / span * FORECAST_TRACK) : 0;
-    const int32_t width =
-        known ? std::max<int32_t>(8, std::lround((day_highs[i] - day_lows[i]) / span * FORECAST_TRACK)) : 0;
-    lv_obj_set_pos(w.range, std::min<int32_t>(x, FORECAST_TRACK - width), 0);
-    lv_obj_set_width(w.range, width);
+    const auto &r = f.day[i];
+    label_text(w.day, r.day.c_str());
+    image_src(w.icon, s.icons[r.icon]);
+    label_text(w.rain, r.rain.c_str());
+    label_text(w.low, r.low.c_str());
+    label_text(w.high, r.high.c_str());
+    lv_obj_set_pos(w.range, r.x, 0);
+    lv_obj_set_width(w.range, r.width);
   }
   // Today's row marks the temperature now on the week's scale.
-  const bool marker = count > 0 && std::isfinite(current) && std::isfinite(lowest);
-  if (marker) {
-    lv_obj_set_x(s.w.now_marker,
-                 std::clamp<int32_t>(std::lround((current - lowest) / span * FORECAST_TRACK) - 6, -6, FORECAST_TRACK - 6));
-  }
-  lv_obj_set_hidden(s.w.now_marker, !marker);
+  if (f.marker_shown) lv_obj_set_x(s.w.now_marker, f.marker - lv_obj_get_width(s.w.now_marker) / 2);
+  lv_obj_set_hidden(s.w.now_marker, !f.marker_shown);
 }
 
 }  // namespace tab5_forecast

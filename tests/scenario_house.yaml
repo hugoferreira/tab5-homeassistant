@@ -1,0 +1,73 @@
+# A home for tests/scenario_logic.py only, beside house.yaml: the shapes house.yaml lacks, so that the scenarios reach
+# the logic's branches that hang on them. One Tube card, on a line whose last stop sits at its path's far end and runs
+# one way from there, and Yoshi's bedtime after midnight. The rest is house.example.yaml's. tests/test_scenario_houses.py
+# plays the scenarios with it, and with house.example.yaml (no Tube, no Journeys).
+panes:
+  - {kind: home, title: Home}
+  - {kind: tube, title: Tube}
+
+scene:
+  bedtime: '00:30'
+  wake: '06:30'
+
+weather: weather.home
+timezone: Europe/Lisbon
+
+home:
+  room: lounge
+  wake: [lounge]
+
+lights:
+  main: {key: lounge_lights, name: Lounge Lights, entity: light.lounge}
+  others:
+    - {key: porch, name: Porch, entity: light.porch}
+  media: {name: Lounge TV, entity: media_player.lounge_tv}
+
+purifier:
+  name: Purifier
+  caption: Lounge Purifier
+  entity: fan.lounge_purifier
+
+rooms:
+  - key: lounge
+    name: Lounge
+    icon: sofa_room
+    temperature: sensor.lounge_temperature
+    humidity: sensor.lounge_humidity
+    quality: {key: co2, label: CO₂, entity: sensor.lounge_co2}
+
+power:
+  currency: €
+  energy: sensor.energy_today
+  cost: sensor.energy_cost_today
+  plugs:
+    - {key: kettle, name: Kettle, icon: dev_bolt, power: sensor.kettle_plug_power}
+    - {key: router, name: Router, icon: dev_server, power: sensor.router_plug_power, locked: true}
+
+alerts:
+  presence:
+    - {key: lounge, name: Lounge, entity: binary_sensor.lounge_occupancy}
+  contacts:
+    - {key: front_door, name: Front Door, entity: binary_sensor.front_door, banner: Front Door open}
+    - {key: back_door, name: Back Door, entity: binary_sensor.back_door}
+  leaks:
+    - {key: washer_leak, name: Washing machine, entity: binary_sensor.washer_leak}
+  batteries: []
+
+tube:
+  lines:
+    - {key: central, name: Central, colour: 0xDC241F, axis: WE}
+  stops:
+    - {key: mile_end, name: Mile End, naptan: 940GZZLUMED, lines: [central], walk: 5}
+    - {key: leytonstone, name: Leytonstone, naptan: 940GZZLULYS, lines: [central], walk: 9, ends: {central: W}}
+  cards:
+    - {line: central, stop: mile_end, direction: E}
+  map:
+    lines:
+      central:
+        path: [[20, 230], [500, 230]]
+        stations:
+          - {name: Mile End, at: [100, 230]}
+          - {name: Stratford, at: [300, 230]}
+          - {name: Leytonstone, at: [500, 230]}
+    interchanges: []

@@ -3,22 +3,28 @@
 // fills the lists at boot, and dashboard-state.yaml's scripts call these functions when a reading changes.
 #pragma once
 
-#include <algorithm>
+#include <array>
 #include <cmath>
-#include <cstdio>
-#include <iterator>
+#include <cstdint>
 #include <string>
 #include <vector>
 
 #include "esphome/components/binary_sensor/binary_sensor.h"
+#include "esphome/components/number/number.h"
+#include "esphome/components/switch/switch.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/core/helpers.h"
+#include "esphome/core/time.h"
 #include "esphome/core/log.h"
 #include "lvgl.h"
 #include "dashboard-format.h"
 #include "dashboard-panes.h"
 #include "dashboard-theme.h"
+#include "alerts_logic.h"
+#include "comfort_logic.h"
+#include "power_logic.h"
+#include "panel_logic.h"
 
 namespace tab5_panes {
 
@@ -30,48 +36,40 @@ inline void hide(lv_obj_t *obj, bool hidden) {
   if (obj != nullptr) lv_obj_set_hidden(obj, hidden);
 }
 
-struct Plug {  // a row of the Power pane
-  const char *key, *label, *noun;  // command key (plug_<key>_on), the row's name, the name inside a sentence
-  bool locked;             // a double tap and a confirmation to switch
+struct Plug {  // a row of the Power pane, in power_logic's order
+  const char *label;  // the row's name
   sensor::Sensor *watts;
   lv_obj_t *chip, *icon, *name, *bar, *value;
-  std::string state{"unknown"};  // the switch, from Home Assistant (panel_plugs) or the last tap
 };
 
 struct Presence {
   binary_sensor::BinarySensor *sensor;
   lv_obj_t *chip, *time;                                       // Doors & Alerts list
   lv_obj_t *tile, *glow1, *glow2, *badge, *person, *label;     // floor plan
-  std::string since{};  // HH:MM of the last change, from Home Assistant (panel_contacts)
 };
 
 struct Contact {  // a door or window
   text_sensor::TextSensor *sensor;
-  const char *banner;  // the Home banner while open, or nullptr
   lv_obj_t *chip;
   std::vector<lv_obj_t *> marks;  // its bars on the plan's walls
   lv_obj_t *leaf, *swing;         // a door drawn swinging open, or nullptr
+  lv_obj_t *time;                 // when it last changed
 };
 
 struct Leak {
   text_sensor::TextSensor *sensor;
-  const char *banner, *offline;  // Home banner on a leak, and while the sensor is offline
   lv_obj_t *chip, *marker, *drop;
 };
 
 struct Battery {
   sensor::Sensor *sensor;
-  const char *banner;
-  float low;  // %, at or below which it needs attention
   lv_obj_t *chip;
 };
 
-enum class Measure : uint8_t { PM25, CO2 };
-
 struct Quality {  // an air-quality reading on an Air & Comfort card
   sensor::Sensor *sensor;
-  Measure measure;
-  lv_obj_t *chip;
+  int measure;  // comfort_logic's
+  lv_obj_t *reading, *chip;
 };
 
 // The main light, the purifier and the media player have one place each on the panes; the Status dialog's choices.
@@ -85,6 +83,9 @@ struct Controls {
   std::vector<lv_obj_t *> media;   // the media player's controls
   std::vector<lv_obj_t *> savers;  // the screensaver delays
   std::vector<std::pair<lv_obj_t *, lv_obj_t *>> themes;  // (button, icon)
+  struct Level { number::Number *setting; lv_obj_t *slider, *value; };
+  std::array<Level, panel_logic::BRIGHTNESS_LEVELS> brightness{};  // panel_logic's levels, in its order
+  std::vector<std::pair<switch_::Switch *, lv_obj_t *>> status_switches;  // (setting, the Status dialog's switch)
 };
 
 // Widgets the hand-written YAML updates (dashboard-sources.yaml, dashboard-state.yaml); nullptr when the pane they
@@ -115,6 +116,12 @@ struct State {
   Controls controls;
   Labels labels;
   Widgets w;
+  alerts_logic::Alerts alerts;  // the alerts' readings, and what alerts_logic last worked out (house.yaml's order)
+  power_logic::Power power;     // the plugs' readings (their switches from Home Assistant or the last tap), likewise
+  // When each contact and presence sensor last changed, from Home Assistant (panel_contacts): seconds since 1970,
+  // 0 unknown. Read into alerts_logic's Change on each refresh, by the clock's time zone then.
+  std::array<int32_t, alerts_logic::CONTACTS> contact_changed{};
+  std::array<int32_t, alerts_logic::PRESENCE> presence_changed{};
 };
 inline State s;
 
@@ -146,279 +153,247 @@ inline void show_fan(const std::string &state, float speed) {
   check_nearest(s.controls.speeds, tab5_layout::FAN_SPEEDS, state == "on" ? speed : NAN);
 }
 
-// The Status dialog's screensaver and theme buttons follow the selects.
-inline void show_choices(const std::string &saver, const std::string &theme) {
-  for (size_t i = 0; i < s.controls.savers.size() && i < std::size(tab5_layout::SCREENSAVER); i++)
-    check(s.controls.savers[i], saver == tab5_layout::SCREENSAVER[i]);
-  for (size_t i = 0; i < s.controls.themes.size() && i < std::size(tab5_layout::THEMES); i++) {
-    const bool chosen = theme == tab5_layout::THEMES[i];
-    check(s.controls.themes[i].first, chosen);
-    style_image_recolor(s.controls.themes[i].second, lv_color_hex(chosen ? 0xFFFEFA : c(INK)));
+// The Status dialog follows the settings: its sliders and values, the screensaver and theme buttons, the switches.
+inline void show_status(std::string_view saver, std::string_view theme) {
+  if (!s.bound) return;
+  for (const auto &level : s.controls.brightness) {
+    if (!level.setting->has_state()) continue;
+    lv_slider_set_value(level.slider, std::lround(level.setting->state), LV_ANIM_OFF);
+    label_text(level.value, text_logic::level(static_cast<int>(std::lround(level.setting->state))).c_str());
   }
+  const int saver_index = panel_logic::screensaver_of(saver), theme_index = panel_logic::theme_of(theme);
+  for (size_t i = 0; i < s.controls.savers.size(); i++) check(s.controls.savers[i], static_cast<int>(i) == saver_index);
+  for (size_t i = 0; i < s.controls.themes.size(); i++) {
+    const bool chosen = static_cast<int>(i) == theme_index;
+    check(s.controls.themes[i].first, chosen);
+    recolor(s.controls.themes[i].second, chosen ? theme_logic::WHITE : theme_logic::INK);
+  }
+  for (const auto &[setting, widget] : s.controls.status_switches) check(widget, setting->state);
+}
+
+// The brightness setting for panel_logic's level `level`.
+inline number::Number *brightness(int level) {
+  return s.bound && level >= 0 && level < panel_logic::BRIGHTNESS_LEVELS ? s.controls.brightness[level].setting : nullptr;
 }
 
 // ------------------------------------------------------------------ Power
+//
+// What each row shows and what a tap does is power_logic (tools/logic/power_logic.py, shared with the Tab M8).
 
 inline void update_power() {
   if (!s.bound) return;
-  float total = 0, peak = 0;
-  bool any = false;
-  for (const auto &plug : s.plugs) {
-    const float watts = plug.watts->state;
-    if (std::isfinite(watts)) {
-      total += watts;
-      peak = std::max(peak, watts);
-      any = true;
-    }
+  for (size_t i = 0; i < s.plugs.size(); i++) {
+    s.power.plugs[i].known = std::isfinite(s.plugs[i].watts->state);
+    s.power.plugs[i].watts = s.plugs[i].watts->state;
   }
-  for (const auto &plug : s.plugs) {
-    const float watts = plug.watts->state;
-    const bool off = plug.state == "off";
-    const bool known = std::isfinite(watts);
-    const bool active = !off && known && watts >= 0.5f;
-    tab5_dashboard::label_text(plug.value, off ? "Off" : known ? str_sprintf("%.0f W", watts).c_str() : "--");
-    if (plug.bar != nullptr) lv_bar_set_value(plug.bar, active && peak > 0 ? std::lround(watts * 100 / peak) : 0, LV_ANIM_OFF);
-    const auto ink = lv_color_hex(c(active ? INK : MUTED));
-    tab5_dashboard::style_text_color(plug.value, ink, LV_PART_MAIN);
-    tab5_dashboard::style_text_color(plug.name, ink, LV_PART_MAIN);
-    tab5_dashboard::style_bg_color(plug.chip, lv_color_hex(c(active ? WARM_CHIP : NEUTRAL)), LV_PART_MAIN);
-    tab5_dashboard::style_image_recolor(plug.icon, lv_color_hex(c(active ? WARM_INK : MUTED)), LV_PART_MAIN);
+  power_logic::update(s.power);
+  for (size_t i = 0; i < s.plugs.size(); i++) {
+    const auto &plug = s.plugs[i];
+    const auto &d = s.power.plugs[i];
+    tab5_dashboard::label_text(plug.value, d.value.c_str());
+    if (plug.bar != nullptr) lv_bar_set_value(plug.bar, d.bar, LV_ANIM_OFF);
+    ink(plug.value, d.ink);
+    ink(plug.name, d.ink);
+    background(plug.chip, d.chip);
+    recolor(plug.icon, d.icon);
   }
-  tab5_dashboard::label_text(s.w.watts_total, any ? str_sprintf("%.0f W", total).c_str() : "--");
+  tab5_dashboard::label_text(s.w.watts_total, s.power.total.c_str());
 }
 
-// Switch states from Home Assistant, in row order.
-inline void set_plug_states(const std::vector<std::string> &states) {
+// Switches and their states from Home Assistant, in row order: plugs on one relay switch together.
+inline void set_plug_states(const std::vector<std::string> &switches, const std::vector<std::string> &states) {
   for (size_t i = 0; i < s.plugs.size(); i++) {
-    s.plugs[i].state = i < states.size() ? states[i] : std::string("unknown");
+    s.power.plugs[i].relay = i < switches.size() ? switches[i] : std::string();
+    s.power.plugs[i].state = i < states.size() ? states[i] : std::string();
   }
 }
 
 // Flips a plug at once and returns the command for Home Assistant, or "" when its state is not known.
 inline std::string toggle_plug(int index) {
-  if (!s.bound || index < 0 || index >= static_cast<int>(s.plugs.size())) return "";
-  auto &plug = s.plugs[index];
-  if (plug.state != "on" && plug.state != "off") {
-    ESP_LOGW("plugs", "Plug %s state is %s; ignoring the tap", plug.key, plug.state.c_str());
-    return "";
-  }
-  const bool turn_on = plug.state == "off";
-  plug.state = turn_on ? "on" : "off";
-  update_power();
-  return std::string("plug_") + plug.key + (turn_on ? "_on" : "_off");
+  if (!s.bound) return "";
+  const auto command = power_logic::toggle(s.power, index);
+  if (command.empty()) ESP_LOGW("plugs", "Plug %d state is not known; ignoring the tap", index);
+  else update_power();
+  return command;
 }
 
 enum class Tap : uint8_t { NONE, TOGGLE, HINT, CONFIRM };
 
-// A tap on a row's icon. A locked plug shows a hint on a single tap and asks to confirm on a double tap;
-// the others switch on a single tap.
+// A tap on a row's icon. A locked plug, or one on its relay, shows a hint on a single tap and asks to confirm on a
+// double tap; the others switch on a single tap.
 inline Tap tap_plug(int index, bool double_tap) {
-  if (!s.bound || index < 0 || index >= static_cast<int>(s.plugs.size())) return Tap::NONE;
-  const auto &plug = s.plugs[index];
-  if (!plug.locked) return double_tap ? Tap::NONE : Tap::TOGGLE;
-  if (!double_tap) return Tap::HINT;
-  if (plug.state != "on" && plug.state != "off") {
-    ESP_LOGW("plugs", "Plug %s state is %s; not asking to switch it", plug.key, plug.state.c_str());
-    return Tap::NONE;
+  if (!s.bound || index < 0 || index >= power_logic::PLUGS) return Tap::NONE;
+  switch (power_logic::tap(s.power, index, double_tap)) {
+    case power_logic::SWITCH: return Tap::TOGGLE;
+    case power_logic::HINT: return Tap::HINT;
+    case power_logic::CONFIRM: break;
+    default: return Tap::NONE;
   }
-  const bool on = plug.state == "on";
-  tab5_dashboard::label_text(s.w.confirm_title, str_sprintf("Turn %s the %s?", on ? "off" : "on", plug.noun).c_str());
-  tab5_dashboard::label_text(s.w.confirm_body,
-                    (on ? str_sprintf("The %s plug is locked. Turning it off cuts power to everything plugged into it.",
-                                      plug.noun)
-                        : str_sprintf("The %s plug is off. Turning it on powers everything plugged into it.", plug.noun))
-                        .c_str());
-  tab5_dashboard::label_text(s.w.confirm_ok, on ? "Turn off" : "Turn on");
-  tab5_dashboard::style_text_color(s.w.confirm_ok, lv_color_hex(c(on ? ALERT_INK : INK)), LV_PART_MAIN);
+  tab5_dashboard::label_text(s.w.confirm_title, s.power.title.c_str());
+  tab5_dashboard::label_text(s.w.confirm_body, s.power.body.c_str());
+  tab5_dashboard::label_text(s.w.confirm_ok, s.power.ok.c_str());
+  ink(s.w.confirm_ok, s.power.ok_ink);
   lv_obj_set_hidden(s.w.confirm, false);
   return Tap::CONFIRM;
 }
 
-// ------------------------------------------------------------------ Presence
+// ------------------------------------------------------------------ Presence, doors, windows, leaks, batteries
+//
+// What each shows is alerts_logic (tools/logic/alerts_logic.py, shared with the Tab M8): these hand it the readings
+// and apply its words and colours.
 
-inline void set_since(size_t index, const std::string &since) {
-  if (s.bound && index < s.presence.size()) s.presence[index].since = since;
+// When a door, window or presence sensor last changed (panel_contacts): Home Assistant's time, seconds since 1970.
+inline void set_since(size_t index, int32_t stamp) {
+  if (s.bound && index < s.presence_changed.size()) s.presence_changed[index] = stamp;
 }
 
-template<typename Time> void refresh_presence(const Time &now) {
+inline void set_changed(size_t index, int32_t stamp) {
+  if (s.bound && index < s.contact_changed.size()) s.contact_changed[index] = stamp;
+}
+
+// A time as alerts_logic counts it: the local day, the minute of the day, the date.
+template<typename Time> void set_change(alerts_logic::Change &change, const Time &t) {
+  change.day = t.is_valid() ? days_from_civil(t.year, t.month, t.day_of_month) : -1;
+  change.minute = t.hour * 60 + t.minute;
+  change.mday = t.day_of_month;
+  change.month = t.month;
+}
+
+// The time now and when each sensor last changed, for alerts_logic.
+template<typename Time> void read_times(const Time &now) {
+  s.alerts.today = now.is_valid() ? days_from_civil(now.year, now.month, now.day_of_month) : -1;
+  s.alerts.minute = now.hour * 60 + now.minute;
+  for (size_t i = 0; i < s.contacts.size() && i < s.contact_changed.size(); i++) {
+    if (s.contact_changed[i] > 0) set_change(s.alerts.contacts[i].changed, ESPTime::from_epoch_local(s.contact_changed[i]));
+    else s.alerts.contacts[i].changed.day = -1;
+  }
+  for (size_t i = 0; i < s.presence.size() && i < s.presence_changed.size(); i++) {
+    if (s.presence_changed[i] > 0) set_change(s.alerts.presence[i].changed, ESPTime::from_epoch_local(s.presence_changed[i]));
+    else s.alerts.presence[i].changed.day = -1;
+  }
+}
+
+inline void read_readings() {
+  for (size_t i = 0; i < s.contacts.size(); i++) s.alerts.contacts[i].state = s.contacts[i].sensor->state;
+  for (size_t i = 0; i < s.leaks.size(); i++) s.alerts.leaks[i].state = s.leaks[i].sensor->state;
+  for (size_t i = 0; i < s.batteries.size(); i++) {
+    s.alerts.batteries[i].known = std::isfinite(s.batteries[i].sensor->state);
+    s.alerts.batteries[i].level = s.batteries[i].sensor->state;
+  }
+  for (size_t i = 0; i < s.presence.size(); i++) {
+    s.alerts.presence[i].known = s.presence[i].sensor->has_state();
+    s.alerts.presence[i].on = s.presence[i].sensor->state;
+  }
+}
+
+// Presence, doors and windows, leaks and batteries, from one run of alerts_logic: the Doors & Alerts chips and plan
+// markers, when each sensor last changed ("08:15", "3 Dec", "Occupied · 12 min"), the Home banner (the most pressing
+// problem first) and the count of what needs attention. Called on each reading and each minute, so the times follow
+// the clock past midnight.
+template<typename Time> void refresh_alerts(const Time &now) {
   if (!s.bound) return;
-  for (const auto &room : s.presence) {
-    const bool known = room.sensor->has_state();
-    const bool occupied = known && room.sensor->state;
-    // Minutes since the last change, when Home Assistant sent it as HH:MM (a change today when it was sent; an
-    // earlier time of day than now means it was sent before midnight).
-    std::string duration;
-    int hour = 0, minute = 0;
-    if (now.is_valid() && room.since.size() == 5 && sscanf(room.since.c_str(), "%d:%d", &hour, &minute) == 2) {
-      int minutes = now.hour * 60 + now.minute - (hour * 60 + minute);
-      if (minutes < 0) minutes += 24 * 60;
-      duration = minutes < 60 ? str_sprintf(" · %d min", minutes) : str_sprintf(" · %d h", minutes / 60);
-    }
-    const char *word = !known ? "Unavailable" : occupied ? "Occupied" : "Clear";
+  read_readings();
+  read_times(now);
+  alerts_logic::update(s.alerts);
+  const auto &a = s.alerts;
+  for (size_t i = 0; i < s.presence.size(); i++) {
+    const auto &room = s.presence[i];
+    const auto &d = a.presence[i];
     if (room.label != nullptr) {
-      tab5_dashboard::label_text(room.label, (std::string(word) + (known ? duration : std::string())).c_str());
-      tab5_dashboard::style_text_color(room.label, lv_color_hex(c(occupied ? ACCENT_INK : MUTED)), LV_PART_MAIN);
+      tab5_dashboard::label_text(room.label, d.label.c_str());
+      ink(room.label, d.label_ink);
     }
     if (room.tile != nullptr) {
-      tab5_dashboard::style_bg_color(room.tile, lv_color_hex(c(occupied ? OCCUPIED : ROOM)), LV_PART_MAIN);
-      tab5_dashboard::style_border_color(room.tile, lv_color_hex(c(ACCENT)), LV_PART_MAIN);
-      tab5_dashboard::style_border_width(room.tile, occupied ? 2 : 0, LV_PART_MAIN);
+      background(room.tile, d.tile);
+      border(room.tile, d.tile_edge);
+      tab5_dashboard::style_border_width(room.tile, d.tile_border, LV_PART_MAIN);
     }
-    hide(room.glow1, !occupied);
-    hide(room.glow2, !occupied);
+    hide(room.glow1, !d.glow);
+    hide(room.glow2, !d.glow);
     if (room.badge != nullptr) {
-      tab5_dashboard::style_border_color(room.badge, lv_color_hex(c(occupied ? ACCENT : DOT)), LV_PART_MAIN);
-      tab5_dashboard::style_bg_opa(room.badge, occupied ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
+      border(room.badge, d.badge_border);
+      fill(room.badge, d.badge_fill);
     }
-    if (room.person != nullptr) {
-      tab5_dashboard::style_image_recolor(room.person, lv_color_hex(c(occupied ? ACCENT_INK : DOT)), LV_PART_MAIN);
-    }
-    tab5_dashboard::label_text(room.chip, word);
-    if (occupied) {
-      paint(room.chip, c(ACCENT), 0xFFFEFA);
-    } else {
-      paint(room.chip, c(NEUTRAL), c(MUTED));
-    }
-    const std::string when = room.since.empty() ? std::string("--") : occupied ? "since " + room.since : room.since;
-    tab5_dashboard::label_text(room.time, when.c_str());
+    recolor(room.person, d.person_ink);
+    tab5_dashboard::label_text(room.chip, d.text.c_str());
+    paint(room.chip, d.fill, d.ink);
+    tab5_dashboard::label_text(room.time, d.when.c_str());
   }
-}
-
-// ------------------------------------------------------------------ Doors, windows, leaks, batteries
-
-// The Home banner (the most pressing problem first), the Doors & Alerts chips and plan markers, and the count
-// of what needs attention.
-inline void refresh_alert() {
-  if (!s.bound) return;
-  const char *alert = nullptr;
-  for (const auto &leak : s.leaks)
-    if (alert == nullptr && leak.sensor->state == "on") alert = leak.banner;
-  for (const auto &contact : s.contacts)
-    if (alert == nullptr && contact.banner != nullptr && contact.sensor->state == "on") alert = contact.banner;
-  for (const auto &battery : s.batteries)
-    if (alert == nullptr && std::isfinite(battery.sensor->state) && battery.sensor->state <= battery.low)
-      alert = battery.banner;
-  for (const auto &leak : s.leaks)
-    if (alert == nullptr && !leak.sensor->state.empty() && !available(leak.sensor->state)) alert = leak.offline;
-  if (alert != nullptr) {
-    tab5_dashboard::label_text(s.w.home_alert, alert);
-  }
-  hide(s.w.home_alert_bar, alert == nullptr);
-
-  int attention = 0;
-  // Doors and windows: closed shows on the wall; an open door swings its leaf into the room.
-  for (const auto &contact : s.contacts) {
-    const auto &state = contact.sensor->state;
-    const bool open = state == "on";
-    Shade mark = DOT;
-    if (open) {
-      paint(contact.chip, c(OPEN_CHIP), c(OPEN_INK));
-      mark = OPEN;
-      attention++;
-    } else if (state == "off") {
-      paint(contact.chip, c(SAGE), c(ACCENT_INK));
-      mark = ACCENT;
-    } else {
-      paint(contact.chip, c(NEUTRAL), c(MUTED));
-    }
-    tab5_dashboard::label_text(contact.chip, tab5_dashboard::contact(state, "Open", "Closed"));
-    const bool swung = open && contact.leaf != nullptr;
+  if (!a.banner.empty()) tab5_dashboard::label_text(s.w.home_alert, a.banner.c_str());
+  hide(s.w.home_alert_bar, a.banner.empty());
+  for (size_t i = 0; i < s.contacts.size(); i++) {
+    const auto &contact = s.contacts[i];
+    const auto &d = a.contacts[i];
+    tab5_dashboard::label_text(contact.chip, d.text.c_str());
+    paint(contact.chip, d.fill, d.ink);
+    tab5_dashboard::label_text(contact.time, d.when.c_str());
+    const bool swung = d.open && contact.leaf != nullptr;
     for (auto *marker : contact.marks) {
-      tab5_dashboard::style_bg_color(marker, lv_color_hex(c(mark)), LV_PART_MAIN);
+      background(marker, d.mark);
       hide(marker, swung);
     }
     if (contact.leaf != nullptr) {
       lv_obj_set_hidden(contact.leaf, !swung);
       lv_obj_set_hidden(contact.swing, !swung);
-      tab5_dashboard::style_bg_color(contact.leaf, lv_color_hex(c(OPEN)), LV_PART_MAIN);
-      tab5_dashboard::style_arc_color(contact.swing, lv_color_hex(c(OPEN)), LV_PART_MAIN);
+      background(contact.leaf, d.leaf);
+      tab5_dashboard::style_arc_color(contact.swing, lv_color_hex(shade(d.leaf)), LV_PART_MAIN);
     }
   }
-  // Leak sensors: a leak and an offline sensor are different problems, with different words and colours.
-  for (const auto &leak : s.leaks) {
-    const auto &state = leak.sensor->state;
-    Shade fill = NEUTRAL, border = DOT, ink = DOT;
-    if (state == "off") {
-      tab5_dashboard::label_text(leak.chip, "Dry");
-      paint(leak.chip, c(SAGE), c(ACCENT_INK));
-      fill = SAGE;
-      border = ink = ACCENT_INK;
-    } else if (state == "on") {
-      tab5_dashboard::label_text(leak.chip, "Leak");
-      paint(leak.chip, c(ALERT_INK), c(SURFACE));
-      fill = ALERT;
-      border = ink = ALERT_INK;
-      attention++;
-    } else if (!state.empty()) {
-      tab5_dashboard::label_text(leak.chip, "Offline");
-      paint(leak.chip, c(NEUTRAL), c(MUTED));
-      attention++;
-    } else {
-      paint(leak.chip, c(NEUTRAL), c(MUTED));
-    }
+  for (size_t i = 0; i < s.leaks.size(); i++) {
+    const auto &leak = s.leaks[i];
+    const auto &d = a.leaks[i];
+    tab5_dashboard::label_text(leak.chip, d.text.c_str());
+    paint(leak.chip, d.fill, d.ink);
     if (leak.marker != nullptr) {
-      tab5_dashboard::style_bg_color(leak.marker, lv_color_hex(c(fill)), LV_PART_MAIN);
-      tab5_dashboard::style_border_color(leak.marker, lv_color_hex(c(border)), LV_PART_MAIN);
-      tab5_dashboard::style_image_recolor(leak.drop, lv_color_hex(c(ink)), LV_PART_MAIN);
+      background(leak.marker, d.marker);
+      border(leak.marker, d.marker_ink);
+      recolor(leak.drop, d.marker_ink);
     }
   }
-  for (const auto &battery : s.batteries) {
-    const float level = battery.sensor->state;
-    tab5_dashboard::label_text(battery.chip, std::isfinite(level) ? str_sprintf("%.0f %%", level).c_str() : "Unavailable");
-    if (std::isfinite(level) && level <= battery.low) {
-      paint(battery.chip, c(ALERT), c(ALERT_INK));
-      attention++;
-    } else {
-      paint(battery.chip, c(NEUTRAL), c(std::isfinite(level) ? INK : MUTED));
-    }
+  for (size_t i = 0; i < s.batteries.size(); i++) {
+    tab5_dashboard::label_text(s.batteries[i].chip, a.batteries[i].text.c_str());
+    paint(s.batteries[i].chip, a.batteries[i].fill, a.batteries[i].ink);
   }
-  if (attention > 0) {
-    tab5_dashboard::label_text(s.w.alerts_count, attention == 1 ? "1 needs attention"
-                                                       : str_sprintf("%d need attention", attention).c_str());
-  }
-  hide(s.w.alerts_count, attention == 0);
+  if (a.count > 0) tab5_dashboard::label_text(s.w.alerts_count, a.count_text.c_str());
+  hide(s.w.alerts_count, a.count == 0);
 }
 
 // ------------------------------------------------------------------ Air quality
 
-// PM2.5 against the US EPA 2024 AQI breakpoints, CO2 against common indoor guidance.
+// The reading and its grade: comfort_logic, shared with the Tab M8.
 inline void update_levels() {
   if (!s.bound) return;
-  auto level = [](lv_obj_t *chip, const char *text, Shade background, Shade ink) {
-    tab5_dashboard::label_text(chip, text);
-    paint(chip, c(background), c(ink));
-  };
+  comfort_logic::Air air;
   for (const auto &q : s.quality) {
-    const float x = q.sensor->state;
-    if (!std::isfinite(x)) {
-      level(q.chip, "--", NEUTRAL, MUTED);
-    } else if (q.measure == Measure::PM25) {
-      if (x <= 9.0f) level(q.chip, "Clean", SAGE, ACCENT_INK);
-      else if (x <= 35.4f) level(q.chip, "Moderate", WARM_CHIP, WARM_INK);
-      else level(q.chip, "Poor", OPEN_CHIP, OPEN_INK);
-    } else {
-      if (x < 800) level(q.chip, "Good", SAGE, ACCENT_INK);
-      else if (x < 1000) level(q.chip, "Fair", WARM_CHIP, WARM_INK);
-      else level(q.chip, x < 1500 ? "Stuffy" : "Poor", OPEN_CHIP, OPEN_INK);
-    }
+    air.measure = q.measure;
+    air.value = q.sensor->state;
+    air.known = std::isfinite(air.value);
+    comfort_logic::grade(air);
+    tab5_dashboard::label_text(q.reading, air.reading.c_str());
+    tab5_dashboard::label_text(q.chip, air.word.c_str());
+    paint(q.chip, air.fill, air.ink);
   }
 }
 
 // ------------------------------------------------------------------ for Yoshi (scene.yaml)
 
 inline bool anyone_home() {
-  return s.bound && std::any_of(s.presence.begin(), s.presence.end(), [](const Presence &p) { return p.sensor->state; });
+  if (!s.bound) return false;
+  read_readings();
+  return alerts_logic::someone_home(s.alerts);
 }
 
 inline bool any_leak() {
-  return s.bound && std::any_of(s.leaks.begin(), s.leaks.end(), [](const Leak &l) { return l.sensor->state == "on"; });
+  if (!s.bound) return false;
+  read_readings();
+  return alerts_logic::leaking(s.alerts);
 }
 
 // A door or window that raises the Home banner is open.
 inline bool watched_open() {
-  return s.bound && std::any_of(s.contacts.begin(), s.contacts.end(), [](const Contact &c) {
-           return c.banner != nullptr && c.sensor->state == "on";
-         });
+  if (!s.bound) return false;
+  read_readings();
+  return alerts_logic::watched_open(s.alerts);
 }
 
 }  // namespace tab5_panes

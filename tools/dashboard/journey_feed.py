@@ -23,6 +23,9 @@ LONDON = ZoneInfo('Europe/London')
 MODES = 'tube,dlr,elizabeth-line,overground,national-rail,walking'
 # TfL's statusSeverity values that mean no trouble: Good Service, No Issues, Information. Lower numbers are worse.
 FINE_SERVICE = (10, 18, 19)
+# A row's words, which journey_feed.jinja takes as `words`.
+WORDS = dict(via='via ', by_road='by road', walk_to=' min walk to ', walk_from=' min walk from ', change_at='change at ',
+             leaves_from='from ')
 ROAD = r'^[ABM][0-9]+'  # a road number at the start of a stretch's name ("M11 to J8"): named in the drive's row
 OPTION_FIELDS = ('person', 'dir', 'name', 'note', 'alert', 'caption', 'segs')
 SEGMENT_FIELDS = ('kind', 'mins', 'label', 'usual')
@@ -190,11 +193,11 @@ def trip_row(legs, statuses, direction, now, line_names):
             changes.append(stop)
     parts = []
     if direction == 'H' and first_walk:
-        parts.append(f'{first_walk} min walk to {place(legs[rides[0]].get("departurePoint"))}')
+        parts.append(f'{first_walk}{WORDS["walk_to"]}{place(legs[rides[0]].get("departurePoint"))}')
     if changes:
-        parts.append('change at ' + listed(changes))
+        parts.append(WORDS['change_at'] + listed(changes))
     if direction == 'W' and last_walk:
-        parts.append(f'{last_walk} min walk from {place(legs[rides[-1]].get("arrivalPoint"))}')
+        parts.append(f'{last_walk}{WORDS["walk_from"]}{place(legs[rides[-1]].get("arrivalPoint"))}')
     caption = ' · '.join(parts)
     leaves = ''
     if rides:
@@ -202,7 +205,7 @@ def trip_row(legs, statuses, direction, now, line_names):
         when = first.get('departureTime')
         stop = place(first.get('departurePoint'))
         leaves = ((when[11:16] + ' ' if isinstance(when, str) and len(when) >= 16 else '') +
-                  ('from ' + stop if stop else '')).strip()
+                  (WORDS['leaves_from'] + stop if stop else '')).strip()
     return dict(name=' + '.join(names) if names else 'Walk', note=alert or leaves, alert=1 if alert else 0,
                 caption=caption[:1].upper() + caption[1:], segments=segs)
 
@@ -230,7 +233,7 @@ def drive(person, replies, names):
         road = re.match(ROAD, name)
         if road and road[0] not in roads:
             roads.append(road[0])
-    return dict(name='via ' + listed(roads) if roads else 'by road', note='', alert=0, caption='', segments=segs)
+    return dict(name=WORDS['via'] + listed(roads) if roads else WORDS['by_road'], note='', alert=0, caption='', segments=segs)
 
 
 def answered(source, reply):

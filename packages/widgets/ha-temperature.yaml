@@ -1,0 +1,9 @@
+platform: homeassistant
+id: ${widget}_source
+entity_id: ${entity}
+internal: true
+on_value:
+  - lvgl.label.update:
+      id: ${widget}
+      text: !lambda |-
+        return text_logic::degrees(x, std::isfinite(x), true);

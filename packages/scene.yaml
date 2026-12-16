@@ -17,7 +17,7 @@ script:
       - lambda: |-
           static const bool loaded = (tab5_scene::load_celebrations(R"__(${celebrations})__"), true);
           (void) loaded;
-          tab5_scene::update(id(sun_state).state == "below_horizon", tab5_scene::date_of(id(panel_time).now()));
+          tab5_scene::update(tab5_dashboard::night(id(sun_state).state, id(panel_time).now()), tab5_scene::date_of(id(panel_time).now()));
       - script.execute: refresh_golden
 
   # Yoshi: what the house is doing; in bed from house.yaml's scene.bedtime to scene.wake (tab5_scene::in_bed), not
@@ -27,7 +27,7 @@ script:
       - lambda: |-
           const auto now = id(panel_time).now();
           tab5_scene::refresh_yoshi(tab5_panes::anyone_home(),
-                                    tab5_scene::in_bed(tab5_scene::date_of(now), id(sun_state).state == "below_horizon"),
+                                    tab5_scene::in_bed(tab5_scene::date_of(now), tab5_dashboard::night(id(sun_state).state, now)),
                                     tab5_panes::any_leak(), tab5_panes::watched_open(),
                                     now.is_valid() || id(sun_state).has_state());
 
@@ -41,14 +41,16 @@ script:
     then:
       - lambda: tab5_scene::show_update_screen(message.c_str());
 
+# The intervals are festive_logic's TICK_MS and TWINKLE_MS and yoshi_logic's SENSE_MS, as the Tab M8 runs them
+# (substitutions in dashboard-ui.yaml).
 interval:
-  - interval: 80ms
+  - interval: ${festive_tick}
     then:
       - lambda: tab5_scene::animate(tab5_scene::date_of(id(panel_time).now()), id(sleep_mode).state);
-  - interval: 800ms
+  - interval: ${festive_twinkle}
     then:
       - lambda: tab5_scene::twinkle(id(sleep_mode).state);
   # Ends Yoshi's short poses (greeting, stretch) on time, and starts his outings.
-  - interval: 5s
+  - interval: ${yoshi_sense}
     then:
       - script.execute: refresh_golden

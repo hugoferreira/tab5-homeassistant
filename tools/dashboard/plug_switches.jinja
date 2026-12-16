@@ -1,4 +1,6 @@
-{% macro power_switch(sensor, strict=false) -%}
+{% macro power_switch(sensor) -%}
+  {#- entities.PLUG_STRICT: without a switch named after the sensor, only the device's single switch -#}
+  {%- set strict = ${plug_strict} -%}
   {%- set device = device_id(sensor) -%}
   {%- set switches = (device_entities(device) | select('match', 'switch\\.') | list) if device else [] -%}
   {# The plug may also have a child lock or indicator. Prefer the switch matching the power sensor's name. #}

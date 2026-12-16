@@ -1,5 +1,6 @@
-# Backlight: the "while in use" level on touch by day, then after 30 s without a touch the idle level
-# by day or the night level after sunset (all three set in the Status dialog or Home Assistant).
+# Backlight: panel_logic's level for the moment (brightness_level): in use for 30 s after a touch, else idle; by day
+# or after sunset; sleep mode's own. Each level is a number (generated from panel_logic), set in the Status dialog or
+# Home Assistant.
 globals:
   - id: backlight_touch_boost
     type: bool
@@ -7,7 +8,7 @@ globals:
 
 lvgl:
   on_idle:
-    - timeout: 30s
+    - timeout: ${in_use_timeout}  # panel_logic.IN_USE_MS (dashboard-ui.yaml)
       then:
         - if:
             condition:
@@ -22,15 +23,13 @@ script:
       - if:
           condition:
             and:
-              - lambda: return !id(backlight_touch_boost) && !tab5_calibration::active;  # already up: the idle timer alone brings it down
+              # already up: the idle timer alone brings it down; sleep mode keeps its level
+              - lambda: return !id(backlight_touch_boost) && !tab5_calibration::active && !id(sleep_mode).state;
               - api.connected: {state_subscription_only: true}
-              - text_sensor.state: {id: sun_state, state: above_horizon}
               - light.is_on: display_backlight
           then:
             - globals.set: {id: backlight_touch_boost, value: 'true'}
-            - lambda: |-
-                id(display_backlight).turn_on()
-                    .set_brightness(id(backlight_active).state / 100.0f).set_transition_length(300).set_save(false).perform();
+            - script.execute: apply_backlight
 
   - id: apply_backlight
     then:
@@ -43,10 +42,11 @@ script:
                 if (tab5_calibration::active) {
                   return;
                 }
-                const bool night = id(sun_state).state == "below_horizon";
-                const float level = (night ? id(backlight_night) : id(backlight_idle))->state;
-                if (!std::isfinite(level)) {
+                const bool night = tab5_dashboard::night(id(sun_state).state, id(panel_time).now());
+                const bool boost = id(backlight_touch_boost);
+                const auto *setting = tab5_panes::brightness(panel_logic::brightness_level(night, boost, id(sleep_mode).state));
+                if (setting == nullptr || !std::isfinite(setting->state)) {
                   return;
                 }
                 id(display_backlight).turn_on()
-                    .set_brightness(level / 100.0f).set_transition_length(700).set_save(false).perform();
+                    .set_brightness(setting->state / 100.0f).set_transition_length(boost ? 300 : 700).set_save(false).perform();

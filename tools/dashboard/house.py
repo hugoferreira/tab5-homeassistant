@@ -17,13 +17,18 @@ OPTIONAL_KINDS = ('forecast', 'lights', 'air', 'power', 'alerts', 'tube', 'journ
 KEY = re.compile(r'[a-z][a-z0-9_]*\Z')
 # What each pane's layout has room for (see panes.py).
 # Air-quality readings the Air & Comfort cards can grade: key -> (format, measure in panes.h).
-QUALITY = {'pm': ('%.1f µg/m³', 'PM25'), 'co2': ('%.0f ppm', 'CO2')}
+QUALITY = ('pm', 'co2')  # a room's air-quality measure: PM2.5 or CO2; comfort_logic grades them
 LIMITS = {'lights.others': (0, 2), 'rooms': (1, 4), 'power.plugs': (1, 5), 'journeys.people': (1, 3),
           'journeys.routes': (1, 3), 'journeys.via': (0, 3), 'journeys.stretches': (1, 8)}
 
 
 class HouseError(ValueError):
     pass
+
+
+def noun(name):
+    """A name as it reads inside a sentence: 'Server' -> 'server', '3D printer' unchanged."""
+    return name[0].lower() + name[1:] if name[:2].istitle() and name[1:2].islower() else name
 
 
 def _fail(path, message):
@@ -438,7 +443,7 @@ def _journeys(journeys, tube):
 
 def check(house):
     _fields(house, 'top level', ('panes', 'weather', 'home', 'lights', 'purifier', 'rooms', 'power', 'alerts'),
-            ('tube', 'journeys', 'timezone', 'scene'))
+            ('tube', 'journeys', 'timezone', 'scene', 'tab_m8'))
     if 'timezone' in house and not re.fullmatch(r'[A-Za-z_]+(/[A-Za-z0-9_+-]+)*', str(house['timezone'])):
         _fail('timezone', f'{house["timezone"]!r} is not a time zone name such as Europe/London')
     panes = house['panes']
@@ -472,7 +477,7 @@ def check(house):
     _entity(purifier['entity'], 'purifier.entity', 'fan')
 
     _items(house['rooms'], 'rooms', _room)
-    home = _fields(house['home'], 'home', ('room',))
+    home = _fields(house['home'], 'home', ('room',), ('wake',))
     if home['room'] not in [r['key'] for r in house['rooms']]:
         _fail('home.room', f'{home["room"]!r} is not a key in rooms')
 
@@ -498,12 +503,30 @@ def check(house):
             if 'low' in item and not isinstance(item['low'], (int, float)):
                 _fail(f'alerts.{group}[{i}].low', 'expected a number')
     _plan(alerts)
+    presence = [item['key'] for item in alerts['presence']]
+    if not isinstance(home.get('wake', []), list):
+        _fail('home.wake', 'expected a list of alerts.presence keys')
+    for i, key in enumerate(home.get('wake', [])):
+        if key not in presence:
+            _fail(f'home.wake[{i}]', f'{key!r} is not a key in alerts.presence')
     if 'tube' in house:
         _tube(house['tube'])
     if 'journeys' in house:
         _journeys(house['journeys'], house.get('tube'))
     _scene(house)
+    if 'tab_m8' in house:
+        _tab_m8(house['tab_m8'])
     return house
+
+
+def _tab_m8(m8):
+    _fields(m8, 'tab_m8', ('node', 'name', 'entity_prefix'))
+    if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', str(m8['node'])):
+        _fail('tab_m8.node', f'{m8["node"]!r} is not an ESPHome node name (lower case letters, digits and -)')
+    _text(m8['name'], 'tab_m8.name')
+    if not re.fullmatch(r'[a-z0-9_]+', str(m8['entity_prefix'])):
+        _fail('tab_m8.entity_prefix', f'{m8["entity_prefix"]!r} is not an entity id prefix (lower case letters, '
+              'digits and _)')
 
 
 def load(path=PATH):
@@ -531,3 +554,14 @@ def banner(item, group):
 
 
 HOUSE = load()
+
+
+def tab_m8():
+    """The Tab M8's ESPHome device (tab_m8: node, name, entity_prefix), or None for a home without one."""
+    return HOUSE.get('tab_m8')
+
+
+def wake_presence():
+    """The presence sensors whose clear-to-occupied change wakes the Tab M8's screen (home.wake), in alerts order."""
+    keys = HOUSE['home'].get('wake', [])
+    return [item['entity'] for item in HOUSE['alerts']['presence'] if item['key'] in keys]

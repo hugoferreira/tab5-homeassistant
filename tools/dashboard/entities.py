@@ -4,6 +4,7 @@ lay_out_panes.py writes ENTITIES into generated/packages/dashboard-entities.yaml
 ${dashboard_entity.<key>}) and fills the ${...} placeholders of automation.yaml to make
 generated/home-assistant/tab5-dashboard.yaml, the automation that answers the panel.
 """
+import json
 import re
 from pathlib import Path
 
@@ -66,6 +67,88 @@ TONES = {'warm': 2300, 'neutral': 3100, 'cool': 4000}
 FAN_SPEEDS = {'low': 33, 'medium': 67, 'high': 100}
 
 
+# How Home Assistant finds a plug's relay from its power sensor (plug_switches.jinja), for the Tab5 automation and the
+# Tab M8's feed package alike. A switch named after the power sensor (`switch.<name>` or `switch.<name>_switch`)
+# wins. Strict: otherwise only a device's single switch, never a guess among several (a child lock, an indicator
+# light), so a tap never switches the wrong relay; a plug whose relay is named otherwise shows no switch.
+PLUG_STRICT = True
+
+# The states a toggle acts on: the automation and the Tab M8 skip it in any other.
+SWITCHED = ['on', 'off']
+
+
+def _commands(h):
+    """The panel's device commands (event types) -> the Home Assistant action each runs: the entity, the action
+    (domain.service), its data, and the states the entity must be in for it to run (empty: any with a value). The
+    Tab5 automation (automation.yaml) and the Tab M8 (export.py, HaClient.java) both read this table."""
+    from logic import text_logic  # the media player's states (text_logic.MEDIA_STATES), as the panels test them
+    main, others = h['lights']['main'], h['lights']['others']
+    fan, media = h['purifier']['entity'], h['lights']['media']['entity']
+    out = {}
+
+    def add(command, entity, action, states=(), **data):
+        out[command] = dict(entity=entity, action=action, data=data, states=list(states))
+
+    domain = lambda entity: entity.split('.', 1)[0]
+    add(f"{main['key']}_toggle", main['entity'], f"{domain(main['entity'])}.toggle", SWITCHED)
+    for percent in LEVELS:
+        add(f"{main['key']}_{percent}", main['entity'], 'light.turn_on', brightness_pct=percent)
+    for tone, kelvin in TONES.items():
+        add(f"{main['key']}_{tone}", main['entity'], 'light.turn_on', color_temp_kelvin=kelvin)
+    for light in others:
+        add(f"{light['key']}_toggle", light['entity'], f"{domain(light['entity'])}.toggle", SWITCHED)
+    add('tv_play_pause', media, 'media_player.media_play_pause', text_logic.MEDIA_STATES)
+    add('fan_toggle', fan, 'fan.toggle', SWITCHED)
+    add('fan_off', fan, 'fan.turn_off')
+    for speed, percent in FAN_SPEEDS.items():
+        add(f'fan_{speed}', fan, 'fan.turn_on', percentage=percent)
+    return out
+
+
+COMMANDS = _commands(HOUSE)
+
+# The panel_forecast action's fields, in order: name -> (ESPHome type, the automation's Jinja value, where forecast.h
+# puts it: `hours.<field>` and `days.<field>` per entry of forecast_logic.Forecast, else a Forecast field). A
+# reading Home Assistant leaves out is sent as 0 with its `*_known` flag false, and forecast_logic shows it unknown.
+# firmware.py writes the action and its lambda, entities.py the automation's call: a change here changes both,
+# which Home Assistant and the firmware must take together (AGENTS.md).
+FORECAST_FIELDS = {
+    'hour_minutes': ('int[]', 'hour_data.minutes', 'hours.minute'),
+    'hour_conditions': ('string[]', 'hour_data.conditions', 'hours.condition'),
+    'hour_temps': ('float[]', 'hour_data.temps', 'hours.temp'),
+    'hour_temps_known': ('bool[]', 'hour_data.temps_known', 'hours.temp_known'),
+    'hour_rain': ('float[]', 'hour_data.rain', 'hours.rain'),
+    'hour_rain_known': ('bool[]', 'hour_data.rain_known', 'hours.rain_known'),
+    'hour_percent': ('bool', 'hour_data.percent', 'percent'),
+    'day_offsets': ('int[]', 'day_data.offsets', 'days.offset'),
+    'day_weekdays': ('int[]', 'day_data.weekdays', 'days.weekday'),
+    'day_conditions': ('string[]', 'day_data.conditions', 'days.condition'),
+    'day_lows': ('float[]', 'day_data.lows', 'days.low'),
+    'day_highs': ('float[]', 'day_data.highs', 'days.high'),
+    'day_known': ('bool[]', 'day_data.known', 'days.known'),
+    'day_rain': ('float[]', 'day_data.rain', 'days.rain'),
+    'day_rain_known': ('bool[]', 'day_data.rain_known', 'days.rain_known'),
+    'day_percent': ('bool', 'day_data.percent', 'day_percent'),
+    'sunrise': ('int', 'sunrise_min | int', 'sunrise'),
+    'sunset': ('int', 'sunset_min | int', 'sunset'),
+}
+# The panel_plugs action's fields: name -> (ESPHome type, the automation's Jinja value). Each a list in PLUGS' order:
+# the relay found for the plug ('' none) and its state ('missing' without a relay).
+PLUG_FIELDS = {
+    'switches': ('string[]', """{% set found = namespace(entities=[]) %}
+{% for key in plug_keys %}
+  {% set found.entities = found.entities + [plug_switches[key]] %}
+{% endfor %}
+{{ found.entities }}"""),
+    'states': ('string[]', """{% set found = namespace(states=[]) %}
+{% for key in plug_keys %}
+  {% set entity = plug_switches[key] %}
+  {% set found.states = found.states + [states(entity) if entity else 'missing'] %}
+{% endfor %}
+{{ found.states }}"""),
+}
+
+
 def _node():
     """The ESPHome node's name as Home Assistant prefixes its entities and actions (tab5.yaml's device_name, with
     hyphens as underscores): event.<node>_panel_command, esphome.<node>_panel_forecast."""
@@ -75,8 +158,20 @@ def _node():
 
 NODE = _node()
 
+# The Tab M8's ESPHome device (house.yaml tab_m8): the object ids PanelDevice gives the sensors Home Assistant's
+# Tube and Journeys automations read (the bundle carries them, export.py), and their entity ids, which Home Assistant
+# makes from the device's area and name (entity_prefix) and the object id.
+M8 = HOUSE.get('tab_m8')
+M8_OBJECT_IDS = dict(pane='pane', journey_directions='journey_directions')
+
+
+def m8_entity(key, domain='sensor'):
+    """The Tab M8's entity for one of M8_OBJECT_IDS, or None for a home without a Tab M8."""
+    return f"{domain}.{M8['entity_prefix']}_{M8_OBJECT_IDS[key]}" if M8 else None
+
 TEMPLATE = Path(__file__).with_name('automation.yaml')
-PLUG_LOOKUP = Path(__file__).with_name('plug_switches.jinja').read_text().rstrip()
+PLUG_LOOKUP = Path(__file__).with_name('plug_switches.jinja').read_text().rstrip().replace(
+    '${plug_strict}', 'true' if PLUG_STRICT else 'false')
 PLACEHOLDER = re.compile(r'\$\{(\w+)\}')
 
 
@@ -89,28 +184,22 @@ def entities_yaml(notice):
 
 def values():
     """Placeholder -> a string (replaced in place), a list or a dict (written as YAML lines at the placeholder's
-    indent; the placeholder must stand alone on its line)."""
+    indent; the placeholder must stand alone on its line; a value of several lines is written as a folded block)."""
+    from logic import forecast_logic, power_logic  # forecast_logic reads panes.py, which reads this module
     keys = list(PLUGS)
-    main, others = HOUSE['lights']['main'], HOUSE['lights']['others']
-    levels = {f"{main['key']}_{p}": p for p in LEVELS}
-    tones = {f"{main['key']}_{t}": k for t, k in TONES.items()}
-    toggles = {f"{main['key']}_toggle": '"{{ light_group }}"', **{f"{o['key']}_toggle": o['entity'] for o in others}}
-    commands = [f"{main['key']}_toggle", *levels, *tones, *list(toggles)[1:], 'tv_play_pause',
-                *[f'fan_{s}' for s in ('toggle', 'off', *FAN_SPEEDS)]]
-    inline = lambda d: '{' + ', '.join(f'{k}: {v}' for k, v in d.items()) + '}'
-    return {'weather': HOUSE['weather'],
-            'light_group': main['entity'], 'media': HOUSE['lights']['media']['entity'],
-            'fan': HOUSE['purifier']['entity'], 'node': NODE,
-            'speed': inline({f'fan_{k}': v for k, v in FAN_SPEEDS.items()}),
-            'device_commands': repr(commands), 'brightness': inline(levels), 'tone': inline(tones),
-            'toggles': toggles,
+    return {'weather': HOUSE['weather'], 'forecast_hours': forecast_logic.RAW_HOURS, 'forecast_days': forecast_logic.RAW_DAYS,
+            'forecast_refresh_min': forecast_logic.REFRESH_MIN, 'node': NODE,
+            'device_commands': {k: json.dumps(v) for k, v in COMMANDS.items()},
+            'forecast_data': {name: f'"{{{{ {value} }}}}"' for name, (_, value, _) in FORECAST_FIELDS.items()},
+            'plug_data': {name: value for name, (_, value) in PLUG_FIELDS.items()},
+            'plug_active_w': power_logic.ACTIVE_W,
             'contact_entity_ids': [ENTITIES[k] for k in CONTACT_TIMES],
             'contact_entities': {k: ENTITIES[k] for k in CONTACT_TIMES},
             'contact_data': {k: f'"{{{{ contact_times.{k} }}}}"' for k in CONTACT_TIMES},
             'plug_entity_ids': [ENTITIES[s] for s in PLUGS.values()],
             'plug_sensors': {k: ENTITIES[s] for k, s in PLUGS.items()},
             'plug_lookup': PLUG_LOOKUP,
-            'plug_keys': repr(keys),
+            'plug_keys': json.dumps(keys),
             'plug_pattern': '|'.join(keys)}
 
 
@@ -124,7 +213,10 @@ def automation_yaml(notice):
         if isinstance(value, list):
             out += [f'{indent}- {v}' for v in value]
         elif isinstance(value, dict):
-            out += [f'{indent}{k}: {v}' for k, v in value.items()]
+            for k, v in value.items():
+                v = str(v)
+                out += [f'{indent}{k}: >-', *(f'{indent}  {part}' for part in v.splitlines())] if '\n' in v \
+                    else [f'{indent}{k}: {v}']
         elif isinstance(value, str) and '\n' in value:
             out += [indent + part for part in value.splitlines()]
         else:

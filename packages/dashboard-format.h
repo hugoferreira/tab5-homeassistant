@@ -1,52 +1,61 @@
 #pragma once
 
-#include <cctype>
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <initializer_list>
 #include <string>
 #include <string_view>
 
 #include "lvgl.h"
+#include "dashboard-theme.h"
+#include "panel_logic.h"
+#include "text_logic.h"
+#include "theme_logic.h"
 
 namespace tab5_dashboard {
 
-inline bool available(std::string_view state) {
-  return !state.empty() && state != "unknown" && state != "unavailable";
+inline bool available(std::string_view state) { return text_logic::available(state); }
+
+// sun.sun's state (sun_state keeps the last real one) as panel_logic's SUN_UNKNOWN, SUN_UP or SUN_DOWN.
+inline int sun_code(std::string_view sun) { return panel_logic::sun_of(panel_logic::SUN_UNKNOWN, sun); }
+
+// Night by Home Assistant's sun (sun.sun's state), by the clock while it is unknown: panel_logic, shared with the
+// Tab M8. `now` is an ESPTime; before the clock is set, it counts as noon.
+template <class Time> inline bool night(std::string_view sun, const Time &now) {
+  const int code = sun_code(sun);
+  return panel_logic::night(code != panel_logic::SUN_UNKNOWN, code == panel_logic::SUN_DOWN,
+                            now.is_valid() ? now.hour : 12);
 }
 
-inline std::string display_state(std::string_view state) {
-  if (!available(state)) {
-    return "Unavailable";
-  }
-  std::string label(state);
-  for (char &character : label) {
-    if (character == '_' || character == '-') {
-      character = ' ';
-    }
-  }
-  label.front() = static_cast<char>(std::toupper(static_cast<unsigned char>(label.front())));
-  return label;
+// A colour the pane logic picks (theme_logic): a shade of the theme shown, or the white on the accent.
+inline uint32_t shade(int code) {
+  return code == theme_logic::WHITE ? theme_logic::WHITE_RGB : c(static_cast<Shade>(code));
 }
 
-inline std::string weather_text(std::string_view state) {
-  struct Name {
-    const char *state, *text;
-  };
-  static const Name NAMES[] = {
-      {"clear-night", "Clear"},       {"partlycloudy", "Partly cloudy"}, {"rainy", "Rain"},
-      {"pouring", "Heavy rain"},      {"snowy-rainy", "Sleet"},          {"snowy", "Snow"},
-      {"lightning", "Thunder"},       {"lightning-rainy", "Thunderstorms"}, {"windy-variant", "Windy"},
-      {"exceptional", "Unusual weather"},
-  };
-  for (const auto &name : NAMES) {
-    if (state == name.state) {
-      return name.text;
-    }
-  }
-  return display_state(state);
+// The same, or the item's own colour `own` (an RGB the logic gives beside the code: a line's, a traffic level's)
+// for theme_logic::OWN.
+inline uint32_t shade(int code, uint32_t own) { return code == theme_logic::OWN ? own : shade(code); }
+
+// Days since 1970-01-01 of a date (proleptic Gregorian): the local day alerts_logic compares.
+inline int days_from_civil(int year, int month, int day) {
+  year -= month <= 2;
+  const int era = (year >= 0 ? year : year - 399) / 400;
+  const int yoe = year - era * 400;
+  const int doy = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1;
+  return era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
 }
+
+// LVGL's time since the last touch, in ms, for panel_logic's int: held at the largest int past 24.8 days, where a cast
+// would turn negative.
+inline int inactive_ms(lv_display_t *display) {
+  return static_cast<int>(std::min<uint32_t>(lv_display_get_inactive_time(display), INT32_MAX));
+}
+
+// A Home Assistant state in words (text_logic.state_text, shared with the Tab M8): "Not home", "Unavailable".
+inline std::string display_state(std::string_view state) { return text_logic::state_text(state, true); }
 
 // ------------------------------------------------------------------ setters that skip unchanged values
 // LVGL invalidates a widget on every style, text or picture set, even when the value doesn't change, and the area
@@ -119,9 +128,28 @@ inline void enable(std::initializer_list<lv_obj_t *> widgets, bool enabled) {
   }
 }
 
-inline void paint(lv_obj_t *widget, uint32_t background, uint32_t text) {
-  tab5_dashboard::style_bg_color(widget, lv_color_hex(background), LV_PART_MAIN);
-  tab5_dashboard::style_text_color(widget, lv_color_hex(text), LV_PART_MAIN);
+// A background's colour in a theme_logic colour, its opacity left as the widget's style has it.
+inline void background(lv_obj_t *obj, int code) { style_bg_color(obj, lv_color_hex(shade(code)), LV_PART_MAIN); }
+
+// A background the pane logic picks: a theme_logic colour, opaque, or CLEAR for none.
+inline void fill(lv_obj_t *obj, int code) {
+  style_bg_opa(obj, code == theme_logic::CLEAR ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_MAIN);
+  if (code != theme_logic::CLEAR) background(obj, code);
+}
+
+// A label's text in a theme_logic colour.
+inline void ink(lv_obj_t *label, int code) { style_text_color(label, lv_color_hex(shade(code)), LV_PART_MAIN); }
+
+// A border in a theme_logic colour.
+inline void border(lv_obj_t *obj, int code) { style_border_color(obj, lv_color_hex(shade(code)), LV_PART_MAIN); }
+
+// A mask picture tinted in a theme_logic colour.
+inline void recolor(lv_obj_t *image, int code) { style_image_recolor(image, lv_color_hex(shade(code)), LV_PART_MAIN); }
+
+// A chip: its background and text in theme_logic colours.
+inline void paint(lv_obj_t *widget, int bg, int text) {
+  background(widget, bg);
+  ink(widget, text);
 }
 
 // A widget on a pane the home leaves out is bound as nullptr: these setters skip it.
@@ -135,16 +163,6 @@ template<size_t N> int nearest(float value, const float (&steps)[N]) {
   for (size_t i = 1; i < N; i++)
     if (std::fabs(value - steps[i]) < std::fabs(value - steps[best])) best = static_cast<int>(i);
   return best;
-}
-
-inline const char *contact(std::string_view state, const char *active, const char *inactive) {
-  if (state == "on") {
-    return active;
-  }
-  if (state == "off") {
-    return inactive;
-  }
-  return "Unavailable";
 }
 
 }  // namespace tab5_dashboard

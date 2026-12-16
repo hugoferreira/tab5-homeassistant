@@ -155,7 +155,35 @@ WALK_STEP: float = float(golden.WALK_STEP)
 RUN_STEP: float = float(festive.RUN_STEP)
 ZOOM: float = float(golden.ZOOM)
 BUTTERFLIES: int = golden.BUTTERFLIES
+BUTTERFLY_W: int = golden.BUTTERFLY[0]
 BUTTERFLY_H: int = golden.BUTTERFLY[1]
+SQUIRREL_W: int = round(golden.SQUIRREL[0] * golden.SCALE)  # its picture, hero units
+BIRD_W: int = round(golden.BIRD_BOX[0] * golden.BIRD_K)
+# The toys are the visitors toy_<name>, in golden.TOY_BOX's order, which both panels' pictures follow.
+_toys = [v for v in _visitor_ids if v.startswith('toy_')]
+assert [v.removeprefix('toy_') for v in _toys] == list(golden.TOY_BOX), 'yoshi.yaml lists the toys as golden.TOY_BOX does'
+TOYS: int = len(_toys)
+TOY_NAMES: Array[str, TOYS] = list(golden.TOY_BOX)
+TOY_FIRST: int = _visitor_ids.index(_toys[0])
+# His hats: which a festivity puts on him (festive.HATS), and where it sits in each pose (golden.HAT: the top of his
+# head from the frame's corner, and the tilt), its picture's bottom centre HAT_LIFT units below that.
+_hats = sorted(set(festive.HATS.values()))
+HATS: int = len(_hats)
+HAT_NAMES: Array[str, HATS] = _hats
+FESTIVITIES: int = len(festive.NAMES)
+FEST_HAT: Array[int, FESTIVITIES] = [_hats.index(festive.HATS[n]) if n in festive.HATS else -1
+                                            for n in festive.NAMES]
+_hat = lambda name: golden.HAT[name] and (round((golden.HAT[name][0] + 10) * golden.SCALE),
+                                          round(golden.HAT[name][1] * golden.SCALE), golden.HAT[name][2])
+POSE_HAT: Array[bool, POSE_COUNT] = [bool(golden.HAT[p]) for p in _poses]
+POSE_HAT_X: Array[int, POSE_COUNT] = [_hat(p)[0] if golden.HAT[p] else 0 for p in _poses]
+POSE_HAT_Y: Array[int, POSE_COUNT] = [_hat(p)[1] if golden.HAT[p] else 0 for p in _poses]
+POSE_HAT_DEG: Array[int, POSE_COUNT] = [_hat(p)[2] if golden.HAT[p] else 0 for p in _poses]
+HAT_LIFT: int = 3
+ACTIVITY_NAMES: Array[str, len(_acts)] = list(_acts)
+STATE_NAMES: Array[str, len(_states)] = list(_states)
+SENSE_MS: int = 5000             # the hosts read the senses again this often while the scene shows
+ELAPSE_MAX_MS: int = 3600000     # elapse() counts at most an hour at a time
 BEDTIME: int = HOUSE['scene']['bedtime_min']  # minutes after midnight
 WAKE: int = HOUSE['scene']['wake_min']
 
@@ -720,7 +748,8 @@ def sense(y: Yoshi, home: bool, bed: bool, leak: bool, entrance_open: bool, know
 
 
 def elapse(y: Yoshi, ms: int) -> None:
-    """Time passing: the timers count down, and the pose plays on."""
+    """Time passing: the timers count down, and the pose plays on. At most ELAPSE_MAX_MS counts."""
+    ms = min(max(0, ms), ELAPSE_MAX_MS)
     y.settle_ms = max(0, y.settle_ms - ms)
     y.arrived_ms = max(0, y.arrived_ms - ms)
     y.woke_ms = max(0, y.woke_ms - ms)
@@ -832,3 +861,91 @@ def on_event(y: Yoshi, a: int) -> None:
     if a < 0 or not y.animating or y.state < 0 or not STATE_IDLE[y.state] or y.count > 0:
         return
     start_activity(y, a)
+
+
+# ------------------------------------------------------------------ what the hosts draw
+def toy(y: Yoshi) -> int:
+    """The toy lying on the grass, in TOY_NAMES, or -1; it lies at toy_x(), toy_y()."""
+    return y.toy - TOY_FIRST if y.toy >= TOY_FIRST else -1
+
+
+def toy_x(y: Yoshi) -> float:
+    return float(V_X[y.toy]) if y.toy >= 0 else 0.0
+
+
+def toy_y(y: Yoshi) -> float:
+    return float(V_Y[y.toy]) if y.toy >= 0 else 0.0
+
+
+def butterfly_x(y: Yoshi, i: int) -> float:
+    """A butterfly's picture's top-left corner, bobbing as it flies."""
+    return y.flutter.x[i] - float(BUTTERFLY_W) / 2.0
+
+
+def butterfly_y(y: Yoshi, i: int) -> float:
+    return y.flutter.y[i] + 4.0 * math.sin(float(y.flutter.tick) * 0.9 + float(i * 2))
+
+
+def squirrel_x(y: Yoshi) -> float:
+    """The squirrel's picture's top-left corner: it stands on (x, y)."""
+    return y.squirrel.x - float(SQUIRREL_W) / 2.0
+
+
+def squirrel_y(y: Yoshi) -> float:
+    return y.squirrel.y - float(SQUIRREL_W)
+
+
+def bird_x(y: Yoshi) -> float:
+    """The bird's picture's top-left corner: centred on (x, y)."""
+    return y.bird.x - float(BIRD_W) / 2.0
+
+
+def bird_y(y: Yoshi) -> float:
+    return y.bird.y - float(BIRD_W) / 2.0
+
+
+def hat(fest: int, pose: int) -> int:
+    """The hat a festivity puts on him in a pose, in HAT_NAMES, or -1: none that day, or no room for one."""
+    if pose < 0 or pose >= POSE_COUNT or not POSE_HAT[pose] or fest < 0 or fest >= FESTIVITIES:
+        return -1
+    return FEST_HAT[fest]
+
+
+def hat_deg(pose: int) -> int:
+    """The hat's tilt in a pose, in degrees clockwise about its bottom centre; 0 for a pose out of range."""
+    if pose < 0 or pose >= POSE_COUNT:
+        return 0
+    return POSE_HAT_DEG[pose]
+
+
+def hat_x(y: Yoshi, pose: int) -> float:
+    """Where the hat's picture sits in a pose: its bottom centre, tilted hat_deg() about that point."""
+    return y.x + float(POSE_HAT_X[pose])
+
+
+def hat_y(y: Yoshi, pose: int) -> float:
+    return y.y + float(POSE_HAT_Y[pose] + HAT_LIFT)
+
+
+def debug_outing(y: Yoshi, name: str) -> None:
+    """Debug: an activity by name ("play" picks at random among play_ball, play_kong, ...), or "spot" for a new
+    sleeping spot; it starts on the next step on screen."""
+    if name == 'spot':
+        y.pending = -2
+        return
+    found: int = 0
+    for i in range(ACTIVITIES):
+        if name == ACTIVITY_NAMES[i]:
+            y.pending = i
+            return
+        if ACTIVITY_NAMES[i].startswith(name + '_'):
+            found += 1
+    if found == 0:
+        return
+    pick: int = rnd(found)
+    for i in range(ACTIVITIES):
+        if ACTIVITY_NAMES[i].startswith(name + '_'):
+            if pick == 0:
+                y.pending = i
+                return
+            pick -= 1

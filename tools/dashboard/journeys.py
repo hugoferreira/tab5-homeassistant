@@ -1,8 +1,9 @@
 """The Journeys pane: one card per person, each row one way to work or home, laid out in time.
 
 Everything named here comes from house.yaml's `journeys` section (checked in house.py). The cards and their rows are
-laid out here; packages/journeys.h fills them: it picks each card's direction, sorts the rows, and draws each row's
-bar from the segments Home Assistant sends (generated/home-assistant/tab5-journeys.yaml, built by ha_package below).
+laid out here. What they show is tools/logic/journeys_logic.py (each card's direction, the rows in order, each row's
+bar from the segments Home Assistant sends: generated/home-assistant/tab5-journeys.yaml, built by ha_package below),
+which packages/journeys.h applies to them.
 """
 import json
 from math import ceil
@@ -12,7 +13,8 @@ from textwrap import indent
 from . import journey_feed
 from .entities import NODE
 from .house import HOUSE, HouseError
-from .tube import M8_PANE, m8_shows
+from .entities import m8_entity
+from .tube import m8_pane_trigger, m8_shows
 from .ui import CONTENT, GAP, MARGIN, PILL_Y, box, card, label, muted
 
 JOURNEYS = HOUSE.get('journeys')
@@ -25,8 +27,9 @@ NAME_W, TRACK_W, TOTAL_W, COLUMN_GAP = 236, 710, 132, 24   # a row's three colum
 TRACK_X = ROW_INSET + NAME_W + COLUMN_GAP                 # the bar, from the row's left
 TOTAL_X = TRACK_X + TRACK_W + COLUMN_GAP
 DIR_W = 104                         # each half of the To work / Home switch
-SEGS = 10                           # segments in one row's bar, made by journeys.h; it merges a longer trip's tail
+SEGS = 10                           # segments in one row's bar, made by journeys.h; journeys_logic folds a longer trip's tail
 SEG_GAP = 3                         # between segments
+WALK_LINE, WALK_DASH, WALK_GAP = 6, 6, 5  # a walk: a rounded line this thick, dashed this long on and off
 DIRECTIONS = (('W', 'To work'), ('H', 'Home'))
 
 # How often Home Assistant asks, in minutes, while the pane shows. TfL's Journey Planner can be asked every 2 minutes.
@@ -41,8 +44,9 @@ DRIVE_EVERY = max(5, ceil(120 * STRETCHES / WAZE_BUDGET)) if STRETCHES else 0
 # The drives' poll fires every DRIVE_TICK minutes (a divisor of 60) and goes ahead once DRIVE_EVERY - 1 have passed,
 # so that it keeps an even DRIVE_EVERY across the hour.
 DRIVE_TICK = max(d for d in (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30) if d <= max(1, DRIVE_EVERY // 3))
-# The Android panel's Journey Directions sensor, from its ESPHome device: the same form as the Tab5's.
-M8_DIRECTIONS = 'sensor.living_room_tab_m8_journey_directions'
+# The Android panel's Journey Directions sensor, from its ESPHome device (house.yaml tab_m8; None without one): the
+# same form as the Tab5's.
+M8_DIRECTIONS = m8_entity('journey_directions')
 # A swipe past Journeys on the M8 should not start a lookup.
 M8_SETTLE_S = 2
 REPORT_EVENT = 'tab5_journeys_report'
@@ -66,57 +70,79 @@ def check_fits():
                          'a transit card takes 90 px plus 76 a route, a drive 166')
 
 
-def row(c, r):
-    """Row `r` of card `c`: name, Fastest tag and note on the left, the bar (journeys.h fills it), total and arrival."""
+# ------------------------------------------------------------------ the widgets' ids
+# One source for the names: the layout below, journeys.h's binding (bind_lines) and the Tab M8 (export.py).
+ROW_PARTS = ('name', 'line', 'fastest', 'note', 'track', 'captions', 'caption', 'total', 'unit', 'arrive')
+
+
+def row_ids(c, r):
     p = f'jr_c{c}_r{r}'
+    return dict(row=p, **{part: f'{p}_{part}' for part in ROW_PARTS})
+
+
+def card_ids(c, person):
+    p = f'jr_c{c}'
+    return dict(card=p, subtitle=f'{p}_subtitle', dirs=[f'{p}_dir{k}' for k in range(2)],
+                dir_labels=[f'{p}_dir{k}_label' for k in range(2)], rows=[row_ids(c, r) for r in range(rows(person))])
+
+
+def ids():
+    """Every widget the hosts address: the header, and each card in journeys_logic's order."""
+    return dict(updated='journeys_updated', cards=[card_ids(c, person) for c, person in enumerate(PEOPLE)])
+
+
+def row(c, r):
+    """Row `r` of card `c`: name, Fastest tag and note on the left, the bar (journeys.h draws it), total and arrival."""
+    n = row_ids(c, r)
+    p = n['row']
     inner = CONTENT.w - 2 - 2 * INSET + 2 * ROW_INSET
     return box(INSET - ROW_INSET, PAD_TOP + HEAD_H + HEAD_GAP + ROW_H * r, inner, ROW_H, radius=18, id=p, bg_opa='TRANSP',
                children=[
-        label('', ROW_INSET, 11, 'f20m', id=f'{p}_name', width=NAME_W, long_mode='DOT'),
-        box(ROW_INSET, 42, NAME_W, 24, styles='s_plain', id=f'{p}_line', layout=dict(
+        label('', ROW_INSET, 11, 'f20m', id=n['name'], width=NAME_W, long_mode='DOT'),
+        box(ROW_INSET, 42, NAME_W, 24, styles='s_plain', id=n['line'], layout=dict(
             type='FLEX', flex_flow='ROW', flex_align_main='START', flex_align_cross='CENTER',
             flex_align_track='CENTER', pad_column=8), children=[
-            label('Fastest', 0, 0, 'f16m', 'white', id=f'{p}_fastest', styles='b_accent', bg_opa='COVER', radius=11,
+            label('Fastest', 0, 0, 'f16m', 'white', id=n['fastest'], styles='b_accent', bg_opa='COVER', radius=11,
                   pad_left=9, pad_right=9, pad_top=1, pad_bottom=1, hidden=True),
             # One line: a fixed height makes DOT cut the text rather than wrap it.
-            muted('', 0, 0, 'f16', id=f'{p}_note', flex_grow=1, height=21, long_mode='DOT'),
+            muted('', 0, 0, 'f16', id=n['note'], flex_grow=1, height=21, long_mode='DOT'),
         ]),
-        box(TRACK_X, 14, TRACK_W, 24, styles='s_plain', id=f'{p}_track'),
-        box(TRACK_X, 43, TRACK_W, 22, styles='s_plain', id=f'{p}_captions', children=[
-            muted('', 0, 0, 'f16', id=f'{p}_caption', width=TRACK_W, long_mode='DOT'),
+        box(TRACK_X, 14, TRACK_W, 24, styles='s_plain', id=n['track']),
+        box(TRACK_X, 43, TRACK_W, 22, styles='s_plain', id=n['captions'], children=[
+            muted('', 0, 0, 'f16', id=n['caption'], width=TRACK_W, long_mode='DOT'),
         ]),
         box(TOTAL_X, 2, TOTAL_W, 46, styles='s_plain', layout=dict(
             type='FLEX', flex_flow='ROW', flex_align_main='END', flex_align_cross='END', flex_align_track='END',
             pad_column=4), children=[
-            label('', 0, 0, 'f36', id=f'{p}_total'),
-            muted('', 0, 0, 'f18', id=f'{p}_unit', pad_bottom=6),
+            label('', 0, 0, 'f36', id=n['total']),
+            muted('', 0, 0, 'f18', id=n['unit'], pad_bottom=6),
         ]),
-        muted('', TOTAL_X, 48, 'f16', id=f'{p}_arrive', width=TOTAL_W, text_align='RIGHT'),
+        muted('', TOTAL_X, 48, 'f16', id=n['arrive'], width=TOTAL_W, text_align='RIGHT'),
     ])
 
 
 def person_card(c, person, y):
-    p = f'jr_c{c}'
+    n = card_ids(c, person)
     w = CONTENT.w
     switch_x = w - 2 - INSET - 2 * DIR_W - 2
-    halves = [{'button': dict(id=f'{p}_dir{k}', x=DIR_W * k, y=0, width=DIR_W, height=42, radius=0, border_width=0,
+    halves = [{'button': dict(id=n['dirs'][k], x=DIR_W * k, y=0, width=DIR_W, height=42, radius=0, border_width=0,
                               shadow_width=0, pad_all=0, bg_opa='COVER',
                               on_click=[{'lambda': f'tab5_journeys::set_direction({c}, {k});\n'
                                                    'id(publish_journey_directions).execute();'}],
-                              widgets=[label(text, 0, 0, 'f16m', id=f'{p}_dir{k}_label', align='CENTER')])}
+                              widgets=[label(text, 0, 0, 'f16m', id=n['dir_labels'][k], align='CENTER')])}
               for k, (_, text) in enumerate(DIRECTIONS)]
     head = box(INSET, PAD_TOP, switch_x - INSET - 16, HEAD_H, styles='s_plain', layout=dict(
         type='FLEX', flex_flow='ROW', flex_align_main='START', flex_align_cross='CENTER', flex_align_track='CENTER',
         pad_column=14), children=[
         box(0, 0, 40, 40, 'b_sage', 20, [label(person['name'][:1].upper(), 0, 0, 'f20m', 't_accent', align='CENTER')]),
         label(person['name'], 0, 0, 'f26m'),
-        muted('', 0, 2, 'f18', id=f'{p}_subtitle', flex_grow=1, long_mode='DOT'),
+        muted('', 0, 2, 'f18', id=n['subtitle'], flex_grow=1, long_mode='DOT'),
     ])
     return card((CONTENT.x, y, w, card_height(person)), [
         head,
         box(switch_x, PAD_TOP, 2 * DIR_W + 2, HEAD_H, 'b_tile', 14, halves, border_width=1, clip_corner=True),
         *[row(c, r) for r in range(rows(person))],
-    ], id=p)
+    ], id=n['card'])
 
 
 def body():
@@ -130,34 +156,28 @@ def body():
 
 def updated():
     """Right of the title, left of the connection pill: the time the rows count from, or how stale they are."""
-    return label('Waiting for journeys', -(MARGIN + 150 + GAP), PILL_Y, 'f20', 't_muted', id='journeys_updated',
+    return label('Waiting for journeys', -(MARGIN + 150 + GAP), PILL_Y, 'f20', 't_muted', id=ids()['updated'],
                  align='TOP_RIGHT', radius=22, pad_left=16, pad_right=16, pad_top=9, pad_bottom=9, bg_opa='TRANSP')
 
 
 # ------------------------------------------------------------------ firmware (dashboard-house.yaml)
-def _c(text):
-    return '"' + text.replace('\\', '\\\\').replace('"', '\\"') + '"'
-
-
 def bind_lines():
-    """bind_panes' lines for journeys.h: the lines' names and colours, the people and their cards' widgets."""
+    """bind_panes' lines for journeys.h: each card's widgets, in journeys_logic's order; journeys_logic has the rest."""
     j = 'tab5_journeys'
-    out = [f'{j}::s.w = {{id(journeys_updated)}};', f"{j}::s.home_after = {JOURNEYS['home_after_min']};"]
-    out += [f"{j}::s.lines.push_back({{{_c(line['key'])}, {_c(line['name'])}, 0x{line['colour']:06X}}});"
-            for line in JOURNEYS['all_lines']]
-    for c, person in enumerate(PEOPLE):
-        p = f'jr_c{c}'
-        out += ['{', f'  {j}::Person person{{}};',
-                f"  person.key = {_c(person['key'])}; person.drive = {str('drive' in person).lower()};",
-                f'  person.subtitle = id({p}_subtitle);',
-                *[f'  person.dir[{k}] = id({p}_dir{k}); person.dir_label[{k}] = id({p}_dir{k}_label);' for k in range(2)]]
-        for r in range(rows(person)):
-            q = f'{p}_r{r}'
-            out.append(f'  person.rows.push_back({{id({q}), id({q}_name), id({q}_fastest), id({q}_note), id({q}_track), '
-                       f'id({q}_captions), id({q}_caption), id({q}_total), id({q}_unit), id({q}_arrive)}});')
+    names = ids()
+    out = [f"{j}::s.w = {{id({names['updated']})}};"]
+    for n in names['cards']:
+        out += ['{', f'  {j}::Person person{{}};', f"  person.subtitle = id({n['subtitle']});",
+                *[f"  person.dir[{k}] = id({n['dirs'][k]}); person.dir_label[{k}] = id({n['dir_labels'][k]});"
+                  for k in range(2)]]
+        for q in n['rows']:
+            out.append(f"  person.rows.push_back({{id({q['row']}), " + ', '.join(
+                f'id({q[part]})' for part in ('name', 'fastest', 'note', 'track', 'captions', 'caption', 'total',
+                                              'unit', 'arrive')) + '});')
         out += [f'  {j}::s.people.push_back(person);', '}']
-    out += [f'{j}::make_segments(lv_obj_get_style_text_font(id(jr_c0_dir0_label), LV_PART_MAIN),',
-            '                   lv_obj_get_style_text_font(id(jr_c0_r0_caption), LV_PART_MAIN));',
+    first = names['cards'][0]
+    out += [f"{j}::make_segments(lv_obj_get_style_text_font(id({first['dir_labels'][0]}), LV_PART_MAIN),",
+            f"                   lv_obj_get_style_text_font(id({first['rows'][0]['caption']}), LV_PART_MAIN));",
             f'{j}::s.bound = true;']
     return out
 
@@ -201,8 +221,8 @@ def firmware():
       - lambda: |-
           const auto dirs = tab5_journeys::directions();
           if (dirs != id(journey_directions).state) id(journey_directions).publish_state(dirs);'''
-    interval = '''  # The clock in the header, arrival times and the noon switch to Home.
-  - interval: 10s
+    interval = '''  # The clock in the header, arrival times and the noon switch to Home (journeys_logic.TICK_MS).
+  - interval: ${journeys_tick}
     then:
       - lambda: |-
           auto now = id(panel_time).now();
@@ -252,7 +272,7 @@ def _automation(ident, alias, description, people, every, throttle, calls):
     bindings = dict(feed_plan=plan,
                     line_names={line['key']: line['name'] for line in JOURNEYS['all_lines']},
                     dest_suffix=journey_feed.DEST_SUFFIX, road_pattern=journey_feed.ROAD,
-                    fine_service=list(journey_feed.FINE_SERVICE))
+                    fine_service=list(journey_feed.FINE_SERVICE), words=journey_feed.WORDS)
     variables = '\n'.join(f'          {key}: {json.dumps(value, ensure_ascii=False)}' for key, value in bindings.items())
     # Each person and their drive's stretch names, from their secret.
     people_names = ', '.join(f"{{'key': '{p['key']}', 'drive': "
@@ -270,12 +290,19 @@ def _automation(ident, alias, description, people, every, throttle, calls):
     def payload(*, addresses):
         return '\n'.join([f'          who: {json.dumps(keys)}',
                           *[f'          {name}: "{{{{ {value} }}}}"' for name, value in fields.items()
-                            if addresses or name not in ('places', 'addresses')]])
+                            if addresses or name != 'addresses']])
     when = JOURNEYS.get('when')
     condition = f'''
       - condition: template
         value_template: "{{{{ states('{when}') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}}}"''' if when else ''
     noon = JOURNEYS['home_after_min']
+    m8_triggers = m8_pane_trigger('journeys', f'''
+        for: {{seconds: {M8_SETTLE_S}}}
+        id: viewer
+      - trigger: state
+        entity_id: {M8_DIRECTIONS}
+        id: viewer''')
+    m8_choice = f"states('{M8_DIRECTIONS}')" if M8_DIRECTIONS else "''"
     return f'''  - id: {ident}
     alias: {alias}
     description: {description}
@@ -290,15 +317,7 @@ def _automation(ident, alias, description, people, every, throttle, calls):
         id: shown
       - trigger: state
         entity_id: {asked}
-        id: turned
-      - trigger: state
-        entity_id: {M8_PANE}
-        to: journeys
-        for: {{seconds: {M8_SETTLE_S}}}
-        id: viewer
-      - trigger: state
-        entity_id: {M8_DIRECTIONS}
-        id: viewer
+        id: turned{m8_triggers}
       - trigger: time_pattern
         minutes: "/{every}"
         id: poll
@@ -320,7 +339,7 @@ def _automation(ident, alias, description, people, every, throttle, calls):
 {places}
           # The panel says which way each card faces; before it has, the time of day does.
           dirs: >-
-            {{%- set choice = states('{asked}') if {tab5_view} else states('{M8_DIRECTIONS}') -%}}
+            {{%- set choice = states('{asked}') if {tab5_view} else {m8_choice} -%}}
             {{%- set asked = choice.split(' ') -%}}
             {{%- set auto = 'W' if now().hour * 60 + now().minute < {noon} else 'H' -%}}
             {{%- set keys = {json.dumps(all_keys)} -%}}

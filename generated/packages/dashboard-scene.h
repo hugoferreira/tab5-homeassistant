@@ -11,6 +11,7 @@ namespace tab5_scene {
 struct Disc { int16_t cx, cy, r; };
 inline constexpr Disc SUN_CLEAR{556, 82, 46}, SUN_PART{578, 70, 40};
 inline constexpr int TEXT_RIGHT = 556;  // the weather text stops short of the rain beside it
+inline constexpr int WEATHER_GAP = 36;  // and starts this far right of the temperature
 // Hero units above; a view's Layout turns them into its pixels.
 
 // ---- Christmas lights (sky.xmas): the container's children are the wires, then the bulbs
@@ -20,10 +21,7 @@ inline constexpr int XMAS_WIRES = 8, XMAS_BULBS = 30;
 enum Fest : uint8_t { NONE, NYE, NEWYEAR, SAOJOAO, EASTER, HALLOWEEN, BONFIRE, VALENTINE, BIRTHDAY, ANNIVERSARY };
 inline constexpr const char *FEST_NAMES[] = {"none", "nye", "newyear", "saojoao", "easter", "halloween", "bonfire", "valentine", "birthday", "anniversary"};
 inline constexpr int FEST_COUNT = 10;
-enum Hat : uint8_t { HAT_NONE, HAT_PARTY, HAT_WITCH };
-inline constexpr Hat HAT_OF[] = {HAT_NONE, HAT_PARTY, HAT_PARTY, HAT_NONE, HAT_NONE, HAT_WITCH, HAT_NONE, HAT_NONE, HAT_PARTY, HAT_NONE};
 inline constexpr uint32_t WALL_DAY = 0xFFFEFA, WALL_NIGHT = 0xCFC9B4;
-inline constexpr int HAT_W = 22, HAT_H = 28;
 inline constexpr int BURSTS = 6, SPARKS = 12, BURST_R = 40;
 inline constexpr int SPARK = 4, SPARK_FALL = 10;
 inline constexpr int16_t BURST_ZONES[2][2][4] = {{{440, 36, 620, 220}, {60, 250, 620, 320}}, {{440, 36, 904, 220}, {60, 250, 904, 320}}};  // [view]
@@ -34,54 +32,53 @@ inline constexpr int RUN_FROM = 110, RUN_TO = 500;  // Yoshi's run on the annive
 inline constexpr float RUN_STEP = 20.0f;
 inline constexpr int ANNIVERSARY_TICKS = 2;  // ticks of 80 ms a step of petals and run
 
-// ---- Yoshi (golden.py)
+// ---- Yoshi (golden.py); where his hat and visitors go is yoshi_logic's
 // stepped: scene.h sets the frame itself, a step at a time (on the move, or watching the butterflies). twin: the
 // pose facing right (BACK), or -1.
-struct Pose { const char *name; uint8_t frames; uint16_t ms; uint8_t order[13]; int16_t hat_x, hat_y, hat_deg; bool stepped; int16_t twin; };
+struct Pose { const char *name; uint8_t frames; uint16_t ms; uint8_t order[13]; bool stepped; int16_t twin; };
 inline constexpr Pose POSES[] = {
-    {"awake", 2, 500, {0, 1}, 46, 7, 12, false, -1},
-    {"asleep", 4, 700, {0, 1, 2, 1}, 35, 56, -8, false, 27},
-    {"alert", 2, 450, {0, 1}, 43, 6, -8, false, -1},
-    {"lying", 4, 500, {0, 1, 2, 2}, 38, 27, 10, false, -1},
-    {"happy", 4, 400, {0, 1, 0, 2}, 37, 10, 10, false, -1},
-    {"sniffing", 2, 500, {0, 1}, 30, 52, -30, false, -1},
-    {"stretch", 4, 500, {0, 1, 2, 1}, 32, 50, -14, false, -1},
-    {"bellyup", 4, 600, {0, 1, 0, 2}, -1, 0, 0, false, 28},
-    {"sprawl", 4, 500, {0, 1, 0, 2}, 24, 62, -50, false, 29},
-    {"circling", 13, 450, {0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6}, -1, 0, 0, false, 30},
-    {"running", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true, 31},
-    {"running_ball", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true, 32},
-    {"running_kong", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true, 33},
-    {"running_tongue", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true, 34},
-    {"walking", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true, 35},
-    {"sniff_pine", 2, 500, {0, 1}, 98, 52, 30, false, -1},
-    {"peeing", 7, 450, {0, 1, 2, 1, 2, 1, 2}, 37, 12, 10, false, -1},
-    {"sniff_pond", 2, 500, {0, 1}, 98, 52, 30, false, -1},
-    {"watching", 4, 700, {1, 0, 1, 2}, 48, 6, 0, true, -1},
-    {"rolling", 4, 300, {0, 1, 2, 3}, -1, 0, 0, false, -1},
-    {"scratching", 2, 130, {0, 1}, 50, 7, 26, false, -1},
-    {"shaking", 4, 110, {0, 1, 2, 1}, -1, 0, 0, false, -1},
-    {"stretch_leg", 4, 500, {0, 1, 1, 1}, 32, 13, -6, false, -1},
-    {"chasing_tail", 4, 150, {0, 1, 2, 3}, -1, 0, 0, false, -1},
-    {"barking", 2, 300, {0, 1}, -1, 0, 0, false, -1},
-    {"pounce", 1, 160, {0}, -1, 0, 0, true, -1},
-    {"pinning", 1, 500, {0}, 37, 47, -14, false, -1},
-    {"asleep_back", 4, 700, {0, 1, 2, 1}, 93, 56, 8, false, -1},
-    {"bellyup_back", 4, 600, {0, 1, 0, 2}, -1, 0, 0, false, -1},
-    {"sprawl_back", 4, 500, {0, 1, 0, 2}, 104, 62, 50, false, -1},
-    {"circling_back", 13, 450, {0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6}, -1, 0, 0, false, -1},
-    {"running_back", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true, -1},
-    {"running_ball_back", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true, -1},
-    {"running_kong_back", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true, -1},
-    {"running_tongue_back", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true, -1},
-    {"walking_back", 4, 160, {0, 1, 2, 3}, -1, 0, 0, true, -1}
+    {"awake", 2, 500, {0, 1}, false, -1},
+    {"asleep", 4, 700, {0, 1, 2, 1}, false, 27},
+    {"alert", 2, 450, {0, 1}, false, -1},
+    {"lying", 4, 500, {0, 1, 2, 2}, false, -1},
+    {"happy", 4, 400, {0, 1, 0, 2}, false, -1},
+    {"sniffing", 2, 500, {0, 1}, false, -1},
+    {"stretch", 4, 500, {0, 1, 2, 1}, false, -1},
+    {"bellyup", 4, 600, {0, 1, 0, 2}, false, 28},
+    {"sprawl", 4, 500, {0, 1, 0, 2}, false, 29},
+    {"circling", 13, 450, {0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6}, false, 30},
+    {"running", 4, 160, {0, 1, 2, 3}, true, 31},
+    {"running_ball", 4, 160, {0, 1, 2, 3}, true, 32},
+    {"running_kong", 4, 160, {0, 1, 2, 3}, true, 33},
+    {"running_tongue", 4, 160, {0, 1, 2, 3}, true, 34},
+    {"walking", 4, 160, {0, 1, 2, 3}, true, 35},
+    {"sniff_pine", 2, 500, {0, 1}, false, -1},
+    {"peeing", 7, 450, {0, 1, 2, 1, 2, 1, 2}, false, -1},
+    {"sniff_pond", 2, 500, {0, 1}, false, -1},
+    {"watching", 4, 700, {1, 0, 1, 2}, true, -1},
+    {"rolling", 4, 300, {0, 1, 2, 3}, false, -1},
+    {"scratching", 2, 130, {0, 1}, false, -1},
+    {"shaking", 4, 110, {0, 1, 2, 1}, false, -1},
+    {"stretch_leg", 4, 500, {0, 1, 1, 1}, false, -1},
+    {"chasing_tail", 4, 150, {0, 1, 2, 3}, false, -1},
+    {"barking", 2, 300, {0, 1}, false, -1},
+    {"pounce", 1, 160, {0}, true, -1},
+    {"pinning", 1, 500, {0}, false, -1},
+    {"asleep_back", 4, 700, {0, 1, 2, 1}, false, -1},
+    {"bellyup_back", 4, 600, {0, 1, 0, 2}, false, -1},
+    {"sprawl_back", 4, 500, {0, 1, 0, 2}, false, -1},
+    {"circling_back", 13, 450, {0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6}, false, -1},
+    {"running_back", 4, 160, {0, 1, 2, 3}, true, -1},
+    {"running_ball_back", 4, 160, {0, 1, 2, 3}, true, -1},
+    {"running_kong_back", 4, 160, {0, 1, 2, 3}, true, -1},
+    {"running_tongue_back", 4, 160, {0, 1, 2, 3}, true, -1},
+    {"walking_back", 4, 160, {0, 1, 2, 3}, true, -1}
 };
 inline constexpr int POSE_COUNT = 36, MAX_FRAMES = 13;
 inline constexpr uint8_t NIGHT_DARKEN = 38;
 inline constexpr int YOSHI_X = 232, YOSHI_Y = 415;  // by the door, hero units
 inline constexpr float WALK_STEP = 5.6f, ZOOM = 1.5f;  // ZOOM: times RUN_STEP
-inline constexpr int BUTTERFLIES = 3, BUTTERFLY_W = 18, BUTTERFLY_H = 14;
-inline constexpr int SQUIRREL_W = 29, BIRD_W = 31;  // hero units
+inline constexpr int BUTTERFLIES = 3;
 // ---- Yoshi's behaviour: yoshi_logic.h runs the machine (tools/logic/yoshi_logic.py, from yoshi.yaml); these are its names
 inline constexpr const char *ACTIVITY_NAMES[] = {"play_ball", "play_kong", "play_tongue", "pine", "pond", "watch", "chase", "zoomies", "roll", "scratch", "stretch", "tail", "squirrel", "bird", "pounce_ball", "pounce_kong", "shake"};
 inline constexpr int ACTIVITY_COUNT = 17;
@@ -118,24 +115,17 @@ struct Widgets {  // a list a stage has fewer of ends in nullptr
   lv_obj_t * puddles[6]{};
   lv_obj_t * land{nullptr};
   lv_obj_t * xmas{nullptr};
+  lv_obj_t * layers[12]{};
   lv_obj_t * fireworks{nullptr};
   lv_obj_t * lanterns{nullptr};
   lv_obj_t * bats{nullptr};
-  lv_obj_t * saojoao{nullptr};
-  lv_obj_t * easter{nullptr};
-  lv_obj_t * halloween{nullptr};
-  lv_obj_t * bonfire{nullptr};
-  lv_obj_t * valentine{nullptr};
-  lv_obj_t * newyear{nullptr};
+  lv_obj_t * petals{nullptr};
   lv_obj_t * pumpkin{nullptr};
   lv_obj_t * pumpkin_glow{nullptr};
   lv_obj_t * bonfire_glow{nullptr};
   lv_obj_t * window_bars[4]{};
   lv_obj_t * year{nullptr};
-  lv_obj_t * confetti{nullptr};
-  lv_obj_t * birthday{nullptr};
   lv_obj_t * name{nullptr};
-  lv_obj_t * petals{nullptr};
   lv_obj_t * yoshi{nullptr};
   lv_obj_t * hat{nullptr};
   lv_obj_t * butterflies{nullptr};
@@ -153,8 +143,7 @@ struct Pictures {
   const lv_image_dsc_t * moon[8]{};
   const lv_image_dsc_t * pumpkin{nullptr};
   const lv_image_dsc_t * pumpkin_lit{nullptr};
-  const lv_image_dsc_t * hat_party{nullptr};
-  const lv_image_dsc_t * hat_witch{nullptr};
+  const lv_image_dsc_t * hats[2]{};
   const lv_image_dsc_t * squirrel[4]{};
   const lv_image_dsc_t * bird[4]{};
   const lv_image_dsc_t * toys[2]{};

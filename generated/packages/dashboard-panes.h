@@ -5,11 +5,10 @@ namespace tab5_layout {
 
 inline constexpr int TUBE_ROWS = 4;  // trains on a Tube card (tube.py)
 inline constexpr int TUBE_STATION_GAP = 8, TUBE_STATION_MIN_X = 110, TUBE_STATION_TEXT = 40;
+inline constexpr int TUBE_STATION_NAME_GAP = 10;
 inline constexpr int TUBE_MINS_X = -48, TUBE_UNIT_X = -10;
-inline constexpr int JOURNEY_SEGS = 10, JOURNEY_SEG_GAP = 3;  // a Journeys row's bar (journeys.py)
+inline constexpr int JOURNEY_SEGS = 10;  // a Journeys row's bar (journeys.py)
 inline constexpr int JOURNEY_TRACK = 710;
-// How often Home Assistant sends each kind of Journeys row while the pane shows, in minutes (journeys.py).
-inline constexpr int JOURNEY_TRANSIT_EVERY = 2, JOURNEY_DRIVE_EVERY = 18;
 inline constexpr int FORECAST_HOURS = 12, FORECAST_DAYS = 6;  // the Forecast pane's columns and rows (panes.py)
 inline constexpr int FORECAST_TRACK = 302;  // the week's range bars: the track's width in pixels
 inline constexpr int FORECAST_PAGE = 1;  // the idle rotation's other pane; -1: none
@@ -17,8 +16,5 @@ inline constexpr int FORECAST_PAGE = 1;  // the idle rotation's other pane; -1: 
 inline constexpr float LIGHT_LEVELS[] = {25.0f, 50.0f, 75.0f, 100.0f};  // %
 inline constexpr float LIGHT_TONES[] = {2300.0f, 3100.0f, 4000.0f};  // kelvin
 inline constexpr float FAN_SPEEDS[] = {33.0f, 67.0f, 100.0f};  // %
-// The Status dialog's choices, as their selects offer them (panes.py).
-inline constexpr const char *SCREENSAVER[] = {"Off", "5 min", "10 min", "30 min"};
-inline constexpr const char *THEMES[] = {"Auto", "Light", "Dark"};
 
 }  // namespace tab5_layout

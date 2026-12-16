@@ -22,7 +22,14 @@ jobs:
       # Fails if a committed generated file differs from what tools/dashboard writes, or is no longer written.
       - run: python tools/lay_out_panes.py --check
       - run: python -m pyflakes tools images components tests
+      # test_transpile.py compiles the logic's C++ and Java; with TAB5_REQUIRE_BACKENDS a missing compiler fails it.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
       - run: python -m pytest -q tests
+        env:
+          TAB5_REQUIRE_BACKENDS: "1"
 
   config:
     name: ESPHome config (${{ matrix.panel }})

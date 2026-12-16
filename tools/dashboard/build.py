@@ -7,7 +7,8 @@ import yaml
 from . import (behaviour, calibration, calibration_charts, entities, festive, firmware, golden, journeys,
                scene, sky, tube,
                vector)
-from logic import festive_logic, sky_logic, transpile, yoshi_logic
+import logic
+from logic import panel_logic as L, transpile
 from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, shows
 from .panes import DAYS, HOURS, PANES, SCREENSAVER, THEMES, TRACK, WX_ICONS, dialogs
@@ -70,7 +71,57 @@ def dump(widgets):
     return yaml.safe_dump(widgets, sort_keys=False, allow_unicode=True, width=120)
 
 
+# A settings switch whose change does more than refresh the Status dialog: the hand-written script it runs, with the
+# new state as `state` (dashboard-state.yaml).
+SWITCH_HOOKS = {'sleep_mode': 'sleep_mode_changed'}
+
+
+def settings_switches():
+    """panel_logic's settings switches, kept across restarts; the Tab M8 declares the same (PanelDevice)."""
+    def switch(i):
+        hook = SWITCH_HOOKS.get(L.SWITCH_IDS[i])
+        return f'''  - platform: template
+    id: {L.SWITCH_IDS[i]}
+    name: {L.SWITCH_NAMES[i]}
+    icon: {L.SWITCH_ICONS[i]}
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_{'ON' if L.SWITCH_DEFAULTS[i] else 'OFF'}
+    on_state:
+      - script.execute: sync_status_controls''' + (f'''
+      - script.execute: {{id: {hook}, state: !lambda return x;}}''' if hook else '')
+    return '\n'.join(switch(i) for i in range(L.SWITCHES))
+
+
+def timings():
+    """The logic's durations as substitutions (milliseconds): the hand-written YAML reads them by name."""
+    from logic import festive_logic, journeys_logic, power_logic, tube_logic, yoshi_logic
+    durations = {'in_use_timeout': L.IN_USE_MS,               # backlight.yaml: the touch boost
+                 'plug_hint_delay': power_logic.HINT_MS,      # dashboard-state.yaml: a locked plug's hint
+                 'festive_tick': festive_logic.TICK_MS,       # scene.yaml: the festive motion
+                 'festive_twinkle': festive_logic.TWINKLE_MS,  # scene.yaml: the Christmas lights
+                 'yoshi_sense': yoshi_logic.SENSE_MS,         # scene.yaml: Yoshi's senses
+                 'tube_tick': tube_logic.TICK_MS,             # dashboard-house.yaml: the Tube between snapshots
+                 'journeys_tick': journeys_logic.TICK_MS}     # dashboard-house.yaml: Journeys' clock
+    return '\n'.join(f'  {name}: {ms}ms' for name, ms in durations.items())
+
+
 def dashboard_ui():
+    numbers = '\n'.join(f'''  - platform: template
+    id: backlight_{key}
+    name: {name}
+    icon: {icon}
+    unit_of_measurement: "%"
+    min_value: {L.BRIGHTNESS_MIN}
+    max_value: {L.BRIGHTNESS_MAX}
+    step: {L.BRIGHTNESS_STEP}
+    initial_value: {default}
+    optimistic: true
+    restore_value: true
+    on_value:
+      - script.execute: sync_status_controls
+      - script.execute: {{id: show_backlight_level, level: !lambda return x;}}'''
+                        for key, name, icon, default in zip(L.BRIGHTNESS_KEYS, L.BRIGHTNESS_NAMES, L.BRIGHTNESS_ICONS,
+                                                            L.BRIGHTNESS_DEFAULTS))
     fonts = '\n'.join(f'  - {{id: {i}, file: {OUTFIT % w}, size: {s}, bpp: 4'
                       + ('' if x.startswith(', glyphs') else ', glyphs: ' + ('&glyphs ["' + GLYPHS + '"]' if n == 0 else '*glyphs'))
                       + f'{x}}}' for n, (i, s, w, x) in enumerate(FONTS))
@@ -85,6 +136,9 @@ def dashboard_ui():
     return f'''# {NOTICE}
 substitutions:
   images: images
+  # The logic's timings, for the hand-written packages and dashboard-house.yaml: ${{name}} in an interval, a delay or
+  # a timeout.
+{timings()}
 
 font:
 {fonts}
@@ -112,7 +166,7 @@ select:
     name: Theme
     icon: mdi:theme-light-dark
     options: [{', '.join(t for t, _ in THEMES)}]
-    initial_option: {THEMES[0][0]}
+    initial_option: {L.THEME_NAMES[L.THEME_AUTO]}
     optimistic: true
     restore_value: true
     on_value:
@@ -124,12 +178,19 @@ select:
     name: Screensaver
     icon: mdi:image-filter-hdr
     options: [{', '.join(f'"{o}"' for o in SCREENSAVER)}]
-    initial_option: "{SCREENSAVER[2]}"
+    initial_option: "{L.SCREENSAVER_NAMES[L.SCREENSAVER_DEFAULT]}"
     optimistic: true
     restore_value: true
     on_value:
       - script.execute: sync_status_controls
 
+# Screen brightness, one setting per panel_logic level (the Status dialog's sliders); kept across restarts.
+number:
+{numbers}
+
+# The settings' switches (panel_logic.SWITCH_*), kept across restarts.
+switch:
+{settings_switches()}
 script:
   # Rewrites every themed style, then repaints the colours set from C++ (chips, markers, power rows).
   - id: apply_theme
@@ -178,7 +239,6 @@ inline uint32_t c(Shade shade) {{ return dark_mode ? DARK[shade] : LIGHT[shade];
 def panes_header():
     """Counts, steps and options that both the generated widgets and the hand-written C++ depend on."""
     floats = lambda values: ', '.join(f'{v}.0f' for v in values)
-    strings = lambda values: ', '.join(f'"{v}"' for v in values)
     return f'''// {NOTICE}
 #pragma once
 
@@ -186,11 +246,10 @@ namespace tab5_layout {{
 
 inline constexpr int TUBE_ROWS = {tube.ROWS};  // trains on a Tube card (tube.py)
 inline constexpr int TUBE_STATION_GAP = {tube.STATION_GAP}, TUBE_STATION_MIN_X = {tube.STATION_MIN_X}, TUBE_STATION_TEXT = {tube.STATION_TEXT};
+inline constexpr int TUBE_STATION_NAME_GAP = {tube.STATION_NAME_GAP};
 inline constexpr int TUBE_MINS_X = {tube.MINS_X}, TUBE_UNIT_X = {tube.UNIT_X};
-inline constexpr int JOURNEY_SEGS = {journeys.SEGS}, JOURNEY_SEG_GAP = {journeys.SEG_GAP};  // a Journeys row's bar (journeys.py)
+inline constexpr int JOURNEY_SEGS = {journeys.SEGS};  // a Journeys row's bar (journeys.py)
 inline constexpr int JOURNEY_TRACK = {journeys.TRACK_W};
-// How often Home Assistant sends each kind of Journeys row while the pane shows, in minutes (journeys.py).
-inline constexpr int JOURNEY_TRANSIT_EVERY = {journeys.TRANSIT_EVERY}, JOURNEY_DRIVE_EVERY = {journeys.DRIVE_EVERY};
 inline constexpr int FORECAST_HOURS = {HOURS}, FORECAST_DAYS = {DAYS};  // the Forecast pane's columns and rows (panes.py)
 inline constexpr int FORECAST_TRACK = {TRACK};  // the week's range bars: the track's width in pixels
 inline constexpr int FORECAST_PAGE = {STEMS.index('forecast') if 'forecast' in STEMS else -1};  // the idle rotation's other pane; -1: none
@@ -198,9 +257,6 @@ inline constexpr int FORECAST_PAGE = {STEMS.index('forecast') if 'forecast' in S
 inline constexpr float LIGHT_LEVELS[] = {{{floats(LEVELS)}}};  // %
 inline constexpr float LIGHT_TONES[] = {{{floats(TONES.values())}}};  // kelvin
 inline constexpr float FAN_SPEEDS[] = {{{floats(FAN_SPEEDS.values())}}};  // %
-// The Status dialog's choices, as their selects offer them (panes.py).
-inline constexpr const char *SCREENSAVER[] = {{{strings(SCREENSAVER)}}};
-inline constexpr const char *THEMES[] = {{{strings(t for t, _ in THEMES)}}};
 
 }}  // namespace tab5_layout
 '''
@@ -224,7 +280,7 @@ def files():
              + (f'\n  on_unload:{shown(stem, False)}' if stem in POLLED else '') + f'\n  widgets: !include {stem}.yaml'
              for stem, title, _ in PANES]
     # Everything this writes lives under generated/ (ADR 4 in the Tab M8 repository): committed, never edited.
-    logic = lambda module: transpile.cpp(module, NOTICE + f' Source: tools/logic/{module.__name__.rsplit(".", 1)[1]}.py.')
+    transpiled = lambda module: transpile.cpp(module, NOTICE + f' Source: tools/logic/{logic.short_name(module)}.py.')
     return {**{f'generated/packages/panes/{stem}.yaml': dump(build(i + 1)) for i, (stem, _, build) in enumerate(PANES)},
             'generated/packages/panes/dialogs.yaml': dump(dialogs()),
             'generated/packages/panes/definitions.yaml': page_list(pages),
@@ -233,9 +289,8 @@ def files():
             'generated/packages/dashboard-panes.h': panes_header(),
             'generated/packages/dashboard-scene.h': scene.header(),
             # Behaviour written once in the subset (tools/logic) and transpiled; the Android panel gets the same as Java.
-            'generated/logic/festive_logic.h': logic(festive_logic),
-            'generated/logic/yoshi_logic.h': logic(yoshi_logic),
-            'generated/logic/sky_logic.h': logic(sky_logic),
+            **{f'generated/logic/{logic.short_name(module)}.h': transpiled(module) for module in logic.modules()},
+            f'generated/logic/{transpile.RUNTIME_CPP}.h': transpile.runtime_cpp(NOTICE + ' Source: tools/logic/transpile.py.'),
             behaviour.DOC: behaviour.doc(),
             'generated/packages/calibration-patches.h': calibration.header(NOTICE),
             **calibration_charts.files(NOTICE),

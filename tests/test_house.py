@@ -24,11 +24,15 @@ def test_both_homes_load(example):
     (lambda h: h['panes'].reverse(), 'panes'),
     (lambda h: h.__setitem__('weather', 'sensor.outside'), 'weather'),
     (lambda h: h['home'].__setitem__('room', 'attic'), 'home.room'),
+    (lambda h: h['home'].__setitem__('wake', ['attic']), 'home.wake'),
     (lambda h: [p.__setitem__('locked', True) for p in h['power']['plugs']], 'power.plugs'),
     (lambda h: h['panes'].append({'kind': 'tube', 'title': 'Tube'}), 'panes'),
     (lambda h: h['panes'].append({'kind': 'power', 'title': 'Again'}), 'panes'),
     (lambda h: h.__setitem__('timezone', 'London time'), 'timezone'),
     (lambda h: h['panes'].append({'kind': 'journeys', 'title': 'Journeys'}), 'panes'),
+    (lambda h: h['tab_m8'].__setitem__('node', 'Tab M8'), r'tab_m8\.node'),
+    (lambda h: h['tab_m8'].__setitem__('entity_prefix', 'living-room'), r'tab_m8\.entity_prefix'),
+    (lambda h: h['tab_m8'].pop('name'), 'tab_m8'),
 ])
 def test_broken_homes_name_the_problem(example, break_it, where):
     break_it(example)

@@ -61,7 +61,7 @@
     {%- endfor -%}
     {%- if d.ok -%}
       {%- set out.options = out.options + [dict(person=person.key, dir=direction,
-            name='via ' ~ listed(d.roads) if d.roads else 'by road', note='', alert=0, caption='', segs=d.segs | count)] -%}
+            name=words.via ~ listed(d.roads) if d.roads else words.by_road, note='', alert=0, caption='', segs=d.segs | count)] -%}
       {%- set out.segments = out.segments + d.segs -%}
     {%- endif -%}
   {%- endif -%}
@@ -149,20 +149,20 @@
             {%- if stop and stop not in c.changes -%}{%- set c.changes = c.changes + [stop] -%}{%- endif -%}
           {%- endfor -%}
           {%- if direction == 'H' and t.first_walk -%}
-            {%- set c.parts = c.parts + [t.first_walk ~ ' min walk to ' ~ place(trip.legs[rides.list[0]].get('departurePoint'))] -%}
+            {%- set c.parts = c.parts + [t.first_walk ~ words.walk_to ~ place(trip.legs[rides.list[0]].get('departurePoint'))] -%}
           {%- endif -%}
           {%- if c.changes -%}
-            {%- set c.parts = c.parts + ['change at ' ~ listed(c.changes)] -%}
+            {%- set c.parts = c.parts + [words.change_at ~ listed(c.changes)] -%}
           {%- endif -%}
           {%- if direction == 'W' and t.last_walk -%}
-            {%- set c.parts = c.parts + [t.last_walk ~ ' min walk from ' ~ place(trip.legs[rides.list[-1]].get('arrivalPoint'))] -%}
+            {%- set c.parts = c.parts + [t.last_walk ~ words.walk_from ~ place(trip.legs[rides.list[-1]].get('arrivalPoint'))] -%}
           {%- endif -%}
           {%- if rides.list -%}
             {%- set first = trip.legs[rides.list[0]] -%}
             {%- set when = first.get('departureTime') -%}
             {%- set stop = place(first.get('departurePoint')) -%}
             {%- set c.leaves = (((when[11:16] ~ ' ') if when is string and when | length >= 16 else '')
-                                ~ ('from ' ~ stop if stop else '')) | trim -%}
+                                ~ (words.leaves_from ~ stop if stop else '')) | trim -%}
           {%- endif -%}
           {%- set caption = c.parts | join(' · ') -%}
           {%- set out.options = out.options + [dict(person=person.key, dir=direction,

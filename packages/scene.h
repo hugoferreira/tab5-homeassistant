@@ -8,6 +8,7 @@
 // catches up. Numbers in dashboard-scene.h are in hero units; a view's Layout (g) turns them into its pixels.
 #pragma once
 
+#include <cassert>
 #include <cctype>
 #include <algorithm>
 #include <cmath>
@@ -26,9 +27,14 @@
 #include "yoshi_logic.h"
 #include "sky_logic.h"
 
-// The generated logic draws its random numbers here.
-inline int festive_logic::rnd(int n) { return static_cast<int>(esphome::random_uint32() % static_cast<uint32_t>(n)); }
-inline int yoshi_logic::rnd(int n) { return static_cast<int>(esphome::random_uint32() % static_cast<uint32_t>(n)); }
+// The generated logic draws its random numbers here: 0 to n - 1. n is at least 1 (subset.rnd), as Java's nextInt and
+// Python's randrange require.
+inline int random_below(int n) {
+  assert(n >= 1);
+  return static_cast<int>(esphome::random_uint32() % static_cast<uint32_t>(n));
+}
+inline int festive_logic::rnd(int n) { return random_below(n); }
+inline int yoshi_logic::rnd(int n) { return random_below(n); }
 
 namespace tab5_scene {
 
@@ -63,8 +69,7 @@ struct State {
   int moon{-1};  // tonight's phase, 0 new … 4 full … 7
   int sky{K::SKY_NONE};
   int fest{NONE};
-  int celebration{-1};  // today's in celebrations when fest is BIRTHDAY or ANNIVERSARY; -1 for none (debug)
-  int fest_override{-1}, celebration_override{-1}, xmas_override{-1}, daylight_override{-1};  // debug: -1 follows the calendar or the sun
+  int xmas_override{-1}, daylight_override{-1};  // debug: -1 follows the calendar or the sun
   int bed_override{-1};  // debug: 0 up, 1 in bed, -1 follows the bed hours
   const Pose *pose{nullptr};  // the pose Yoshi's view plays
   bool animating{false};  // the scene is on screen and the panel awake, so things move (animate)
@@ -106,7 +111,6 @@ inline int moon_phase(int64_t timestamp) { return K::moon_phase(static_cast<int>
 // The machine is yoshi_logic (yoshi.yaml, generated/docs/yoshi-behaviour.md): this part tells it the time, the senses and the
 // view, and shows where he is, his pose and his visitors. Poses face left; one played facing right is its mirrored
 // twin, which the logic picks.
-inline int rnd(int n) { return static_cast<int>(esphome::random_uint32() % n); }
 
 // Whether the view on show is on the screen: Home's page for the hero, the screensaver for full screen.
 inline bool on_screen() {
@@ -117,21 +121,22 @@ inline bool on_screen() {
 
 inline void place_hat() {
   const Widgets &w = view().w;
-  const Pictures &pic = view().pic;
   const Layout &g = view().g;
   lv_obj_t *hat = w.hat;
-  const Hat which = s.fest < FEST_COUNT ? HAT_OF[s.fest] : HAT_NONE;
-  if (which == HAT_NONE || s.pose == nullptr || s.pose->hat_x < 0) {
+  const int pose = s.pose == nullptr ? -1 : static_cast<int>(s.pose - POSES);  // as shown: a debug pose too
+  const int which = yoshi_logic::hat(s.fest, pose);
+  if (which < 0) {
     show(hat, false);
     return;
   }
-  const lv_image_dsc_t *src = which == HAT_PARTY ? pic.hat_party : pic.hat_witch;
-  const int hat_w = src->header.w, hat_h = src->header.h;  // HAT_W x HAT_H at the view's scale
+  const lv_image_dsc_t *src = view().pic.hats[which];
+  const int hat_w = src->header.w, hat_h = src->header.h;
   tab5_dashboard::image_src(hat, src);
-  lv_obj_set_pos(hat, lv_obj_get_x(w.yoshi) + g.px(s.pose->hat_x) - hat_w / 2,
-                 lv_obj_get_y(w.yoshi) + g.px(s.pose->hat_y) - hat_h + g.px(3));
+  // yoshi_logic: the hat's bottom centre, on the scene.
+  lv_obj_set_pos(hat, lv_obj_get_x(w.sky) + g.px(yoshi_logic::hat_x(yoshi, pose)) - hat_w / 2,
+                 lv_obj_get_y(w.sky) + g.px(yoshi_logic::hat_y(yoshi, pose)) - hat_h);
   lv_image_set_pivot(hat, hat_w / 2, hat_h);
-  lv_image_set_rotation(hat, s.pose->hat_deg * 10);
+  lv_image_set_rotation(hat, yoshi_logic::hat_deg(pose) * 10);
   darken_at_night(hat);
   show(hat, true);
 }
@@ -205,10 +210,11 @@ inline void tell_time() {
   const uint32_t now = esphome::millis();
   const uint32_t ms = now - s.clock;
   s.clock = now;
-  yoshi_logic::elapse(yoshi, static_cast<int>(std::min<uint32_t>(ms, 3600000)));
+  yoshi_logic::elapse(yoshi, static_cast<int>(std::min<uint32_t>(ms, INT32_MAX)));  // the logic counts an hour at most
 }
 
-// His visitors where the logic has them: the toy behind him, the butterflies, the squirrel and the bird in front.
+// His visitors where the logic has them (yoshi_logic): the toy behind him, the butterflies, the squirrel and the bird in
+// front.
 inline void show_visitors() {
   const Widgets &w = view().w;
   const Pictures &pic = view().pic;
@@ -217,24 +223,24 @@ inline void show_visitors() {
   show(w.butterflies, f.on);
   if (f.on)
     for (int i = 0; i < BUTTERFLIES; i++)
-      lv_obj_set_pos(lv_obj_get_child(w.butterflies, i), g.px(f.x[i] - BUTTERFLY_W / 2.0f),
-                     g.px(f.y[i] + 4 * sinf(f.tick * 0.9f + i * 2)));
+      lv_obj_set_pos(lv_obj_get_child(w.butterflies, i), g.px(yoshi_logic::butterfly_x(yoshi, i)),
+                     g.px(yoshi_logic::butterfly_y(yoshi, i)));
   const yoshi_logic::Critter &sq = yoshi.squirrel, &bd = yoshi.bird;
   show(w.squirrel, sq.phase != yoshi_logic::C_OFF);
   if (sq.phase != yoshi_logic::C_OFF) {
     lv_image_set_src(w.squirrel, pic.squirrel[sq.frame]);
-    place_at(w.squirrel, sq.x - SQUIRREL_W / 2.0f, sq.y - SQUIRREL_W);
+    place_at(w.squirrel, yoshi_logic::squirrel_x(yoshi), yoshi_logic::squirrel_y(yoshi));
   }
   show(w.bird, bd.phase != yoshi_logic::C_OFF);
   if (bd.phase != yoshi_logic::C_OFF) {
     lv_image_set_src(w.bird, pic.bird[bd.frame]);
-    place_at(w.bird, bd.x - BIRD_W / 2.0f, bd.y - BIRD_W / 2.0f);
+    place_at(w.bird, yoshi_logic::bird_x(yoshi), yoshi_logic::bird_y(yoshi));
   }
-  const int toy = yoshi.toy - (yoshi_logic::V_BIRD + 1);  // the toys follow the bird in yoshi.yaml, as in TOY_BOX
+  const int toy = yoshi_logic::toy(yoshi);
   show(w.toy, toy >= 0);
   if (toy >= 0) {
     tab5_dashboard::image_src(w.toy, pic.toys[toy]);
-    place_at(w.toy, yoshi_logic::V_X[yoshi.toy], yoshi_logic::V_Y[yoshi.toy]);
+    place_at(w.toy, yoshi_logic::toy_x(yoshi), yoshi_logic::toy_y(yoshi));
   }
 }
 
@@ -260,24 +266,8 @@ inline void refresh_yoshi(bool home, bool bed, bool leak, bool entrance_open, bo
   show_yoshi();
 }
 
-// Debug: an activity by name ("play" picks among play_ball, play_kong, ...), or "spot" for a new sleeping spot;
-// it starts on the next step on screen.
-inline void debug_outing(const std::string &name) {
-  if (name == "spot") {
-    yoshi.pending = -2;
-    return;
-  }
-  int found[ACTIVITY_COUNT], n = 0;
-  for (int i = 0; i < ACTIVITY_COUNT; i++) {
-    const std::string a = ACTIVITY_NAMES[i];
-    if (a == name) {
-      yoshi.pending = i;
-      return;
-    }
-    if (a.rfind(name + "_", 0) == 0) found[n++] = i;
-  }
-  if (n > 0) yoshi.pending = found[rnd(n)];
-}
+// Debug: an activity by name, or "spot" for a new sleeping spot (yoshi_logic.debug_outing).
+inline void debug_outing(const std::string &name) { yoshi_logic::debug_outing(yoshi, name); }
 
 // ------------------------------------------------------------------ the sky
 inline void update_sky() {
@@ -348,114 +338,39 @@ inline void set_weather(const std::string &state) {
 }
 
 // ------------------------------------------------------------------ the calendar
-// The household's birthdays and anniversaries. Their dates are personal, so they are not in the repository: the
-// `celebrations` secret (secrets.yaml) lists them as "birthday 2020-03-14 Rex; anniversary 2015-09-05 Wedding",
-// and load_celebrations reads it once at boot. `year` is of the birth or the wedding; `key`, the name in lower
-// case with _ for anything else, is what debug_festivity takes.
-struct Celebration {
-  uint8_t month, day;
-  Fest fest;
-  int year;
-  std::string key, name;
-};
-inline std::vector<Celebration> celebrations;
+// The household's birthdays and anniversaries: festive_logic reads the `celebrations` secret (secrets.yaml) once at
+// boot, and works out today's festivity, the debug override and the birthday sign, as on the Tab M8.
+inline festive_logic::Celebrations celebrations;
 
 inline void load_celebrations(const std::string &text) {
-  celebrations.clear();
-  size_t start = 0;
-  while (start <= text.size()) {
-    size_t end = text.find(';', start);
-    if (end == std::string::npos) end = text.size();
-    std::string entry = text.substr(start, end - start);
-    start = end + 1;
-    const size_t first = entry.find_first_not_of(" \t");
-    if (first == std::string::npos) continue;
-    entry = entry.substr(first, entry.find_last_not_of(" \t") + 1 - first);
-    char kind[16] = {0};
-    int year, month, day, used = 0;
-    if (std::sscanf(entry.c_str(), "%15s %d-%d-%d %n", kind, &year, &month, &day, &used) < 4 || used == 0 ||
-        used >= static_cast<int>(entry.size()) || month < 1 || month > 12 || day < 1 || day > 31 ||
-        (std::strcmp(kind, "birthday") != 0 && std::strcmp(kind, "anniversary") != 0)) {
-      ESP_LOGW("scene", "celebrations: can't read \"%s\" (want \"birthday YYYY-MM-DD Name\")", entry.c_str());
-      continue;
-    }
-    Celebration c{static_cast<uint8_t>(month), static_cast<uint8_t>(day),
-                  std::strcmp(kind, "birthday") == 0 ? BIRTHDAY : ANNIVERSARY, year, "", entry.substr(used)};
-    for (char ch : c.name) {
-      const bool word = std::isalnum(static_cast<unsigned char>(ch));
-      if (word) c.key += static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
-      else if (!c.key.empty() && c.key.back() != '_') c.key += '_';
-    }
-    while (!c.key.empty() && c.key.back() == '_') c.key.pop_back();
-    celebrations.push_back(c);
-  }
-  ESP_LOGI("scene", "%u celebrations", static_cast<unsigned>(celebrations.size()));
-}
-
-// The household's celebration on a date (the first listed), or -1.
-inline int celebration_on(const Date &d) {
-  if (!d.valid) return -1;
-  for (size_t i = 0; i < celebrations.size(); i++)
-    if (celebrations[i].month == d.month && celebrations[i].day == d.day) return static_cast<int>(i);
-  return -1;
-}
-
-// A celebration wins over a festivity on the same day (festive_logic.festivity_on).
-inline int festivity_on(const Date &d) {
-  if (!d.valid) return NONE;
-  const int c = celebration_on(d);
-  return festive_logic::festivity_on(d.year, d.month, d.day, c >= 0 ? celebrations[c].fest : festive_logic::NONE);
+  festive_logic::parse_celebrations(celebrations, text);
+  if (celebrations.skipped > 0)
+    ESP_LOGW("scene", "celebrations: can't read \"%s\" (want \"birthday YYYY-MM-DD Name\"), %d skipped",
+             celebrations.bad.c_str(), celebrations.skipped);
+  ESP_LOGI("scene", "%d celebrations", celebrations.count);
 }
 
 // For debug_festivity: a festivity's name or a celebration's key; anything else follows the calendar again.
-// "birthday" and "anniversary" alone name nobody: the birthday sign then reads "Birthday" (the doc captures).
-inline void override_festivity(const std::string &name) {
-  s.fest_override = s.celebration_override = -1;
-  for (size_t i = 0; i < celebrations.size(); i++)
-    if (name == celebrations[i].key) {
-      s.fest_override = celebrations[i].fest;
-      s.celebration_override = static_cast<int>(i);
-      return;
-    }
-  for (int i = 0; i < FEST_COUNT; i++)
-    if (name == FEST_NAMES[i]) s.fest_override = i;
-}
+inline void override_festivity(const std::string &name) { festive_logic::override(celebrations, name); }
 
 inline void update_festivity(const Date &d) {
   const Widgets &w = view().w;
   const Pictures &pic = view().pic;
-  const int fest = s.fest_override >= 0 ? s.fest_override : festivity_on(d);
+  festive_logic::today(celebrations, d.valid, d.year, d.month, d.day);
+  const int fest = celebrations.fest;
   const bool night = s.night;
   s.fest = fest;
-  s.celebration = s.fest_override >= 0 ? s.celebration_override : celebration_on(d);
   yoshi.fest = fest;  // the anniversary's run
-  namespace L = festive_logic;
-  const int on = L::layers(fest, night);
-  show(w.fireworks, on & L::L_FIREWORKS);
-  show(w.lanterns, on & L::L_LANTERNS);
-  show(w.bats, on & L::L_BATS);
-  show(w.saojoao, on & L::L_SAOJOAO);
-  show(w.easter, on & L::L_EASTER);
-  show(w.halloween, on & L::L_HALLOWEEN);
-  show(w.bonfire, on & L::L_BONFIRE);
-  show(w.valentine, on & L::L_VALENTINE);
-  show(w.newyear, on & L::L_NEWYEAR);
-  show(w.confetti, on & L::L_CONFETTI);
-  show(w.birthday, on & L::L_BIRTHDAY);
-  show(w.petals, on & L::L_PETALS);
+  const int on = festive_logic::layers(fest, night);
+  for (int i = 0; i < festive_logic::LAYERS; i++) show(w.layers[i], on & (1 << i));
   // Halloween: the pumpkin is lit and glows at night; the bars of the orange windows take the wall's colour.
   tab5_dashboard::image_src(w.pumpkin, night ? pic.pumpkin_lit : pic.pumpkin);
   show(w.pumpkin_glow, night);
   show(w.bonfire_glow, night);
   for (lv_obj_t *bar : w.window_bars) set_bg(bar, night ? WALL_NIGHT : WALL_DAY);
   tab5_dashboard::label_text(w.year, esphome::str_sprintf("%d", d.valid ? d.year : 2027).c_str());
-  if (fest == BIRTHDAY && s.celebration < 0) {
-    tab5_dashboard::label_text(w.name, "Birthday");
-  } else if (fest == BIRTHDAY) {  // the name, and the age when the year is known
-    const Celebration &c = celebrations[s.celebration];
-    const int age = d.valid ? d.year - c.year : 0;
-    tab5_dashboard::label_text(w.name, (age > 0 ? esphome::str_sprintf("%s %d", c.name.c_str(), age) : c.name).c_str());
-  }
+  if (fest == BIRTHDAY)
+    tab5_dashboard::label_text(w.name, festive_logic::birthday_sign(celebrations, d.valid, d.year).c_str());
   place_hat();
 }
 
@@ -492,7 +407,7 @@ inline void place_weather_text() {
   for (const View &v : views) {
     const Widgets &w = v.w;
     lv_obj_update_layout(w.temperature);
-    const int32_t left = lv_obj_get_x(w.temperature) + lv_obj_get_width(w.temperature) + v.g.px(36);
+    const int32_t left = lv_obj_get_x(w.temperature) + lv_obj_get_width(w.temperature) + v.g.px(WEATHER_GAP);
     const int32_t right = lv_obj_get_x(w.sky) + v.g.px(TEXT_RIGHT);
     for (lv_obj_t *line : {w.condition, w.forecast}) {
       lv_obj_set_x(line, left);
@@ -548,7 +463,8 @@ inline void draw_burst(lv_event_t *event) {
 inline void animate_fireworks(const Date &d) {
   const Widgets &w = view().w;
   const Layout &g = view().g;
-  festive_logic::firework_rate(fireworks, s.fest, d.valid ? d.hour * 60 + d.minute : 0, s.fest_override >= 0);
+  festive_logic::firework_rate(fireworks, s.fest, d.valid ? d.hour * 60 + d.minute : 0,
+                               celebrations.fest_override >= 0);
   festive_logic::fireworks_tick(fireworks, shown);
   for (int i = 0; i < BURSTS; i++) {
     lv_obj_t *burst = lv_obj_get_child(w.fireworks, i);
@@ -592,7 +508,7 @@ inline void animate_petals() {
     lv_obj_set_pos(lv_obj_get_child(view().w.petals, i), g.px(petals.sx[i]), g.px(petals.sy[i]));
 }
 
-// Every 80 ms. Motion only while the scene is on screen, and held in sleep mode.
+// Every festive_logic::TICK_MS. Motion only while the scene is on screen, and held in sleep mode.
 inline void animate(const Date &d, bool sleeping) {
   const bool animating = s.bound && !sleeping && on_screen();
   if (animating != s.animating) {
@@ -615,7 +531,8 @@ inline void animate(const Date &d, bool sleeping) {
   }
 }
 
-// Every 800 ms: the Christmas lights twinkle in two alternating sets (one opacity for each bulb and its glow).
+// Every festive_logic::TWINKLE_MS: the Christmas lights twinkle in two alternating sets (one opacity for each bulb and
+// its glow).
 inline void twinkle(bool sleeping) {
   if (!s.bound || sleeping || !on_screen()) return;
   const Widgets &w = view().w;
@@ -623,7 +540,7 @@ inline void twinkle(bool sleeping) {
   static bool phase = false;
   phase = !phase;
   for (int i = 0; i < XMAS_BULBS; i++)
-    tab5_dashboard::style_opa(lv_obj_get_child(w.xmas, XMAS_WIRES + i), (i % 2 == 0) == phase ? LV_OPA_COVER : 110, LV_PART_MAIN);
+    tab5_dashboard::style_opa(lv_obj_get_child(w.xmas, XMAS_WIRES + i), festive_logic::bulb_opa(i, phase), LV_PART_MAIN);
 }
 
 // ------------------------------------------------------------------ views

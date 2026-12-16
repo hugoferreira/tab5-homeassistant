@@ -11,8 +11,14 @@ panes:
 weather: weather.home
 timezone: Europe/Lisbon
 
+tab_m8:  # the Tab M8 Android panel's ESPHome device; leave out without one
+  node: tab-m8
+  name: Tab M8
+  entity_prefix: lounge_tab_m8
+
 home:
   room: lounge
+  wake: [lounge]
 
 lights:
   main: {key: lounge_lights, name: Lounge Lights, entity: light.lounge}

@@ -133,8 +133,10 @@ PETAL = (13, 9)
 PETAL_COLOURS = [0xF2A9BA, 0xFFFEFA, 0xEE9DB2]
 RUN = (110, 500)       # Yoshi runs between these x (the frame's left edge), clear of the pond full screen
 RUN_STEP = 20          # hero units a step: about a quarter of his stride per frame, so the feet keep pace with the ground
-# The anniversary moves petals, Yoshi and his gallop's frame together, one step every this many 80 ms ticks, so the
-# screen redraws once a step: moving each on its own timer redrew most of the screen 12-14 times a second (60-73 % CPU).
+# The scene's motion ticks every TICK_MS (scene.yaml's interval, Festive.java's timer). The anniversary moves petals,
+# Yoshi and his gallop's frame together, one step every ANNIVERSARY_TICKS ticks, so the screen redraws once a step:
+# moving each on its own timer redrew most of the screen 12-14 times a second (60-73 % CPU).
+TICK_MS = 80
 ANNIVERSARY_TICKS = 2
 
 # ------------------------------------------------------------------ Yoshi's hats

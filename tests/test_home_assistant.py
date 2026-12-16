@@ -10,7 +10,7 @@ import pytest
 import yaml
 
 from conftest import ROOT
-from dashboard import journey_feed, journeys, tfl_feed, tube
+from dashboard import entities, journey_feed, journeys, tfl_feed, tube
 
 
 def env():
@@ -99,7 +99,7 @@ def sent(automation):
     actions = automation['actions']
     shared = next(a['event_data'] for a in actions if a.get('event') == journeys.REPORT_EVENT)
     native = actions[-1]['then'][0]['data']
-    assert shared == {k: v for k, v in native.items() if k not in ('places', 'addresses')}
+    assert shared == {k: v for k, v in native.items() if k != 'addresses'}  # the report names the place, not the address
     who = shared['who']
     return who, next(a['variables'] for a in actions if 'variables' in a and 'snapshot' in a['variables'])
 
@@ -384,3 +384,84 @@ def test_rounded_sensors_copy_their_source(reading, shown):
         state = e.from_string(sensors[f'tab5_{key}']['state']).render(
             states=lambda entity: reading if entity == source else 'unknown')
         assert state == shown[places], key
+
+
+def test_the_forecast_is_sent_as_it_is_and_forecast_logic_reads_it():
+    """The automation's lists, rendered from Home Assistant's forecasts with stand-ins for its time functions, read
+    into forecast_logic as forecast.h reads them: past hours and yesterday dropped, icons and rain worked out there."""
+    from logic import forecast_logic as O
+    automation = yaml.safe_load((ROOT / 'generated' / 'home-assistant' / 'tab5-dashboard.yaml').read_text())
+    refresh = next(c for c in automation['actions'][1]['choose'] if 'refresh_info' in c['conditions'])
+    steps = next(s for s in refresh['sequence'] if 'then' in s)['then']
+    variables = next(s['variables'] for s in steps if 'variables' in s and 'hour_data' in s['variables'])
+    data = next(s['data'] for s in steps if s.get('action', '').endswith('_panel_forecast'))
+    london = ZoneInfo('Europe/London')
+    now = datetime(2026, 12, 16, 9, 20, tzinfo=london)
+
+    class Now:
+        def __call__(self):
+            return now
+
+    hours = [dict(datetime=f'2026-12-16T{8 + i:02d}:00:00+00:00', condition=c, temperature=7.0 + i,
+                  precipitation_probability=r) for i, (c, r) in enumerate([
+                      ('rainy', 90), ('windy', 10), ('hail', 20), ('sunny', 45), ('partlycloudy', 0)])]
+    days = [dict(datetime=f'2026-12-{15 + i}T00:00:00+00:00', condition='cloudy', temperature=9.0 + i, templow=3.0,
+                 precipitation=1.5) for i in range(3)]
+    # A reading the provider leaves out is sent as 0 and marked unknown, not shown as 0.
+    del hours[4]['temperature'], days[2]['templow'], days[2]['precipitation']
+    weather = automation['actions'][1]['choose'][0]['sequence'][-1]['then'][0]['target']['entity_id']
+    e = env()
+    e.filters['float'] = lambda value, default=0.0: float(value) if isinstance(value, (int, float)) else default
+    e.filters['int'] = jinja2.filters.do_int
+    context = dict(hourly={weather: {'forecast': hours}}, daily={weather: {'forecast': days}}, now=Now(),
+                   as_datetime=lambda value: datetime.fromisoformat(value),
+                   as_local=lambda dt: dt.astimezone(london),
+                   state_attr=lambda entity, name: {'next_rising': '2026-12-16T08:01:00+00:00',
+                                                   'next_setting': '2026-12-16T15:50:00+00:00'}[name])
+    for name in ('hours_raw', 'days_raw', 'sunrise_min', 'sunset_min', 'hour_data', 'day_data'):
+        text = e.from_string(variables[name]).render(**context).strip()
+        context[name] = ast.literal_eval(text) if name not in ('sunrise_min', 'sunset_min') else int(text)
+    sent = {k: (lambda t: ast.literal_eval(t) if t[:1] in '[-0123456789' or t in ('True', 'False') else t)(
+        e.from_string(v).render(**context).strip()) for k, v in data.items()}
+    assert sent['hour_conditions'][1] == 'windy' and sent['hour_percent'] is True and sent['day_percent'] is False
+    assert sent['day_offsets'] == [-1, 0, 1] and sent['day_weekdays'] == [1, 2, 3]
+    assert sent['sunrise'] == 8 * 60 + 1 and sent['sunset'] == 15 * 60 + 50
+    f = O.Forecast()
+    f.hour_count = len(sent['hour_minutes'])
+    for i in range(f.hour_count):
+        h = f.hours[i]
+        h.minute, h.condition = sent['hour_minutes'][i], sent['hour_conditions'][i]
+        h.temp, h.temp_known = sent['hour_temps'][i], sent['hour_temps_known'][i]
+        h.rain, h.rain_known = sent['hour_rain'][i], sent['hour_rain_known'][i]
+    f.day_count = len(sent['day_offsets'])
+    for i in range(f.day_count):
+        d = f.days[i]
+        d.offset, d.weekday, d.condition = sent['day_offsets'][i], sent['day_weekdays'][i], sent['day_conditions'][i]
+        d.low, d.high, d.known = sent['day_lows'][i], sent['day_highs'][i], sent['day_known'][i]
+        d.rain, d.rain_known = sent['day_rain'][i], sent['day_rain_known'][i]
+    f.percent, f.day_percent, f.sunrise, f.sunset, f.now = (sent['hour_percent'], sent['day_percent'], sent['sunrise'],
+                                                          sent['sunset'], now.hour * 60 + now.minute)
+    O.update(f)
+    assert [f.hour[i].time for i in range(4)] == ['Now', '10', '11', '12']  # 08:00 is over
+    assert [O.ICON_NAMES[f.hour[i].icon] for i in range(4)] == ['cloud', 'snow', 'sun', 'part']
+    assert f.rain_chip == '45% · 11:00' and f.day[0].day == 'Today' and f.day[0].rain == '1.5'
+    assert f.home_line == 'High 10° · Low 3° · Rain at 11:00'
+    assert sent['hour_temps'][4] == 0 and sent['hour_temps_known'] == [True] * 4 + [False]
+    assert sent['day_known'] == [True, True, False] and sent['day_rain_known'] == [True, True, False]
+    assert f.hour[3].temp == O.NONE and f.day[1].low == '' and f.day[1].rain == ''
+    assert set(sent) == set(entities.FORECAST_FIELDS)
+
+
+def test_device_commands_come_from_one_table():
+    """The automation runs entities.COMMANDS as it is, with the states each needs (the Tab M8's export reads the same
+    table), and wakes on a plug crossing power_logic's idle threshold."""
+    from logic import power_logic, text_logic
+    automation = yaml.safe_load((ROOT / 'generated' / 'home-assistant' / 'tab5-dashboard.yaml').read_text())
+    assert automation['actions'][0]['variables']['device_commands'] == entities.COMMANDS
+    assert entities.COMMANDS['tv_play_pause']['states'] == text_logic.MEDIA_STATES
+    thresholds = [t.get('below', t.get('above')) for t in automation['triggers'] if t.get('id') == 'plugs']
+    assert thresholds[:2] == [power_logic.ACTIVE_W] * 2
+    # Every command the panel can send, and nothing else, is one the table or the plugs handle.
+    from dashboard import firmware
+    assert set(firmware.commands()) == {'refresh_info', *entities.COMMANDS,
+                                        *[f'plug_{k}_{s}' for k in entities.PLUGS for s in ('on', 'off')]}

@@ -9,10 +9,10 @@ The hero card on Home is an illustrated scene: a house in a green valley, pines 
 ## Code layout
 
 - **Numbers** (positions, colours, opacities, poses, festivity dates and sizes) live only in the Python modules above. `tools/lay_out_panes.py` writes them into `generated/packages/dashboard-scene.h` as C++ constants, and writes a `bind_scene` script that hands the scene the ESPHome widget and picture ids listed in [`tools/dashboard/scene.py`](../tools/dashboard/scene.py).
-- **Behaviour** lives in [`packages/scene.h`](../packages/scene.h) (namespace `tab5_scene`): which layers show for the sun and the weather, Yoshi's pose animation and hat, the animations and the update screen. What Yoshi does is [`tools/logic/yoshi_logic.py`](../tools/logic/yoshi_logic.py), transpiled into `generated/logic/yoshi_logic.h`. It holds the scene's state in one struct instead of ESPHome globals. The festivities' calendar, layers and motion are [`tools/logic/festive_logic.py`](../tools/logic/festive_logic.py), transpiled into `generated/logic/festive_logic.h`, which `scene.h` applies to its widgets; the Android panel runs the same logic ([Developer notes](developer-notes.md#how-the-pieces-fit)).
+- **Behaviour** lives in the logic modules, written in the subset and transpiled into `generated/logic/` (the Android panel runs the same; [Developer notes](developer-notes.md#how-the-pieces-fit)): which sky a weather state is, which layers show and their colours are [`sky_logic.py`](../tools/logic/sky_logic.py); what Yoshi does, and where his hat, toy and visitors are drawn, [`yoshi_logic.py`](../tools/logic/yoshi_logic.py); the festivities' calendar, layers and motion, [`festive_logic.py`](../tools/logic/festive_logic.py). [`packages/scene.h`](../packages/scene.h) (namespace `tab5_scene`) applies their results to the widgets and plays Yoshi's pose animation, the animations and the update screen. It holds the scene's state in one struct instead of ESPHome globals.
 - **Wiring** lives in [`packages/scene.yaml`](../packages/scene.yaml): the scripts and intervals that call into `scene.h`. Sensors call `update_scene` or `tab5_scene::set_weather`.
 
-To change how something looks, edit the Python and regenerate; to change when or how it moves, edit `scene.h`. A new widget the scene drives gets an entry in `scene.py`'s `WIDGETS`.
+To change how something looks, edit the Python and regenerate; to change when something shows or how it moves, edit `festive_logic.py`, `yoshi_logic.py` or `sky_logic.py`, and `scene.h` only to apply a new result. A new widget the scene drives gets an entry in `scene.py`'s `WIDGETS`.
 
 ## Layers
 
@@ -84,7 +84,7 @@ When rain, snow or a storm stops he shakes the water off. An activity due while 
 <tr><td align="center"><img src="golden/barking.gif" alt="Yoshi barking" width="160"><br><sub>Barking up the pine at a squirrel</sub></td><td align="center"><img src="golden/pounce.gif" alt="Yoshi pounce" width="160"><br><sub>Pouncing on a toy</sub></td><td align="center"><img src="golden/pinning.gif" alt="Yoshi pinning" width="160"><br><sub>Landed on it</sub></td></tr>
 </table>
 
-The poses are drawn in [`golden.py`](../tools/dashboard/golden.py), which also says where a hat sits on his head in each pose. `images/render.py` turns them into the firmware's frames and [`tools/golden_gifs.py`](../tools/golden_gifs.py) into the GIFs above.
+The poses are drawn in [`golden.py`](../tools/dashboard/golden.py), which also says where a hat sits on his head in each pose (`yoshi_logic` places it from there on both panels). `images/render.py` turns them into the firmware's frames and [`tools/golden_gifs.py`](../tools/golden_gifs.py) into the GIFs above.
 
 ## Screensaver
 

@@ -10,7 +10,7 @@ import yaml
 from . import festive, golden
 
 SPEC = yaml.safe_load((Path(__file__).parent / 'yoshi.yaml').read_text())
-STEP_MS = 80 * festive.ANNIVERSARY_TICKS
+STEP_MS = festive.TICK_MS * festive.ANNIVERSARY_TICKS
 
 SENSES = ['always', 'leak', 'entrance_open', 'arrived', 'woke', 'in_bed', 'anniversary', 'home']
 OPS = ['walk', 'run', 'zoom', 'leap', 'hold', 'visit', 'leave']

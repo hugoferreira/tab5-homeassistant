@@ -62,3 +62,5 @@ def test_screensaver_viewports():
         assert 0 <= dot['y'] < new['sky_stars_fs']['height']
     with pytest.raises(ValueError, match='No screensaver layout'):
         panes.screensaver(ui.Viewport(800, 1280))
+
+

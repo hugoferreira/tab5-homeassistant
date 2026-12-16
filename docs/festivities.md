@@ -23,7 +23,7 @@ Birthdays and anniversaries are personal dates, so they are kept out of the repo
 celebrations: "birthday 2020-03-14 Rex; anniversary 2015-09-05 Wedding"
 ```
 
-Each entry is `birthday` or `anniversary`, the date, and a name; entries are separated by `;`, and an empty string means none. Each comes back every year on its day and month; the year gives the age on the birthday sign ("Rex 6"). A celebration wins over a festivity on the same day, and of two on one day the first listed wins. An entry the panel can't read is skipped with a warning in the log. `debug_festivity` takes a celebration's key, its name in lower case with `_` for anything else (`rex`), or `birthday` and `anniversary` alone, which name nobody: the sign then reads "Birthday".
+Each entry is `birthday` or `anniversary`, the date, and a name; entries are separated by `;`, and an empty string means none. Each comes back every year on its day and month; the year gives the age on the birthday sign ("Rex 6"). A celebration wins over a festivity on the same day, and of two on one day the first listed wins. Both panels read the list with `festive_logic.parse_celebrations`; an entry it can't read is skipped with a warning in the Tab5's log, and stops the Tab M8's build. `debug_festivity` takes a celebration's key, its name in lower case with `_` for anything else (`rex`), or `birthday` and `anniversary` alone, which name nobody: the sign then reads "Birthday".
 
 The pictures were captured from the panel with the `debug_festivity`, `debug_xmas` and `debug_bedtime` actions (see [Debugging](debugging.md)); the fireworks are random, so a capture shows only the bursts in the air at that moment.
 

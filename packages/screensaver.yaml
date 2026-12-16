@@ -14,7 +14,8 @@ script:
       - lambda: |-
           if (tab5_scene::shown == tab5_scene::FULL) return;
           ESP_LOGI("screensaver", "Screensaver on");
-          if (id(home_panel).get_current_page() != 0) id(home_panel).show_page(0, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          if (id(home_panel).get_current_page() != panel_logic::HOME_PAGE)
+            id(home_panel).show_page(panel_logic::HOME_PAGE, LV_SCREEN_LOAD_ANIM_NONE, 0);
           tab5_scene::show_view(tab5_scene::FULL);
       - script.execute: update_scene
 
@@ -32,15 +33,16 @@ script:
     then:
       - lambda: id(screensaver_delay).make_call().set_option(option).perform();
 
-# The delay counts from the last touch (LVGL's inactivity time). "Off" reads as 0 minutes: only a double tap shows it.
+# The delay counts from the last touch (LVGL's inactivity time); panel_logic.screensaver_due, shared with the Tab M8.
+# "Off": only a double tap shows it.
 interval:
   - interval: 5s
     then:
       - if:
           condition:
             lambda: |-
-              const int minutes = atoi(std::string(id(screensaver_delay).current_option()).c_str());
-              return minutes > 0 && tab5_scene::shown == tab5_scene::HERO &&
-                     lv_display_get_inactive_time(id(home_panel).get_disp()) >= static_cast<uint32_t>(minutes) * 60000;
+              return tab5_scene::shown == tab5_scene::HERO && panel_logic::screensaver_due(
+                  panel_logic::screensaver_of(std::string(id(screensaver_delay).current_option())),
+                  tab5_dashboard::inactive_ms(id(home_panel).get_disp()));
           then:
             - script.execute: enter_screensaver

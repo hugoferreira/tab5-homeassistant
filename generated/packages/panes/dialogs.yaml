@@ -16,10 +16,10 @@
     - lvgl.widget.hide: tab5_details
     widgets:
     - obj:
-        x: 260
-        y: 22
-        width: 760
-        height: 676
+        x: 50
+        y: 72
+        width: 1180
+        height: 576
         styles:
         - s_box
         - b_card
@@ -45,6 +45,7 @@
             styles: t_muted
             id: build_info
         - button:
+            id: status_close
             x: -36
             y: 24
             align: TOP_RIGHT
@@ -66,7 +67,7 @@
         - obj:
             x: 36
             y: 96
-            width: 221
+            width: 268
             height: 70
             styles:
             - s_box
@@ -88,10 +89,12 @@
                 text_font: f24
                 styles: t_ink
                 id: wifi_value
+                width: 216
+                long_mode: DOT
         - obj:
-            x: 269
+            x: 316
             y: 96
-            width: 221
+            width: 268
             height: 70
             styles:
             - s_box
@@ -113,10 +116,12 @@
                 text_font: f24
                 styles: t_ink
                 id: battery_value
+                width: 216
+                long_mode: DOT
         - obj:
-            x: 502
+            x: 596
             y: 96
-            width: 221
+            width: 268
             height: 70
             styles:
             - s_box
@@ -138,6 +143,35 @@
                 text_font: f24
                 styles: t_ink
                 id: power_value
+                width: 216
+                long_mode: DOT
+        - obj:
+            x: 876
+            y: 96
+            width: 268
+            height: 70
+            styles:
+            - s_box
+            - b_neutral
+            radius: 18
+            clickable: false
+            scrollable: false
+            widgets:
+            - label:
+                x: 16
+                y: 9
+                text: Home Assistant
+                text_font: f16
+                styles: t_muted
+            - label:
+                x: 16
+                y: 32
+                text: --
+                text_font: f24
+                styles: t_ink
+                id: ha_value
+                width: 216
+                long_mode: DOT
         - label:
             x: 36
             y: 192
@@ -153,18 +187,18 @@
         - label:
             x: 36
             y: 250
-            text: for 30 s after a touch
+            text: by day, 30 s after a touch
             text_font: f16
             styles: t_muted
         - slider:
             id: backlight_active_slider
-            x: 266
+            x: 272
             y: 240
-            width: 366
+            width: 208
             height: 10
             min_value: 5
             max_value: 100
-            value: 50
+            value: 90
             styles: b_bar
             radius: 5
             indicator:
@@ -178,36 +212,37 @@
               pad_all: 11
               radius: 16
             on_value:
-            - lambda: 'lv_label_set_text(id(backlight_active_value), str_sprintf("%d %%", (int) x).c_str());
+            - lambda: 'lv_label_set_text(id(backlight_active_value), text_logic::level((int) x).c_str());
 
                 id(preview_backlight)->execute(x);'
             on_release:
-            - lambda: id(set_backlight_level)->execute("backlight_active", lv_slider_get_value(id(backlight_active_slider)));
+            - lambda: id(set_backlight_level)->execute(0, lv_slider_get_value(id(backlight_active_slider)));
         - label:
-            x: -36
-            y: 230
+            x: 496
+            y: 232
             text: -- %
             text_font: f22
             styles: t_ink
             id: backlight_active_value
-            align: TOP_RIGHT
+            width: 76
+            text_align: RIGHT
         - label:
             x: 36
-            y: 284
+            y: 288
             text: When idle
             text_font: f22
             styles: t_ink
         - label:
             x: 36
-            y: 312
-            text: daytime
+            y: 316
+            text: by day
             text_font: f16
             styles: t_muted
         - slider:
             id: backlight_idle_slider
-            x: 266
-            y: 302
-            width: 366
+            x: 272
+            y: 306
+            width: 208
             height: 10
             min_value: 5
             max_value: 100
@@ -225,40 +260,89 @@
               pad_all: 11
               radius: 16
             on_value:
-            - lambda: 'lv_label_set_text(id(backlight_idle_value), str_sprintf("%d %%", (int) x).c_str());
+            - lambda: 'lv_label_set_text(id(backlight_idle_value), text_logic::level((int) x).c_str());
 
                 id(preview_backlight)->execute(x);'
             on_release:
-            - lambda: id(set_backlight_level)->execute("backlight_idle", lv_slider_get_value(id(backlight_idle_slider)));
+            - lambda: id(set_backlight_level)->execute(1, lv_slider_get_value(id(backlight_idle_slider)));
         - label:
-            x: -36
-            y: 292
+            x: 496
+            y: 298
             text: -- %
             text_font: f22
             styles: t_ink
             id: backlight_idle_value
-            align: TOP_RIGHT
+            width: 76
+            text_align: RIGHT
         - label:
             x: 36
-            y: 346
+            y: 354
+            text: At night, in use
+            text_font: f22
+            styles: t_ink
+        - label:
+            x: 36
+            y: 382
+            text: after sunset, 30 s after a touch
+            text_font: f16
+            styles: t_muted
+        - slider:
+            id: backlight_night_active_slider
+            x: 272
+            y: 372
+            width: 208
+            height: 10
+            min_value: 5
+            max_value: 100
+            value: 30
+            styles: b_bar
+            radius: 5
+            indicator:
+              styles: b_accent
+              radius: 5
+            knob:
+              styles: border_accent
+              bg_color: '0xFFFEFA'
+              bg_opa: COVER
+              border_width: 2
+              pad_all: 11
+              radius: 16
+            on_value:
+            - lambda: 'lv_label_set_text(id(backlight_night_active_value), text_logic::level((int) x).c_str());
+
+                id(preview_backlight)->execute(x);'
+            on_release:
+            - lambda: id(set_backlight_level)->execute(2, lv_slider_get_value(id(backlight_night_active_slider)));
+        - label:
+            x: 496
+            y: 364
+            text: -- %
+            text_font: f22
+            styles: t_ink
+            id: backlight_night_active_value
+            width: 76
+            text_align: RIGHT
+        - label:
+            x: 36
+            y: 420
             text: At night
             text_font: f22
             styles: t_ink
         - label:
             x: 36
-            y: 374
+            y: 448
             text: after sunset
             text_font: f16
             styles: t_muted
         - slider:
             id: backlight_night_slider
-            x: 266
-            y: 364
-            width: 366
+            x: 272
+            y: 438
+            width: 208
             height: 10
             min_value: 5
             max_value: 100
-            value: 50
+            value: 15
             styles: b_bar
             radius: 5
             indicator:
@@ -272,34 +356,83 @@
               pad_all: 11
               radius: 16
             on_value:
-            - lambda: 'lv_label_set_text(id(backlight_night_value), str_sprintf("%d %%", (int) x).c_str());
+            - lambda: 'lv_label_set_text(id(backlight_night_value), text_logic::level((int) x).c_str());
 
                 id(preview_backlight)->execute(x);'
             on_release:
-            - lambda: id(set_backlight_level)->execute("backlight_night", lv_slider_get_value(id(backlight_night_slider)));
+            - lambda: id(set_backlight_level)->execute(3, lv_slider_get_value(id(backlight_night_slider)));
         - label:
-            x: -36
-            y: 354
+            x: 496
+            y: 430
             text: -- %
             text_font: f22
             styles: t_ink
             id: backlight_night_value
-            align: TOP_RIGHT
+            width: 76
+            text_align: RIGHT
         - label:
             x: 36
-            y: 418
+            y: 486
+            text: Sleep mode
+            text_font: f22
+            styles: t_ink
+        - label:
+            x: 36
+            y: 514
+            text: 02:00 until dawn, in red
+            text_font: f16
+            styles: t_muted
+        - slider:
+            id: backlight_sleep_slider
+            x: 272
+            y: 504
+            width: 208
+            height: 10
+            min_value: 5
+            max_value: 100
+            value: 5
+            styles: b_bar
+            radius: 5
+            indicator:
+              styles: b_accent
+              radius: 5
+            knob:
+              styles: border_accent
+              bg_color: '0xFFFEFA'
+              bg_opa: COVER
+              border_width: 2
+              pad_all: 11
+              radius: 16
+            on_value:
+            - lambda: 'lv_label_set_text(id(backlight_sleep_value), text_logic::level((int) x).c_str());
+
+                id(preview_backlight)->execute(x);'
+            on_release:
+            - lambda: id(set_backlight_level)->execute(4, lv_slider_get_value(id(backlight_sleep_slider)));
+        - label:
+            x: 496
+            y: 496
+            text: -- %
+            text_font: f22
+            styles: t_ink
+            id: backlight_sleep_value
+            width: 76
+            text_align: RIGHT
+        - label:
+            x: 608
+            y: 192
             text: THEME
             text_font: f16m
             styles: t_muted
         - button:
             id: theme_auto
-            x: 36
-            y: 446
-            width: 221
+            x: 608
+            y: 218
+            width: 170
             height: 56
             styles: *id001
             pressed: *id002
-            checked:
+            checked: &id003
               styles: b_accent
               border_color: '0xFFFEFA'
               border_opa: TRANSP
@@ -323,17 +456,13 @@
                 x: 14
         - button:
             id: theme_light
-            x: 269
-            y: 446
-            width: 221
+            x: 790
+            y: 218
+            width: 170
             height: 56
             styles: *id001
             pressed: *id002
-            checked:
-              styles: b_accent
-              border_color: '0xFFFEFA'
-              border_opa: TRANSP
-              text_color: '0xFFFEFA'
+            checked: *id003
             on_click:
             - lambda: id(choose_theme)->execute("Light");
             widgets:
@@ -353,17 +482,13 @@
                 x: 14
         - button:
             id: theme_dark
-            x: 502
-            y: 446
-            width: 221
+            x: 972
+            y: 218
+            width: 170
             height: 56
             styles: *id001
             pressed: *id002
-            checked:
-              styles: b_accent
-              border_color: '0xFFFEFA'
-              border_opa: TRANSP
-              text_color: '0xFFFEFA'
+            checked: *id003
             on_click:
             - lambda: id(choose_theme)->execute("Dark");
             widgets:
@@ -382,24 +507,20 @@
                 text_font: f22
                 x: 14
         - label:
-            x: 36
-            y: 518
-            text: SCREENSAVER
+            x: 608
+            y: 292
+            text: SCREENSAVER AFTER
             text_font: f16m
             styles: t_muted
         - button:
             id: saver_0
-            x: 36
-            y: 546
-            width: 163
+            x: 608
+            y: 318
+            width: 125
             height: 52
             styles: *id001
             pressed: *id002
-            checked:
-              styles: b_accent
-              border_color: '0xFFFEFA'
-              border_opa: TRANSP
-              text_color: '0xFFFEFA'
+            checked: *id003
             on_click:
             - lambda: id(choose_screensaver)->execute("Off");
             widgets:
@@ -409,17 +530,13 @@
                 text_font: f22
         - button:
             id: saver_1
-            x: 211
-            y: 546
-            width: 163
+            x: 745
+            y: 318
+            width: 125
             height: 52
             styles: *id001
             pressed: *id002
-            checked:
-              styles: b_accent
-              border_color: '0xFFFEFA'
-              border_opa: TRANSP
-              text_color: '0xFFFEFA'
+            checked: *id003
             on_click:
             - lambda: id(choose_screensaver)->execute("5 min");
             widgets:
@@ -429,17 +546,13 @@
                 text_font: f22
         - button:
             id: saver_2
-            x: 386
-            y: 546
-            width: 163
+            x: 882
+            y: 318
+            width: 125
             height: 52
             styles: *id001
             pressed: *id002
-            checked:
-              styles: b_accent
-              border_color: '0xFFFEFA'
-              border_opa: TRANSP
-              text_color: '0xFFFEFA'
+            checked: *id003
             on_click:
             - lambda: id(choose_screensaver)->execute("10 min");
             widgets:
@@ -449,17 +562,13 @@
                 text_font: f22
         - button:
             id: saver_3
-            x: 561
-            y: 546
-            width: 163
+            x: 1019
+            y: 318
+            width: 125
             height: 52
             styles: *id001
             pressed: *id002
-            checked:
-              styles: b_accent
-              border_color: '0xFFFEFA'
-              border_opa: TRANSP
-              text_color: '0xFFFEFA'
+            checked: *id003
             on_click:
             - lambda: id(choose_screensaver)->execute("30 min");
             widgets:
@@ -468,15 +577,73 @@
                 text: 30 min
                 text_font: f22
         - label:
-            x: 36
-            y: 612
-            text: Auto switches to dark at sunset and back at sunrise. From 02:00 to dawn the screen sleeps in red and sound
-              is muted. The screensaver shows Home's picture full screen after that long without a touch, or on a double tap
-              on the picture; a touch goes back.
+            x: 608
+            y: 398
+            text: Idle rotation
+            text_font: f22
+            styles: t_ink
+            id: status_rotation_label
+        - label:
+            x: 608
+            y: 426
+            text: Home, then Home and Forecast in turn, after 10 min
             text_font: f16
             styles: t_muted
-            width: 688
-            long_mode: WRAP
+            width: 446
+            long_mode: DOT
+            id: status_rotation_note
+        - switch:
+            styles: b_switch_off
+            indicator:
+              styles: b_switch_off
+              checked:
+                styles: b_accent
+            knob:
+              bg_color: '0xFFFEFA'
+              pad_all: -5
+            id: status_rotation
+            x: 1080
+            y: 404
+            width: 64
+            height: 36
+            disabled:
+              bg_opa: 50%
+            on_value:
+            - lambda: if (x) id(idle_rotation).turn_on(); else id(idle_rotation).turn_off();
+        - label:
+            x: 608
+            y: 460
+            text: Sleep mode
+            text_font: f22
+            styles: t_ink
+            id: status_sleep_label
+        - label:
+            x: 608
+            y: 488
+            text: '02:00 until dawn: red, and sound muted'
+            text_font: f16
+            styles: t_muted
+            width: 446
+            long_mode: DOT
+            id: status_sleep_note
+        - switch:
+            styles: b_switch_off
+            indicator:
+              styles: b_switch_off
+              checked:
+                styles: b_accent
+            knob:
+              bg_color: '0xFFFEFA'
+              pad_all: -5
+            id: status_sleep
+            x: 1080
+            y: 466
+            width: 64
+            height: 36
+            disabled:
+              bg_opa: 50%
+            on_value:
+            - lambda: if (x) id(sleep_mode).turn_on(); else id(sleep_mode).turn_off();
 - obj:
     id: plug_confirm
     x: 0

@@ -4,12 +4,15 @@
 #include <cmath>
 #include <algorithm>
 #include <string>
+#include <string_view>
+
+#include "logic_runtime.h"
+
+LOGIC_FP_CONTRACT_OFF
 
 namespace yoshi_logic {
 
 inline int rnd(int n);  // the host defines it, inline
-inline int floordiv(int a, int b) { const int q = a / b; return (a % b != 0 && (a < 0) != (b < 0)) ? q - 1 : q; }
-inline int floormod(int a, int b) { const int r = a % b; return (r != 0 && (r < 0) != (b < 0)) ? r + b : r; }
 
 inline constexpr int OP_WALK = 0;
 inline constexpr int OP_RUN = 1;
@@ -108,7 +111,26 @@ inline constexpr float WALK_STEP = 5.6f;
 inline constexpr float RUN_STEP = 20.0f;
 inline constexpr float ZOOM = 1.5f;
 inline constexpr int BUTTERFLIES = 3;
+inline constexpr int BUTTERFLY_W = 18;
 inline constexpr int BUTTERFLY_H = 14;
+inline constexpr int SQUIRREL_W = 29;
+inline constexpr int BIRD_W = 31;
+inline constexpr int TOYS = 2;
+inline constexpr std::string_view TOY_NAMES[2] = {"ball", "kong"};
+inline constexpr int TOY_FIRST = 4;
+inline constexpr int HATS = 2;
+inline constexpr std::string_view HAT_NAMES[2] = {"party", "witch"};
+inline constexpr int FESTIVITIES = 10;
+inline constexpr int FEST_HAT[10] = {-1, 0, 0, -1, -1, 1, -1, -1, 0, -1};
+inline constexpr bool POSE_HAT[36] = {true, true, true, true, true, true, true, false, true, false, false, false, false, false, false, true, true, true, true, false, true, false, true, false, false, false, true, true, false, true, false, false, false, false, false, false};
+inline constexpr int POSE_HAT_X[36] = {46, 35, 43, 38, 37, 30, 32, 0, 24, 0, 0, 0, 0, 0, 0, 98, 37, 98, 48, 0, 50, 0, 32, 0, 0, 0, 37, 93, 0, 104, 0, 0, 0, 0, 0, 0};
+inline constexpr int POSE_HAT_Y[36] = {7, 56, 6, 27, 10, 52, 50, 0, 62, 0, 0, 0, 0, 0, 0, 52, 12, 52, 6, 0, 7, 0, 13, 0, 0, 0, 47, 56, 0, 62, 0, 0, 0, 0, 0, 0};
+inline constexpr int POSE_HAT_DEG[36] = {12, -8, -8, 10, 10, -30, -14, 0, -50, 0, 0, 0, 0, 0, 0, 30, 10, 30, 0, 0, 26, 0, -6, 0, 0, 0, -14, 8, 0, 50, 0, 0, 0, 0, 0, 0};
+inline constexpr int HAT_LIFT = 3;
+inline constexpr std::string_view ACTIVITY_NAMES[17] = {"play_ball", "play_kong", "play_tongue", "pine", "pond", "watch", "chase", "zoomies", "roll", "scratch", "stretch", "tail", "squirrel", "bird", "pounce_ball", "pounce_kong", "shake"};
+inline constexpr std::string_view STATE_NAMES[8] = {"leak", "guarding", "greeting", "waking", "asleep", "anniversary", "lying", "sitting"};
+inline constexpr int SENSE_MS = 5000;
+inline constexpr int ELAPSE_MAX_MS = 3600000;
 inline constexpr int BEDTIME = 1320;
 inline constexpr int WAKE = 420;
 inline constexpr int FEST_ANNIVERSARY = 9;
@@ -233,6 +255,20 @@ inline void set_view(Yoshi &y, bool full, int width);
 inline void set_animating(Yoshi &y, bool on);
 inline void set_sky(Yoshi &y, bool night, bool rain, bool snow, bool storm, bool fog);
 inline void on_event(Yoshi &y, int a);
+inline int toy(const Yoshi &y);
+inline float toy_x(const Yoshi &y);
+inline float toy_y(const Yoshi &y);
+inline float butterfly_x(const Yoshi &y, int i);
+inline float butterfly_y(const Yoshi &y, int i);
+inline float squirrel_x(const Yoshi &y);
+inline float squirrel_y(const Yoshi &y);
+inline float bird_x(const Yoshi &y);
+inline float bird_y(const Yoshi &y);
+inline int hat(int fest, int pose);
+inline int hat_deg(int pose);
+inline float hat_x(const Yoshi &y, int pose);
+inline float hat_y(const Yoshi &y, int pose);
+inline void debug_outing(Yoshi &y, std::string_view name);
 
 // From bedtime to waking by the clock (house.yaml: scene), whatever the sun does. `minute`: of the day.
 inline bool in_bed(int minute) {
@@ -433,7 +469,7 @@ inline void animate_squirrel(Yoshi &y) {
     c.tick += 1;
     c.frame = 2;
     if (c.phase == C_COMING) {
-        c.frame = floormod(c.tick, 2);
+        c.frame = logic_runtime::floormod(c.tick, 2);
         if (approach(y, c.x, c.y, static_cast<float>(V_X[v]), static_cast<float>(V_Y[v]), std::max(8.0f, (c.x - V_X[v]) / static_cast<float>(12)))) {
             c.phase = C_THERE;
         }
@@ -445,7 +481,7 @@ inline void animate_squirrel(Yoshi &y) {
             c.phase = C_FLEEING;
         }
     } else if (c.phase == C_FLEEING) {
-        c.frame = (2 + floormod(c.tick, 2));
+        c.frame = (2 + logic_runtime::floormod(c.tick, 2));
         if (approach(y, c.x, c.y, static_cast<float>(V_UP_X[v]), static_cast<float>(V_UP_Y[v]), 9.0f)) {
             c.phase = C_GONE;
         }
@@ -467,22 +503,22 @@ inline void animate_bird(Yoshi &y) {
     int v = V_BIRD;
     c.tick += 1;
     if (c.phase == C_COMING) {
-        c.frame = (2 + floormod(c.tick, 2));
+        c.frame = (2 + logic_runtime::floormod(c.tick, 2));
         if (approach(y, c.x, c.y, static_cast<float>(V_X[v]), static_cast<float>(V_Y[v]), 10.0f)) {
             c.phase = C_THERE;
         }
         c.x = y.px;
         c.y = y.py;
     } else if (c.phase == C_THERE) {
-        c.frame = ((floormod(floordiv(c.tick, 3), 3) == 1) ? 1 : 0);
-        if (floormod(c.tick, 17) == 0) {
+        c.frame = ((logic_runtime::floormod(logic_runtime::floordiv(c.tick, 3), 3) == 1) ? 1 : 0);
+        if (logic_runtime::floormod(c.tick, 17) == 0) {
             c.x += ((rnd(2) == 1) ? 4.0f : (-4.0f));
         }
         if (c.leaving || (std::abs((y.x + 10) - c.x) < V_FLEES_AT[v])) {
             c.phase = C_FLEEING;
         }
     } else if (c.phase == C_FLEEING) {
-        c.frame = (2 + floormod(c.tick, 2));
+        c.frame = (2 + logic_runtime::floormod(c.tick, 2));
         approach(y, c.x, c.y, (-80.0f), 220.0f, 14.0f);
         c.x = y.px;
         c.y = y.py;
@@ -770,8 +806,9 @@ inline void sense(Yoshi &y, bool home, bool bed, bool leak, bool entrance_open, 
     refresh(y);
 }
 
-// Time passing: the timers count down, and the pose plays on.
+// Time passing: the timers count down, and the pose plays on. At most ELAPSE_MAX_MS counts.
 inline void elapse(Yoshi &y, int ms) {
+    ms = std::min(std::max(0, ms), ELAPSE_MAX_MS);
     y.settle_ms = std::max(0, y.settle_ms - ms);
     y.arrived_ms = std::max(0, y.arrived_ms - ms);
     y.woke_ms = std::max(0, y.woke_ms - ms);
@@ -902,4 +939,103 @@ inline void on_event(Yoshi &y, int a) {
     start_activity(y, a);
 }
 
+// The toy lying on the grass, in TOY_NAMES, or -1; it lies at toy_x(), toy_y().
+inline int toy(const Yoshi &y) {
+    return (y.toy >= TOY_FIRST) ? (y.toy - TOY_FIRST) : (-1);
+}
+
+inline float toy_x(const Yoshi &y) {
+    return (y.toy >= 0) ? static_cast<float>(V_X[y.toy]) : 0.0f;
+}
+
+inline float toy_y(const Yoshi &y) {
+    return (y.toy >= 0) ? static_cast<float>(V_Y[y.toy]) : 0.0f;
+}
+
+// A butterfly's picture's top-left corner, bobbing as it flies.
+inline float butterfly_x(const Yoshi &y, int i) {
+    return y.flutter.x[i] - (static_cast<float>(BUTTERFLY_W) / 2.0f);
+}
+
+inline float butterfly_y(const Yoshi &y, int i) {
+    return y.flutter.y[i] + (4.0f * std::sin((static_cast<float>(y.flutter.tick) * 0.9f) + static_cast<float>(i * 2)));
+}
+
+// The squirrel's picture's top-left corner: it stands on (x, y).
+inline float squirrel_x(const Yoshi &y) {
+    return y.squirrel.x - (static_cast<float>(SQUIRREL_W) / 2.0f);
+}
+
+inline float squirrel_y(const Yoshi &y) {
+    return y.squirrel.y - static_cast<float>(SQUIRREL_W);
+}
+
+// The bird's picture's top-left corner: centred on (x, y).
+inline float bird_x(const Yoshi &y) {
+    return y.bird.x - (static_cast<float>(BIRD_W) / 2.0f);
+}
+
+inline float bird_y(const Yoshi &y) {
+    return y.bird.y - (static_cast<float>(BIRD_W) / 2.0f);
+}
+
+// The hat a festivity puts on him in a pose, in HAT_NAMES, or -1: none that day, or no room for one.
+inline int hat(int fest, int pose) {
+    if ((pose < 0) || (pose >= POSE_COUNT) || (!POSE_HAT[pose]) || (fest < 0) || (fest >= FESTIVITIES)) {
+        return -1;
+    }
+    return FEST_HAT[fest];
+}
+
+// The hat's tilt in a pose, in degrees clockwise about its bottom centre; 0 for a pose out of range.
+inline int hat_deg(int pose) {
+    if ((pose < 0) || (pose >= POSE_COUNT)) {
+        return 0;
+    }
+    return POSE_HAT_DEG[pose];
+}
+
+// Where the hat's picture sits in a pose: its bottom centre, tilted hat_deg() about that point.
+inline float hat_x(const Yoshi &y, int pose) {
+    return y.x + static_cast<float>(POSE_HAT_X[pose]);
+}
+
+inline float hat_y(const Yoshi &y, int pose) {
+    return y.y + static_cast<float>(POSE_HAT_Y[pose] + HAT_LIFT);
+}
+
+// Debug: an activity by name ("play" picks at random among play_ball, play_kong, ...), or "spot" for a new
+// sleeping spot; it starts on the next step on screen.
+inline void debug_outing(Yoshi &y, std::string_view name) {
+    if (std::string_view(name) == "spot") {
+        y.pending = (-2);
+        return;
+    }
+    int found = 0;
+    for (int i = 0; i < ACTIVITIES; i++) {
+        if (std::string_view(name) == ACTIVITY_NAMES[i]) {
+            y.pending = i;
+            return;
+        }
+        if (logic_runtime::starts_with(ACTIVITY_NAMES[i], std::string(name).append("_"))) {
+            found += 1;
+        }
+    }
+    if (found == 0) {
+        return;
+    }
+    int pick = rnd(found);
+    for (int i = 0; i < ACTIVITIES; i++) {
+        if (logic_runtime::starts_with(ACTIVITY_NAMES[i], std::string(name).append("_"))) {
+            if (pick == 0) {
+                y.pending = i;
+                return;
+            }
+            pick -= 1;
+        }
+    }
+}
+
 }  // namespace yoshi_logic
+
+LOGIC_FP_CONTRACT_RESTORE

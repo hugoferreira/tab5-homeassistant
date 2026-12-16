@@ -18,11 +18,14 @@ LONDON = ZoneInfo('Europe/London')
 CARD_ROWS = 4
 FIELDS = ('stop', 'line', 'dir', 'dest', 'where', 'secs', 'vehicle')
 ACTION_FIELDS = ('stops', 'lines', 'dirs', 'dests', 'wheres', 'secs', 'vehicles')
+OPTIONAL_FIELDS = ('vehicles',)  # a panel reads the snapshot without them, as trains without a vehicle
 CARDINALS = {'westbound': 'W', 'eastbound': 'E', 'northbound': 'N', 'southbound': 'S'}
 OPPOSITE = dict(zip('WENS', 'EWSN'))
 DEST_SUFFIX = r' (Underground|DLR|Rail) Station$'
 PLATFORM_SUFFIX = r'(?i)^((?:at|left|departed|leaving|approaching)\s+.+?)\s+platform(?:\s+\S.*)?$'
 CANCELLED = ('cancelled', 'canceled')
+PLANNED = ' (plan)'  # after a train's destination when the time is the timetable's or the planner's
+PLANNER = 'TfL Journey Planner'  # where a planned train is
 
 
 def sources(tube):
@@ -129,7 +132,7 @@ def board_rows(source, predictions):
         if direction and dest and at is not None:
             name = re.sub(DEST_SUFFIX, '', dest)
             if estimated is None:
-                name += ' (plan)'
+                name += PLANNED
             yield row(source, source['line'], direction, name, '', at,
                       identity=(dest_id, scheduled if scheduled is not None else at))
 
@@ -161,8 +164,8 @@ def journey_rows(source, journeys):
             dest = next((value for value in destinations if isinstance(value, str) and value), '')
             if dest:
                 name = re.sub(DEST_SUFFIX, '', dest)
-                yield row(source, source['line'], source['direction'], name + ' (plan)',
-                          'TfL Journey Planner', at, identity=at)
+                yield row(source, source['line'], source['direction'], name + PLANNED,
+                          PLANNER, at, identity=at)
                 break
 
 

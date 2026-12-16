@@ -9,9 +9,10 @@ globals:
   - id: plug_confirm_index
     type: int
     initial_value: '-1'
-  # Sleep schedule: last decision (-1 none yet) and whether sleep muted the speaker.
+  # The sleep schedule's last decision (panel_logic.Sleep.scheduled), kept so a choice made by hand survives a restart.
   - id: sleep_scheduled
     type: int
+    restore_value: true
     initial_value: '-1'
   # Whether sleep mode muted the speaker, so waking unmutes only what it muted. Kept across a restart: the
   # media player keeps its mute, and a restart during sleep would otherwise leave the speaker muted for good.
@@ -20,77 +21,10 @@ globals:
     restore_value: true
     initial_value: 'false'
 
-number:
-  # Screen brightness, set from the Status dialog or Home Assistant; kept across restarts.
-  - platform: template
-    id: backlight_active
-    name: Brightness while in use
-    icon: mdi:brightness-7
-    unit_of_measurement: "%"
-    min_value: 5
-    max_value: 100
-    step: 5
-    initial_value: 90
-    optimistic: true
-    restore_value: true
-    on_value:
-      - script.execute: sync_status_controls
-      - script.execute: {id: show_backlight_level, level: !lambda return x;}
-  - platform: template
-    id: backlight_idle
-    name: Brightness when idle
-    icon: mdi:brightness-5
-    unit_of_measurement: "%"
-    min_value: 5
-    max_value: 100
-    step: 5
-    initial_value: 50
-    optimistic: true
-    restore_value: true
-    on_value:
-      - script.execute: sync_status_controls
-      - script.execute: {id: show_backlight_level, level: !lambda return x;}
-  - platform: template
-    id: backlight_night
-    name: Brightness at night
-    icon: mdi:brightness-3
-    unit_of_measurement: "%"
-    min_value: 5
-    max_value: 100
-    step: 5
-    initial_value: 15
-    optimistic: true
-    restore_value: true
-    on_value:
-      - script.execute: sync_status_controls
-      - script.execute: {id: show_backlight_level, level: !lambda return x;}
-
 # Sleep: from 02:00 until dawn the panes turn red on black and sound is muted ("do not disturb").
-# The schedule sets the switch at those two moments; Home Assistant can also switch it in between.
-switch:
-  - platform: template
-    id: sleep_mode
-    name: Sleep mode
-    icon: mdi:power-sleep
-    optimistic: true
-    restore_mode: ALWAYS_OFF
-    on_turn_on:
-      - script.execute: apply_theme_mode
-      - lambda: |-
-          auto *player = id(tab5_speaker_player);
-          if (!player->is_muted()) {  // already muted: by the user, or by sleep mode before a restart (kept)
-            id(sleep_muted_speaker) = true;
-            player->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_MUTE).perform();
-          }
-          ESP_LOGI("sleep", "Sleep mode on%s", id(sleep_muted_speaker) ? "; speaker muted" : "");
-    on_turn_off:
-      - script.execute: apply_theme_mode
-      - lambda: |-
-          if (id(sleep_muted_speaker)) {
-            id(tab5_speaker_player)->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_UNMUTE).perform();
-            id(sleep_muted_speaker) = false;
-          }
-          ESP_LOGI("sleep", "Sleep mode off");
+# The schedule sets the switch at those two moments; Home Assistant can also switch it in between. The idle_rotation
+# and sleep_mode switches are generated from panel_logic (dashboard-ui.yaml); sleep_mode_changed (below) is what a
+# change of sleep mode does. sleep_scheduled keeps a choice made by hand across a restart.
 
 time:
   - platform: homeassistant
@@ -104,7 +38,7 @@ time:
       - seconds: 0
         then:
           - script.execute: update_clock
-          - script.execute: refresh_presence
+          - script.execute: refresh_alerts  # the sensors' times: "08:15" turns into a date past midnight
           - script.execute: update_sleep_schedule
 
 api:
@@ -127,59 +61,32 @@ api:
         then:
           - script.execute: {id: update_connection, online: false}
 
-  actions:
-    # Sent by the Tab5 Dashboard automation: today's summary, the next 12 hours, and today with the next 5 days.
-    - action: panel_forecast
-      variables:
-        summary: string
-        rain_note: string
-        rain_chip: string
-        daylight: string
-        rain_unit: string
-        hours: string[]
-        hour_icons: string[]
-        hour_temps: float[]
-        hour_rain: float[]
-        days: string[]
-        day_icons: string[]
-        day_lows: float[]
-        day_highs: float[]
-        day_rain: float[]
-      then:
-        - lambda: |-
-            auto now = id(panel_time).now();
-            tab5_forecast::receive(summary, rain_note, rain_chip, daylight, rain_unit, hours, hour_icons, hour_temps,
-                                   hour_rain, days, day_icons, day_lows, day_highs, day_rain,
-                                   now.is_valid() ? now.strftime("Updated %H:%M").c_str() : "Updated",
-                                   id(outside_temperature_source).state);
-        - globals.set: {id: forecast_received, value: 'true'}
-        - logger.log: "Received the forecast"
-
-    # Plug switches, resolved in Home Assistant from the devices of the power sensors.
-    - action: panel_plugs
-      variables:
-        switches: string[]
-        states: string[]
-      then:
-        - lambda: |-
-            std::string list;
-            for (size_t i = 0; i < switches.size(); i++) {
-              list += (i ? ", " : "") + (switches[i].empty() ? std::string("(none)") : switches[i]) + " " +
-                      (i < states.size() ? states[i] : std::string("?"));
-            }
-            ESP_LOGI("plugs", "Plug switches: %s", list.c_str());
-            tab5_panes::set_plug_states(states);
-        - script.execute: update_power
-
-# Ten minutes after the last touch, show Home, then alternate Home and Forecast every five minutes. The screensaver
-# (screensaver.yaml) covers the panes when it shows; the rotation then leaves them alone.
-lvgl:
-  on_idle:
-    - timeout: 10min
-      then:
-        - script.execute: idle_rotation
+  # The panel_forecast and panel_plugs actions are generated with their fields (entities.FORECAST_FIELDS,
+  # PLUG_FIELDS) into dashboard-house.yaml, beside the automation that calls them.
 
 script:
+  # sleep_mode's change (the switch is generated: dashboard-ui.yaml).
+  - id: sleep_mode_changed
+    parameters:
+      state: bool
+    then:
+      - script.execute: apply_backlight
+      - script.execute: apply_theme_mode
+      - lambda: |-
+          if (state) {
+            auto *player = id(tab5_speaker_player);
+            if (!player->is_muted()) {  // already muted: by the user, or by sleep mode before a restart (kept)
+              id(sleep_muted_speaker) = true;
+              player->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_MUTE).perform();
+            }
+            ESP_LOGI("sleep", "Sleep mode on%s", id(sleep_muted_speaker) ? "; speaker muted" : "");
+          } else {
+            if (id(sleep_muted_speaker)) {
+              id(tab5_speaker_player)->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_UNMUTE).perform();
+              id(sleep_muted_speaker) = false;
+            }
+            ESP_LOGI("sleep", "Sleep mode off");
+          }
   # The Status dialog's corner: which firmware runs (the git commit `make` built it from, and when) and how much
   # PSRAM is free now and was at its lowest, so a build and its memory can be checked on the panel itself.
   - id: show_build_info
@@ -211,46 +118,6 @@ script:
             - lambda: |-
                 tab5_dashboard::label_text(tab5_panes::s.labels.fc_updated, "No forecast yet: update the Tab5 automation in Home Assistant");
 
-  - id: idle_rotation
-    mode: restart
-    then:
-      - lvgl.widget.hide: tab5_details
-      - lvgl.widget.hide: plug_confirm
-      - lambda: |-
-          if (tab5_scene::shown == tab5_scene::FULL) return;
-          const int page = id(home_panel).get_current_page();
-          if (page != 0 && page != tab5_layout::FORECAST_PAGE) {
-            ESP_LOGI("idle", "Idle: showing Home");
-            id(home_panel).show_page(0, LV_SCREEN_LOAD_ANIM_NONE, 0);
-          }
-      - while:
-          condition:
-            lvgl.is_idle: {timeout: 10min}
-          then:
-            - delay: 5min
-            - if:
-                condition:
-                  and:
-                    - lvgl.is_idle: {timeout: 10min}
-                    - lambda: return tab5_scene::shown == tab5_scene::HERO;
-                then:
-                  - wait_until:
-                      condition:
-                        lambda: return !id(slide_pane).is_running() && !id(tab5_display).is_sliding();
-                      timeout: 2s
-                  - lambda: |-
-                      // Home and Forecast in turn (Home only, when the home has no Forecast pane). Neighbours
-                      // slide; otherwise the pane just changes.
-                      const int page = id(home_panel).get_current_page(), forecast = tab5_layout::FORECAST_PAGE;
-                      const int next = page == 0 && forecast > 0 ? forecast : 0;
-                      if (next == page) return;
-                      ESP_LOGI("idle", "Idle: showing %s", next == 0 ? "Home" : "Forecast");
-                      if (forecast == 1 && (page == 0 || page == 1)) {
-                        id(slide_pane)->execute(page == 0);
-                      } else {
-                        id(home_panel).show_page(next, LV_SCREEN_LOAD_ANIM_NONE, 0);
-                      }
-
   # A tap on a device chip on the Power pane. The server plug is locked: a single tap shows a hint,
   # a double tap opens the confirm dialog. Other plugs switch on a single tap.
   - id: plug_tap
@@ -271,8 +138,8 @@ script:
     parameters:
       index: int
     then:
-      - lambda: lv_label_set_text(tab5_panes::s.plugs[index].name, "Double-tap");
-      - delay: 2s
+      - lambda: lv_label_set_text(tab5_panes::s.plugs[index].name, std::string(power_logic::DOUBLE_TAP).c_str());
+      - delay: ${plug_hint_delay}  # power_logic.HINT_MS (dashboard-ui.yaml)
       - lambda: lv_label_set_text(tab5_panes::s.plugs[index].name, tab5_panes::s.plugs[index].label);
 
   # Switch a plug, showing the new state at once; Home Assistant reports the real state afterwards.
@@ -305,7 +172,9 @@ script:
           auto now = id(panel_time).now();
           if (now.is_valid()) {
             tab5_dashboard::set_text({id(clock_time), id(clock_time_fs)}, now.strftime("%H:%M").c_str());
-            lv_label_set_text(id(clock_date), now.strftime("%A, %d %B").c_str());
+            // ESPTime's day_of_week is 1 for Sunday; text_logic's weekday 0 for Monday.
+            tab5_dashboard::label_text(id(clock_date),
+                                       text_logic::date_line((now.day_of_week + 5) % 7, now.day_of_month, now.month).c_str());
           }
       - script.execute: update_scene
 
@@ -315,10 +184,12 @@ script:
           if (!lv_is_initialized()) {
             return;
           }
-          const auto &mode = id(theme_mode).current_option();
           const bool sleep = id(sleep_mode).state;
-          // Sleep shows the dark theme through the display's red filter (not while calibrating colours).
-          const bool dark = sleep || mode == "Dark" || (mode == "Auto" && id(sun_state).state == "below_horizon");
+          // Sleep shows the dark theme through the display's red filter (not while calibrating colours); Auto follows
+          // the sun (panel_logic, shared with the Tab M8).
+          const bool night = tab5_dashboard::night(id(sun_state).state, id(panel_time).now());
+          const bool dark = panel_logic::dark(panel_logic::theme_of(std::string(id(theme_mode).current_option())),
+                                              sleep, night);
           id(tab5_display).set_red_filter(sleep && !tab5_calibration::active);
           static bool applied = false;
           if (applied && dark == tab5_dashboard::dark_mode) {
@@ -333,35 +204,37 @@ script:
       - lambda: |-
           const auto now = id(panel_time).now();
           if (!now.is_valid()) return;
-          bool asleep = false;
-          if (now.hour >= 2 && now.hour < 12) {
-            // next_dawn looks like 2026-12-14T07:18:43.123456+00:00 (fraction and offset optional).
-            int y, mo, d, h, mi, sec, oh = 0, om = 0;
-            const auto &dawn = id(sun_next_dawn).state;
-            if (sscanf(dawn.c_str(), "%d-%d-%dT%d:%d:%d", &y, &mo, &d, &h, &mi, &sec) == 6) {
-              ESPTime t{};
-              t.year = y; t.month = mo; t.day_of_month = d; t.hour = h; t.minute = mi; t.second = sec;
-              t.recalc_timestamp_utc(false);
-              int64_t dawn_utc = t.timestamp;
-              const auto zone = dawn.size() > 19 ? dawn.find_first_of("+-", 19) : std::string::npos;
-              if (zone != std::string::npos && sscanf(dawn.c_str() + zone + 1, "%d:%d", &oh, &om) == 2) {
-                dawn_utc -= (dawn[zone] == '-' ? -1 : 1) * (oh * 3600 + om * 60);
-              }
-              // Before dawn next_dawn is this morning; once dawn passes it moves to tomorrow.
-              const int64_t until = dawn_utc - static_cast<int64_t>(now.timestamp);
-              asleep = until > 0 && until < 12 * 3600;
-            } else {
-              asleep = id(sun_state).state == "below_horizon";
+          // next_dawn looks like 2026-12-14T07:18:43.123456+00:00 (fraction and offset optional).
+          bool dawn_known = false;
+          int64_t until = 0;
+          int y, mo, d, h, mi, sec, oh = 0, om = 0;
+          const auto &dawn = id(sun_next_dawn).state;
+          if (sscanf(dawn.c_str(), "%d-%d-%dT%d:%d:%d", &y, &mo, &d, &h, &mi, &sec) == 6) {
+            ESPTime t{};
+            t.year = y; t.month = mo; t.day_of_month = d; t.hour = h; t.minute = mi; t.second = sec;
+            t.recalc_timestamp_utc(false);
+            int64_t dawn_utc = t.timestamp;
+            const auto zone = dawn.size() > 19 ? dawn.find_first_of("+-", 19) : std::string::npos;
+            if (zone != std::string::npos && sscanf(dawn.c_str() + zone + 1, "%d:%d", &oh, &om) == 2) {
+              dawn_utc -= (dawn[zone] == '-' ? -1 : 1) * (oh * 3600 + om * 60);
             }
+            until = dawn_utc - static_cast<int64_t>(now.timestamp);
+            dawn_known = true;
           }
+          // When it sleeps is panel_logic's, shared with the Tab M8.
+          const bool asleep = panel_logic::asleep_by_schedule(
+              now.hour, dawn_known, static_cast<int>(std::max<int64_t>(-86400, std::min<int64_t>(until, 86400))),
+              tab5_dashboard::sun_code(id(sun_state).state) != panel_logic::SUN_UNKNOWN,
+              tab5_dashboard::sun_code(id(sun_state).state) == panel_logic::SUN_DOWN);
           if (!asleep && !id(sleep_mode).state && id(sleep_muted_speaker)) {
             // Restarted during sleep, and it is now after dawn: no turn-off follows, so unmute here.
             id(tab5_speaker_player)->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_UNMUTE).perform();
             id(sleep_muted_speaker) = false;
           }
-          if (asleep == (id(sleep_scheduled) == 1)) return;
-          id(sleep_scheduled) = asleep ? 1 : 0;
-          if (asleep != id(sleep_mode).state) {
+          panel_logic::Sleep schedule{id(sleep_mode).state, id(sleep_scheduled)};
+          const bool changed = panel_logic::schedule_sleep(schedule, asleep);
+          id(sleep_scheduled) = schedule.scheduled;
+          if (changed) {
             ESP_LOGI("sleep", "Schedule: %s", asleep ? "02:00, going to sleep" : "dawn, waking up");
             if (asleep) id(sleep_mode).turn_on(); else id(sleep_mode).turn_off();
           }
@@ -370,28 +243,16 @@ script:
   - id: repaint_dynamic
     then:
       - script.execute: {id: update_connection, online: !lambda return id(panel_online);}
-      - script.execute: refresh_alert
+      - script.execute: refresh_alerts
       - script.execute: update_power
       - script.execute: update_levels
-      - script.execute: refresh_presence
       - script.execute: sync_status_controls
 
   # Status dialog: sliders, values and theme buttons follow the stored settings.
   - id: sync_status_controls
     then:
       - lambda: |-
-          using namespace tab5_dashboard;
-          struct Row { number::Number *setting; lv_obj_t *slider, *value; };
-          const Row rows[] = {{id(backlight_active), id(backlight_active_slider), id(backlight_active_value)},
-                              {id(backlight_idle), id(backlight_idle_slider), id(backlight_idle_value)},
-                              {id(backlight_night), id(backlight_night_slider), id(backlight_night_value)}};
-          for (const auto &row : rows) {
-            if (!row.setting->has_state()) continue;
-            lv_slider_set_value(row.slider, std::lround(row.setting->state), LV_ANIM_OFF);
-            lv_label_set_text(row.value, str_sprintf("%.0f %%", row.setting->state).c_str());
-          }
-          tab5_panes::show_choices(std::string(id(screensaver_delay).current_option()),
-                                   std::string(id(theme_mode).current_option()));
+          tab5_panes::show_status(std::string(id(screensaver_delay).current_option()), std::string(id(theme_mode).current_option()));
 
   - id: choose_theme
     parameters:
@@ -427,15 +288,14 @@ script:
       - lambda: |-
           id(display_backlight).turn_on().set_brightness(level / 100.0f).set_transition_length(0).set_save(false).perform();
 
+  # `index`: panel_logic's level (the Status dialog's row).
   - id: set_backlight_level
     parameters:
-      key: string
+      index: int
       level: int
     then:
       - lambda: |-
-          auto *setting = key == "backlight_active" ? id(backlight_active)
-                        : key == "backlight_idle" ? id(backlight_idle) : id(backlight_night);
-          setting->make_call().set_value(level).perform();
+          if (auto *setting = tab5_panes::brightness(index)) setting->make_call().set_value(level).perform();
 
   - id: update_connection
     parameters:
@@ -444,10 +304,11 @@ script:
       - lambda: |-
           using namespace tab5_dashboard;
           id(panel_online) = online;
+          label_text(id(ha_value), online ? "Connected" : "Offline");  // the Status dialog's tile
           for (auto *label : tab5_panes::s.links) {
             lv_label_set_text(label, online ? "Online" : "Offline");
-            paint(label, c(online ? SAGE : NEUTRAL), c(online ? ACCENT_INK : MUTED));
-            lv_obj_set_style_bg_color(lv_obj_get_child(label, 0), lv_color_hex(c(online ? ACCENT : DOT)), LV_PART_MAIN);
+            paint(label, online ? SAGE : NEUTRAL, online ? ACCENT_INK : MUTED);
+            background(lv_obj_get_child(label, 0), online ? ACCENT : DOT);
           }
           if (!online) {
             tab5_panes::disable_switches();
@@ -462,34 +323,53 @@ script:
           if (state.empty()) {
             return;
           }
-          const auto text = state == "on" && std::isfinite(speed)
-              ? str_sprintf("On · %.0f%%", speed) : tab5_dashboard::display_state(state);
+          const auto text = text_logic::fan(state, speed, std::isfinite(speed), true);  // shared with the Tab M8
           tab5_dashboard::set_text({id(home_fan_state), tab5_panes::s.labels.air_fan_state}, text.c_str());
           tab5_panes::show_fan(state, speed);
           tab5_dashboard::check(id(home_fan_switch), state == "on");
           tab5_dashboard::check(id(home_fan_button), state == "on");
 
-  # PM2.5 against the US EPA 2024 AQI breakpoints, CO2 against common indoor guidance.
+  # Air quality's readings and grades: comfort_logic, applied by panes.h.
   - id: update_levels
     then:
       - lambda: tab5_panes::update_levels();
 
-  - id: refresh_presence
+  - id: refresh_alerts
     then:
-      - lambda: tab5_panes::refresh_presence(id(panel_time).now());
-      - script.execute: refresh_golden
-
-  - id: refresh_alert
-    then:
-      - lambda: tab5_panes::refresh_alert();
+      - lambda: tab5_panes::refresh_alerts(id(panel_time).now());
       - script.execute: refresh_golden
 
   - id: update_power
     then:
       - lambda: tab5_panes::update_power();
 
-# Until a forecast arrives, keep asking Home Assistant (the automation answers refresh_info).
 interval:
+  # The idle rotation (panel_logic.rotate, shared with the Tab M8): ten minutes after the last touch, Home (or Forecast
+  # if it shows), then Home and Forecast in turn every five minutes, while the Idle rotation switch is on. The
+  # screensaver (screensaver.yaml) covers the panes when it shows; the rotation then leaves them alone.
+  - interval: 5s
+    then:
+      - lambda: |-
+          if (tab5_scene::shown == tab5_scene::FULL || id(slide_pane).is_running() || id(tab5_display).is_sliding()) return;
+          static panel_logic::Rotation rotation;
+          const int current = id(home_panel).get_current_page(), forecast = tab5_layout::FORECAST_PAGE;
+          const int home = panel_logic::HOME_PAGE;
+          const int page = panel_logic::rotate(rotation, id(idle_rotation).state,
+                                               tab5_dashboard::inactive_ms(id(home_panel).get_disp()),
+                                               current, forecast);
+          if (rotation.began) {
+            lv_obj_set_hidden(id(tab5_details), true);
+            lv_obj_set_hidden(id(plug_confirm), true);
+          }
+          if (page < 0) return;
+          ESP_LOGI("idle", "Idle: showing %s", page == home ? "Home" : page == forecast ? "Forecast" : "a pane");
+          // Neighbours slide; otherwise the pane just changes.
+          if (forecast == home + 1 && (current == home || current == forecast) && (page == home || page == forecast)) {
+            id(slide_pane)->execute(current == home);
+          } else {
+            id(home_panel).show_page(page, LV_SCREEN_LOAD_ANIM_NONE, 0);
+          }
+  # Until a forecast arrives, keep asking Home Assistant (the automation answers refresh_info).
   - interval: 2min
     then:
       - if:

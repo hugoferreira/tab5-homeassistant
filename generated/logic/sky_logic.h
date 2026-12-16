@@ -4,11 +4,13 @@
 #include <cmath>
 #include <algorithm>
 #include <string>
+#include <string_view>
+
+#include "logic_runtime.h"
+
+LOGIC_FP_CONTRACT_OFF
 
 namespace sky_logic {
-
-inline int floordiv(int a, int b) { const int q = a / b; return (a % b != 0 && (a < 0) != (b < 0)) ? q - 1 : q; }
-inline int floormod(int a, int b) { const int r = a % b; return (r != 0 && (r < 0) != (b < 0)) ? r + b : r; }
 
 inline constexpr int SKY_NONE = 0;
 inline constexpr int SKY_CLEAR = 1;
@@ -19,9 +21,9 @@ inline constexpr int SKY_SNOW = 5;
 inline constexpr int SKY_FOG = 6;
 inline constexpr int SKY_STORM = 7;
 inline constexpr int SKIES = 8;
-inline constexpr const char *const SKY_NAMES[8] = {"none", "clear", "part", "cloud", "rain", "snow", "fog", "storm"};
+inline constexpr std::string_view SKY_NAMES[8] = {"none", "clear", "part", "cloud", "rain", "snow", "fog", "storm"};
 inline constexpr int WEATHERS = 15;
-inline constexpr const char *const WEATHER_STATES[15] = {"sunny", "clear-night", "windy", "partlycloudy", "cloudy", "windy-variant", "exceptional", "rainy", "pouring", "hail", "snowy", "snowy-rainy", "fog", "lightning", "lightning-rainy"};
+inline constexpr std::string_view WEATHER_STATES[15] = {"sunny", "clear-night", "windy", "partlycloudy", "cloudy", "windy-variant", "exceptional", "rainy", "pouring", "hail", "snowy", "snowy-rainy", "fog", "lightning", "lightning-rainy"};
 inline constexpr int WEATHER_SKIES[15] = {1, 1, 1, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6, 7, 7};
 inline constexpr int L_MOON = 1;
 inline constexpr int L_STARS = 2;
@@ -61,7 +63,7 @@ inline constexpr int NEW_MOON = 947182440;
 inline constexpr int SYNODIC_MINUTES = 42524;
 
 // Each function, declared first: they call each other in any order.
-inline int sky_of(const std::string &state);
+inline int sky_of(std::string_view state);
 inline bool wet(int s);
 inline int layers(int s, bool night, bool moon_known);
 inline int tod(bool night);
@@ -74,9 +76,9 @@ inline bool part_sun(int s);
 inline int moon_phase(int seconds);
 
 // A Home Assistant weather state's sky.
-inline int sky_of(const std::string &state) {
+inline int sky_of(std::string_view state) {
     for (int i = 0; i < WEATHERS; i++) {
-        if (std::string(state) == WEATHER_STATES[i]) {
+        if (std::string_view(state) == WEATHER_STATES[i]) {
             return WEATHER_SKIES[i];
         }
     }
@@ -195,8 +197,10 @@ inline bool part_sun(int s) {
 // Tonight's moon in eighths, 0 new … 4 full … 7, from the mean synodic month. `seconds`: since NEW_MOON, which
 // holds in 32 bits until 2068. In whole minutes, so every panel rounds the same way.
 inline int moon_phase(int seconds) {
-    int age = floormod(floordiv(seconds, 60), SYNODIC_MINUTES);
-    return floormod(floordiv((age * 8) + floordiv(SYNODIC_MINUTES, 2), SYNODIC_MINUTES), 8);
+    int age = logic_runtime::floormod(logic_runtime::floordiv(seconds, 60), SYNODIC_MINUTES);
+    return logic_runtime::floormod(logic_runtime::floordiv((age * 8) + logic_runtime::floordiv(SYNODIC_MINUTES, 2), SYNODIC_MINUTES), 8);
 }
 
 }  // namespace sky_logic
+
+LOGIC_FP_CONTRACT_RESTORE

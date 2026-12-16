@@ -40,7 +40,7 @@
           {%- set train.dir = none -%}
         {%- endif -%}
       {%- elif source.kind == 'board' and p.get('naptanId') == source.naptan
-               and text(p.get('departureStatus')) | lower not in ['cancelled', 'canceled'] -%}
+               and text(p.get('departureStatus')) | lower not in cancelled -%}
         {%- set dest_id = text(p.get('destinationNaptanId')) -%}
         {%- if dest_id and dest_id != source.naptan -%}
           {%- set train.dir = source.destinations.get(dest_id) or source.platforms.get(text(p.get('platformName'))) -%}
@@ -48,7 +48,7 @@
           {%- set scheduled = stamp(p.get('scheduledTimeOfDeparture')) | float(none) -%}
           {%- set estimated = stamp(p.get('estimatedTimeOfDeparture')) | float(none) -%}
           {%- set train.at = scheduled if estimated is none else estimated -%}
-          {%- set train.suffix = ' (plan)' if estimated is none else '' -%}
+          {%- set train.suffix = planned if estimated is none else '' -%}
           {%- set train.identity = (dest_id, train.at if scheduled is none else scheduled) -%}
         {%- endif -%}
       {%- elif source.kind == 'journey' -%}
@@ -70,8 +70,8 @@
               {%- if line is mapping and line.get('id') == source.line and names is list -%}
                 {%- set train.dest = names | select('string') | select | first | default('') -%}
                 {%- set train.dir = source.direction -%}
-                {%- set train.where = 'TfL Journey Planner' -%}
-                {%- set train.suffix = ' (plan)' -%}
+                {%- set train.where = planner -%}
+                {%- set train.suffix = planned -%}
                 {%- set train.identity = train.at -%}
               {%- endif -%}
             {%- endfor -%}

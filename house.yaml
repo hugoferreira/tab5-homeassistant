@@ -19,8 +19,17 @@ panes:
 weather: weather.forecast_home
 timezone: Europe/London       # for the clock, the calendar's festivities and the sleep schedule
 
+# The Tab M8 Android panel (../tab m8): its ESPHome device's node name and name, and the prefix Home Assistant gives
+# its entity ids (from the device's area and name: the Living Room's "Tab M8"). Home Assistant's Tube and Journeys
+# automations read its Pane and Journey Directions sensors. Optional: without it they serve the Tab5 alone.
+tab_m8:
+  node: tab-m8
+  name: Tab M8
+  entity_prefix: living_room_tab_m8
+
 home:
   room: living          # the temperature card; its tiles are lights.main and the purifier
+  wake: [living, bedroom]  # alerts.presence keys: someone coming in wakes the Tab M8's screen
 
 # The Home scene (docs/home-scene.md): when Yoshi goes to bed and gets up. The household's birthdays and
 # anniversaries are in secrets.yaml (`celebrations`), to keep their dates out of the repository.

@@ -571,6 +571,7 @@ ZOOM = 1.5
 BUTTERFLIES = 3
 BUTTERFLY = (18, 14)
 BUTTERFLY_COLOURS = [0xF4D35E, 0xFFFEFA, 0xF29E4C]
+BUTTERFLY_MS, BUTTERFLY_MS_STEP = 220, 40  # a butterfly's two wing frames take this long, each one slower
 
 
 def butterfly_svg(frame):

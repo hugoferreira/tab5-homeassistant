@@ -4,12 +4,16 @@
 #include <cmath>
 #include <algorithm>
 #include <string>
+#include <string_view>
+
+#include "logic_runtime.h"
+#include "text_logic.h"
+
+LOGIC_FP_CONTRACT_OFF
 
 namespace festive_logic {
 
 inline int rnd(int n);  // the host defines it, inline
-inline int floordiv(int a, int b) { const int q = a / b; return (a % b != 0 && (a < 0) != (b < 0)) ? q - 1 : q; }
-inline int floormod(int a, int b) { const int r = a % b; return (r != 0 && (r < 0) != (b < 0)) ? r + b : r; }
 
 inline constexpr int NONE = 0;
 inline constexpr int NYE = 1;
@@ -21,6 +25,11 @@ inline constexpr int BONFIRE = 6;
 inline constexpr int VALENTINE = 7;
 inline constexpr int BIRTHDAY = 8;
 inline constexpr int ANNIVERSARY = 9;
+inline constexpr int FESTIVITIES = 10;
+inline constexpr std::string_view FEST_NAMES[10] = {"none", "nye", "newyear", "saojoao", "easter", "halloween", "bonfire", "valentine", "birthday", "anniversary"};
+inline constexpr int LAYERS = 12;
+inline constexpr std::string_view LAYER_NAMES[12] = {"fireworks", "lanterns", "bats", "saojoao", "easter", "halloween", "bonfire", "valentine", "newyear", "confetti", "birthday", "petals"};
+inline constexpr int SKY_LAYERS = 3;
 inline constexpr int L_FIREWORKS = 1;
 inline constexpr int L_LANTERNS = 2;
 inline constexpr int L_BATS = 4;
@@ -33,6 +42,9 @@ inline constexpr int L_NEWYEAR = 256;
 inline constexpr int L_CONFETTI = 512;
 inline constexpr int L_BIRTHDAY = 1024;
 inline constexpr int L_PETALS = 2048;
+inline constexpr int TICK_MS = 80;
+inline constexpr int TWINKLE_MS = 800;
+inline constexpr int BULB_DIM = 110;
 inline constexpr int BURSTS = 6;
 inline constexpr int BURST_LIFE = 18;
 inline constexpr int BURST_R = 40;
@@ -50,6 +62,26 @@ inline constexpr int BATS = 3;
 inline constexpr int PETALS = 8;
 inline constexpr int ANNIVERSARY_TICKS = 2;
 inline constexpr int DRIFTS = 8;
+inline constexpr int CELEBRATIONS = 16;
+inline constexpr std::string_view DIGITS = "0123456789";
+inline constexpr std::string_view LETTERS = "abcdefghijklmnopqrstuvwxyz";
+inline constexpr std::string_view BIRTHDAY_SIGN = "Birthday";
+
+struct Celebrations {
+    int count{0};
+    int month[16]{};
+    int day[16]{};
+    int year[16]{};
+    int kind[16]{};
+    std::string name[16]{};
+    std::string key[16]{};
+    int skipped{0};
+    std::string bad{""};
+    int fest_override{-1};
+    int celebration_override{-1};
+    int fest{0};
+    int celebration{-1};
+};
 
 struct Burst {
     int age{0};
@@ -79,8 +111,20 @@ struct Drift {
 // Each function, declared first: they call each other in any order.
 inline bool is_easter(int y, int m, int d);
 inline int festivity_on(int y, int m, int d, int celebration);
+inline int bulb_opa(int bulb, bool phase);
 inline bool xmas_on(int m, int d);
 inline int layers(int fest, bool night);
+inline bool blank(std::string_view c);
+inline std::string trim(std::string_view s);
+inline int word_end(std::string_view s);
+inline int number(std::string_view s);
+inline std::string key_of(std::string_view name);
+inline bool add_celebration(Celebrations &c, std::string_view entry);
+inline void parse_celebrations(Celebrations &c, std::string_view secret);
+inline int celebration_on(const Celebrations &c, int m, int d);
+inline void override(Celebrations &c, std::string_view name);
+inline void today(Celebrations &c, bool valid, int y, int m, int d);
+inline std::string birthday_sign(const Celebrations &c, bool valid, int y);
 inline void firework_rate(Fireworks &f, int fest, int minute, bool debug);
 inline void fireworks_tick(Fireworks &f, int view);
 inline float burst_radius(int age);
@@ -93,14 +137,14 @@ inline void petals_tick(Drift &m, int width);
 
 // Easter Sunday by the anonymous Gregorian algorithm, and the Monday after.
 inline bool is_easter(int y, int m, int d) {
-    int a = floormod(y, 19);
-    int b = floordiv(y, 100);
-    int c = floormod(y, 100);
-    int h = floormod(((((19 * a) + b) - floordiv(b, 4)) - floordiv((b - floordiv(b + 8, 25)) + 1, 3)) + 15, 30);
-    int l = floormod((((32 + (2 * floormod(b, 4))) + (2 * floordiv(c, 4))) - h) - floormod(c, 4), 7);
-    int q = floordiv((a + (11 * h)) + (22 * l), 451);
-    int em = floordiv(((h + l) - (7 * q)) + 114, 31);
-    int ed = floormod(((h + l) - (7 * q)) + 114, 31) + 1;
+    int a = logic_runtime::floormod(y, 19);
+    int b = logic_runtime::floordiv(y, 100);
+    int c = logic_runtime::floormod(y, 100);
+    int h = logic_runtime::floormod(((((19 * a) + b) - logic_runtime::floordiv(b, 4)) - logic_runtime::floordiv((b - logic_runtime::floordiv(b + 8, 25)) + 1, 3)) + 15, 30);
+    int l = logic_runtime::floormod((((32 + (2 * logic_runtime::floormod(b, 4))) + (2 * logic_runtime::floordiv(c, 4))) - h) - logic_runtime::floormod(c, 4), 7);
+    int q = logic_runtime::floordiv((a + (11 * h)) + (22 * l), 451);
+    int em = logic_runtime::floordiv(((h + l) - (7 * q)) + 114, 31);
+    int ed = logic_runtime::floormod(((h + l) - (7 * q)) + 114, 31) + 1;
     if ((m == em) && (d == ed)) {
         return true;
     }
@@ -137,6 +181,11 @@ inline int festivity_on(int y, int m, int d, int celebration) {
         return VALENTINE;
     }
     return NONE;
+}
+
+// A Christmas bulb's opacity, 0-255: the even bulbs light in one phase, the odd in the other.
+inline int bulb_opa(int bulb, bool phase) {
+    return ((logic_runtime::floormod(bulb, 2) == 0) == phase) ? 255 : BULB_DIM;
 }
 
 // The Christmas lights: all December until the 30th.
@@ -186,6 +235,173 @@ inline int layers(int fest, bool night) {
     return out;
 }
 
+inline bool blank(std::string_view c) {
+    return std::string_view(c) == " ";
+}
+
+// Without the spaces at either end.
+inline std::string trim(std::string_view s) {
+    int start = 0;
+    int end = logic_runtime::str_len(s);
+    while ((start < end) && blank(logic_runtime::str_slice(s, start, start + 1))) {
+        start += 1;
+    }
+    while ((end > start) && blank(logic_runtime::str_slice(s, end - 1, end))) {
+        end -= 1;
+    }
+    return logic_runtime::str_slice(s, start, end);
+}
+
+// Where the first word of `s` ends: at a space, or the end.
+inline int word_end(std::string_view s) {
+    for (int i = 0, i_end = logic_runtime::str_len(s); i < i_end; i++) {
+        if (blank(logic_runtime::str_slice(s, i, i + 1))) {
+            return i;
+        }
+    }
+    return logic_runtime::str_len(s);
+}
+
+// A whole number of up to six digits, or -1.
+inline int number(std::string_view s) {
+    if ((logic_runtime::str_len(s) == 0) || (logic_runtime::str_len(s) > 6)) {
+        return -1;
+    }
+    int out = 0;
+    for (int i = 0, i_end = logic_runtime::str_len(s); i < i_end; i++) {
+        int k = logic_runtime::str_find(DIGITS, logic_runtime::str_slice(s, i, i + 1), 0);
+        if (k < 0) {
+            return -1;
+        }
+        out = ((out * 10) + k);
+    }
+    return out;
+}
+
+// The name in lower case, a run of anything but ASCII letters and digits as one _, none at either end.
+inline std::string key_of(std::string_view name) {
+    std::string out = "";
+    bool gap = false;
+    std::string low = text_logic::lower(name);
+    for (int i = 0, i_end = logic_runtime::str_len(low); i < i_end; i++) {
+        std::string ch = logic_runtime::str_slice(low, i, i + 1);
+        if ((logic_runtime::str_find(LETTERS, ch, 0) >= 0) || (logic_runtime::str_find(DIGITS, ch, 0) >= 0)) {
+            if (gap && (std::string_view(out) != "")) {
+                out.append("_");
+            }
+            out.append(ch);
+            gap = false;
+        } else {
+            gap = true;
+        }
+    }
+    return out;
+}
+
+// One entry, "birthday 2020-03-14 Rex": false when it cannot be read or there is no room.
+inline bool add_celebration(Celebrations &c, std::string_view entry) {
+    std::string kind = logic_runtime::str_slice(entry, 0, word_end(entry));
+    std::string rest = trim(logic_runtime::str_slice(entry, logic_runtime::str_len(kind), 2147483647));
+    std::string date = logic_runtime::str_slice(rest, 0, word_end(rest));
+    std::string name = trim(logic_runtime::str_slice(rest, logic_runtime::str_len(date), 2147483647));
+    int first = logic_runtime::str_find(date, "-", 0);
+    int second = (first >= 0) ? logic_runtime::str_find(date, "-", first + 1) : (-1);
+    if ((first < 0) || (second < 0) || (std::string_view(name) == "") || (c.count >= CELEBRATIONS)) {
+        return false;
+    }
+    int year = number(logic_runtime::str_slice(date, 0, first));
+    int month = number(logic_runtime::str_slice(date, first + 1, second));
+    int day = number(logic_runtime::str_slice(date, second + 1, 2147483647));
+    int fest = (std::string_view(kind) == "birthday") ? BIRTHDAY : ((std::string_view(kind) == "anniversary") ? ANNIVERSARY : NONE);
+    if ((fest == NONE) || (year < 0) || (month < 1) || (month > 12) || (day < 1) || (day > 31)) {
+        return false;
+    }
+    int i = c.count;
+    c.month[i] = month;
+    c.day[i] = day;
+    c.year[i] = year;
+    c.kind[i] = fest;
+    c.name[i] = name;
+    c.key[i] = key_of(name);
+    c.count += 1;
+    return true;
+}
+
+// The `celebrations` secret, entries apart by ;. What cannot be read is skipped and counted.
+inline void parse_celebrations(Celebrations &c, std::string_view secret) {
+    c.count = 0;
+    c.skipped = 0;
+    c.bad = "";
+    int start = 0;
+    while (start <= logic_runtime::str_len(secret)) {
+        int end = logic_runtime::str_find(secret, ";", start);
+        if (end < 0) {
+            end = logic_runtime::str_len(secret);
+        }
+        std::string entry = trim(logic_runtime::str_slice(secret, start, end));
+        start = (end + 1);
+        if ((std::string_view(entry) != "") && (!add_celebration(c, entry))) {
+            if (c.skipped == 0) {
+                c.bad = entry;
+            }
+            c.skipped += 1;
+        }
+    }
+}
+
+// The household's celebration on a date (the first listed), or -1.
+inline int celebration_on(const Celebrations &c, int m, int d) {
+    for (int i = 0, i_end = c.count; i < i_end; i++) {
+        if ((c.month[i] == m) && (c.day[i] == d)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+// Debug: a festivity's name or a celebration's key shows that day; anything else follows the calendar again.
+// "birthday" and "anniversary" alone name nobody: the birthday sign then reads "Birthday".
+inline void override(Celebrations &c, std::string_view name) {
+    c.fest_override = (-1);
+    c.celebration_override = (-1);
+    for (int i = 0, i_end = c.count; i < i_end; i++) {
+        if (std::string_view(name) == c.key[i]) {
+            c.fest_override = c.kind[i];
+            c.celebration_override = i;
+            return;
+        }
+    }
+    for (int i = 0; i < FESTIVITIES; i++) {
+        if (std::string_view(name) == FEST_NAMES[i]) {
+            c.fest_override = i;
+        }
+    }
+}
+
+// Today's festivity and celebration (c.fest, c.celebration): the debug override's, a celebration, which wins
+// over a festivity on the same day, or the calendar's. `valid`: the date is known.
+inline void today(Celebrations &c, bool valid, int y, int m, int d) {
+    if (c.fest_override >= 0) {
+        c.fest = c.fest_override;
+        c.celebration = c.celebration_override;
+        return;
+    }
+    c.celebration = (valid ? celebration_on(c, m, d) : (-1));
+    c.fest = NONE;
+    if (valid) {
+        c.fest = festivity_on(y, m, d, ((c.celebration >= 0) ? c.kind[c.celebration] : NONE));
+    }
+}
+
+// The birthday sign for today's celebration: the name, and the age when the year is known.
+inline std::string birthday_sign(const Celebrations &c, bool valid, int y) {
+    if (c.celebration < 0) {
+        return std::string(BIRTHDAY_SIGN);
+    }
+    int age = valid ? (y - c.year[c.celebration]) : 0;
+    return (age > 0) ? std::string(c.name[c.celebration]).append(" ").append(std::to_string(age)) : c.name[c.celebration];
+}
+
 // Sparse on New Year's Eve from 21:00, a volley from 23:55 to 00:10, sparse again until 00:30; Bonfire Night
 // until 23:00; three while debugging. `minute`: of the day, local.
 inline void firework_rate(Fireworks &f, int fest, int minute, bool debug) {
@@ -216,7 +432,7 @@ inline void fireworks_tick(Fireworks &f, int view) {
             b.age += 1;
             if (b.age >= BURST_LIFE) {
                 b.live = false;
-                b.wait = (floordiv(f.pause, 2) + rnd(f.pause));
+                b.wait = (logic_runtime::floordiv(f.pause, 2) + rnd(f.pause));
             }
         } else if (i < f.slots) {
             b.wait -= 1;
@@ -307,7 +523,7 @@ inline void petals_tick(Drift &m, int width) {
             m.x[i] = static_cast<float>(rnd(width + 120));
             m.y[i] = static_cast<float>(rnd(500));
         }
-        m.y[i] += ((0.9f + (0.1f * floormod(i, 4))) * ANNIVERSARY_TICKS);
+        m.y[i] += ((0.9f + (0.1f * logic_runtime::floormod(i, 4))) * ANNIVERSARY_TICKS);
         m.x[i] -= (0.5f * ANNIVERSARY_TICKS);
         if (m.y[i] > 515) {
             m.x[i] = static_cast<float>(40 + rnd(width + 80));
@@ -320,3 +536,5 @@ inline void petals_tick(Drift &m, int width) {
 }
 
 }  // namespace festive_logic
+
+LOGIC_FP_CONTRACT_RESTORE

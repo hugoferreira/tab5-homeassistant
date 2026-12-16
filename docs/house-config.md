@@ -18,7 +18,7 @@
 
 The panel reads the rooms' temperature, humidity and air quality, the energy meter and the plugs' power through `sensor.tab5_<key>`, template sensors in `generated/home-assistant/tab5-sensors.yaml` that copy each `house.yaml` entity rounded to what the panel shows (`ROUNDED` in `tools/dashboard/entities.py`: temperature and PM2.5 to 0.1, humidity and watts to 1, CO₂ to 10 ppm, energy and cost to 0.01). Home Assistant sends the panel a state only when it changes, and some of these sensors report every few seconds in hundredths: measured on 15 December 2026, the raw CO₂, server plug and energy sensors alone sent about 250 updates an hour. Install the package (`make import-ha`) before flashing a panel that reads it, or those values show `--`. The automation still reads the source entities.
 
-The firmware's logic for listed devices is hand-written and generic, in [`packages/panes.h`](../packages/panes.h): the Power rows and plug taps, presence, the Home banner, the Doors & Alerts chips and plan markers, and the air-quality grades. `bind_panes` hands it its lists at boot; like the Home scene, it ignores calls until then.
+The logic for listed devices is generic. The Power rows and plug taps are [`power_logic.py`](../tools/logic/power_logic.py); presence, the Home banner and the Doors & Alerts chips and plan markers are [`alerts_logic.py`](../tools/logic/alerts_logic.py), both shared with the Tab M8 and reading the devices from this file. Air quality's readings and grades are [`comfort_logic.py`](../tools/logic/comfort_logic.py). [`packages/panes.h`](../packages/panes.h) applies all three. `bind_panes` hands it its widgets at boot; like the Home scene, it ignores calls until then.
 
 ## Keys
 
@@ -30,6 +30,8 @@ A `key` names an item in IDs, entity substitutions and panel commands: lower-cas
 | `weather` | The `weather.` entity for Home's hero and Forecast | |
 | `timezone` | The clock's time zone (an IANA name, such as `Europe/London`): the clock, the festivities' dates and the sleep schedule | Optional; `Europe/London` when left out |
 | `home.room` | The room on Home's temperature card (a key in `rooms`) | Its tiles are `lights.main` and the purifier |
+| `home.wake` | Presence sensors (keys in `alerts.presence`) whose change from clear to occupied wakes the Tab M8's screen (its **Wake on presence** setting) | Optional; none when left out, and the setting is hidden |
+| `tab_m8` | The [Tab M8](../../tab%20m8/panel/README.md) Android panel's ESPHome device: `node` (its node name, `tab-m8`), `name` (as Home Assistant shows it) and `entity_prefix`, the start Home Assistant gives its entity ids (from the device's area and name: `living_room_tab_m8`). The Tube and Journeys automations watch its Pane and Journey Directions sensors (`sensor.<entity_prefix>_pane`, `sensor.<entity_prefix>_journey_directions`); the M8's build takes its node name and those object ids from here. Renaming the device in Home Assistant changes the prefix | Optional; without it the automations serve the Tab5 alone, and the Tab M8 cannot be built |
 | `lights.main` | The large control: `key`, `name`, `entity`. Its key names the commands (`tv_lights_50`) | Brightness 25–100 % and three white tones (`entities.py`) |
 | `lights.others` | On/off rows under "Other lights": `key`, `name`, `entity` | 0 to 2 |
 | `lights.media` | `name` and `entity` of the media player with the play button | |
@@ -48,7 +50,7 @@ A `key` names an item in IDs, entity substitutions and panel commands: lower-cas
 
 The Doors & Alerts list holds about nine items with all three headings; the generator stops if it would overflow.
 
-Each plug is switched through the `switch.` entity on the same device as its power sensor; the automation finds it, so only the power sensor is mapped.
+Each plug is switched through the `switch.` entity on the same device as its power sensor; the automation finds it, so only the power sensor is mapped. The switch named after the sensor (`sensor.x_power` → `switch.x` or `switch.x_switch`) is taken, else the device's only switch; a device with several switches none of which is so named shows no switch (`entities.PLUG_STRICT`), rather than risk a child lock or an indicator.
 
 ### The Home banner
 
@@ -65,7 +67,7 @@ Coordinates are pixels of the plan it was traced from (`images/floorplan-source.
 
 ### Tube
 
-The Tube pane shows TfL's live arrivals at the stops listed here, on a schematic drawn from `map`. Its logic is [`packages/tube.h`](../packages/tube.h); `bind_panes` hands it the lines, stops and cards at boot.
+The Tube pane shows TfL's live arrivals at the stops listed here, on a schematic drawn from `map`. Its logic is [`tube_logic.py`](../tools/logic/tube_logic.py), shared with the Tab M8, which reads the lines, stops, cards and map from here; [`packages/tube.h`](../packages/tube.h) applies it to the widgets `bind_panes` hands it at boot.
 
 - `lines`: `key` is TfL's line id (`central`, `elizabeth`, `dlr`, `london-overground`...), `name`, `colour`, `axis` (`WE` or `NS`: the two directions a card's switch offers), optional `twin` (drawn as twin bars, as TfL's map draws the DLR and the Overground) and `directions`. A train's direction comes from its platform's name ("Westbound - Platform 3"); where the name carries none, `directions: {inbound: W, outbound: E}` says which way TfL's `inbound` and `outbound` run at your stops.
 - `stops`: `key`, `name` (as on the map), optional `short` (on the card), `naptan` (TfL's stop ID for the mode), `lines` it serves, and `walk` (minutes from home, or 0 to hide the walking hint). At a terminus, `ends` sets the only departure direction, such as `{jubilee: W}`.
@@ -95,7 +97,7 @@ docker run --rm -v "$PWD:/repo:ro" -w /repo -e PYTHONPATH=/repo \
 
 ### Journeys
 
-The Journeys pane shows one card per person with their ways to work, or home, if they left now. Its logic is [`packages/journeys.h`](../packages/journeys.h); `bind_panes` hands it the people and the lines at boot.
+The Journeys pane shows one card per person with their ways to work, or home, if they left now. Its logic is [`journeys_logic.py`](../tools/logic/journeys_logic.py), shared with the Tab M8, which reads the people and lines from here; [`packages/journeys.h`](../packages/journeys.h) applies it to the widgets `bind_panes` hands it at boot.
 
 - `people`: `key`, `name` (the card's title; its first letter fills the round badge) and either `transit` or `drive`.
   - `transit`: rows for the quickest different ways, ways told apart by the lines they ride in order. `routes` (1 to 3, default 3): how many rows. Optional `via` (0 to 3, default 0): how many stops, listed in the person's secret (below), that bring in ways TfL's own few fastest trips leave out; those are often two of them the same way at different times. Home Assistant asks TfL's Journey Planner for the fastest trips by Tube, DLR, Elizabeth line, Overground and National Rail, and once more through each `via` stop; the panel shows the soonest arrival of each way, soonest first, with its walks, waits and rides. A row is named by its lines (`DLR + District`); under it is when and where it leaves (`08:21 from Stratford International`), or, when one of its lines is not running a good service, that line's status, in red.

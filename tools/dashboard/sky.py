@@ -32,6 +32,9 @@ HALO = (556, 82, 78)
 # of the house: larger, longer and opaque, with splashes on the ground while it rains. Each layer scatters its drops
 # on a jittered grid, so they spread evenly without lining up, and thins them out towards its edges.
 EDGE = (566, 156, 640, 232)  # beside the text's longest line; scene.h's TEXT_RIGHT stops the text short of it
+TEXT_RIGHT = EDGE[0] - 10    # the weather text stops short of the rain beside it (scene.h, the Tab M8's Saver)
+WEATHER_GAP = 36             # the condition and forecast lines start this far right of the temperature
+SUN_COLOUR, HALO_OPA = 0xF0C75E, 14  # the sun's discs, and the halo's opacity over them (percent)
 RIGHT = (462, 232, 640, 344)  # under the text, down to the hills
 FAR = (456, 140, 380)         # mask origin and bottom; it reaches the stage's right edge
 NEAR = (380, 226, 520)
@@ -351,6 +354,8 @@ MASKS = {name: make for name, (_, make) in masks(CARD).items()}  # the hero's, b
 # Wires are LVGL lines, bulbs small glowing discs that twinkle in two alternating sets.
 XMAS_COLOURS = [0xE5484D, 0xF0C75E, 0x46A758, 0x4C8DD6]
 XMAS_WIRE = 0x1A1A1A
+XMAS_WIRE_OPA = 70                 # percent, as are the wires of São João's bunting
+XMAS_GLOW, XMAS_GLOW_OPA = 10, 60  # a Christmas bulb's glow: its shadow's width and opacity (percent)
 BULB = 6
 
 

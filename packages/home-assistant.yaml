@@ -2,7 +2,10 @@ substitutions:
   pane_slide_ms: "260"
 
 esphome:
-  includes: [generated/packages/dashboard-panes.h, generated/packages/dashboard-theme.h, packages/dashboard-format.h, packages/forecast.h]
+  includes: [generated/packages/dashboard-panes.h, generated/packages/dashboard-theme.h, generated/logic/logic_runtime.h,
+             generated/logic/panel_logic.h,
+             generated/logic/theme_logic.h, generated/logic/text_logic.h, generated/logic/forecast_logic.h,
+             packages/dashboard-format.h, packages/forecast.h]
   on_boot:
     priority: -100
     then:
@@ -39,7 +42,7 @@ sensor:
       - lvgl.label.update:
           id: wifi_value
           text: !lambda |-
-            return std::isfinite(x) ? str_sprintf("%.0f dBm", x) : std::string("Unavailable");
+            return std::isfinite(x) ? str_sprintf("%.0f dBm", x) : std::string(text_logic::UNAVAILABLE);
   - id: !extend tab5_battery_monitor
     bus_voltage:
       on_value:
@@ -47,7 +50,7 @@ sensor:
             id: battery_value
             text: !lambda |-
               return !id(battery_present) ? std::string("No battery")
-                   : std::isfinite(x) ? str_sprintf("%.2f V", x) : std::string("Unavailable");
+                   : std::isfinite(x) ? str_sprintf("%.2f V", x) : std::string(text_logic::UNAVAILABLE);
 
 binary_sensor:
   - id: !extend tab5_charging

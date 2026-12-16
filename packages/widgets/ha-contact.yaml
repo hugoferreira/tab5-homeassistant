@@ -3,4 +3,4 @@ id: ${source}
 entity_id: ${entity}
 internal: true
 on_value:
-  - script.execute: refresh_alert
+  - script.execute: refresh_alerts

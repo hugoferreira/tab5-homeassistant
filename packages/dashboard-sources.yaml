@@ -13,11 +13,11 @@ text_sensor:
     id: sun_state
     entity_id: sun.sun
     internal: true
-    # While Home Assistant restarts, sun.sun can read "unavailable" or "unknown". Keep the last real state: any
-    # other value would read as daytime and switch Auto to the light theme at day brightness in the night.
+    # While Home Assistant restarts, sun.sun can read "unavailable" or "unknown". Keep the last real state
+    # (panel_logic::sun_of, shared with the Tab M8).
     filters:
       - lambda: |-
-          if (x == "above_horizon" || x == "below_horizon") return x;
+          if (tab5_dashboard::sun_code(x) != panel_logic::SUN_UNKNOWN) return x;
           return {};
     on_value:
       - script.execute: update_scene
@@ -34,7 +34,7 @@ text_sensor:
     internal: true
     on_value:
       - lambda: |-
-          const auto text = tab5_dashboard::weather_text(x);
+          const auto text = forecast_logic::condition(x, true);  // shared with the Tab M8
           tab5_dashboard::set_text({id(outside_condition), id(outside_condition_fs), tab5_panes::s.labels.fc_condition}, text.c_str());
           tab5_scene::set_weather(x);
 
@@ -66,7 +66,7 @@ text_sensor:
     on_value:
       - lambda: |-
           tab5_dashboard::label_text(tab5_panes::s.labels.tv_media_state, tab5_dashboard::display_state(x).c_str());
-          tab5_panes::enable_all(tab5_panes::s.controls.media, x == "playing" || x == "paused");
+          tab5_panes::enable_all(tab5_panes::s.controls.media, text_logic::media_active(x));
 
   - platform: homeassistant
     id: wind_unit_source
@@ -84,7 +84,7 @@ sensor:
     internal: true
     on_value:
       - lambda: |-
-          const auto text = std::isfinite(x) ? str_sprintf("%.0f°", x) : std::string("--°");
+          const auto text = text_logic::degrees(x, std::isfinite(x), false);  // shared with the Tab M8
           tab5_dashboard::set_text({id(outside_temperature), id(outside_temperature_fs), tab5_panes::s.labels.fc_now}, text.c_str());
       - script.execute: place_weather_text
 
@@ -95,7 +95,7 @@ sensor:
     internal: true
     on_value:
       - lambda: |-
-          tab5_dashboard::label_text(tab5_panes::s.labels.fc_humidity, std::isfinite(x) ? str_sprintf("%.0f %%", x).c_str() : "--");
+          tab5_dashboard::label_text(tab5_panes::s.labels.fc_humidity, text_logic::humidity(x, std::isfinite(x)).c_str());
 
   # Wind speed in the weather entity's unit (wind_speed_unit).
   - platform: homeassistant
@@ -123,7 +123,7 @@ sensor:
     on_value:
       - lambda: |-
           const float percent = x * 100.0f / 255.0f;
-          tab5_dashboard::label_text(tab5_panes::s.labels.tv_brightness, std::isfinite(x) ? str_sprintf("%.0f%%", percent).c_str() : "--");
+          tab5_dashboard::label_text(tab5_panes::s.labels.tv_brightness, text_logic::brightness(x, std::isfinite(x)).c_str());
           tab5_panes::check_nearest(tab5_panes::s.controls.levels, tab5_layout::LIGHT_LEVELS, percent);
 
   - platform: homeassistant
@@ -148,14 +148,8 @@ script:
   - id: update_wind
     then:
       - lambda: |-
-          static const char *const POINTS[] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
           const float speed = id(wind_speed_source).state;
           const float bearing = id(wind_bearing_source).state;
-          const auto &unit = id(wind_unit_source).state;
-          std::string text = std::isfinite(speed) ? str_sprintf("%.0f %s", speed, unit.empty() ? "km/h" : unit.c_str())
-                                                  : std::string("--");
-          if (std::isfinite(speed) && std::isfinite(bearing)) {
-            text += " ";
-            text += POINTS[static_cast<int>(std::lround(bearing / 45.0f)) % 8];
-          }
+          const auto text = forecast_logic::wind(speed, std::isfinite(speed), id(wind_unit_source).state, bearing,
+                                                 std::isfinite(bearing));  // shared with the Tab M8
           tab5_dashboard::label_text(tab5_panes::s.labels.fc_wind, text.c_str());

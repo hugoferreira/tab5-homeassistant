@@ -56,8 +56,9 @@ def swing(prefix, hinge, leaf_to, start, end):
     r, half = round(max(abs(lx - hx), abs(ly - hy))), BAR // 2
     leaf = (round(min(hx, lx)), round(hy - half), r, BAR) if abs(ly - hy) < 1 else \
         (round(hx - half), round(min(hy, ly)), BAR, r)
-    return [box(*leaf, 'b_open', half, id=f'{prefix}_leaf', hidden=True),
-            {'arc': dict(id=f'{prefix}_swing', x=round(hx - r), y=round(hy - r), width=2 * r, height=2 * r,
+    n = door_ids(prefix)
+    return [box(*leaf, 'b_open', half, id=n['leaf'], hidden=True),
+            {'arc': dict(id=n['swing'], x=round(hx - r), y=round(hy - r), width=2 * r, height=2 * r,
                          start_angle=start, end_angle=end, value=0, min_value=0, max_value=100, adjustable=False,
                          clickable=False, hidden=True, arc_width=2, arc_opa='70%', arc_color='0x' + LIGHT['open'][1:],
                          bg_opa='TRANSP', pad_all=0, indicator={'arc_opa': 'TRANSP'},
@@ -67,19 +68,20 @@ def swing(prefix, hinge, leaf_to, start, end):
 def leak(id, x, y):
     cx, cy = px(x, y)
     return box(round(cx - 18), round(cy - 18), 36, 36, ['b_neutral', 'border_dot'], 18,
-               [image('img_mask_drop', 0, 0, 'i_dot', align='CENTER', id=f'{id}_drop')], id=id, border_width=2)
+               [image('img_mask_drop', 0, 0, 'i_dot', align='CENTER', id=leak_ids(id)['drop'])], id=id, border_width=2)
 
 
 def presence(prefix, x, y):
     """Person badge, two glow rings while occupied, and the occupancy text."""
     cx, cy = (round(v) for v in px(x, y))
-    glow = lambda n, r, opa: box(cx - r, cy - r, 2 * r, 2 * r, 'b_accent', r, id=f'{prefix}_glow{n}', bg_opa=opa,
+    n = presence_ids(prefix)
+    glow = lambda k, r, opa: box(cx - r, cy - r, 2 * r, 2 * r, 'b_accent', r, id=n[f'glow{k}'], bg_opa=opa,
                                  hidden=True)
     return [glow(1, 60, '14%'), glow(2, 38, '22%'),
             box(cx - 22, cy - 22, 44, 44, ['b_surface', 'border_dot'], 22,
-                [image('img_mask_person', 0, 0, 'i_dot', align='CENTER', id=f'{prefix}_person')],
-                id=f'{prefix}_badge', border_width=2, bg_opa='TRANSP'),
-            muted('--', cx - 70, cy + 28, 'f16', id=f'{prefix}_presence_label', width=140, text_align='CENTER')]
+                [image('img_mask_person', 0, 0, 'i_dot', align='CENTER', id=n['person'])],
+                id=n['badge'], border_width=2, bg_opa='TRANSP'),
+            muted('--', cx - 70, cy + 28, 'f16', id=n['label'], width=140, text_align='CENTER')]
 
 
 def legend(x, y):
@@ -92,6 +94,32 @@ def legend(x, y):
     return out
 
 
+# The plan widgets' ids, one source for the drawing below, panes.h's binding (firmware.py) and the Tab M8 (export.py).
+def door_ids(prefix):
+    return dict(leaf=f'{prefix}_leaf', swing=f'{prefix}_swing')
+
+
+def leak_ids(marker):
+    return dict(marker=marker, drop=f'{marker}_drop')
+
+
+def presence_ids(prefix):
+    return dict(tile=f'{prefix}_tile', glow1=f'{prefix}_glow1', glow2=f'{prefix}_glow2', badge=f'{prefix}_badge',
+                person=f'{prefix}_person', label=f'{prefix}_presence_label')
+
+
+def plan_ids(group, item):
+    """An alerts item's plan widgets by role, or None when it is not on the plan. contacts: its wall bars, and the
+    door's leaf and swing (None for a window)."""
+    found = marker_ids(group, item)
+    if found is None:
+        return None
+    if group == 'contacts':
+        bars, door_prefix = found
+        return dict(bars=bars, **(door_ids(door_prefix) if door_prefix else dict(leaf=None, swing=None)))
+    return leak_ids(found) if group == 'leaks' else presence_ids(found)
+
+
 def widgets():
     a = HOUSE['alerts']
     lit = {p['plan']['room']: wid(p) for p in a['presence'] if 'plan' in p}
@@ -99,7 +127,7 @@ def widgets():
     for r in PLAN['rooms']:
         styles, extra = LOOKS[r.get('look', 'room')]
         if r.get('key') in lit:
-            styles, extra = LIT, {'id': f"{lit[r['key']]}_tile", 'border_width': 0}
+            styles, extra = LIT, {'id': presence_ids(lit[r['key']])['tile'], 'border_width': 0}
         at = None if r.get('label') == 'bottom' else tuple(r.get('label', (14, 10)))
         styles = list(styles) if isinstance(styles, list) else styles  # a shared list would become a YAML alias
         rooms.append(room(r.get('name'), r['box'], styles, r.get('glyph'), at, dict(extra)))

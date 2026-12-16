@@ -7,6 +7,7 @@ from . import festive, floorplan, golden, journeys as journeys_pane, sky, tube a
 from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, HouseError, wid
 from .theme import fixed
+from logic import panel_logic as L
 from .ui import (CONTENT, H, W, TAB5, TAB_M8, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
                  check_only, chip, columns, dialog, fixed_box, fixed_card, header, image, label, markers, muted,
                  row, rule, set_text, stack, switch, text_button, toggled, turning)
@@ -36,7 +37,7 @@ def hero(r, st):
                          duration=f"{golden.POSES['awake'][3] * len(golden.POSES['awake'][2])}ms")},
         # Butterflies, in front of Yoshi: scene.h shows and moves them on his outings.
         layer(r, n('scene_butterflies'), [
-            {'animimg': dict(id=n(f'scene_butterfly_{i}'), x=P(-40), y=0, duration=f'{220 + 40 * i}ms', auto_start=True,
+            {'animimg': dict(id=n(f'scene_butterfly_{i}'), x=P(-40), y=0, duration=f'{golden.BUTTERFLY_MS + golden.BUTTERFLY_MS_STEP * i}ms', auto_start=True,
                              src=[f'img_scene_butterfly_0{st.suffix}', f'img_scene_butterfly_1{st.suffix}'],
                              image_recolor=colour, image_recolor_opa='COVER')}
             for i, colour in enumerate(golden.BUTTERFLY_COLOURS[:golden.BUTTERFLIES])]),
@@ -63,7 +64,7 @@ def hero_layers(r, st):
 
     def disc(id, cx, cy, rad, **kw):
         return box(x + P(cx) - P(rad), y + P(cy) - P(rad), 2 * P(rad), 2 * P(rad), radius=P(rad), id=n(id), hidden=True,
-                   bg_color=0xF0C75E, **kw)
+                   bg_color=sky.SUN_COLOUR, **kw)
 
     masks = sky.masks(st)
 
@@ -85,7 +86,7 @@ def hero_layers(r, st):
         box(x, y, r.w, P(sky.STAR_COVER_H), id=n('sky_stars'), hidden=True, bg_opa='TRANSP',
             children=[star(*s) for s in st.stars]),
         image(f'img_moon_0{st.suffix}', x + P(510), y + P(28), id=n('home_moon'), hidden=True),  # beside the clock, top right
-        disc('sky_halo', *sky.HALO, bg_opa='14%'), disc('sky_sun', *sky.SUN['clear']),
+        disc('sky_halo', *sky.HALO, bg_opa=f'{sky.HALO_OPA}%'), disc('sky_sun', *sky.SUN['clear']),
         *[mask(f'sky_{c}', f'sky_puff_{c}') for c in ('back', 'front', 'far')],
         mask('sky_rain', 'sky_rain'), mask('sky_snow', 'sky_snow'), mask('sky_bolt', 'sky_bolt'),
         *festive_sky(r, st),
@@ -137,7 +138,7 @@ def festive_land(r, st):
     bx, by, bw, bh = festive.BIRTHDAY_SIGN
     sign_font = 'f20m' if st is sky.CARD else 'f26m'
     line = lambda wire: {'line': dict(points=[[P(px), P(py)] for px, py in wire], line_width=P(2),
-                                      line_color=sky.XMAS_WIRE, line_opa='70%', line_rounded=True)}
+                                      line_color=sky.XMAS_WIRE, line_opa=f'{sky.XMAS_WIRE_OPA}%', line_rounded=True)}
     eggs = festive.eggs(st)
     return [
         layer(r, n('fest_saojoao'), [
@@ -184,9 +185,9 @@ def xmas_lights(r, st):
     bulb, star = P(sky.BULB), P(sky.STAR)
     return box(r.x, r.y, r.w, r.h, id='xmas' + st.suffix, hidden=True, bg_opa='TRANSP', children=[
         *[{'line': dict(points=[[P(px), P(py)] for px, py in wire], line_width=P(2), line_color=sky.XMAS_WIRE,
-                        line_opa='70%', line_rounded=True)} for wire in wires],
+                        line_opa=f'{sky.XMAS_WIRE_OPA}%', line_rounded=True)} for wire in wires],
         *[box(P(bx) - bulb // 2, P(by) - bulb // 2, bulb, bulb, radius=bulb // 2, bg_color=colour, shadow_color=colour,
-              shadow_width=P(10), shadow_opa='60%') for bx, by, colour in bulbs],
+              shadow_width=P(sky.XMAS_GLOW), shadow_opa=f'{sky.XMAS_GLOW_OPA}%') for bx, by, colour in bulbs],
         *[image(f'img_xmas_star{st.suffix}', P(sx) - star // 2, P(sy) - star // 2, image_recolor=0xF0C75E,
                 image_recolor_opa='COVER') for sx, sy in stars]])
 
@@ -276,46 +277,68 @@ TRACK = 302  # the week's range bars: the track's width
 WX_ICONS = 'cloud sun part rain moon mooncloud snow fog storm'.split()  # the automation's icon names; cloud: unknown
 
 
+FORECAST_HOUR = ('time', 'icon', 'temp', 'bar', 'rain')
+FORECAST_DAY = ('day', 'icon', 'rain', 'low', 'range', 'track', 'high')
+
+
+def forecast_ids():
+    """The Forecast pane's widgets: one source for its layout, forecast.h's binding and the Tab M8."""
+    return dict(hours=[{part: f'fc_h{i}_{part}' for part in FORECAST_HOUR} for i in range(HOURS)],
+                days=[{part: f'fc_d{i}_{part}' for part in FORECAST_DAY} for i in range(DAYS)],
+                now='fc_now', condition='fc_condition', summary='fc_summary', rain='fc_rain', wind='fc_wind',
+                humidity='fc_humidity', daylight='fc_daylight', rain_caption='fc_rain_caption', updated='fc_updated',
+                now_marker='fc_now_marker')
+
+
+def quality_ids(room):
+    """An Air & Comfort card's air-quality reading and grade chip, or None for a room without a sensor."""
+    if 'quality' not in room:
+        return None
+    reading = f"{wid(room)}_{room['quality']['key']}"
+    return dict(reading=reading, level=f'{reading}_level')
+
+
 def forecast(position):
+    n = forecast_ids()
     left, right = columns(CONTENT, 460, 700)
     hours, week = stack(right, 236, 260)
     x, y = left.x + 36, left.y
     tiles = [fixed_box(x + 200 * (i % 2), y + 338 + 82 * (i // 2), 188, 70, 'sky_chip', 18, [
         label(name, 16, 9, 'f18', 'sky_soft'),
         label('--', 16, 33, 'f24', 'sky_text', id=id, width=164, long_mode='DOT'),
-    ]) for i, (name, id) in enumerate([('Rain', 'fc_rain'), ('Wind', 'fc_wind'), ('Humidity', 'fc_humidity'),
-                                        ('Daylight', 'fc_daylight')])]
+    ]) for i, (name, id) in enumerate([('Rain', n['rain']), ('Wind', n['wind']), ('Humidity', n['humidity']),
+                                        ('Daylight', n['daylight'])])]
     hour = lambda i: box(24 + i * 54, 56, 50, 172, 'b_sage' if i == 0 else None, 20, [  # the first column is now
-        label('--', 0, 10, 'f20', 't_accent' if i == 0 else 't_muted', id=f'fc_h{i}_time', align='TOP_MID'),
-        image('img_wx_cloud', 0, 36, id=f'fc_h{i}_icon', align='TOP_MID'),
-        label('--', 0, 80, 'f24', id=f'fc_h{i}_temp', align='TOP_MID'),
-        {'bar': dict(id=f'fc_h{i}_bar', y=114, width=10, height=26, align='TOP_MID', min_value=0, max_value=100,
+        label('--', 0, 10, 'f20', 't_accent' if i == 0 else 't_muted', id=n['hours'][i]['time'], align='TOP_MID'),
+        image('img_wx_cloud', 0, 36, id=n['hours'][i]['icon'], align='TOP_MID'),
+        label('--', 0, 80, 'f24', id=n['hours'][i]['temp'], align='TOP_MID'),
+        {'bar': dict(id=n['hours'][i]['bar'], y=114, width=10, height=26, align='TOP_MID', min_value=0, max_value=100,
                      value=0, styles='b_bar', radius=5, indicator={'styles': 'b_rain', 'radius': 5})},
-        muted('', 0, 146, 'f16', id=f'fc_h{i}_rain', align='TOP_MID'),
+        muted('', 0, 146, 'f16', id=n['hours'][i]['rain'], align='TOP_MID'),
     ], bg_opa='COVER' if i == 0 else 'TRANSP')
 
     def day(i):  # day, icon, rain, low, the range bar on the week's scale (today's marks now), high
-        y = 15 + 40 * i
-        now = [box(0, -2, 12, 12, 'b_ink', 6, id='fc_now_marker', border_width=2, hidden=True)] if i == 0 else []
-        return [label('--', 28, y + 4, id=f'fc_d{i}_day'),
-                image('img_wx_cloud', 126, y - 3, id=f'fc_d{i}_icon'),
-                muted('', 182, y + 8, 'f18', id=f'fc_d{i}_rain', width=70),
-                muted('', 262, y + 4, id=f'fc_d{i}_low', width=40, text_align='RIGHT'),
-                box(316, y + 13, TRACK, 8, 'b_bar', 4, [fixed_box(0, 0, 0, 8, 'mustard', 4, id=f'fc_d{i}_range'), *now],
-                    id=f'fc_d{i}_track'),
-                label('', 632, y + 4, id=f'fc_d{i}_high', width=48)]
+        y, d = 15 + 40 * i, n['days'][i]
+        now = [box(0, -2, 12, 12, 'b_ink', 6, id=n['now_marker'], border_width=2, hidden=True)] if i == 0 else []
+        return [label('--', 28, y + 4, id=d['day']),
+                image('img_wx_cloud', 126, y - 3, id=d['icon']),
+                muted('', 182, y + 8, 'f18', id=d['rain'], width=70),
+                muted('', 262, y + 4, id=d['low'], width=40, text_align='RIGHT'),
+                box(316, y + 13, TRACK, 8, 'b_bar', 4, [fixed_box(0, 0, 0, 8, 'mustard', 4, id=d['range']), *now],
+                    id=d['track']),
+                label('', 632, y + 4, id=d['high'], width=48)]
     return chrome(TITLES['forecast'], 'link_forecast', position, [
         art('forecast_hero', left),
         label('Today', x, y + 30, 'f24', 'sky_soft'),
-        label('--°', x - 4, y + 56, 'f128', 'sky_text', id='fc_now'),
-        label('--', x, y + 196, 'f26', 'sky_text', id='fc_condition', width=390, long_mode='DOT'),
-        label('', x, y + 232, role='sky_soft', id='fc_summary', width=390, long_mode='DOT'),
+        label('--°', x - 4, y + 56, 'f128', 'sky_text', id=n['now']),
+        label('--', x, y + 196, 'f26', 'sky_text', id=n['condition'], width=390, long_mode='DOT'),
+        label('', x, y + 232, role='sky_soft', id=n['summary'], width=390, long_mode='DOT'),
         *tiles,
         card(hours, [muted('Next 12 hours', 24, 20),
-                     muted('Rain', -24, 20, id='fc_rain_caption', align='TOP_RIGHT'),
+                     muted('Rain', -24, 20, id=n['rain_caption'], align='TOP_RIGHT'),
                      *map(hour, range(HOURS))]),
         card(week, [w for i in range(DAYS) for w in day(i)]),
-    ], muted('Waiting for forecast', 222, SUBTITLE_Y, id='fc_updated', width=400, long_mode='DOT'))
+    ], muted('Waiting for forecast', 222, SUBTITLE_Y, id=n['updated'], width=400, long_mode='DOT'))
 
 
 def lights(position):
@@ -371,8 +394,8 @@ def air(position):
     def room(r, name, art, prefix, metric_name='', metric=None):
         quality = [muted(metric_name, 28, 254),  # the grade chip follows the caption (about 14 px a character)
                    chip('--', 28 + 14 * (len(metric_name) + 1), 252, 'f18m', ['b_neutral', 't_muted'], (12, 2), 14,
-                        id=f'{metric}_level'),
-                   label('--', -28, 254, id=metric, align='TOP_RIGHT')] if metric else \
+                        id=metric['level']),
+                   label('--', -28, 254, id=metric['reading'], align='TOP_RIGHT')] if metric else \
             [muted('No air-quality sensor', 28, 254, 'f20')]
         return card(r, [muted(name, 28, 24, 'f24'),
                         image(art, -22, 22, 'i_teal', align='TOP_RIGHT'),
@@ -381,7 +404,7 @@ def air(position):
                         label('--', -28, 196, id=f'{prefix}_humidity', align='TOP_RIGHT'),
                         rule(28, 236, r.w - 56), *quality])
     specs = [(r['name'], f"img_mask_{r['icon']}", wid(r),
-              *((r['quality']['label'], f"{wid(r)}_{r['quality']['key']}") if 'quality' in r else ()))
+              *((r['quality']['label'], quality_ids(r)) if 'quality' in r else ()))
              for r in HOUSE['rooms']]
     gap = 22
     width, spare = divmod(rooms_row.w - gap * (len(specs) - 1), len(specs))
@@ -400,24 +423,41 @@ def air(position):
     ])
 
 
+def plug_ids(plug):
+    """A Power row's widgets: its watts (value), chip, icon, name and bar. One source for the layout, panes.h's binding
+    and the Tab M8."""
+    w = f'watts_{wid(plug)}'
+    return dict(value=w, chip=f'{w}_chip', icon=f'{w}_icon', name=f'{w}_name', bar=f'{w}_bar')
+
+
+def alert_ids(group, item):
+    """A Doors & Alerts row's chip and, for presence and contacts, the time beside its name (None for the others)."""
+    w = wid(item)
+    if group == 'presence':
+        return dict(chip=f'{w}_presence_state', time=f'{w}_presence_time')
+    if group == 'contacts':
+        return dict(chip=f'{w}_state', time=f'{w}_time')
+    return dict(chip=f'{w}_state' if group == 'leaks' else w, time=None)
+
+
 def power(position):
     left, right = columns(CONTENT, 460, 700)
     x, y = left.x + 36, left.y
     soft = lambda text, dy, font: label(text, x, y + dy, font, 'ink_soft')
     rows = []
     for i, plug in enumerate(HOUSE['power']['plugs']):
-        name, id, icon = plug['name'], f'watts_{wid(plug)}', plug['icon']
+        name, n, icon = plug['name'], plug_ids(plug), plug['icon']
         ry, locked = 100 + 76 * i, plug.get('locked', False)  # the device chip switches the plug
         tap = lambda double: [{'lambda': f'id(plug_tap)->execute({i}, {str(double).lower()});'}]
         rows += [
             box(32, ry, 52, 52, 'b_warm_chip', 16, [image(f'img_mask_{icon}', 0, 0, 'i_warm', align='CENTER',
-                                                          id=f'{id}_icon')],
-                id=f'{id}_chip', clickable=True, ext_click_area=12, pressed={'bg_opa': '60%'}, on_click=tap(False),
+                                                          id=n['icon'])],
+                id=n['chip'], clickable=True, ext_click_area=12, pressed={'bg_opa': '60%'}, on_click=tap(False),
                 **({'on_double_click': tap(True)} if locked else {})),
-            label(name, 100, ry + 11, 'f24', id=f'{id}_name'),
-            {'bar': dict(id=f'{id}_bar', x=300, y=ry + 17, width=240, height=18, min_value=0, max_value=100, value=0,
+            label(name, 100, ry + 11, 'f24', id=n['name']),
+            {'bar': dict(id=n['bar'], x=300, y=ry + 17, width=240, height=18, min_value=0, max_value=100, value=0,
                          styles='b_bar', radius=9, indicator={'bg_color': fixed('mustard'), 'radius': 9})},
-            label('--', -32, ry + 9, 'f26m', id=id, align='TOP_RIGHT'),
+            label('--', -32, ry + 9, 'f26m', id=n['value'], align='TOP_RIGHT'),
             *([box(70, ry + 34, 24, 24, ['b_card', 'border_plan'], 12,  # lock badge on the chip's corner
                    [image('img_mask_lock', 0, 0, 'i_muted', align='CENTER')], border_width=2)] if locked else []),
         ]
@@ -437,20 +477,20 @@ def alerts(position):
     # The floor plan on the left and the list beside it, or the list alone for a home without a plan.
     plan, listing = columns(CONTENT, 736, 424) if floorplan.PLAN else (None, CONTENT)
     a = HOUSE['alerts']
-    sections = [  # (heading, rows): name, small text, ID stem, chip suffix, small text's suffix
-        ('PRESENCE', [(p['name'], '--', f'{wid(p)}_presence', '_state', '_time') for p in a['presence']]),
-        ('DOORS AND WINDOWS', [(c['name'], '--', wid(c), '_state', '_time') for c in a['contacts']]),
-        ('LEAKS AND BATTERIES', [(k['name'], 'leak', wid(k), '_state', None) for k in a['leaks']]
-         + [(b['name'], 'battery', wid(b), '', None) for b in a['batteries']]),
+    sections = [  # (heading, rows): name, small text, its ids
+        ('PRESENCE', [(p['name'], '--', alert_ids('presence', p)) for p in a['presence']]),
+        ('DOORS AND WINDOWS', [(c['name'], '--', alert_ids('contacts', c)) for c in a['contacts']]),
+        ('LEAKS AND BATTERIES', [(k['name'], 'leak', alert_ids('leaks', k)) for k in a['leaks']]
+         + [(b['name'], 'battery', alert_ids('batteries', b)) for b in a['batteries']]),
     ]
     sections = [(heading, rows) for heading, rows in sections if rows]
     rows, y = [], 8
     for heading, entries in sections:
         rows.append(muted(heading, 24, y + 10, 'f16m'))
         y += 32
-        for i, (name, sub, key, chip_suffix, sub_suffix) in enumerate(entries):
-            state = key + chip_suffix
-            small = muted(sub, 0, 0, 'f16', **({'id': key + sub_suffix} if sub_suffix else {}),
+        for i, (name, sub, n) in enumerate(entries):
+            state = n['chip']
+            small = muted(sub, 0, 0, 'f16', **({'id': n['time']} if n['time'] else {}),
                           align_to={'id': f'{state}_name', 'align': 'OUT_RIGHT_BOTTOM', 'x': 8, 'y': -3})
             del small['label']['x'], small['label']['y']  # placed by align_to
             rows += [label(name, 24, y + 9, id=f'{state}_name'), small,
@@ -481,71 +521,141 @@ PANES = [(p['kind'], p['title'], BUILDERS[p['kind']]) for p in HOUSE['panes']]
 
 
 # ------------------------------------------------------------------ dialogs (top layer)
-# The screensaver's delays and the themes (option, icon), as their selects (dashboard-ui.yaml) and the Status dialog
-# offer them.
-SCREENSAVER = ['Off', '5 min', '10 min', '30 min']
-THEMES = [('Auto', 'auto'), ('Light', 'sun'), ('Dark', 'moon')]
+# The screensaver's delays and the themes, as their selects (dashboard-ui.yaml) and the Status dialog offer them:
+# panel_logic's, which both panels run.
+SCREENSAVER = list(L.SCREENSAVER_NAMES)
+THEMES = list(zip(L.THEME_NAMES, L.THEME_ICONS))
+
+
+# The Status dialog, on both panels: the tablet's state on top; the brightness levels on the left; the theme, the
+# screensaver delay and the switches on the right. The Tab M8 draws the same tree (panel/tools/export.py) and binds its
+# controls by id; its extras are the tiles and switches only it has, and actions in the title row.
+STATUS_TILES = {TAB5: [('Wi-Fi', 'wifi_value', None), ('Battery', 'battery_value', None),
+                       ('Power', 'power_value', None), ('Home Assistant', 'ha_value', None)],
+                TAB_M8: [('Wi-Fi', 'wifi_value', None), ('Battery', 'battery_value', None),
+                         ('Home Assistant', 'ha_value', 'ha_tile'), ('ESPHome device', 'device_value', 'device_tile')]}
+STATUS_SWITCHES = {  # id: (label, explanation, the entity's switch on the firmware)
+    'status_rotation': (L.SWITCH_NAMES[L.SWITCH_ROTATION],
+                        f'Home, then Home and Forecast in turn, after {L.ROTATE_AFTER_MS // 60000} min',
+                        L.SWITCH_IDS[L.SWITCH_ROTATION]),
+    'status_sleep': (L.SWITCH_NAMES[L.SWITCH_SLEEP], f'{L.SLEEP_FROM_HOUR:02d}:00 until dawn: red, and sound muted',
+                     L.SWITCH_IDS[L.SWITCH_SLEEP]),
+    'status_motion': ('Brighten on camera motion', 'While idle and plugged in; nothing is recorded', None),
+    'status_presence': ('Wake on presence', 'When someone comes into the room, screen off', None),
+}
+STATUS_EXTRAS = {TAB5: dict(switches=['status_rotation', 'status_sleep'], actions=[]),
+                 TAB_M8: dict(switches=['status_rotation', 'status_sleep', 'status_motion', 'status_presence'],
+                              actions=[('status_android', 'Android settings'), ('status_calibration', 'Colour calibration'),
+                                       ('status_screensaver', 'Show screensaver')])}
+
+
+def status_ids(viewport=TAB5):
+    """The Status dialog's widgets on a panel: one source for its layout, bind_panes and the Tab M8
+    (StatusDialog.java). Tiles, switches and actions are keyed by what they are: `wifi`, `rotation`, `android`."""
+    extras = STATUS_EXTRAS[viewport]
+    return dict(root='tab5_details', close='status_close',
+                tiles={value.removesuffix('_value'): dict(value=value, tap=tap) for _, value, tap in STATUS_TILES[viewport]},
+                levels=[dict(slider=f'backlight_{k}_slider', value=f'backlight_{k}_value') for k in L.BRIGHTNESS_KEYS],
+                themes=[dict(button=f'theme_{option.lower()}', icon=f'theme_{option.lower()}_icon') for option, _ in THEMES],
+                savers=[f'saver_{i}' for i in range(len(SCREENSAVER))],
+                switches={id.removeprefix('status_'): dict(switch=id, label=f'{id}_label', note=f'{id}_note')
+                          for id in extras['switches']},
+                actions={id.removeprefix('status_'): id for id, _ in extras['actions']})
+
+
+def status_dialog(viewport=TAB5):
+    """The Status dialog's tree for a panel (TAB5 or TAB_M8)."""
+    extras, n = STATUS_EXTRAS[viewport], status_ids(viewport)
+    # as tall as its longer column: the brightness rows on the left, the switches on the right
+    r = centered(1180, max(222 + 66 * L.BRIGHTNESS_LEVELS, 398 + 62 * len(extras['switches'])) + 24)
+    inset, gap = 36, 12
+    half = (r.w - 2 * inset - inset) // 2
+    left, right = inset, inset + half + inset
+    hide = lambda id: {'lvgl.widget.hide': id}
+    choice = dict(**LOOKS['choice_light'], checked={'styles': 'b_accent', 'border_color': fixed('white'),
+                                                     'border_opa': 'TRANSP', 'text_color': fixed('white')})
+
+    def tile(i, name, value, tap):
+        w = (r.w - 2 * inset - 3 * gap) // 4
+        children = [muted(name, 16, 9, 'f16'), label('--', 16, 32, 'f24', id=value, width=w - 52, long_mode='DOT')]
+        if tap:
+            return {'button': dict(id=tap, x=inset + i * (w + gap), y=96, width=w, height=70, styles='b_neutral',
+                                   radius=18, border_width=0, shadow_width=0, pad_all=0,
+                                   widgets=children + [muted('>', -16, 0, 'f24', align='RIGHT_MID')])}
+        return box(inset + i * (w + gap), 96, w, 70, 'b_neutral', 18, children)
+
+    def brightness(i):  # previews while dragged, stores on release
+        ids, y = n['levels'][i], 222 + 66 * i
+        slider_x, value_w = left + 236, 76
+        return [label(L.BRIGHTNESS_LABELS[i], left, y), muted(L.BRIGHTNESS_WHEN[i], left, y + 28, 'f16'),
+                {'slider': dict(id=ids['slider'], x=slider_x, y=y + 18, width=half - 236 - value_w - 16,
+                                height=10, min_value=L.BRIGHTNESS_MIN, max_value=L.BRIGHTNESS_MAX,
+                                value=L.BRIGHTNESS_DEFAULTS[i], styles='b_bar', radius=5,
+                                indicator={'styles': 'b_accent', 'radius': 5},
+                                knob={'styles': 'border_accent', 'bg_color': fixed('white'), 'bg_opa': 'COVER',
+                                      'border_width': 2, 'pad_all': 11, 'radius': 16},
+                                on_value=[{'lambda': f'lv_label_set_text(id({ids["value"]}), text_logic::level((int) x)'
+                                                     f'.c_str());\nid(preview_backlight)->execute(x);'}],
+                                on_release=[{'lambda': f'id(set_backlight_level)->execute({i}, '
+                                                       f'lv_slider_get_value(id({ids["slider"]})));'}])},
+                label('-- %', left + half - value_w, y + 10, id=ids['value'], width=value_w,
+                      text_align='RIGHT')]
+
+    def theme(i, option, icon):
+        w = (half - 2 * gap) // 3
+        return {'button': dict(id=n['themes'][i]['button'], x=right + i * (w + gap), y=218, width=w, height=56, **choice,
+                               on_click=[{'lambda': f'id(choose_theme)->execute("{option}");'}],
+                               widgets=[image(f'img_mask_{icon}', -36, 0, 'i_ink', align='CENTER',
+                                              id=n['themes'][i]['icon']), caption(option, x=14)])}
+
+    def saver(i, option):
+        w = (half - 3 * gap) // 4
+        return {'button': dict(id=n['savers'][i], x=right + i * (w + gap), y=318, width=w, height=52, **choice,
+                               on_click=[{'lambda': f'id(choose_screensaver)->execute("{option}");'}],
+                               widgets=[caption(option)])}
+
+    def toggle(i, id):
+        name, note, entity = STATUS_SWITCHES[id]
+        ids, y = n['switches'][id.removeprefix('status_')], 398 + 62 * i
+        on_value = ([{'lambda': f'if (x) id({entity}).turn_on(); else id({entity}).turn_off();'}] if entity else [])
+        # Its words have ids too: the Tab M8 hides a switch it cannot offer with them (StatusDialog.shown)
+        return [label(name, right, y, id=ids['label']),
+                muted(note, right, y + 28, 'f16', width=half - 90, long_mode='DOT', id=ids['note']),
+                switch(ids['switch'], right + half - 64, y + 6, 64, 36, **({'on_value': on_value} if on_value else {}))]
+
+    def action(i, id, text):  # along the title row, right to left from Close
+        x = -inset - 120 - gap - i * (200 + gap)
+        return {'button': dict(id=id, x=x, y=24, align='TOP_RIGHT', width=200, height=52, styles='t_accent',
+                               bg_opa='TRANSP', border_width=0, shadow_width=0, radius=26,
+                               widgets=[caption(text, 'f20')])}
+
+    return dialog(n['root'], r, [
+        label('Status', inset, 24, 'f36'),
+        *([muted('', 180, 30, 'f16', id='build_info')] if viewport == TAB5 else []),  # commit, build time, free PSRAM
+        {'button': dict(id=n['close'], x=-inset, y=24, align='TOP_RIGHT', width=120, height=52,
+                        **LOOKS['choice_light'], on_click=[hide(n['root'])], widgets=[caption('Close')])},
+        *[action(i, id, text) for i, (id, text) in enumerate(extras['actions'])],
+        *[tile(i, *t) for i, t in enumerate(STATUS_TILES[viewport])],
+        muted('SCREEN BRIGHTNESS', left, 192, 'f16m'),
+        *[w for i in range(L.BRIGHTNESS_LEVELS) for w in brightness(i)],
+        muted('THEME', right, 192, 'f16m'),
+        *[theme(i, *t) for i, t in enumerate(THEMES)],
+        muted('SCREENSAVER AFTER', right, 292, 'f16m'),
+        *[saver(i, option) for i, option in enumerate(SCREENSAVER)],
+        *[w for i, id in enumerate(extras['switches']) for w in toggle(i, id)],
+    ])
 
 
 def dialogs():
-    status, confirm, inset = centered(760, 676), centered(540, 328), 36
-    col = lambda i: inset + 233 * i  # three columns: reading tiles and theme buttons
+    confirm, inset = centered(540, 328), 36
     hide = lambda id: {'lvgl.widget.hide': id}
-
-    def brightness(i, name, sub, key):  # previews while dragged, stores on release
-        y = 218 + 62 * i
-        return [label(name, inset, y + 4), muted(sub, inset, y + 32, 'f16'),
-                {'slider': dict(id=f'{key}_slider', x=266, y=y + 22, width=366, height=10, min_value=5, max_value=100,
-                                value=50, styles='b_bar', radius=5, indicator={'styles': 'b_accent', 'radius': 5},
-                                knob={'styles': 'border_accent', 'bg_color': fixed('white'), 'bg_opa': 'COVER',
-                                      'border_width': 2, 'pad_all': 11, 'radius': 16},
-                                on_value=[{'lambda': f'lv_label_set_text(id({key}_value), str_sprintf("%d %%", (int) x)'
-                                                     f'.c_str());\nid(preview_backlight)->execute(x);'}],
-                                on_release=[{'lambda': f'id(set_backlight_level)->execute("{key}", '
-                                                       f'lv_slider_get_value(id({key}_slider)));'}])},
-                label('-- %', -inset, y + 12, id=f'{key}_value', align='TOP_RIGHT')]
 
     # The confirmation for the locked plug (the first plug's words when none is locked; it never opens then).
     locked = next((p for p in HOUSE['power']['plugs'] if p.get('locked')), HOUSE['power']['plugs'][0])
     lock_name = locked['name'].lower()
 
-    def theme(i, option, icon):
-        key = option.lower()
-        return {'button': dict(id=f'theme_{key}', x=col(i), y=446, width=221, height=56, **LOOKS['choice_light'],
-                               checked={'styles': 'b_accent', 'border_color': fixed('white'), 'border_opa': 'TRANSP',
-                                        'text_color': fixed('white')},
-                               on_click=[{'lambda': f'id(choose_theme)->execute("{option}");'}],
-                               widgets=[image(f'img_mask_{icon}', -36, 0, 'i_ink', align='CENTER',
-                                              id=f'theme_{key}_icon'), caption(option, x=14)])}
-    def saver(i, option):  # four to a row
-        return {'button': dict(id=f'saver_{i}', x=inset + 175 * i, y=546, width=163, height=52, **LOOKS['choice_light'],
-                               checked={'styles': 'b_accent', 'border_color': fixed('white'), 'border_opa': 'TRANSP',
-                                        'text_color': fixed('white')},
-                               on_click=[{'lambda': f'id(choose_screensaver)->execute("{option}");'}],
-                               widgets=[caption(option)])}
     return [
-        dialog('tab5_details', status, [
-            label('Status', inset, 24, 'f36'),
-            muted('', 180, 30, 'f16', id='build_info'),  # the firmware's commit and build time, free PSRAM (show_build_info)
-            {'button': dict(x=-inset, y=24, align='TOP_RIGHT', width=120, height=52, **LOOKS['choice_light'],
-                            on_click=[hide('tab5_details')], widgets=[caption('Close')])},
-            *[box(col(i), 96, 221, 70, 'b_neutral', 18, [muted(name, 16, 9, 'f16'), label('--', 16, 32, 'f24', id=id)])
-              for i, (name, id) in enumerate([('Wi-Fi', 'wifi_value'), ('Battery', 'battery_value'),
-                                              ('Power', 'power_value')])],
-            muted('SCREEN BRIGHTNESS', inset, 192, 'f16m'),
-            *[w for i, row in enumerate([('While in use', 'for 30 s after a touch', 'backlight_active'),
-                                         ('When idle', 'daytime', 'backlight_idle'),
-                                         ('At night', 'after sunset', 'backlight_night')])
-              for w in brightness(i, *row)],
-            muted('THEME', inset, 418, 'f16m'),
-            *[theme(i, *t) for i, t in enumerate(THEMES)],
-            muted('SCREENSAVER', inset, 518, 'f16m'),
-            *[saver(i, option) for i, option in enumerate(SCREENSAVER)],
-            muted('Auto switches to dark at sunset and back at sunrise. From 02:00 to dawn the screen sleeps in red '
-                  'and sound is muted. The screensaver shows Home\'s picture full screen after that long without a '
-                  'touch, or on a double tap on the picture; a touch goes back.', inset, 612, 'f16',
-                  width=status.w - 2 * inset, long_mode='WRAP'),
-        ]),
+        status_dialog(),
         dialog('plug_confirm', confirm, [  # texts and action are set when it opens (plug_tap)
             box(inset, inset, 56, 56, 'b_warm_chip', 18,
                 [image(f"img_mask_{locked['icon']}", 0, 0, 'i_warm', align='CENTER')]),

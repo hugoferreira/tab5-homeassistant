@@ -62,12 +62,31 @@ actions:
       command: >-
         {{ trigger.to_state.attributes.event_type if origin == 'panel'
            else 'plug_states' if origin == 'plugs' else 'refresh_info' }}
+      # Each light, purifier and media player command (event type) -> its action (entities.COMMANDS).
+      device_commands:
+        tv_lights_toggle: {"entity": "light.texas_instruments_cc2531_z_stack_home_1_2_build_20211115_tv_lights_zha_group_0x0002", "action": "light.toggle", "data": {}, "states": ["on", "off"]}
+        tv_lights_25: {"entity": "light.texas_instruments_cc2531_z_stack_home_1_2_build_20211115_tv_lights_zha_group_0x0002", "action": "light.turn_on", "data": {"brightness_pct": 25}, "states": []}
+        tv_lights_50: {"entity": "light.texas_instruments_cc2531_z_stack_home_1_2_build_20211115_tv_lights_zha_group_0x0002", "action": "light.turn_on", "data": {"brightness_pct": 50}, "states": []}
+        tv_lights_75: {"entity": "light.texas_instruments_cc2531_z_stack_home_1_2_build_20211115_tv_lights_zha_group_0x0002", "action": "light.turn_on", "data": {"brightness_pct": 75}, "states": []}
+        tv_lights_100: {"entity": "light.texas_instruments_cc2531_z_stack_home_1_2_build_20211115_tv_lights_zha_group_0x0002", "action": "light.turn_on", "data": {"brightness_pct": 100}, "states": []}
+        tv_lights_warm: {"entity": "light.texas_instruments_cc2531_z_stack_home_1_2_build_20211115_tv_lights_zha_group_0x0002", "action": "light.turn_on", "data": {"color_temp_kelvin": 2300}, "states": []}
+        tv_lights_neutral: {"entity": "light.texas_instruments_cc2531_z_stack_home_1_2_build_20211115_tv_lights_zha_group_0x0002", "action": "light.turn_on", "data": {"color_temp_kelvin": 3100}, "states": []}
+        tv_lights_cool: {"entity": "light.texas_instruments_cc2531_z_stack_home_1_2_build_20211115_tv_lights_zha_group_0x0002", "action": "light.turn_on", "data": {"color_temp_kelvin": 4000}, "states": []}
+        tv_shelf_toggle: {"entity": "light.wled", "action": "light.toggle", "data": {}, "states": ["on", "off"]}
+        office_shelf_toggle: {"entity": "light.shelf_light_3", "action": "light.toggle", "data": {}, "states": ["on", "off"]}
+        tv_play_pause: {"entity": "media_player.family_room_tv", "action": "media_player.media_play_pause", "data": {}, "states": ["playing", "paused"]}
+        fan_toggle: {"entity": "fan.purifier", "action": "fan.toggle", "data": {}, "states": ["on", "off"]}
+        fan_off: {"entity": "fan.purifier", "action": "fan.turn_off", "data": {}, "states": []}
+        fan_low: {"entity": "fan.purifier", "action": "fan.turn_on", "data": {"percentage": 33}, "states": []}
+        fan_medium: {"entity": "fan.purifier", "action": "fan.turn_on", "data": {"percentage": 67}, "states": []}
+        fan_high: {"entity": "fan.purifier", "action": "fan.turn_on", "data": {"percentage": 100}, "states": []}
       # The plugs' switches and states go to the panel on a refresh and after a plug changes, not on every door
       # or presence change.
       plug_run: >-
         {{ (command == 'refresh_info' and origin != 'contacts') or command == 'plug_states'
            or command.startswith('plug_') }}
       # Each plug's on/off switch is found from the device of its power sensor, in Power-pane order.
+      plug_keys: ["tv", "server", "hugo", "mafalda", "printer"]
       plug_sensors:
         tv: sensor.power_plug_4_power
         server: sensor.tz3000_okaz9tjs_ts011f_power
@@ -75,7 +94,9 @@ actions:
         mafalda: sensor.power_plug_1_power
         printer: sensor.power_plug_2_power
       plug_switches: >-
-        {% macro power_switch(sensor, strict=false) -%}
+        {% macro power_switch(sensor) -%}
+          {#- entities.PLUG_STRICT: without a switch named after the sensor, only the device's single switch -#}
+          {%- set strict = true -%}
           {%- set device = device_id(sensor) -%}
           {%- set switches = (device_entities(device) | select('match', 'switch\\.') | list) if device else [] -%}
           {# The plug may also have a child lock or indicator. Prefer the switch matching the power sensor's name. #}
@@ -96,7 +117,7 @@ actions:
         {%- endmacro %}
         {% if not plug_run %}{{ {} }}{% else %}
         {% set found = namespace(entries=[]) %}
-        {% for key in ['tv', 'server', 'hugo', 'mafalda', 'printer'] %}
+        {% for key in plug_keys %}
           {% set found.entries = found.entries + [(key, power_switch(plug_sensors[key]) or '')] %}
         {% endfor %}
         {{ dict(found.entries) }}{% endif %}
@@ -114,10 +135,8 @@ actions:
               contact_times: >-
                 {% set result = namespace(entries=[]) %}
                 {% for key, entity in contact_entities.items() %}
-                  {% set ts = as_local(states[entity].last_changed) if has_value(entity) else none %}
-                  {% set reading = ts.strftime('%H:%M') if ts and ts.date() == now().date()
-                      else (ts.day ~ ts.strftime(' %b')) if ts else '' %}
-                  {% set result.entries = result.entries + [(key, reading)] %}
+                  {% set stamp = as_timestamp(states[entity].last_changed) | int if has_value(entity) else 0 %}
+                  {% set result.entries = result.entries + [(key, stamp)] %}
                 {% endfor %}
                 {{ dict(result.entries) }}
           - action: esphome.m5stack_tab5_panel_contacts
@@ -145,147 +164,87 @@ actions:
                   type: daily
                 response_variable: daily
                 continue_on_error: true
+              # Home Assistant's forecasts as they are: the panels' forecast_logic keeps the hours not yet over and the
+              # days from today on, and works out icons, words and rain. Script variables keep numbers and text, not
+              # datetimes: each hour's start in minutes from today's midnight, each day's offset from today and
+              # weekday (0 Monday), the sun's times in minutes after midnight (-1 unknown). A reading the forecast
+              # leaves out is 0 with its *_known flag false (entities.FORECAST_FIELDS).
               - variables:
-                  hours_raw: "{{ (hourly | default({})).get('weather.forecast_home', {}).get('forecast', [])[:12] }}"
-                  # Just after midnight the provider can still list yesterday first: keep today onwards.
-                  days_raw: >-
-                    {% set kept = namespace(days=[]) %}
-                    {% for d in (daily | default({})).get('weather.forecast_home', {}).get('forecast', []) %}
-                      {% if kept.days | count < 6 and as_local(as_datetime(d.datetime)).date() >= now().date() %}
-                        {% set kept.days = kept.days + [d] %}
-                      {% endif %}
-                    {% endfor %}
-                    {{ kept.days }}
-                  percent: "{{ hours_raw | count > 0 and hours_raw[0].precipitation_probability is defined }}"
-                  # Script variables keep numbers and text, not datetimes: store minutes after midnight.
+                  hours_raw: "{{ (hourly | default({})).get('weather.forecast_home', {}).get('forecast', [])[:14] }}"
+                  days_raw: "{{ (daily | default({})).get('weather.forecast_home', {}).get('forecast', [])[:8] }}"
                   sunrise_min: >-
                     {% set t = state_attr('sun.sun', 'next_rising') %}
                     {% if t %}{% set t = as_local(as_datetime(t)) %}{{ t.hour * 60 + t.minute }}{% else %}-1{% endif %}
                   sunset_min: >-
                     {% set t = state_attr('sun.sun', 'next_setting') %}
                     {% if t %}{% set t = as_local(as_datetime(t)) %}{{ t.hour * 60 + t.minute }}{% else %}-1{% endif %}
-                  icons:
-                    sunny: sun
-                    clear-night: moon
-                    partlycloudy: part
-                    cloudy: cloud
-                    fog: fog
-                    rainy: rain
-                    pouring: rain
-                    snowy: snow
-                    snowy-rainy: snow
-                    hail: snow
-                    lightning: storm
-                    lightning-rainy: storm
-                    windy: cloud
-                    windy-variant: cloud
-                    exceptional: cloud
                   hour_data: >-
-                    {% set out = namespace(times=[], icons=[], temps=[], rain=[]) %}
+                    {% set percent = hours_raw | count > 0 and hours_raw[0].precipitation_probability is defined %}
+                    {% set out = namespace(minutes=[], conditions=[], temps=[], temps_known=[], rain=[], rain_known=[]) %}
                     {% for h in hours_raw %}
                       {% set t = as_local(as_datetime(h.datetime)) %}
-                      {% set tod = t.hour * 60 + t.minute %}
-                      {% set night = sunrise_min | int >= 0 and sunset_min | int >= 0 and
-                         (tod < sunrise_min | int or tod >= sunset_min | int) %}
-                      {% set icon = icons.get(h.condition, 'cloud') %}
-                      {% set icon = 'moon' if night and icon == 'sun' else 'mooncloud' if night and icon == 'part' else icon %}
-                      {% set out.times = out.times + ['Now' if loop.first else t.strftime('%H')] %}
-                      {% set out.icons = out.icons + [icon] %}
+                      {% set rain = h.precipitation_probability if percent else h.precipitation %}
+                      {% set out.minutes = out.minutes + [(t.date() - now().date()).days * 1440 + t.hour * 60 + t.minute] %}
+                      {% set out.conditions = out.conditions + [h.condition | default('')] %}
                       {% set out.temps = out.temps + [h.temperature | float(0)] %}
-                      {% set out.rain = out.rain + [(h.precipitation_probability if percent else h.precipitation) | float(0)] %}
+                      {% set out.temps_known = out.temps_known + [h.temperature is number] %}
+                      {% set out.rain = out.rain + [rain | float(0)] %}
+                      {% set out.rain_known = out.rain_known + [rain is number] %}
                     {% endfor %}
-                    {{ {'times': out.times, 'icons': out.icons, 'temps': out.temps, 'rain': out.rain} }}
+                    {{ {'minutes': out.minutes, 'conditions': out.conditions, 'temps': out.temps,
+                        'temps_known': out.temps_known, 'rain': out.rain, 'rain_known': out.rain_known,
+                        'percent': percent} }}
                   day_data: >-
-                    {% set out = namespace(days=[], icons=[], lows=[], highs=[], rain=[]) %}
+                    {% set percent = days_raw | count > 0 and days_raw[0].precipitation_probability is defined %}
+                    {% set out = namespace(offsets=[], weekdays=[], conditions=[], lows=[], highs=[], known=[], rain=[],
+                                           rain_known=[]) %}
                     {% for d in days_raw %}
                       {% set t = as_local(as_datetime(d.datetime)) %}
-                      {% set out.days = out.days + ['Today' if t.date() == now().date() else t.strftime('%a')] %}
-                      {% set out.icons = out.icons + [icons.get(d.condition, 'cloud')] %}
+                      {% set rain = d.precipitation_probability if percent else d.precipitation %}
+                      {% set out.offsets = out.offsets + [(t.date() - now().date()).days] %}
+                      {% set out.weekdays = out.weekdays + [t.weekday()] %}
+                      {% set out.conditions = out.conditions + [d.condition | default('')] %}
                       {% set out.lows = out.lows + [d.templow | float(0)] %}
                       {% set out.highs = out.highs + [d.temperature | float(0)] %}
-                      {% set out.rain = out.rain + [(d.precipitation_probability if d.precipitation_probability is defined
-                          else d.precipitation) | float(0)] %}
+                      {% set out.known = out.known + [d.templow is number and d.temperature is number] %}
+                      {% set out.rain = out.rain + [rain | float(0)] %}
+                      {% set out.rain_known = out.rain_known + [rain is number] %}
                     {% endfor %}
-                    {{ {'days': out.days, 'icons': out.icons, 'lows': out.lows, 'highs': out.highs, 'rain': out.rain} }}
-                  today: "{{ days_raw[0] if days_raw | count > 0 and as_local(as_datetime(days_raw[0].datetime)).date() == now().date() else {} }}"
-                  first_rain: >-
-                    {% set found = namespace(index=-1) %}
-                    {% for value in hour_data.rain %}
-                      {% if found.index < 0 and ((percent and value >= 40) or (not percent and value >= 0.2)) %}
-                        {% set found.index = loop.index0 %}
-                      {% endif %}
-                    {% endfor %}
-                    {{ found.index }}
+                    {{ {'offsets': out.offsets, 'weekdays': out.weekdays, 'conditions': out.conditions,
+                        'lows': out.lows, 'highs': out.highs, 'known': out.known, 'rain': out.rain,
+                        'rain_known': out.rain_known, 'percent': percent} }}
               - action: esphome.m5stack_tab5_panel_forecast
                 continue_on_error: true
                 data:
-                  summary: >-
-                    {% if today.temperature is defined and today.templow is defined %}High {{ today.temperature | round(0) | int }}° · Low {{ today.templow | round(0) | int }}°{% else %}Forecast unavailable{% endif %}
-                  rain_note: >-
-                    {% if hours_raw | count == 0 %}{% elif first_rain | int == 0 %}Rain now{% elif first_rain | int > 0 %}Rain from {{ as_local(as_datetime(hours_raw[first_rain | int].datetime)).strftime('%H:%M') }}{% else %}Dry next 12 hours{% endif %}
-                  rain_chip: >-
-                    {% if hours_raw | count == 0 %}--{% elif first_rain | int < 0 %}Dry{% else %}{% set v = hour_data.rain[first_rain | int] %}{{ (v | round(0) | int) ~ '%' if percent else (v | round(1)) ~ ' mm' }} · {{ 'now' if first_rain | int == 0 else as_local(as_datetime(hours_raw[first_rain | int].datetime)).strftime('%H:%M') }}{% endif %}
-                  daylight: >-
-                    {% set r = sunrise_min | int %}{% set s = sunset_min | int %}
-                    {% if r >= 0 and s >= 0 %}{{ '%02d:%02d' % (r // 60, r % 60) }} – {{ '%02d:%02d' % (s // 60, s % 60) }}{% else %}--{% endif %}
-                  rain_unit: "{{ '%' if percent else 'mm' }}"
-                  hours: "{{ hour_data.times }}"
-                  hour_icons: "{{ hour_data.icons }}"
+                  hour_minutes: "{{ hour_data.minutes }}"
+                  hour_conditions: "{{ hour_data.conditions }}"
                   hour_temps: "{{ hour_data.temps }}"
+                  hour_temps_known: "{{ hour_data.temps_known }}"
                   hour_rain: "{{ hour_data.rain }}"
-                  days: "{{ day_data.days }}"
-                  day_icons: "{{ day_data.icons }}"
+                  hour_rain_known: "{{ hour_data.rain_known }}"
+                  hour_percent: "{{ hour_data.percent }}"
+                  day_offsets: "{{ day_data.offsets }}"
+                  day_weekdays: "{{ day_data.weekdays }}"
+                  day_conditions: "{{ day_data.conditions }}"
                   day_lows: "{{ day_data.lows }}"
                   day_highs: "{{ day_data.highs }}"
+                  day_known: "{{ day_data.known }}"
                   day_rain: "{{ day_data.rain }}"
-      - conditions: "{{ command in ['tv_lights_toggle', 'tv_lights_25', 'tv_lights_50', 'tv_lights_75', 'tv_lights_100', 'tv_lights_warm', 'tv_lights_neutral', 'tv_lights_cool', 'tv_shelf_toggle', 'office_shelf_toggle', 'tv_play_pause', 'fan_toggle', 'fan_off', 'fan_low', 'fan_medium', 'fan_high'] }}"
+                  day_rain_known: "{{ day_data.rain_known }}"
+                  day_percent: "{{ day_data.percent }}"
+                  sunrise: "{{ sunrise_min | int }}"
+                  sunset: "{{ sunset_min | int }}"
+      # The Tab M8 runs the same table (export.py), with the same states.
+      - conditions: "{{ command in device_commands }}"
         sequence:
           - variables:
-              light_group: light.texas_instruments_cc2531_z_stack_home_1_2_build_20211115_tv_lights_zha_group_0x0002
-              brightness: {tv_lights_25: 25, tv_lights_50: 50, tv_lights_75: 75, tv_lights_100: 100}
-              tone: {tv_lights_warm: 2300, tv_lights_neutral: 3100, tv_lights_cool: 4000}
-              speed: {fan_low: 33, fan_medium: 67, fan_high: 100}
-              toggles:
-                tv_lights_toggle: "{{ light_group }}"
-                tv_shelf_toggle: light.wled
-                office_shelf_toggle: light.shelf_light_3
-          - choose:
-              - conditions: "{{ command in toggles and has_value(toggles[command]) }}"
-                sequence:
-                  - action: light.toggle
-                    target:
-                      entity_id: "{{ toggles[command] }}"
-              - conditions: "{{ command in brightness and has_value(light_group) }}"
-                sequence:
-                  - action: light.turn_on
-                    target:
-                      entity_id: "{{ light_group }}"
-                    data:
-                      brightness_pct: "{{ brightness[command] }}"
-              - conditions: "{{ command in tone and has_value(light_group) }}"
-                sequence:
-                  - action: light.turn_on
-                    target:
-                      entity_id: "{{ light_group }}"
-                    data:
-                      color_temp_kelvin: "{{ tone[command] }}"
-              - conditions: "{{ command == 'tv_play_pause' and states('media_player.family_room_tv') in ['playing', 'paused'] }}"
-                sequence:
-                  - action: media_player.media_play_pause
-                    target:
-                      entity_id: media_player.family_room_tv
-              - conditions: "{{ command in ['fan_toggle', 'fan_off'] and has_value('fan.purifier') }}"
-                sequence:
-                  - action: "{{ 'fan.toggle' if command == 'fan_toggle' else 'fan.turn_off' }}"
-                    target:
-                      entity_id: fan.purifier
-              - conditions: "{{ command in speed and has_value('fan.purifier') }}"
-                sequence:
-                  - action: fan.turn_on
-                    target:
-                      entity_id: fan.purifier
-                    data:
-                      percentage: "{{ speed[command] }}"
+              call: "{{ device_commands[command] }}"
+          - if: "{{ has_value(call.entity) and (call.states | count == 0 or states(call.entity) in call.states) }}"
+            then:
+              - action: "{{ call.action }}"
+                target:
+                  entity_id: "{{ call.entity }}"
+                data: "{{ call.data }}"
       - conditions: "{{ command is match('plug_(tv|server|hugo|mafalda|printer)_(on|off)$') }}"
         sequence:
           - variables:
@@ -306,13 +265,13 @@ actions:
         data:
           switches: >-
             {% set found = namespace(entities=[]) %}
-            {% for key in ['tv', 'server', 'hugo', 'mafalda', 'printer'] %}
+            {% for key in plug_keys %}
               {% set found.entities = found.entities + [plug_switches[key]] %}
             {% endfor %}
             {{ found.entities }}
           states: >-
             {% set found = namespace(states=[]) %}
-            {% for key in ['tv', 'server', 'hugo', 'mafalda', 'printer'] %}
+            {% for key in plug_keys %}
               {% set entity = plug_switches[key] %}
               {% set found.states = found.states + [states(entity) if entity else 'missing'] %}
             {% endfor %}
