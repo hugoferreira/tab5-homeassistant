@@ -47,15 +47,25 @@ automation:
       - trigger: state
         entity_id: sensor.m5stack_tab5_journey_directions
         id: turned
+      - trigger: state
+        entity_id: input_text.tab_m8_journeys_view
+        id: viewer
       - trigger: time_pattern
         minutes: "/2"
         id: poll
     conditions:
-      - condition: state
-        entity_id: binary_sensor.m5stack_tab5_journeys_shown
-        state: "on"
+      - condition: template
+        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or (states('input_text.tab_m8_journeys_view').rsplit('|', 1)[-1] | int(0) > 0 and 0 <= as_timestamp(now()) - as_timestamp(states.input_text.tab_m8_journeys_view.last_changed, 0) < 65) }}"
       - condition: template
         value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
+      # M8 renewals and direction taps share the normal request interval.
+      # The Tab5 keeps its existing behaviour when both panels show this pane.
+      - condition: template
+        value_template: >-
+          {{ (states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' and trigger.id != 'viewer') or
+               (not (states('binary_sensor.m5stack_tab5_journeys_shown') == 'on') and trigger.id != 'turned' and
+                (this.attributes.last_triggered is none or
+                 as_timestamp(now()) - as_timestamp(this.attributes.last_triggered) >= 120)) }}
       # Only a turn of one of these cards asks again before the next poll.
       - condition: template
         value_template: >-
@@ -73,11 +83,16 @@ automation:
             mafalda: !secret tab5_journey_mafalda
           # The panel says which way each card faces; before it has, the time of day does.
           dirs: >-
-            {%- set asked = states('sensor.m5stack_tab5_journey_directions').split(' ') -%}
+            {%- set choice = states('sensor.m5stack_tab5_journey_directions') if states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' else states('input_text.tab_m8_journeys_view').split('|', 1)[0] -%}
+            {%- set asked = choice.split(' ') -%}
             {%- set auto = 'W' if now().hour * 60 + now().minute < 720 else 'H' -%}
             {%- set keys = ["mafalda", "hugo"] -%}
             {{ dict(zip(keys, (asked if asked | count == keys | count and asked | reject('in', ['W', 'H']) | list | count == 0
                                  else [auto] * keys | count))) }}
+      - condition: template
+        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or (states('input_text.tab_m8_journeys_view').rsplit('|', 1)[-1] | int(0) > 0 and 0 <= as_timestamp(now()) - as_timestamp(states.input_text.tab_m8_journeys_view.last_changed, 0) < 65) }}"
+      - condition: template
+        value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
       - action: rest_command.tab5_tfl_journey
         continue_on_error: true
         data: {path: "Journey/JourneyResults/{{ home if dirs.mafalda == 'W' else places.mafalda.at }}/to/{{ places.mafalda.at if dirs.mafalda == 'W' else home }}?mode=tube,dlr,elizabeth-line,overground,national-rail,walking&journeyPreference=leasttime"}
@@ -280,15 +295,14 @@ automation:
       # If nothing answered, let the panel's previous rows age rather than clear them.
       - condition: template
         value_template: "{{ snapshot.valid }}"
-      - condition: state
-        entity_id: binary_sensor.m5stack_tab5_journeys_shown
-        state: "on"
-      - action: esphome.m5stack_tab5_panel_journeys
-        data:
+      - condition: template
+        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or (states('input_text.tab_m8_journeys_view').rsplit('|', 1)[-1] | int(0) > 0 and 0 <= as_timestamp(now()) - as_timestamp(states.input_text.tab_m8_journeys_view.last_changed, 0) < 65) }}"
+      - condition: template
+        value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
+      - event: tab5_journeys_report
+        event_data:
           who: ["mafalda"]
           dirs: "{{ [dirs.mafalda] }}"
-          places: "{{ [places.mafalda.place] }}"
-          addresses: "{{ [places.mafalda.address] }}"
           opt_people: "{{ snapshot.options | map(attribute='person') | list }}"
           opt_dirs: "{{ snapshot.options | map(attribute='dir') | list }}"
           opt_names: "{{ snapshot.options | map(attribute='name') | list }}"
@@ -300,6 +314,25 @@ automation:
           seg_mins: "{{ snapshot.segments | map(attribute='mins') | list }}"
           seg_labels: "{{ snapshot.segments | map(attribute='label') | list }}"
           seg_usual: "{{ snapshot.segments | map(attribute='usual') | list }}"
+      - if: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' }}"
+        then:
+          - action: esphome.m5stack_tab5_panel_journeys
+            data:
+              who: ["mafalda"]
+              dirs: "{{ [dirs.mafalda] }}"
+              places: "{{ [places.mafalda.place] }}"
+              addresses: "{{ [places.mafalda.address] }}"
+              opt_people: "{{ snapshot.options | map(attribute='person') | list }}"
+              opt_dirs: "{{ snapshot.options | map(attribute='dir') | list }}"
+              opt_names: "{{ snapshot.options | map(attribute='name') | list }}"
+              opt_notes: "{{ snapshot.options | map(attribute='note') | list }}"
+              opt_alerts: "{{ snapshot.options | map(attribute='alert') | list }}"
+              opt_captions: "{{ snapshot.options | map(attribute='caption') | list }}"
+              opt_segs: "{{ snapshot.options | map(attribute='segs') | list }}"
+              seg_kinds: "{{ snapshot.segments | map(attribute='kind') | list }}"
+              seg_mins: "{{ snapshot.segments | map(attribute='mins') | list }}"
+              seg_labels: "{{ snapshot.segments | map(attribute='label') | list }}"
+              seg_usual: "{{ snapshot.segments | map(attribute='usual') | list }}"
 
   - id: tab5_journeys_drive
     alias: Tab5 Journeys drive
@@ -316,15 +349,25 @@ automation:
       - trigger: state
         entity_id: sensor.m5stack_tab5_journey_directions
         id: turned
+      - trigger: state
+        entity_id: input_text.tab_m8_journeys_view
+        id: viewer
       - trigger: time_pattern
         minutes: "/6"
         id: poll
     conditions:
-      - condition: state
-        entity_id: binary_sensor.m5stack_tab5_journeys_shown
-        state: "on"
+      - condition: template
+        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or (states('input_text.tab_m8_journeys_view').rsplit('|', 1)[-1] | int(0) > 0 and 0 <= as_timestamp(now()) - as_timestamp(states.input_text.tab_m8_journeys_view.last_changed, 0) < 65) }}"
       - condition: template
         value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
+      # M8 renewals and direction taps share the normal request interval.
+      # The Tab5 keeps its existing behaviour when both panels show this pane.
+      - condition: template
+        value_template: >-
+          {{ (states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' and trigger.id != 'viewer') or
+               (not (states('binary_sensor.m5stack_tab5_journeys_shown') == 'on') and trigger.id != 'turned' and
+                (this.attributes.last_triggered is none or
+                 as_timestamp(now()) - as_timestamp(this.attributes.last_triggered) >= 1080)) }}
       # Waze is asked at most every 18 minutes (6 requests each time, about 40 in 2 hours),
       # and again whenever a drive's card turns round.
       - condition: template
@@ -343,11 +386,16 @@ automation:
             hugo: !secret tab5_journey_hugo
           # The panel says which way each card faces; before it has, the time of day does.
           dirs: >-
-            {%- set asked = states('sensor.m5stack_tab5_journey_directions').split(' ') -%}
+            {%- set choice = states('sensor.m5stack_tab5_journey_directions') if states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' else states('input_text.tab_m8_journeys_view').split('|', 1)[0] -%}
+            {%- set asked = choice.split(' ') -%}
             {%- set auto = 'W' if now().hour * 60 + now().minute < 720 else 'H' -%}
             {%- set keys = ["mafalda", "hugo"] -%}
             {{ dict(zip(keys, (asked if asked | count == keys | count and asked | reject('in', ['W', 'H']) | list | count == 0
                                  else [auto] * keys | count))) }}
+      - condition: template
+        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or (states('input_text.tab_m8_journeys_view').rsplit('|', 1)[-1] | int(0) > 0 and 0 <= as_timestamp(now()) - as_timestamp(states.input_text.tab_m8_journeys_view.last_changed, 0) < 65) }}"
+      - condition: template
+        value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
       - if:
           - condition: template
             value_template: "{{ as_timestamp(states('sensor.tab5_journeys_usual_times'), 0) < as_timestamp(now()) - 10800 }}"
@@ -762,15 +810,14 @@ automation:
       # If nothing answered, let the panel's previous rows age rather than clear them.
       - condition: template
         value_template: "{{ snapshot.valid }}"
-      - condition: state
-        entity_id: binary_sensor.m5stack_tab5_journeys_shown
-        state: "on"
-      - action: esphome.m5stack_tab5_panel_journeys
-        data:
+      - condition: template
+        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or (states('input_text.tab_m8_journeys_view').rsplit('|', 1)[-1] | int(0) > 0 and 0 <= as_timestamp(now()) - as_timestamp(states.input_text.tab_m8_journeys_view.last_changed, 0) < 65) }}"
+      - condition: template
+        value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
+      - event: tab5_journeys_report
+        event_data:
           who: ["hugo"]
           dirs: "{{ [dirs.hugo] }}"
-          places: "{{ [places.hugo.place] }}"
-          addresses: "{{ [places.hugo.address] }}"
           opt_people: "{{ snapshot.options | map(attribute='person') | list }}"
           opt_dirs: "{{ snapshot.options | map(attribute='dir') | list }}"
           opt_names: "{{ snapshot.options | map(attribute='name') | list }}"
@@ -782,3 +829,22 @@ automation:
           seg_mins: "{{ snapshot.segments | map(attribute='mins') | list }}"
           seg_labels: "{{ snapshot.segments | map(attribute='label') | list }}"
           seg_usual: "{{ snapshot.segments | map(attribute='usual') | list }}"
+      - if: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' }}"
+        then:
+          - action: esphome.m5stack_tab5_panel_journeys
+            data:
+              who: ["hugo"]
+              dirs: "{{ [dirs.hugo] }}"
+              places: "{{ [places.hugo.place] }}"
+              addresses: "{{ [places.hugo.address] }}"
+              opt_people: "{{ snapshot.options | map(attribute='person') | list }}"
+              opt_dirs: "{{ snapshot.options | map(attribute='dir') | list }}"
+              opt_names: "{{ snapshot.options | map(attribute='name') | list }}"
+              opt_notes: "{{ snapshot.options | map(attribute='note') | list }}"
+              opt_alerts: "{{ snapshot.options | map(attribute='alert') | list }}"
+              opt_captions: "{{ snapshot.options | map(attribute='caption') | list }}"
+              opt_segs: "{{ snapshot.options | map(attribute='segs') | list }}"
+              seg_kinds: "{{ snapshot.segments | map(attribute='kind') | list }}"
+              seg_mins: "{{ snapshot.segments | map(attribute='mins') | list }}"
+              seg_labels: "{{ snapshot.segments | map(attribute='label') | list }}"
+              seg_usual: "{{ snapshot.segments | map(attribute='usual') | list }}"

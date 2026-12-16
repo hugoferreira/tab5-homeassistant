@@ -97,7 +97,10 @@ def journey_automations(journey_package):
 def sent(automation):
     """The people an automation sends rows for, and its conversion's variables."""
     actions = automation['actions']
-    who = next(a['data']['who'] for a in actions if a.get('action', '').endswith('_panel_journeys'))
+    shared = next(a['event_data'] for a in actions if a.get('event') == journeys.REPORT_EVENT)
+    native = actions[-1]['then'][0]['data']
+    assert shared == {k: v for k, v in native.items() if k not in ('places', 'addresses')}
+    who = shared['who']
     return who, next(a['variables'] for a in actions if 'variables' in a and 'snapshot' in a['variables'])
 
 
@@ -225,8 +228,28 @@ def test_journey_directions_follow_the_panel_or_the_time(journey_automations, as
 
     now = Now()
     now.minute = now.minute_
-    rendered = render(template.replace('states(', 'state_of('), state_of=lambda entity: asked, now=lambda: now, zip=zip)
-    assert rendered == dict(zip([p['key'] for p in journeys.PEOPLE], expected))
+    keys = [p['key'] for p in journeys.PEOPLE]
+    for native in (True, False):
+        values = {f'binary_sensor.{journeys.NODE}_journeys_shown': 'on' if native else 'off',
+                  f'sensor.{journeys.NODE}_journey_directions': asked if native else 'unknown',
+                  journeys.VIEWER: 'idle' if native else asked + '|12345678'}
+        rendered = render(template.replace('states(', 'state_of('), state_of=values.get, now=lambda: now, zip=zip)
+        assert rendered == dict(zip(keys, expected))
+
+
+def test_android_drive_renewals_share_the_request_interval(drive_automation):
+    from datetime import timedelta
+    template = drive_automation['conditions'][-2]['value_template']
+    now = datetime(2026, 12, 15, 8, 0)
+    for native, trigger, age, runs in (
+        (False, 'viewer', 0, False), (False, 'viewer', journeys.DRIVE_EVERY * 60, True),
+        (False, 'poll', 1, False), (False, 'turned', journeys.DRIVE_EVERY * 60, False),
+        (True, 'viewer', journeys.DRIVE_EVERY * 60, False), (True, 'turned', 0, True),
+    ):
+        context = dict(trigger=dict(id=trigger), states=lambda _: 'on' if native else 'off',
+                       as_timestamp=lambda value: value.timestamp(), now=lambda: now,
+                       this=dict(attributes=dict(last_triggered=now - timedelta(seconds=age))))
+        assert render(template, **context) is runs
 
 
 @pytest.fixture

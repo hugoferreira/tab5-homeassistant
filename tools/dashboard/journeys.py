@@ -12,6 +12,7 @@ from textwrap import indent
 from . import journey_feed
 from .entities import NODE
 from .house import HOUSE, HouseError
+from .tube import viewer_active
 from .ui import CONTENT, GAP, MARGIN, PILL_Y, box, card, label, muted
 
 JOURNEYS = HOUSE.get('journeys')
@@ -40,6 +41,8 @@ DRIVE_EVERY = max(5, ceil(120 * STRETCHES / WAZE_BUDGET)) if STRETCHES else 0
 # The drives' poll fires every DRIVE_TICK minutes (a divisor of 60) and goes ahead once DRIVE_EVERY - 1 have passed,
 # so that it keeps an even DRIVE_EVERY across the hour.
 DRIVE_TICK = max(d for d in (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30) if d <= max(1, DRIVE_EVERY // 3))
+VIEWER = 'input_text.tab_m8_journeys_view'
+REPORT_EVENT = 'tab5_journeys_report'
 if DRIVE_EVERY > 30:
     raise HouseError(f'house.yaml: journeys: {STRETCHES} stretches of road would leave Waze asked only every '
                      f'{DRIVE_EVERY} minutes; use fewer stretches')
@@ -235,6 +238,9 @@ def _automation(ident, alias, description, people, every, throttle, calls):
     """One automation: ask for `people`'s rows, convert the replies (journey_feed.jinja) and send them to the panel."""
     node = f'binary_sensor.{NODE}_journeys_shown'
     asked = f'sensor.{NODE}_journey_directions'
+    tab5_view = f"states('{node}') == 'on'"
+    viewer = f"{tab5_view} or ({viewer_active(VIEWER)})"
+    viewer_interval = DRIVE_EVERY if any('drive' in p for p in people) else every
     all_keys = [p['key'] for p in PEOPLE]
     keys = [p['key'] for p in people]
     places = '\n'.join(f'            {k}: !secret tab5_journey_{k}' for k in keys)
@@ -258,8 +264,10 @@ def _automation(ident, alias, description, people, every, throttle, calls):
     each = lambda pattern: '[' + ', '.join(pattern.format(k) for k in keys) + ']'  # one value per person
     fields = {'dirs': each('dirs.{}'), 'places': each('places.{}.place'), 'addresses': each('places.{}.address'),
               **fields}
-    payload = '\n'.join([f'          who: {json.dumps(keys)}',
-                         *[f'          {name}: "{{{{ {value} }}}}"' for name, value in fields.items()]])
+    def payload(*, addresses):
+        return '\n'.join([f'          who: {json.dumps(keys)}',
+                          *[f'          {name}: "{{{{ {value} }}}}"' for name, value in fields.items()
+                            if addresses or name not in ('places', 'addresses')]])
     when = JOURNEYS.get('when')
     condition = f'''
       - condition: template
@@ -280,13 +288,23 @@ def _automation(ident, alias, description, people, every, throttle, calls):
       - trigger: state
         entity_id: {asked}
         id: turned
+      - trigger: state
+        entity_id: {VIEWER}
+        id: viewer
       - trigger: time_pattern
         minutes: "/{every}"
         id: poll
     conditions:
-      - condition: state
-        entity_id: {node}
-        state: "on"{condition}{throttle}
+      - condition: template
+        value_template: "{{{{ {viewer} }}}}"{condition}
+      # M8 renewals and direction taps share the normal request interval.
+      # The Tab5 keeps its existing behaviour when both panels show this pane.
+      - condition: template
+        value_template: >-
+          {{{{ ({tab5_view} and trigger.id != 'viewer') or
+               (not ({tab5_view}) and trigger.id != 'turned' and
+                (this.attributes.last_triggered is none or
+                 as_timestamp(now()) - as_timestamp(this.attributes.last_triggered) >= {viewer_interval * 60})) }}}}{throttle}
     actions:
       - variables:
           home: "{{{{ state_attr('zone.home', 'latitude') }}}},{{{{ state_attr('zone.home', 'longitude') }}}}"
@@ -294,11 +312,14 @@ def _automation(ident, alias, description, people, every, throttle, calls):
 {places}
           # The panel says which way each card faces; before it has, the time of day does.
           dirs: >-
-            {{%- set asked = states('{asked}').split(' ') -%}}
+            {{%- set choice = states('{asked}') if {tab5_view} else states('{VIEWER}').split('|', 1)[0] -%}}
+            {{%- set asked = choice.split(' ') -%}}
             {{%- set auto = 'W' if now().hour * 60 + now().minute < {noon} else 'H' -%}}
             {{%- set keys = {json.dumps(all_keys)} -%}}
             {{{{ dict(zip(keys, (asked if asked | count == keys | count and asked | reject('in', ['W', 'H']) | list | count == 0
                                  else [auto] * keys | count))) }}}}
+      - condition: template
+        value_template: "{{{{ {viewer} }}}}"{condition}
 {chr(10).join(calls)}
       - variables:
 {variables}
@@ -309,12 +330,16 @@ def _automation(ident, alias, description, people, every, throttle, calls):
       # If nothing answered, let the panel's previous rows age rather than clear them.
       - condition: template
         value_template: "{{{{ snapshot.valid }}}}"
-      - condition: state
-        entity_id: {node}
-        state: "on"
-      - action: esphome.{NODE}_panel_journeys
-        data:
-{payload}'''
+      - condition: template
+        value_template: "{{{{ {viewer} }}}}"{condition}
+      - event: {REPORT_EVENT}
+        event_data:
+{payload(addresses=False)}
+      - if: "{{{{ {tab5_view} }}}}"
+        then:
+          - action: esphome.{NODE}_panel_journeys
+            data:
+{indent(payload(addresses=True), '    ')}'''
 
 
 def _transit_calls(people):
