@@ -24,14 +24,13 @@ MINS_X, UNIT_X = -48, -10           # the minutes and their unit, from the row's
 TRAINS = 24                         # train markers on the map, made by tube.h
 PAGER_X, PAGER_Y, PAGER_H = 1238, 250, 44
 LABEL_W = 220                       # the box a centred or right-aligned map label is set in
-VIEWER = 'input_text.tab_m8_tube_view'
+# The Android panel's Pane sensor, from its ESPHome device. It is unavailable while the device is disconnected.
+M8_PANE = 'sensor.living_room_tab_m8_pane'
 REPORT_EVENT = 'tab5_tube_report'
 
 
-def viewer_active(entity, seconds=65):
-    """A viewer sends unique heartbeats. Use HA's clock so a client clock cannot extend its lease."""
-    return (f"states('{entity}').rsplit('|', 1)[-1] | int(0) > 0 and "
-            f"0 <= as_timestamp(now()) - as_timestamp(states.{entity}.last_changed, 0) < {seconds}")
+def m8_shows(pane):
+    return f"is_state('{M8_PANE}', '{pane}')"
 
 
 def areas():
@@ -272,7 +271,7 @@ def ha_package(notice):
     payload = '\n'.join(f'          {name}: "{{{{ snapshot.rows | map(attribute=\'{field}\') | list }}}}"'
                         for name, field in zip(tfl_feed.ACTION_FIELDS, tfl_feed.FIELDS))
     tab5_view = f"is_state('binary_sensor.{NODE}_tube_shown', 'on')"
-    viewer = f'{tab5_view} or ({viewer_active(VIEWER)})'
+    viewer = f'{tab5_view} or {m8_shows("tube")}'
     when = TUBE.get('when')
     condition = f'''
       - condition: template
@@ -297,7 +296,8 @@ automation:
         entity_id: binary_sensor.{NODE}_tube_shown
         to: "on"
       - trigger: state
-        entity_id: {VIEWER}
+        entity_id: {M8_PANE}
+        to: tube
       - trigger: time_pattern
         seconds: "/30"
     conditions:

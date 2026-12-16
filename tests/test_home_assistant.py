@@ -232,7 +232,7 @@ def test_journey_directions_follow_the_panel_or_the_time(journey_automations, as
     for native in (True, False):
         values = {f'binary_sensor.{journeys.NODE}_journeys_shown': 'on' if native else 'off',
                   f'sensor.{journeys.NODE}_journey_directions': asked if native else 'unknown',
-                  journeys.VIEWER: 'idle' if native else asked + '|12345678'}
+                  journeys.M8_DIRECTIONS: 'unknown' if native else asked}
         rendered = render(template.replace('states(', 'state_of('), state_of=values.get, now=lambda: now, zip=zip)
         assert rendered == dict(zip(keys, expected))
 
