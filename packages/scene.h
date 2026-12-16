@@ -24,6 +24,7 @@
 #include "dashboard-scene.h"
 #include "scene-logic.h"
 #include "yoshi-logic.h"
+#include "sky-logic.h"
 
 // The generated logic draws its random numbers here.
 inline int festive_logic::rnd(int n) { return static_cast<int>(esphome::random_uint32() % static_cast<uint32_t>(n)); }
@@ -35,19 +36,9 @@ namespace tab5_scene {
 static_assert(NONE == festive_logic::NONE && NYE == festive_logic::NYE && ANNIVERSARY == festive_logic::ANNIVERSARY &&
               BIRTHDAY == festive_logic::BIRTHDAY && FEST_COUNT == festive_logic::ANNIVERSARY + 1, "festivities");
 
-// Home Assistant's weather states fall into seven skies.
-enum class Sky : uint8_t { NONE, CLEAR, PART, CLOUD, RAIN, SNOW, FOG, STORM };
-
-inline Sky sky_of(const std::string &state) {
-  if (state == "sunny" || state == "clear-night" || state == "windy") return Sky::CLEAR;
-  if (state == "partlycloudy") return Sky::PART;
-  if (state == "cloudy" || state == "windy-variant" || state == "exceptional") return Sky::CLOUD;
-  if (state == "rainy" || state == "pouring" || state == "hail") return Sky::RAIN;
-  if (state == "snowy" || state == "snowy-rainy") return Sky::SNOW;
-  if (state == "fog") return Sky::FOG;
-  if (state == "lightning" || state == "lightning-rainy") return Sky::STORM;
-  return Sky::NONE;
-}
+// Home Assistant's weather states fall into seven skies: sky_logic (sky-logic.h, transpiled from
+// tools/dashboard/sky_logic.py), like the layers each shows and their colours.
+namespace K = sky_logic;
 
 // The local date and time, or valid = false before the clock is set.
 struct Date {
@@ -70,7 +61,7 @@ struct State {
   bool drawn{false};
   bool night{false};
   int moon{-1};  // tonight's phase, 0 new … 4 full … 7
-  Sky sky{Sky::NONE};
+  int sky{K::SKY_NONE};
   int fest{NONE};
   int celebration{-1};  // today's in celebrations when fest is BIRTHDAY or ANNIVERSARY; -1 for none (debug)
   int fest_override{-1}, celebration_override{-1}, xmas_override{-1}, daylight_override{-1};  // debug: -1 follows the calendar or the sun
@@ -108,13 +99,8 @@ inline void darken_at_night(lv_obj_t *obj) {
   tab5_dashboard::style_image_recolor_opa(obj, s.night ? NIGHT_DARKEN : static_cast<lv_opa_t>(LV_OPA_TRANSP), LV_PART_MAIN);
 }
 
-// Days since the new moon of 2000-01-06 18:14 UTC, over the mean synodic month, in eighths.
-inline int moon_phase(int64_t timestamp) {
-  constexpr double SYNODIC = 29.530588853;
-  const double days = (static_cast<double>(timestamp) - 947182440.0) / 86400.0;
-  const double age = std::fmod(std::fmod(days, SYNODIC) + SYNODIC, SYNODIC);
-  return static_cast<int>(std::floor(age / SYNODIC * 8.0 + 0.5)) % 8;
-}
+// Tonight's moon in eighths (sky_logic.moon_phase), from seconds since 1970.
+inline int moon_phase(int64_t timestamp) { return K::moon_phase(static_cast<int>(timestamp - K::NEW_MOON)); }
 
 // ------------------------------------------------------------------ Yoshi
 // The machine is yoshi_logic (yoshi.yaml, docs/yoshi-behaviour.md): this part tells it the time, the senses and the
@@ -298,69 +284,65 @@ inline void update_sky() {
   const Widgets &w = view().w;
   const Layout &g = view().g;
   const bool night = s.night;
-  const Sky sky = s.sky;
-  const Tints &t = night ? TINTS_NIGHT : TINTS_DAY;
-  // The moon goes behind the clouds on a cloudy night and is hidden by rain, snow and storms.
-  show(w.moon, night && s.moon >= 0 && (sky == Sky::CLEAR || sky == Sky::PART || sky == Sky::CLOUD ||
-                                        sky == Sky::FOG || sky == Sky::NONE));
-  show(w.stars, night && (sky == Sky::NONE || sky == Sky::CLEAR || sky == Sky::PART));
-  // Rain, snow and storms tint the sky and the landscape; the weather, the land's snow, puddles and Yoshi stay crisp.
-  const Shade shade = sky == Sky::RAIN ? SHADE_RAIN[night] : sky == Sky::SNOW ? SHADE_SNOW[night]
-                      : sky == Sky::STORM ? SHADE_STORM[night] : Shade{0, LV_OPA_TRANSP};
-  tab5_dashboard::style_bg_color(w.sky, lv_color_mix(lv_color_hex(shade.colour), lv_color_hex(night ? SKY_NIGHT : SKY_DAY),
-                                                shade.opa), LV_PART_MAIN);
-  tab5_dashboard::style_image_recolor(w.land, lv_color_hex(shade.colour), LV_PART_MAIN);
-  tab5_dashboard::style_image_recolor_opa(w.land, shade.opa, LV_PART_MAIN);
-  const bool sun = !night && (sky == Sky::CLEAR || sky == Sky::PART || sky == Sky::FOG);
-  show(w.sun, sun);
-  show(w.halo, !night && sky == Sky::CLEAR);
-  if (sun) {
-    const Disc &d = sky == Sky::PART ? SUN_PART : SUN_CLEAR;
+  const int sky = s.sky, tod = night ? 1 : 0;
+  const int on = K::layers(sky, night, s.moon >= 0);
+  show(w.moon, on & K::L_MOON);
+  show(w.stars, on & K::L_STARS);
+  // Rain, snow and storms shade the sky and the landscape; the weather, the land's snow, puddles and Yoshi stay crisp.
+  const lv_opa_t opa = static_cast<lv_opa_t>(K::shade_opa(sky, night));
+  tab5_dashboard::style_bg_color(w.sky, lv_color_mix(lv_color_hex(K::shade(sky, night)),
+                                                     lv_color_hex(K::SKY_COLOUR[tod]), opa), LV_PART_MAIN);
+  tab5_dashboard::style_image_recolor(w.land, lv_color_hex(K::shade(sky, night)), LV_PART_MAIN);
+  tab5_dashboard::style_image_recolor_opa(w.land, opa, LV_PART_MAIN);
+  show(w.sun, on & K::L_SUN);
+  show(w.halo, on & K::L_HALO);
+  if (on & K::L_SUN) {
+    const Disc &d = K::part_sun(sky) ? SUN_PART : SUN_CLEAR;
     const int r = g.px(d.r);
     lv_obj_set_pos(w.sun, lv_obj_get_x(w.sky) + g.px(d.cx) - r, lv_obj_get_y(w.sky) + g.px(d.cy) - r);
     lv_obj_set_size(w.sun, 2 * r, 2 * r);
     tab5_dashboard::style_radius(w.sun, r, LV_PART_MAIN);
   }
-  show(w.cloud_back, sky == Sky::CLOUD || sky == Sky::RAIN || sky == Sky::SNOW || sky == Sky::STORM);
-  show(w.cloud_front, sky >= Sky::PART);
-  show(w.cloud_far, sky == Sky::PART || sky == Sky::CLOUD);
-  tint(w.cloud_back, sky == Sky::STORM ? t.heavy : sky == Sky::RAIN ? t.dark : t.mid);
-  tint(w.cloud_front, sky == Sky::STORM ? t.dark : sky == Sky::RAIN ? t.mid : t.pale,
-       sky == Sky::FOG ? OPA_FOG_CLOUD : static_cast<lv_opa_t>(LV_OPA_COVER));
-  tint(w.cloud_far, t.pale, OPA_FAR_CLOUD);
+  show(w.cloud_back, on & K::L_CLOUD_BACK);
+  show(w.cloud_front, on & K::L_CLOUD_FRONT);
+  show(w.cloud_far, on & K::L_CLOUD_FAR);
+  tint(w.cloud_back, K::cloud_back(sky, night));
+  tint(w.cloud_front, K::cloud_front(sky, night), static_cast<lv_opa_t>(K::cloud_front_opa(sky)));
+  tint(w.cloud_far, K::PALE[tod], K::OPA_FAR_CLOUD);
   for (lv_obj_t *rain : {w.rain, w.rain_near}) {  // far, behind the land, and near, in front of it
-    show(rain, sky == Sky::RAIN || sky == Sky::STORM);
-    tint(rain, t.rain, OPA_RAIN);
+    show(rain, on & K::L_RAIN);
+    tint(rain, K::RAIN[tod], K::OPA_RAIN);
   }
   for (lv_obj_t *snow : {w.snow, w.snow_near}) {
-    show(snow, sky == Sky::SNOW);
-    tint(snow, SNOWFLAKES, OPA_SNOW);
+    show(snow, on & K::L_SNOW);
+    tint(snow, K::SNOWFLAKES, K::OPA_SNOW);
   }
-  show(w.bolt, sky == Sky::STORM);
-  tint(w.bolt, BOLT);
+  show(w.bolt, on & K::L_BOLT);
+  tint(w.bolt, K::BOLT);
   for (lv_obj_t *band : w.fog) {
-    show(band, sky == Sky::FOG);
-    set_bg(band, t.fog);
+    show(band, on & K::L_FOG);
+    set_bg(band, K::FOG[tod]);
   }
-  show(w.roof_snow, sky == Sky::SNOW);
-  tint(w.roof_snow, t.snow_cover);
+  show(w.roof_snow, on & K::L_SNOW_COVER);
+  tint(w.roof_snow, K::SNOW_COVER[tod]);
   for (lv_obj_t *cover : w.pine_snow) {
-    show(cover, sky == Sky::SNOW);
-    tint(cover, t.snow_cover);
+    show(cover, on & K::L_SNOW_COVER);
+    tint(cover, K::SNOW_COVER[tod]);
   }
   for (lv_obj_t *puddle : w.puddles) {
-    show(puddle, sky == Sky::RAIN || sky == Sky::STORM);
-    set_bg(puddle, t.puddle);
+    show(puddle, on & K::L_PUDDLES);
+    set_bg(puddle, K::PUDDLE[tod]);
   }
 }
 
 // The sky as Yoshi's logic needs it: activities by day and when dry, and the shake when the rain stops.
 inline void tell_sky() {
-  yoshi_logic::set_sky(yoshi, s.night, s.sky == Sky::RAIN, s.sky == Sky::SNOW, s.sky == Sky::STORM, s.sky == Sky::FOG);
+  yoshi_logic::set_sky(yoshi, s.night, s.sky == K::SKY_RAIN, s.sky == K::SKY_SNOW, s.sky == K::SKY_STORM,
+                       s.sky == K::SKY_FOG);
 }
 
 inline void set_weather(const std::string &state) {
-  s.sky = sky_of(state);
+  s.sky = K::sky_of(state);
   if (s.bound && s.drawn) update_sky();
   tell_sky();
 }

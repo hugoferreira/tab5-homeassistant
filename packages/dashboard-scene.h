@@ -7,17 +7,7 @@
 
 namespace tab5_scene {
 
-// ---- the sky (sky.py)
-inline constexpr uint32_t SKY_DAY = 0x22523D, SKY_NIGHT = 0x13233A;
-struct Tints { uint32_t pale, mid, dark, heavy, rain, fog, snow_cover, puddle; };
-inline constexpr Tints TINTS_DAY{0xE3ECE0, 0xC9D5CC, 0xA9B7AE, 0x7E8C85, 0x9FC3E6, 0xE3ECE0, 0xFFFEFA, 0x9FC3E6}, TINTS_NIGHT{0x3A4D66, 0x30425A, 0x27384E, 0x26364A, 0x6F8FB5, 0xC9D2D8, 0xC9D2D8, 0x4E6E96};
-struct Shade { uint32_t colour; uint8_t opa; };
-inline constexpr Shade SHADE_RAIN[2] = {{0x4A5A63, 97}, {0x050B14, 77}};    // [night]
-inline constexpr Shade SHADE_SNOW[2] = {{0xE6EDF0, 31}, {0xC9D2D8, 20}};
-inline constexpr Shade SHADE_STORM[2] = {{0x1E2830, 122}, {0x000000, 102}};
-inline constexpr uint32_t SNOWFLAKES = 0xFFFEFA, BOLT = 0xF0C75E;
-inline constexpr uint8_t OPA_FAR_CLOUD = 166, OPA_FOG_CLOUD = 217;
-inline constexpr uint8_t OPA_RAIN = 191, OPA_SNOW = 230;
+// ---- the sky (sky.py): its rules and palette are sky_logic (sky-logic.h); these place the sun and the text
 struct Disc { int16_t cx, cy, r; };
 inline constexpr Disc SUN_CLEAR{556, 82, 46}, SUN_PART{578, 70, 40};
 inline constexpr int TEXT_RIGHT = 556;  // the weather text stops short of the rain beside it

@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from dashboard import festive_logic, transpile, yoshi_logic
+from dashboard import festive_logic, sky_logic, transpile, yoshi_logic
 
 import scenario_logic
 
@@ -23,7 +23,7 @@ class Lcg:
         return self.state % n
 
 
-SCENARIOS = ['festive', 'yoshi']
+SCENARIOS = ['festive', 'yoshi', 'sky']
 
 
 def python_trace(monkeypatch):
@@ -42,6 +42,7 @@ CPP_MAIN = r'''
 #include <cstdint>
 #include "festive_logic.h"
 #include "yoshi_logic.h"
+#include "sky_logic.h"
 static uint32_t state = %(seed)d;
 static int next(int n) { state = (state * 1103515245u + 12345u) & 0x7FFFFFFFu; return static_cast<int>(state %% static_cast<uint32_t>(n)); }
 inline int festive_logic::rnd(int n) { return next(n); }
@@ -51,6 +52,7 @@ static scenario_logic::Trace trace;
 int main() {
   scenario_logic::festive(trace);
   scenario_logic::yoshi(trace);
+  scenario_logic::sky(trace);
   for (int i = 0; i < trace.n; i++) std::printf("%%.6g\n", trace.v[i]);
 }
 '''
@@ -65,6 +67,7 @@ final class Main {
         ScenarioLogic.Trace trace = new ScenarioLogic.Trace();
         ScenarioLogic.festive(trace);
         ScenarioLogic.yoshi(trace);
+        ScenarioLogic.sky(trace);
         StringBuilder out = new StringBuilder();
         for (int i = 0; i < trace.n; i++) out.append(trace.v[i]).append('\n');
         System.out.print(out);
@@ -112,6 +115,7 @@ def test_cpp_matches_python(tmp_path, monkeypatch):
         pytest.skip('no C++ compiler')
     (tmp_path / 'festive_logic.h').write_text(transpile.cpp(festive_logic, 'test'))
     (tmp_path / 'yoshi_logic.h').write_text(transpile.cpp(yoshi_logic, 'test'))
+    (tmp_path / 'sky_logic.h').write_text(transpile.cpp(sky_logic, 'test'))
     (tmp_path / 'scenario_logic.h').write_text(transpile.cpp(scenario_logic, 'test'))
     (tmp_path / 'main.cpp').write_text(CPP_MAIN % {'seed': SEED})
     subprocess.run([compiler, '-std=c++17', '-O1', '-Wall', '-Werror', '-o', tmp_path / 'trace', tmp_path / 'main.cpp'],
@@ -125,6 +129,7 @@ def test_java_matches_python(tmp_path, monkeypatch):
         pytest.skip('no JDK')
     (tmp_path / 'FestiveLogic.java').write_text(transpile.java(festive_logic, 'test', None))
     (tmp_path / 'YoshiLogic.java').write_text(transpile.java(yoshi_logic, 'test', None))
+    (tmp_path / 'SkyLogic.java').write_text(transpile.java(sky_logic, 'test', None))
     (tmp_path / 'ScenarioLogic.java').write_text(transpile.java(scenario_logic, 'test', None))
     (tmp_path / 'Main.java').write_text(JAVA_MAIN % {'seed': SEED})
     subprocess.run(['javac', '-d', tmp_path, *tmp_path.glob('*.java')], check=True)

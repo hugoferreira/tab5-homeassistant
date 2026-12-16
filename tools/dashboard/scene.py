@@ -67,7 +67,6 @@ def _hex(c):
 
 
 def header():
-    t, s = sky.TINTS, sky.SHADES
     poses = list(golden.POSES.items())
     max_frames = max(len(order) for _, (_, _, order, _) in poses)
 
@@ -80,8 +79,6 @@ def header():
     twin = lambda name: index.get(name + golden.BACK, -1)
     pose_rows = ',\n'.join(f'    {{"{name}", {len(order)}, {ms}, {{{", ".join(map(str, order))}}}, {", ".join(map(str, hat(name)))}, '
                            f'{stepped(name)}, {twin(name)}}}' for name, (_, _, order, ms) in poses)
-    tints = lambda tod: ', '.join(_hex(t[tod][k]) for k in ('pale', 'mid', 'dark', 'heavy', 'rain', 'fog', 'snow_cover', 'puddle'))
-    shade = lambda w, tod: f'{{{_hex(s[w][tod][0])}, {s[w][tod][1]}}}'
     hats = ', '.join({'party': 'HAT_PARTY', 'witch': 'HAT_WITCH'}.get(festive.HATS.get(n), 'HAT_NONE') for n in festive.NAMES)
     wires, bulbs, _ = sky.xmas()
 
@@ -103,17 +100,7 @@ def header():
 
 namespace tab5_scene {{
 
-// ---- the sky (sky.py)
-inline constexpr uint32_t SKY_DAY = {_hex(sky.SKY['day'])}, SKY_NIGHT = {_hex(sky.SKY['night'])};
-struct Tints {{ uint32_t pale, mid, dark, heavy, rain, fog, snow_cover, puddle; }};
-inline constexpr Tints TINTS_DAY{{{tints('day')}}}, TINTS_NIGHT{{{tints('night')}}};
-struct Shade {{ uint32_t colour; uint8_t opa; }};
-inline constexpr Shade SHADE_RAIN[2] = {{{shade('rain', 'day')}, {shade('rain', 'night')}}};    // [night]
-inline constexpr Shade SHADE_SNOW[2] = {{{shade('snow', 'day')}, {shade('snow', 'night')}}};
-inline constexpr Shade SHADE_STORM[2] = {{{shade('storm', 'day')}, {shade('storm', 'night')}}};
-inline constexpr uint32_t SNOWFLAKES = {_hex(sky.SNOWFLAKES)}, BOLT = {_hex(sky.BOLT_COLOUR)};
-inline constexpr uint8_t OPA_FAR_CLOUD = {sky.OPACITY['far_cloud']}, OPA_FOG_CLOUD = {sky.OPACITY['fog_cloud']};
-inline constexpr uint8_t OPA_RAIN = {sky.OPACITY['rain']}, OPA_SNOW = {sky.OPACITY['snow']};
+// ---- the sky (sky.py): its rules and palette are sky_logic (sky-logic.h); these place the sun and the text
 struct Disc {{ int16_t cx, cy, r; }};
 inline constexpr Disc SUN_CLEAR{{{', '.join(map(str, sky.SUN['clear']))}}}, SUN_PART{{{', '.join(map(str, sky.SUN['part']))}}};
 inline constexpr int TEXT_RIGHT = {sky.EDGE[0] - 10};  // the weather text stops short of the rain beside it

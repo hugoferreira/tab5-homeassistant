@@ -28,7 +28,7 @@ The time, temperature and condition stay in the left column; the weather fills t
 
 ## Weather
 
-The sky shows Home Assistant's current weather state at the scene's scale. The states fall into seven skies: clear (sunny, clear night, windy), partly cloudy, cloudy (also windy with clouds and exceptional), rain (also pouring and hail), snow (also sleet), fog, and thunderstorm.
+The sky shows Home Assistant's current weather state at the scene's scale. Which sky a state is, which layers show and their colours are [`tools/dashboard/sky_logic.py`](../tools/dashboard/sky_logic.py), transpiled into `packages/sky-logic.h` and shared with the Tab M8 panel. The states fall into seven skies: clear (sunny, clear night, windy), partly cloudy, cloudy (also windy with clouds and exceptional), rain (also pouring and hail), snow (also sleet), fog, and thunderstorm.
 
 | By day | | | |
 | --- | --- | --- | --- |

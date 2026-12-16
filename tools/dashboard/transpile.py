@@ -13,7 +13,7 @@ import ast
 import importlib
 import inspect
 
-INT, FLOAT, BOOL, VOID = 'int', 'float', 'bool', 'void'
+INT, FLOAT, BOOL, VOID, STR = 'int', 'float', 'bool', 'void', 'str'
 NUMERIC = (INT, FLOAT)
 MATH = {'sin', 'cos', 'sqrt', 'floor', 'hypot'}
 
@@ -60,7 +60,7 @@ class Module:
         if isinstance(ann, ast.Constant) and ann.value is None:
             return VOID
         if isinstance(ann, ast.Name):
-            if ann.id in (INT, FLOAT, BOOL):
+            if ann.id in (INT, FLOAT, BOOL, STR):
                 return ann.id
             if ann.id in self.structs or self._struct_node(ann.id):
                 return ann.id
@@ -199,6 +199,8 @@ class Emitter:
                 return str(node.value), INT
             if isinstance(node.value, float):
                 return self.float_lit(node.value), FLOAT
+            if isinstance(node.value, str):
+                return self.str_lit(node.value), STR
             m.fail(node, f'constant {node.value!r}')
         if isinstance(node, ast.Name):
             t = self.local(node.id)
@@ -251,6 +253,10 @@ class Emitter:
             ops = {ast.Eq: '==', ast.NotEq: '!=', ast.Lt: '<', ast.LtE: '<=', ast.Gt: '>', ast.GtE: '>='}
             if type(node.ops[0]) not in ops:
                 m.fail(node, 'comparison')
+            if ta == tb == STR:
+                if type(node.ops[0]) not in (ast.Eq, ast.NotEq):
+                    m.fail(node, 'strings compare for equality only')
+                return self.str_equal(a, b, isinstance(node.ops[0], ast.Eq)), BOOL
             if not ({ta, tb} <= set(NUMERIC) or ta == tb == BOOL):
                 m.fail(node, f'comparing {ta} with {tb}')
             return f'({a} {ops[type(node.ops[0])]} {b})', BOOL
@@ -496,6 +502,12 @@ class Emitter:
         return text
 
     @staticmethod
+    def str_lit(value):
+        if not all(32 <= ord(ch) < 127 for ch in value) or '"' in value or '\\' in value:
+            raise SubsetError(f'strings are plain ASCII without quotes: {value!r}')
+        return f'"{value}"'
+
+    @staticmethod
     def float_lit(value):
         text = repr(float(value))
         return (text if 'e' in text or '.' in text else text + '.0') + 'f'
@@ -513,6 +525,8 @@ class Emitter:
             return str(v)
         if t == FLOAT:
             return self.float_lit(v)
+        if t == STR:
+            return self.str_lit(v)
         raise SubsetError(f'no literal for {t}')
 
     def default(self, owner, node, t):
@@ -528,7 +542,12 @@ class Cpp(Emitter):
     def bool_lit(self, v):
         return 'true' if v else 'false'
 
+    def str_equal(self, a, b, equal):
+        return f'(std::string({a}) {"==" if equal else "!="} {b})'
+
     def ctype(self, t):
+        if t == STR:
+            return 'const char *'
         owner = self.owner_of(t)
         if owner is not None and owner is not self.m:
             return f'{owner.name}::{t}'
@@ -571,6 +590,8 @@ class Cpp(Emitter):
     def param(self, name, t):
         if isinstance(t, Arr):
             self.m.fail(None, 'array parameters')
+        if t == STR:
+            return f'const std::string &{name}'
         if self.struct_fields(t) is None:
             return f'{self.ctype(t)} {name}'
         return f'{self.ctype(t)} &{name}' if name in self.changed else f'const {self.ctype(t)} &{name}'
@@ -590,7 +611,7 @@ class Cpp(Emitter):
 
     def emit(self, notice):
         m = self.m
-        out = [f'// {notice}', '#pragma once', '', '#include <cmath>', '#include <algorithm>', '',
+        out = [f'// {notice}', '#pragma once', '', '#include <cmath>', '#include <algorithm>', '#include <string>', '',
                f'namespace {m.name} {{', '']
         for name, fn in m.externs.items():
             params = ', '.join(f'{self.ctype(m.type_of(p.annotation))} {p.arg}' for p in fn.args.args)
@@ -600,7 +621,8 @@ class Cpp(Emitter):
         for name, (t, v) in m.constants.items():
             if isinstance(t, Arr):
                 dims = ''.join(f'[{d}]' for d in t.dims)
-                out.append(f'inline constexpr {self.ctype(t.elem)} {name}{dims} = {self.value(v, t)};')
+                elem = 'const char *const' if t.elem == STR else self.ctype(t.elem)
+                out.append(f'inline constexpr {elem} {name}{dims} = {self.value(v, t)};')
             else:
                 out.append(f'inline constexpr {self.ctype(t)} {name} = {self.value(v, t)};')
         for name, fields in m.structs.items():
@@ -624,7 +646,12 @@ class Java(Emitter):
     def bool_lit(self, v):
         return 'true' if v else 'false'
 
+    def str_equal(self, a, b, equal):
+        return f'({"" if equal else "!"}{a}.equals({b}))'
+
     def jtype(self, t):
+        if t == STR:
+            return 'String'
         if isinstance(t, Arr):
             return self.jtype(t.elem) + '[]' * len(t.dims)
         owner = self.owner_of(t)

@@ -1,6 +1,7 @@
 """Scenarios over the logic modules, in the subset so that they run in Python and, transpiled, in C++ and Java:
 test_transpile.py compares the three traces."""
 from dashboard import festive_logic as F
+from dashboard import sky_logic as K
 from dashboard import yoshi_logic as Y
 from dashboard.subset import Array, array, struct
 
@@ -119,3 +120,24 @@ def yoshi(t: Trace) -> None:
     yoshi_run(t, y, 2000, True, False, False, False)
     put(t, 1.0 if Y.in_bed(23 * 60) else 0.0)
     put(t, 1.0 if Y.in_bed(12 * 60) else 0.0)
+
+
+def sky(t: Trace) -> None:
+    for i in range(K.WEATHERS):
+        put(t, float(K.sky_of(K.WEATHER_STATES[i])))
+    put(t, float(K.sky_of("unknown")))
+    put(t, float(K.sky_of("")))
+    for s in range(K.SKIES):
+        for night in range(2):
+            n: bool = night == 1
+            put(t, float(K.layers(s, n, True)))
+            put(t, float(K.layers(s, n, False)))
+            put(t, float(K.cloud_back(s, n)))
+            put(t, float(K.cloud_front(s, n)))
+            put(t, float(K.cloud_front_opa(s)))
+            put(t, float(K.shade(s, n)))
+            put(t, float(K.shade_opa(s, n)))
+            put(t, 1.0 if K.part_sun(s) else 0.0)
+            put(t, 1.0 if K.wet(s) else 0.0)
+    for h in range(0, 20000):
+        put(t, float(K.moon_phase(600000000 + h * 7919)))  # seconds since NEW_MOON: 2019 to 2024, every 2.2 h
