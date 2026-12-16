@@ -176,6 +176,8 @@ def yoshi(t: Trace) -> None:
     yoshi_run(t, y, 400, True, True, False, False)  # another spot
     y.pending = -2
     yoshi_run(t, y, 300, True, True, False, False)
+    Y.set_sky(y, True, False, True, False, False)  # snow in the night: the snowy raincoat
+    yoshi_run(t, y, 50, True, True, False, False)
     yoshi_run(t, y, 400, True, False, False, False)  # up
     Y.set_sky(y, True, True, False, False, False)
     yoshi_run(t, y, 50, True, False, False, False)

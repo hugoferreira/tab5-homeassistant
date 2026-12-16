@@ -81,6 +81,12 @@ POSE_TWIN: Array[int, POSE_COUNT] = [_poses.index(p + golden.BACK) if p + golden
 POSE_STEPPED: Array[bool, POSE_COUNT] = [p.startswith(golden.STEPPED) for p in _poses]
 POSE_WALKING: int = _poses.index('walking')
 POSE_ASLEEP: int = _poses.index('asleep')
+# On a wet day the poses that have one play in the hooded raincoat (golden.COATS): COAT_NONE, COAT_RAIN, COAT_SNOW.
+COAT_NONE: int = 0
+COAT_RAIN: int = 1
+COAT_SNOW: int = 2
+POSE_RAIN: Array[int, POSE_COUNT] = [_poses.index(p + '_rain') if p + '_rain' in golden.POSES else -1 for p in _poses]
+POSE_SNOW: Array[int, POSE_COUNT] = [_poses.index(p + '_snow') if p + '_snow' in golden.POSES else -1 for p in _poses]
 
 PLACES: int = len(_place_ids)
 PLACE_HERE: int = _place_ids.index('here')
@@ -236,6 +242,8 @@ class Yoshi:
     y: float = float(HOME_Y)
     facing: int = -1           # -1 left, 1 right
     pose: int = -1             # in golden.POSES order, the twin already chosen; -1 before the first refresh
+    asked: int = -1            # the pose set_pose was last given, before the coat and the twin
+    coat: int = COAT_NONE      # what the weather has him wear
     frame: int = 0             # a stepped pose's frame, in its playback order
     pose_ms: int = 0           # how long the pose has played, for the hosts' frame timing
     state: int = -1
@@ -333,10 +341,16 @@ def pose_of(y: Yoshi, pose: int) -> int:
 
 
 def set_pose(y: Yoshi, pose: int) -> None:
-    """Plays a pose, facing his way when it has a twin, unless it is already playing."""
+    """Plays a pose, in the weather's coat and facing his way when it has those twins, unless it is already
+    playing."""
     if pose < 0 or pose >= POSE_COUNT:
         return
+    y.asked = pose
     p: int = pose
+    if y.coat == COAT_RAIN and POSE_RAIN[p] >= 0:
+        p = POSE_RAIN[p]
+    if y.coat == COAT_SNOW and POSE_SNOW[p] >= 0:
+        p = POSE_SNOW[p]
     if y.facing > 0 and POSE_TWIN[p] >= 0:
         p = POSE_TWIN[p]
     if p == y.pose:
@@ -847,10 +861,16 @@ def set_animating(y: Yoshi, on: bool) -> None:
 
 
 def set_sky(y: Yoshi, night: bool, rain: bool, snow: bool, storm: bool, fog: bool) -> None:
-    """Day or night and the weather. Rain, snow or a storm stopping makes him shake."""
+    """Day or night and the weather. Rain or a storm puts him in the raincoat, snow in the snowy one, and the
+    pose playing changes at once; rain, snow or a storm stopping makes him shake."""
     y.night = night
     wet: bool = rain or snow or storm
     y.dry = not wet and not fog
+    coat: int = COAT_SNOW if snow else (COAT_RAIN if wet else COAT_NONE)
+    if coat != y.coat:
+        y.coat = coat
+        if y.asked >= 0:
+            set_pose(y, y.asked)
     if y.wet and not wet:
         on_event(y, EVENT_RAIN_STOPPED)
     y.wet = wet

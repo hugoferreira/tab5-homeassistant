@@ -157,9 +157,31 @@ image:
   - {platform: lz4_image, id: img_golden_barking_1, file: "${images}/golden_barking_1.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_pounce_0, file: "${images}/golden_pounce_0.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_pinning_0, file: "${images}/golden_pinning_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_awake_rain_0, file: "${images}/golden_awake_rain_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_awake_rain_1, file: "${images}/golden_awake_rain_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_awake_snow_0, file: "${images}/golden_awake_snow_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_awake_snow_1, file: "${images}/golden_awake_snow_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_rain_0, file: "${images}/golden_lying_rain_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_rain_1, file: "${images}/golden_lying_rain_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_rain_2, file: "${images}/golden_lying_rain_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_snow_0, file: "${images}/golden_lying_snow_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_snow_1, file: "${images}/golden_lying_snow_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_snow_2, file: "${images}/golden_lying_snow_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_rain_0, file: "${images}/golden_asleep_rain_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_rain_1, file: "${images}/golden_asleep_rain_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_rain_2, file: "${images}/golden_asleep_rain_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_snow_0, file: "${images}/golden_asleep_snow_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_snow_1, file: "${images}/golden_asleep_snow_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_snow_2, file: "${images}/golden_asleep_snow_2.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_asleep_back_0, file: "${images}/golden_asleep_back_0.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_asleep_back_1, file: "${images}/golden_asleep_back_1.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_asleep_back_2, file: "${images}/golden_asleep_back_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_rain_back_0, file: "${images}/golden_asleep_rain_back_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_rain_back_1, file: "${images}/golden_asleep_rain_back_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_rain_back_2, file: "${images}/golden_asleep_rain_back_2.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_snow_back_0, file: "${images}/golden_asleep_snow_back_0.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_snow_back_1, file: "${images}/golden_asleep_snow_back_1.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_snow_back_2, file: "${images}/golden_asleep_snow_back_2.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_bellyup_back_0, file: "${images}/golden_bellyup_back_0.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_bellyup_back_1, file: "${images}/golden_bellyup_back_1.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_bellyup_back_2, file: "${images}/golden_bellyup_back_2.png", type: RGB565, transparency: alpha_channel}
@@ -329,9 +351,31 @@ image:
   - {platform: lz4_image, id: img_golden_barking_1_fs, file: "${images}/golden_barking_1_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_pounce_0_fs, file: "${images}/golden_pounce_0_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_pinning_0_fs, file: "${images}/golden_pinning_0_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_awake_rain_0_fs, file: "${images}/golden_awake_rain_0_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_awake_rain_1_fs, file: "${images}/golden_awake_rain_1_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_awake_snow_0_fs, file: "${images}/golden_awake_snow_0_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_awake_snow_1_fs, file: "${images}/golden_awake_snow_1_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_rain_0_fs, file: "${images}/golden_lying_rain_0_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_rain_1_fs, file: "${images}/golden_lying_rain_1_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_rain_2_fs, file: "${images}/golden_lying_rain_2_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_snow_0_fs, file: "${images}/golden_lying_snow_0_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_snow_1_fs, file: "${images}/golden_lying_snow_1_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_lying_snow_2_fs, file: "${images}/golden_lying_snow_2_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_rain_0_fs, file: "${images}/golden_asleep_rain_0_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_rain_1_fs, file: "${images}/golden_asleep_rain_1_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_rain_2_fs, file: "${images}/golden_asleep_rain_2_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_snow_0_fs, file: "${images}/golden_asleep_snow_0_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_snow_1_fs, file: "${images}/golden_asleep_snow_1_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_snow_2_fs, file: "${images}/golden_asleep_snow_2_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_asleep_back_0_fs, file: "${images}/golden_asleep_back_0_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_asleep_back_1_fs, file: "${images}/golden_asleep_back_1_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_asleep_back_2_fs, file: "${images}/golden_asleep_back_2_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_rain_back_0_fs, file: "${images}/golden_asleep_rain_back_0_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_rain_back_1_fs, file: "${images}/golden_asleep_rain_back_1_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_rain_back_2_fs, file: "${images}/golden_asleep_rain_back_2_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_snow_back_0_fs, file: "${images}/golden_asleep_snow_back_0_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_snow_back_1_fs, file: "${images}/golden_asleep_snow_back_1_fs.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_golden_asleep_snow_back_2_fs, file: "${images}/golden_asleep_snow_back_2_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_bellyup_back_0_fs, file: "${images}/golden_bellyup_back_0_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_bellyup_back_1_fs, file: "${images}/golden_bellyup_back_1_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_golden_bellyup_back_2_fs, file: "${images}/golden_bellyup_back_2_fs.png", type: RGB565, transparency: alpha_channel}
@@ -944,42 +988,64 @@ script:
           tab5_scene::views[0].pic.frames[24][1] = id(img_golden_barking_1)->get_lv_image_dsc();
           tab5_scene::views[0].pic.frames[25][0] = id(img_golden_pounce_0)->get_lv_image_dsc();
           tab5_scene::views[0].pic.frames[26][0] = id(img_golden_pinning_0)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[27][0] = id(img_golden_asleep_back_0)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[27][1] = id(img_golden_asleep_back_1)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[27][2] = id(img_golden_asleep_back_2)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[28][0] = id(img_golden_bellyup_back_0)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[28][1] = id(img_golden_bellyup_back_1)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[28][2] = id(img_golden_bellyup_back_2)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[29][0] = id(img_golden_sprawl_back_0)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[29][1] = id(img_golden_sprawl_back_1)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[29][2] = id(img_golden_sprawl_back_2)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[30][0] = id(img_golden_circling_back_0)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[30][1] = id(img_golden_circling_back_1)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[30][2] = id(img_golden_circling_back_2)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[30][3] = id(img_golden_circling_back_3)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[30][4] = id(img_golden_circling_back_4)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[30][5] = id(img_golden_circling_back_5)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[30][6] = id(img_golden_circling_back_6)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[31][0] = id(img_golden_running_back_0)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[31][1] = id(img_golden_running_back_1)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[31][2] = id(img_golden_running_back_2)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[31][3] = id(img_golden_running_back_3)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[32][0] = id(img_golden_running_ball_back_0)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[32][1] = id(img_golden_running_ball_back_1)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[32][2] = id(img_golden_running_ball_back_2)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[32][3] = id(img_golden_running_ball_back_3)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[33][0] = id(img_golden_running_kong_back_0)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[33][1] = id(img_golden_running_kong_back_1)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[33][2] = id(img_golden_running_kong_back_2)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[33][3] = id(img_golden_running_kong_back_3)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[34][0] = id(img_golden_running_tongue_back_0)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[34][1] = id(img_golden_running_tongue_back_1)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[34][2] = id(img_golden_running_tongue_back_2)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[34][3] = id(img_golden_running_tongue_back_3)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[35][0] = id(img_golden_walking_back_0)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[35][1] = id(img_golden_walking_back_1)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[35][2] = id(img_golden_walking_back_2)->get_lv_image_dsc();
-          tab5_scene::views[0].pic.frames[35][3] = id(img_golden_walking_back_3)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[27][0] = id(img_golden_awake_rain_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[27][1] = id(img_golden_awake_rain_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[28][0] = id(img_golden_awake_snow_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[28][1] = id(img_golden_awake_snow_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[29][0] = id(img_golden_lying_rain_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[29][1] = id(img_golden_lying_rain_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[29][2] = id(img_golden_lying_rain_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[30][0] = id(img_golden_lying_snow_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[30][1] = id(img_golden_lying_snow_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[30][2] = id(img_golden_lying_snow_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[31][0] = id(img_golden_asleep_rain_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[31][1] = id(img_golden_asleep_rain_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[31][2] = id(img_golden_asleep_rain_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[32][0] = id(img_golden_asleep_snow_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[32][1] = id(img_golden_asleep_snow_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[32][2] = id(img_golden_asleep_snow_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[33][0] = id(img_golden_asleep_back_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[33][1] = id(img_golden_asleep_back_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[33][2] = id(img_golden_asleep_back_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[34][0] = id(img_golden_asleep_rain_back_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[34][1] = id(img_golden_asleep_rain_back_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[34][2] = id(img_golden_asleep_rain_back_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[35][0] = id(img_golden_asleep_snow_back_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[35][1] = id(img_golden_asleep_snow_back_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[35][2] = id(img_golden_asleep_snow_back_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[36][0] = id(img_golden_bellyup_back_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[36][1] = id(img_golden_bellyup_back_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[36][2] = id(img_golden_bellyup_back_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[37][0] = id(img_golden_sprawl_back_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[37][1] = id(img_golden_sprawl_back_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[37][2] = id(img_golden_sprawl_back_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[38][0] = id(img_golden_circling_back_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[38][1] = id(img_golden_circling_back_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[38][2] = id(img_golden_circling_back_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[38][3] = id(img_golden_circling_back_3)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[38][4] = id(img_golden_circling_back_4)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[38][5] = id(img_golden_circling_back_5)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[38][6] = id(img_golden_circling_back_6)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[39][0] = id(img_golden_running_back_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[39][1] = id(img_golden_running_back_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[39][2] = id(img_golden_running_back_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[39][3] = id(img_golden_running_back_3)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[40][0] = id(img_golden_running_ball_back_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[40][1] = id(img_golden_running_ball_back_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[40][2] = id(img_golden_running_ball_back_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[40][3] = id(img_golden_running_ball_back_3)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[41][0] = id(img_golden_running_kong_back_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[41][1] = id(img_golden_running_kong_back_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[41][2] = id(img_golden_running_kong_back_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[41][3] = id(img_golden_running_kong_back_3)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[42][0] = id(img_golden_running_tongue_back_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[42][1] = id(img_golden_running_tongue_back_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[42][2] = id(img_golden_running_tongue_back_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[42][3] = id(img_golden_running_tongue_back_3)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[43][0] = id(img_golden_walking_back_0)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[43][1] = id(img_golden_walking_back_1)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[43][2] = id(img_golden_walking_back_2)->get_lv_image_dsc();
+          tab5_scene::views[0].pic.frames[43][3] = id(img_golden_walking_back_3)->get_lv_image_dsc();
           // full
           tab5_scene::views[1].w.sky = id(home_sky_fs);
           tab5_scene::views[1].w.stars = id(sky_stars_fs);
@@ -1162,42 +1228,64 @@ script:
           tab5_scene::views[1].pic.frames[24][1] = id(img_golden_barking_1_fs)->get_lv_image_dsc();
           tab5_scene::views[1].pic.frames[25][0] = id(img_golden_pounce_0_fs)->get_lv_image_dsc();
           tab5_scene::views[1].pic.frames[26][0] = id(img_golden_pinning_0_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[27][0] = id(img_golden_asleep_back_0_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[27][1] = id(img_golden_asleep_back_1_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[27][2] = id(img_golden_asleep_back_2_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[28][0] = id(img_golden_bellyup_back_0_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[28][1] = id(img_golden_bellyup_back_1_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[28][2] = id(img_golden_bellyup_back_2_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[29][0] = id(img_golden_sprawl_back_0_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[29][1] = id(img_golden_sprawl_back_1_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[29][2] = id(img_golden_sprawl_back_2_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[30][0] = id(img_golden_circling_back_0_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[30][1] = id(img_golden_circling_back_1_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[30][2] = id(img_golden_circling_back_2_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[30][3] = id(img_golden_circling_back_3_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[30][4] = id(img_golden_circling_back_4_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[30][5] = id(img_golden_circling_back_5_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[30][6] = id(img_golden_circling_back_6_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[31][0] = id(img_golden_running_back_0_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[31][1] = id(img_golden_running_back_1_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[31][2] = id(img_golden_running_back_2_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[31][3] = id(img_golden_running_back_3_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[32][0] = id(img_golden_running_ball_back_0_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[32][1] = id(img_golden_running_ball_back_1_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[32][2] = id(img_golden_running_ball_back_2_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[32][3] = id(img_golden_running_ball_back_3_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[33][0] = id(img_golden_running_kong_back_0_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[33][1] = id(img_golden_running_kong_back_1_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[33][2] = id(img_golden_running_kong_back_2_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[33][3] = id(img_golden_running_kong_back_3_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[34][0] = id(img_golden_running_tongue_back_0_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[34][1] = id(img_golden_running_tongue_back_1_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[34][2] = id(img_golden_running_tongue_back_2_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[34][3] = id(img_golden_running_tongue_back_3_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[35][0] = id(img_golden_walking_back_0_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[35][1] = id(img_golden_walking_back_1_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[35][2] = id(img_golden_walking_back_2_fs)->get_lv_image_dsc();
-          tab5_scene::views[1].pic.frames[35][3] = id(img_golden_walking_back_3_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[27][0] = id(img_golden_awake_rain_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[27][1] = id(img_golden_awake_rain_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[28][0] = id(img_golden_awake_snow_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[28][1] = id(img_golden_awake_snow_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[29][0] = id(img_golden_lying_rain_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[29][1] = id(img_golden_lying_rain_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[29][2] = id(img_golden_lying_rain_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[30][0] = id(img_golden_lying_snow_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[30][1] = id(img_golden_lying_snow_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[30][2] = id(img_golden_lying_snow_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[31][0] = id(img_golden_asleep_rain_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[31][1] = id(img_golden_asleep_rain_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[31][2] = id(img_golden_asleep_rain_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[32][0] = id(img_golden_asleep_snow_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[32][1] = id(img_golden_asleep_snow_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[32][2] = id(img_golden_asleep_snow_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[33][0] = id(img_golden_asleep_back_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[33][1] = id(img_golden_asleep_back_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[33][2] = id(img_golden_asleep_back_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[34][0] = id(img_golden_asleep_rain_back_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[34][1] = id(img_golden_asleep_rain_back_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[34][2] = id(img_golden_asleep_rain_back_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[35][0] = id(img_golden_asleep_snow_back_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[35][1] = id(img_golden_asleep_snow_back_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[35][2] = id(img_golden_asleep_snow_back_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[36][0] = id(img_golden_bellyup_back_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[36][1] = id(img_golden_bellyup_back_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[36][2] = id(img_golden_bellyup_back_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[37][0] = id(img_golden_sprawl_back_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[37][1] = id(img_golden_sprawl_back_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[37][2] = id(img_golden_sprawl_back_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[38][0] = id(img_golden_circling_back_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[38][1] = id(img_golden_circling_back_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[38][2] = id(img_golden_circling_back_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[38][3] = id(img_golden_circling_back_3_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[38][4] = id(img_golden_circling_back_4_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[38][5] = id(img_golden_circling_back_5_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[38][6] = id(img_golden_circling_back_6_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[39][0] = id(img_golden_running_back_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[39][1] = id(img_golden_running_back_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[39][2] = id(img_golden_running_back_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[39][3] = id(img_golden_running_back_3_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[40][0] = id(img_golden_running_ball_back_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[40][1] = id(img_golden_running_ball_back_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[40][2] = id(img_golden_running_ball_back_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[40][3] = id(img_golden_running_ball_back_3_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[41][0] = id(img_golden_running_kong_back_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[41][1] = id(img_golden_running_kong_back_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[41][2] = id(img_golden_running_kong_back_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[41][3] = id(img_golden_running_kong_back_3_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[42][0] = id(img_golden_running_tongue_back_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[42][1] = id(img_golden_running_tongue_back_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[42][2] = id(img_golden_running_tongue_back_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[42][3] = id(img_golden_running_tongue_back_3_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[43][0] = id(img_golden_walking_back_0_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[43][1] = id(img_golden_walking_back_1_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[43][2] = id(img_golden_walking_back_2_fs)->get_lv_image_dsc();
+          tab5_scene::views[1].pic.frames[43][3] = id(img_golden_walking_back_3_fs)->get_lv_image_dsc();
           tab5_scene::update_screen.screen = id(update_screen);
           tab5_scene::update_screen.yoshi = id(update_yoshi);
           tab5_scene::update_screen.progress = id(update_progress);

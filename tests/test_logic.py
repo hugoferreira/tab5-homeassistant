@@ -347,6 +347,26 @@ def test_yoshis_toys_hats_and_debug_outings():
     assert y.pose_ms == Y.ELAPSE_MAX_MS
 
 
+def test_yoshi_wears_the_weathers_coat():
+    poses = list(Y.golden.POSES)
+    y = Y.Yoshi()
+    Y.set_pose(y, poses.index('lying'))
+    Y.set_sky(y, False, True, False, False, False)  # rain: the pose playing changes at once
+    assert poses[y.pose] == 'lying_rain'
+    Y.set_sky(y, False, False, True, False, False)
+    assert poses[y.pose] == 'lying_snow'
+    Y.set_sky(y, False, False, False, True, False)  # a storm is rain too
+    assert poses[y.pose] == 'lying_rain'
+    y.facing = 1
+    Y.set_pose(y, poses.index('asleep'))
+    assert poses[y.pose] == 'asleep_rain_back'
+    Y.set_pose(y, poses.index('happy'))  # no coat for this one
+    assert poses[y.pose] == 'happy'
+    Y.set_sky(y, False, False, False, False, True)  # fog is dry
+    Y.set_pose(y, poses.index('awake'))
+    assert poses[y.pose] == 'awake' and y.coat == Y.COAT_NONE
+
+
 def test_the_tube_lowers_where_and_sizes_its_marks():
     t = T.Tube()
     T.setup(t)
