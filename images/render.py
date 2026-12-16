@@ -166,6 +166,8 @@ M = 'fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round"
 masks = {
     'mask_lamp': (64, f'<g {M} stroke-width="4"><path d="M20 8 H44 L50 30 H14 Z"/><path d="M32 30 V52"/><path d="M20 56 H44"/></g>', None),
     'mask_fan': (64, f'<g {M} stroke-width="4"><circle cx="32" cy="32" r="6"/><path d="M32 26 C30 14 36 6 44 8 C50 10 46 20 38 28"/><path d="M38 32 C50 30 58 36 56 44 C54 50 44 46 36 38"/><path d="M32 38 C34 50 28 58 20 56 C14 54 18 44 26 36"/><path d="M26 32 C14 34 6 28 8 20 C10 14 20 18 28 26"/></g>', None),
+    # The fan turned by 45°, half a blade: alternating with mask_fan, it spins while the purifier runs (controls_logic).
+    'mask_fan_1': (64, f'<g transform="rotate(45 32 32)"><g {M} stroke-width="4"><circle cx="32" cy="32" r="6"/><path d="M32 26 C30 14 36 6 44 8 C50 10 46 20 38 28"/><path d="M38 32 C50 30 58 36 56 44 C54 50 44 46 36 38"/><path d="M32 38 C34 50 28 58 20 56 C14 54 18 44 26 36"/><path d="M26 32 C14 34 6 28 8 20 C10 14 20 18 28 26"/></g></g>', None),
     'mask_bulb': (30, f'<g {M} stroke-width="2.5"><path d="M10 20 C6 17 5 13 6 10 C7 5 11 3 15 3 C19 3 23 5 24 10 C25 13 24 17 20 20 V24 H10 Z"/><path d="M11 27 H19"/></g>', None),
     'mask_drop': (24, '<path d="M12 2 C12 2 4 11 4 15 a8 8 0 0 0 16 0 C20 11 12 2 12 2 Z" fill="#000000"/>', None),
     'mask_sliders': (24, f'<g {M} stroke-width="2.2"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.4"/><circle cx="10" cy="17" r="2.4"/></g>', '0 0 24 24'),

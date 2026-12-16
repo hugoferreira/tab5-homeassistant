@@ -1,12 +1,12 @@
 - label:
     x: 48
-    y: 30
+    y: 18
     text: Tube
     text_font: f36
     styles: t_ink
 - label:
     x: -222
-    y: 32
+    y: 20
     text: Waiting for trains
     text_font: f20
     styles: t_muted
@@ -22,7 +22,7 @@
     id: link_tube
     align: TOP_RIGHT
     x: -48
-    y: 32
+    y: 20
     height: 44
     text: Connecting
     text_font: f20m
@@ -50,7 +50,7 @@
         align: LEFT_MID
 - obj:
     x: 48
-    y: 100
+    y: 90
     width: 776
     height: 520
     styles:
@@ -655,7 +655,7 @@
             align: LEFT_MID
 - obj:
     x: 848
-    y: 100
+    y: 90
     width: 384
     height: 520
     styles: s_box
@@ -1454,7 +1454,7 @@
         align: CENTER
 - obj:
     align: BOTTOM_MID
-    y: -34
+    y: -47
     width: 194
     height: 10
     styles: s_plain

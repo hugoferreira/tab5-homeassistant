@@ -1,12 +1,12 @@
 - label:
     x: 48
-    y: 30
+    y: 18
     text: Doors & Alerts
     text_font: f36
     styles: t_ink
 - label:
     x: 316
-    y: 38
+    y: 26
     text: ''
     text_font: f20m
     styles:
@@ -24,7 +24,7 @@
     id: link_alerts
     align: TOP_RIGHT
     x: -48
-    y: 32
+    y: 20
     height: 44
     text: Connecting
     text_font: f20m
@@ -52,7 +52,7 @@
         align: LEFT_MID
 - obj:
     x: 48
-    y: 100
+    y: 90
     width: 736
     height: 520
     styles:
@@ -708,7 +708,7 @@
         styles: t_muted
 - obj:
     x: 808
-    y: 100
+    y: 90
     width: 424
     height: 520
     styles:
@@ -1093,7 +1093,7 @@
         pad_bottom: 3
 - obj:
     align: BOTTOM_MID
-    y: -34
+    y: -47
     width: 194
     height: 10
     styles: s_plain

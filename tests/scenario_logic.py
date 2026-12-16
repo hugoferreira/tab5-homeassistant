@@ -800,6 +800,7 @@ def controls(t: Trace) -> None:
         put_int(t, L.speed(STATES[(i + 8) % 4], float(i) * 1.9, i % 5 != 0))
     for i in range(4):
         put_bool(t, L.fan_off(STATES[i]))
+        put_bool(t, L.fan_spins(STATES[i]))
 
 
 def power_put(t: Trace, pw: W.Power) -> None:

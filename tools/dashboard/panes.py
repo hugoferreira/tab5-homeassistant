@@ -7,8 +7,8 @@ from . import festive, floorplan, golden, journeys as journeys_pane, sky, tube a
 from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, HouseError, wid
 from .theme import fixed
-from logic import panel_logic as L
-from .ui import (CONTENT, H, W, TAB5, TAB_M8, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
+from logic import controls_logic, panel_logic as L
+from .ui import (CONTENT, H, W, TAB5, TAB_M8, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered, frames,
                  anchor, check_only, chip, columns, dialog, fit, fixed_box, fixed_card, header, image, label, markers, muted,
                  row, rule, set_text, stack, switch, text_button, toggled, turning)
 
@@ -20,12 +20,19 @@ def chrome(title, link, position, body, *extra):
     return [*header(title, link, *extra), *body, markers(position, len(PANES))]
 
 
-def hero(r, st, height=None):
+def hero(r, st, height=None, keep=False):
     """Home's scene on a stage (sky.Stage): in the Home hero, or full screen as the screensaver. `r` is where it sits
     in pixels, as laid out for TAB5; positions inside it are hero units, turned into pixels by st.px. `height`, when
     taller than r: the scene's height on a larger screen. The ground and what stands on it keep their distance from
     the bottom, the clock, the weather text and the sky's sun, moon and clouds theirs from the top, and the sky
-    stretches (ui.fit). Back to front: hero_layers, Yoshi, then the text."""
+    stretches (ui.fit). `keep`: leave the anchors for the page to resolve (Home's card, as its pane grows). Back to
+    front: hero_layers, Yoshi, then the text."""
+    if keep:
+        widgets = _hero(r, st)
+        for widget in widgets:
+            if 'anchor' not in next(iter(widget.values())):
+                anchor(widget, v='bottom')
+        return widgets
     return fit(_hero(r, st), (r.w, r.h), (r.w, height or r.h), default=('left', 'bottom'))
 
 
@@ -228,12 +235,15 @@ def home(position):
                                       {'label': dict(x=46, align='LEFT_MID', text='Status', text_font='f20m')}])}
     tile_text = lambda name, state: [label(name, 24, 132, 'f26m'),
                                      muted('Waiting', 24, 170, id=state, width=200, long_mode='DOT')]
+    # Where the pane grows (ui.GROWS), the hero keeps its own anchors (the sky stretches, the ground stays at the
+    # bottom) and everything else grows with its share of the height, its contents keeping their size.
+    grow = lambda widget: anchor(widget, v='grow', inner=('left', 'scale'))
     return chrome(TITLES['home'], 'link_home', position, [
-        *hero(left, sky.CARD),
+        *hero(left, sky.CARD, keep=True),
         # A double tap on the hero shows it full screen.
-        box(*left, id='hero_touch', bg_opa='TRANSP', clickable=True,
-            on_double_click=[{'script.execute': 'enter_screensaver'}]),
-        card(room, [
+        grow(box(*left, id='hero_touch', bg_opa='TRANSP', clickable=True,
+                 on_double_click=[{'script.execute': 'enter_screensaver'}])),
+        grow(card(room, [
             muted(room_name, 32, 26, 'f24'),
             label('--°', 30, 56, 'f64', id='home_temperature'),
             muted('', 32, 140, id='home_humidity'),
@@ -243,22 +253,22 @@ def home(position):
                          indicator={'arc_width': 16, 'arc_color': fixed('warm'), 'arc_rounded': True},
                          knob={'bg_opa': 'TRANSP', 'pad_all': 0})},
             image('img_thermo', 405, 64),
-        ]),
-        button('home_lights_button', *lights, f"{main_light['key']}_toggle",
+        ])),
+        grow(button('home_lights_button', *lights, f"{main_light['key']}_toggle",
                [image('img_mask_lamp', 22, 22, 'i_muted'), *tile_text(main_light['name'], 'home_lights_state')],
                style='tile', optimistic=toggled('home_lights_button', 'home_lights_state'),
-               checked={'styles': 'b_warm_chip', 'border_color': fixed('amber')}),
-        button('home_fan_button', *fan, 'fan_toggle',
-               [image('img_mask_fan', 22, 22, 'i_teal'),
+               checked={'styles': 'b_warm_chip', 'border_color': fixed('amber')})),
+        grow(button('home_fan_button', *fan, 'fan_toggle',
+               [frames(['img_mask_fan', 'img_mask_fan_1'], 22, 22, controls_logic.SPIN_MS, 'i_teal', id='home_fan_icon'),
                 switch('home_fan_switch', -22, 26, 64, 36, align='TOP_RIGHT', clickable=False),
                 *tile_text(purifier['name'], 'home_fan_state')],
                style='tile', optimistic=toggled('home_fan_switch', 'home_fan_state', also=['home_fan_button']),
-               checked={'styles': 'b_fan_on', 'border_width': 2}),
-        box(*alert, 'b_alert', alert.h // 2, [
+               checked={'styles': 'b_fan_on', 'border_width': 2})),
+        grow(box(*alert, 'b_alert', alert.h // 2, [
             image('img_mask_drop', 20, 0, 'i_alert', align='LEFT_MID'),
             label('Waiting', 54, 0, 'f20', 't_alert', id='home_alert', align='LEFT_MID', width=alert.w - 74,
                   long_mode='DOT'),
-        ], id='home_alert_bar', hidden=True),
+        ], id='home_alert_bar', hidden=True)),
     ], label('Waiting for time', 168, SUBTITLE_Y, role='t_muted', id='clock_date', width=420, long_mode='DOT'),
         status)
 
@@ -495,7 +505,7 @@ def alerts(position):
     return chrome(TITLES['alerts'], 'link_alerts', position, [
         *([card(plan, floorplan.widgets(), styles='b_plan', border_width=0)] if plan else []),
         card(listing, rows),
-    ], chip('', 316, 38, 'f20m', ['b_alert', 't_alert'], (16, 6), 18, id='alerts_count', hidden=True))
+    ], chip('', 316, PILL_Y + 6, 'f20m', ['b_alert', 't_alert'], (16, 6), 18, id='alerts_count', hidden=True))
 
 
 def tube(position):
@@ -559,7 +569,8 @@ def status_dialog(viewport=TAB5):
     """The Status dialog's tree for a panel (TAB5 or TAB_M8)."""
     extras, n = STATUS_EXTRAS[viewport], status_ids(viewport)
     # as tall as its longer column: the brightness rows on the left, the switches on the right
-    r = centered(1180, max(222 + 66 * L.BRIGHTNESS_LEVELS, 398 + 62 * len(extras['switches'])) + 24)
+    r = centered(1180, max(222 + 66 * L.BRIGHTNESS_LEVELS, 398 + 62 * len(extras['switches'])) + 24,
+                 height=viewport.height)
     inset, gap = 36, 12
     half = (r.w - 2 * inset - inset) // 2
     left, right = inset, inset + half + inset
@@ -621,7 +632,7 @@ def status_dialog(viewport=TAB5):
                                bg_opa='TRANSP', border_width=0, shadow_width=0, radius=26,
                                widgets=[caption(text, 'f20')])}
 
-    return dialog(n['root'], r, [
+    return dialog(n['root'], r, height=viewport.height, children=[
         label('Status', inset, 24, 'f36'),
         *([muted('', 180, 30, 'f16', id='build_info')] if viewport == TAB5 else []),  # commit, build time, free PSRAM
         {'button': dict(id=n['close'], x=-inset, y=24, align='TOP_RIGHT', width=120, height=52,

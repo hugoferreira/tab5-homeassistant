@@ -7,20 +7,87 @@ from .vector import ARTS
 
 W, H = 1280, 720
 MARGIN, GAP, RADIUS = 48, 24, 32   # content edge and header title x, gap between cards, card corner
-PILL_Y, PILL_H, SUBTITLE_Y = 32, 44, 44
 Rect = namedtuple('Rect', 'x y w h')
-CONTENT = Rect(MARGIN, 100, W - 2 * MARGIN, 520)
 
 
 @dataclass(frozen=True)
 class Viewport:
-    """Physical landscape pixels. The existing firmware uses TAB5 by default."""
+    """Physical landscape pixels, and how many to the inch. The existing firmware uses TAB5 by default."""
     width: int
     height: int
+    dpi: float
 
 
-TAB5 = Viewport(W, H)
-TAB_M8 = Viewport(1280, 800)
+TAB5 = Viewport(W, H, 293.7)        # 5-inch 1280 x 720
+TAB_M8 = Viewport(1280, 800, 189.9)  # 8-inch 1280 x 800, as Android reports it
+
+# A pane is three stripes. The header, the same height on every screen; the swipe strip at the bottom, the same
+# physical height on every screen (SWIPE_MM): the pager dots sit in it, and nothing there takes a touch, so a swipe
+# that starts there never hits a widget; and the middle, the rest. A pane's content is laid out CONTENT_H tall and
+# centred in the middle (fit_page), until it grows into a taller middle.
+HEADER_H = 84
+SWIPE_MM = 9.0
+CONTENT_H = 520
+PILL_H = 44
+PILL_Y = (HEADER_H - PILL_H) // 2   # the connection pill, centred in the header
+TITLE_Y = PILL_Y - 2                # the title's line box, its text level with the pill's
+SUBTITLE_Y = PILL_Y + 12
+
+
+def swipe_h(viewport):
+    """The swipe strip's height in pixels on `viewport`."""
+    return round(SWIPE_MM / 25.4 * viewport.dpi)
+
+
+def middle(viewport):
+    """The stripe between the header and the swipe strip."""
+    return Rect(0, HEADER_H, viewport.width, viewport.height - HEADER_H - swipe_h(viewport))
+
+
+def content(viewport):
+    """Where a pane's content sits on `viewport`: CONTENT_H tall, centred in the middle."""
+    m = middle(viewport)
+    return Rect(MARGIN, m.y + (m.h - CONTENT_H) // 2, viewport.width - 2 * MARGIN, CONTENT_H)
+
+
+CONTENT = content(TAB5)  # where the panes are laid out
+
+
+# The panes that grow into a screen's middle, per screen; the others keep CONTENT_H, centred in it.
+GROWS = {TAB_M8: {'home'}}
+
+
+def content_h(viewport, kind):
+    """A pane's content height on `viewport`: the middle's, where it grows there, else CONTENT_H."""
+    return middle(viewport).h if kind in GROWS.get(viewport, ()) else CONTENT_H
+
+
+def fit_page(widgets, viewport, kind=None):
+    """A pane's top-level widgets, laid out for TAB5, placed on `viewport`, and their anchors resolved (fit): the
+    header's as they are; the content in that screen's middle, grown into it where the pane grows there (GROWS: each
+    widget by its anchors), else CONTENT_H tall and centred; and the pager centred in the swipe strip. Every pane
+    goes through here, on every screen, the firmware's included. Returns the widgets."""
+    header, body = [], []
+    for widget in widgets:
+        node = next(iter(widget.values()))
+        align = node.get('align', 'TOP_LEFT')
+        if align.startswith('BOTTOM'):  # the pager (markers)
+            node['y'] = -((swipe_h(viewport) - node['height']) // 2)
+        elif not align.startswith('TOP'):
+            raise ValueError(f"{node.get('id', widget)}: a pane's widget aligned {align} to the screen has no stripe")
+        else:
+            (body if node.get('y', 0) >= HEADER_H else header).append(widget)
+    fit(header, (W, HEADER_H), (W, HEADER_H))
+    height = content_h(viewport, kind)
+    top = middle(viewport).y if height != CONTENT_H else content(viewport).y
+    for widget in body:  # into the content box's coordinates, fitted, and out at this screen's
+        node = next(iter(widget.values()))
+        node['y'] = node.get('y', 0) - CONTENT.y
+    fit(body, (W, CONTENT_H), (W, height))
+    for widget in body:
+        node = next(iter(widget.values()))
+        node['y'] += top
+    return widgets
 
 
 def columns(area, *widths, gap=GAP):
@@ -44,10 +111,10 @@ def row(area, count, gap=12):
 # ------------------------------------------------------------------ anchors
 # A layout is drawn for TAB5's screen. On a larger one, each widget keeps its distance from the edges it is anchored
 # to; fit() resolves that when the tree is generated, so the firmware and the Tab M8 both get plain pixels.
-# Horizontal: left, right, center, stretch (grows with the parent), scale (moves in proportion). Vertical: top,
-# bottom, middle, stretch, scale.
-H_ANCHORS = ('left', 'right', 'center', 'stretch', 'scale')
-V_ANCHORS = ('top', 'bottom', 'middle', 'stretch', 'scale')
+# Horizontal: left, right, center, stretch (grows with the parent), scale (moves in proportion), grow (both edges
+# move in proportion: it grows with its share of the parent). Vertical: top, bottom, middle, stretch, scale, grow.
+H_ANCHORS = ('left', 'right', 'center', 'stretch', 'scale', 'grow')
+V_ANCHORS = ('top', 'bottom', 'middle', 'stretch', 'scale', 'grow')
 
 
 def anchor(widget, h=None, v=None, inner=('left', 'top')):
@@ -70,6 +137,9 @@ def _shift(mode, pos, size, old, new):
         return pos + grow // 2, size
     if mode == 'stretch':
         return pos, size + grow
+    if mode == 'grow':
+        start = round(pos * new / old)
+        return start, round((pos + size) * new / old) - start
     return round(pos * new / old), size  # scale
 
 
@@ -88,6 +158,8 @@ def fit(widgets, old, new, default=('left', 'top')):
             if pos_key in node or pos != 0:
                 node[pos_key] = pos
             if size_key in node:
+                if mode == 'grow' and size[axis] and node.get('radius') == size[axis] // 2:
+                    node['radius'] = length // 2  # a pill stays a pill
                 node[size_key] = length
         for key in ('widgets', 'children'):
             if isinstance(node.get(key), list):
@@ -95,8 +167,9 @@ def fit(widgets, old, new, default=('left', 'top')):
     return widgets
 
 
-def centered(w, h, y=None):
-    return Rect((W - w) // 2, (H - h) // 2 if y is None else y, w, h)
+def centered(w, h, y=None, height=H):
+    """A w x h box centred on the screen (`height` tall), or at `y`."""
+    return Rect((W - w) // 2, (height - h) // 2 if y is None else y, w, h)
 
 
 # ------------------------------------------------------------------ shared styles
@@ -156,6 +229,13 @@ def fixed_card(r, colour, children=(), **kw):
 def image(src, x=0, y=0, recolor=None, **kw):
     """`recolor`: an i_ role, for single-colour masks."""
     return {'image': dict(x=x, y=y, src=src, **({'styles': _styles(recolor, 's_mask')} if recolor else {}), **kw)}
+
+
+def frames(srcs, x, y, ms, recolor=None, **kw):
+    """An animated image: `srcs` in turn, all of them every `ms`; `recolor` as image()'s. Started and stopped by the
+    panel's logic."""
+    return {'animimg': dict(x=x, y=y, src=list(srcs), duration=f'{ms}ms', auto_start=False,
+                            **({'styles': _styles(recolor, 's_mask')} if recolor else {}), **kw)}
 
 
 def art(name, r):
@@ -284,7 +364,7 @@ def header(title, link, *extra):
                           text_font='f20m', styles=['b_sage', 't_accent'], bg_opa='COVER', radius=PILL_H // 2,
                           pad_left=38, pad_right=18, pad_top=9, pad_bottom=9,
                           widgets=[box(-22, 0, 12, 12, 'b_accent', 6, align='LEFT_MID')])}
-    return [label(title, MARGIN, 30, 'f36'), *extra, pill]
+    return [label(title, MARGIN, TITLE_Y, 'f36'), *extra, pill]
 
 
 def markers(active, count, dot=10, long=40, gap=12):
@@ -292,13 +372,13 @@ def markers(active, count, dot=10, long=40, gap=12):
     widths = [long if i == active else dot for i in range(1, count + 1)]
     dots = [box(sum(widths[:i]) + gap * i, 0, w, dot, 'b_accent' if w == long else 'b_dot', dot // 2)
             for i, w in enumerate(widths)]
-    return {'obj': dict(align='BOTTOM_MID', y=-34, width=sum(widths) + gap * (count - 1), height=dot, styles='s_plain',
+    return {'obj': dict(align='BOTTOM_MID', y=-((swipe_h(TAB5) - dot) // 2), width=sum(widths) + gap * (count - 1), height=dot, styles='s_plain',
                         clickable=False, scrollable=False, widgets=dots)}
 
 
-def dialog(id, r, children):
-    """A scrim over the whole screen with a card; tapping the scrim closes it."""
-    return {'obj': dict(id=id, x=0, y=0, width=W, height=H, bg_color=fixed('scrim'), bg_opa='45%', border_width=0,
+def dialog(id, r, children, height=H):
+    """A scrim over the whole screen (`height` tall) with a card; tapping the scrim closes it."""
+    return {'obj': dict(id=id, x=0, y=0, width=W, height=height, bg_color=fixed('scrim'), bg_opa='45%', border_width=0,
                         radius=0, pad_all=0, hidden=True, clickable=True, scrollable=False,
                         on_click=[{'lvgl.widget.hide': id}],
                         widgets=[card(r, children, clickable=True, shadow_width=48, shadow_opa='25%',

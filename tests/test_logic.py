@@ -430,4 +430,5 @@ def test_the_preset_nearest_a_reading():
     assert [L.tone(k, True) for k in (2000.0, 2800.0, 3600.0, 6500.0)] == [0, 1, 2, 2]
     assert L.speed('on', 60.0, True) == 1 and L.speed('on', 50.0, True) == 0 and L.speed('off', 50.0, True) == L.NONE and L.speed('on', 0, False) == L.NONE
     assert L.fan_off('off') and not L.fan_off('unavailable')
+    assert L.fan_spins('on') and not L.fan_spins('off') and not L.fan_spins('unavailable')
     assert X.kelvin(3099.5, True) == '3100 K' and X.kelvin(0.0, False) == '--'

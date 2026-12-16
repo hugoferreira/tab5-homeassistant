@@ -11,6 +11,7 @@ LIGHT_TONES: Array[float, TONES] = [float(v) for v in entities.TONES.values()]  
 SPEEDS: int = len(entities.FAN_SPEEDS)
 FAN_SPEEDS: Array[float, SPEEDS] = [float(v) for v in entities.FAN_SPEEDS.values()]  # percent
 NONE: int = -1  # no preset chosen
+SPIN_MS: int = 2000  # the purifier's icon: its two frames (mask_fan, mask_fan_1) in turn, one a second
 
 
 def level(brightness: float, known: bool) -> int:
@@ -50,3 +51,8 @@ def speed(state: str, percent: float, known: bool) -> int:
 def fan_off(state: str) -> bool:
     """The Off button is chosen while the purifier is off."""
     return state == 'off'
+
+
+def fan_spins(state: str) -> bool:
+    """The purifier's icon on Home spins while it runs, and rests on its first frame otherwise."""
+    return state == 'on'

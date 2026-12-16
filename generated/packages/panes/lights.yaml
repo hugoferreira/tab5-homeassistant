@@ -1,6 +1,6 @@
 - label:
     x: 48
-    y: 30
+    y: 18
     text: Lights & TV
     text_font: f36
     styles: t_ink
@@ -8,7 +8,7 @@
     id: link_lights
     align: TOP_RIGHT
     x: -48
-    y: 32
+    y: 20
     height: 44
     text: Connecting
     text_font: f20m
@@ -36,32 +36,32 @@
         align: LEFT_MID
 - image:
     x: 48
-    y: 100
+    y: 90
     src: img_lights_hero
     id: art_lights_hero
 - label:
     x: 88
-    y: 134
+    y: 124
     text: TV Lights
     text_font: f26
     text_color: '0xE9C99A'
 - label:
     x: 86
-    y: 164
+    y: 154
     text: --
     text_font: f96
     text_color: '0xFFF6E6'
     id: tv_brightness_value
 - label:
     x: 88
-    y: 276
+    y: 266
     text: Waiting
     text_font: f24
     text_color: '0xE9C99A'
     id: tv_group_state
 - label:
     x: 88
-    y: 276
+    y: 266
     text: --
     text_font: f24
     text_color: '0xE9C99A'
@@ -79,7 +79,7 @@
       pad_all: -5
     id: tv_group_toggle
     x: 532
-    y: 268
+    y: 258
     width: 120
     height: 64
     disabled:
@@ -94,14 +94,14 @@
         command: tv_lights_toggle
 - label:
     x: 88
-    y: 392
+    y: 382
     text: Brightness
     text_font: f20
     text_color: '0xE9C99A'
 - button:
     id: light_level_25
     x: 88
-    y: 422
+    y: 412
     width: 131
     height: 64
     pad_all: 0
@@ -135,7 +135,7 @@
 - button:
     id: light_level_50
     x: 231
-    y: 422
+    y: 412
     width: 131
     height: 64
     pad_all: 0
@@ -166,7 +166,7 @@
 - button:
     id: light_level_75
     x: 374
-    y: 422
+    y: 412
     width: 131
     height: 64
     pad_all: 0
@@ -197,7 +197,7 @@
 - button:
     id: light_level_100
     x: 517
-    y: 422
+    y: 412
     width: 131
     height: 64
     pad_all: 0
@@ -227,14 +227,14 @@
         text_font: f22
 - label:
     x: 88
-    y: 502
+    y: 492
     text: White tone
     text_font: f20
     text_color: '0xE9C99A'
 - button:
     id: light_tone_warm
     x: 88
-    y: 532
+    y: 522
     width: 179
     height: 64
     pad_all: 0
@@ -279,7 +279,7 @@
 - button:
     id: light_tone_neutral
     x: 279
-    y: 532
+    y: 522
     width: 179
     height: 64
     pad_all: 0
@@ -324,7 +324,7 @@
 - button:
     id: light_tone_cool
     x: 470
-    y: 532
+    y: 522
     width: 178
     height: 64
     pad_all: 0
@@ -368,7 +368,7 @@
         text_font: f22
 - obj:
     x: 712
-    y: 100
+    y: 90
     width: 520
     height: 252
     styles:
@@ -513,7 +513,7 @@
         align: TOP_RIGHT
 - obj:
     x: 712
-    y: 376
+    y: 366
     width: 520
     height: 244
     styles: s_box
@@ -568,7 +568,7 @@
             align: CENTER
 - obj:
     align: BOTTOM_MID
-    y: -34
+    y: -47
     width: 194
     height: 10
     styles: s_plain

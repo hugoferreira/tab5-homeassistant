@@ -58,6 +58,7 @@ image:
   - {platform: lz4_image, id: img_wx_storm, file: "${images}/wx_storm.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_mask_lamp, file: "${images}/mask_lamp.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_mask_fan, file: "${images}/mask_fan.png", type: GRAYSCALE, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_mask_fan_1, file: "${images}/mask_fan_1.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_mask_bulb, file: "${images}/mask_bulb.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_mask_drop, file: "${images}/mask_drop.png", type: GRAYSCALE, transparency: alpha_channel}
   - {platform: lz4_image, id: img_mask_person, file: "${images}/mask_person.png", type: GRAYSCALE, transparency: alpha_channel}

@@ -1,12 +1,12 @@
 - label:
     x: 48
-    y: 30
+    y: 18
     text: Forecast
     text_font: f36
     styles: t_ink
 - label:
     x: 222
-    y: 44
+    y: 32
     text: Waiting for forecast
     text_font: f22
     styles: t_muted
@@ -17,7 +17,7 @@
     id: link_forecast
     align: TOP_RIGHT
     x: -48
-    y: 32
+    y: 20
     height: 44
     text: Connecting
     text_font: f20m
@@ -45,25 +45,25 @@
         align: LEFT_MID
 - image:
     x: 48
-    y: 100
+    y: 90
     src: img_forecast_hero
     id: art_forecast_hero
 - label:
     x: 84
-    y: 130
+    y: 120
     text: Today
     text_font: f24
     text_color: '0xAFC4D8'
 - label:
     x: 80
-    y: 156
+    y: 146
     text: --°
     text_font: f128
     text_color: '0xF2F6FA'
     id: fc_now
 - label:
     x: 84
-    y: 296
+    y: 286
     text: --
     text_font: f26
     text_color: '0xF2F6FA'
@@ -72,7 +72,7 @@
     long_mode: DOT
 - label:
     x: 84
-    y: 332
+    y: 322
     text: ''
     text_font: f22
     text_color: '0xAFC4D8'
@@ -81,7 +81,7 @@
     long_mode: DOT
 - obj:
     x: 84
-    y: 438
+    y: 428
     width: 188
     height: 70
     styles: s_box
@@ -107,7 +107,7 @@
         long_mode: DOT
 - obj:
     x: 284
-    y: 438
+    y: 428
     width: 188
     height: 70
     styles: s_box
@@ -133,7 +133,7 @@
         long_mode: DOT
 - obj:
     x: 84
-    y: 520
+    y: 510
     width: 188
     height: 70
     styles: s_box
@@ -159,7 +159,7 @@
         long_mode: DOT
 - obj:
     x: 284
-    y: 520
+    y: 510
     width: 188
     height: 70
     styles: s_box
@@ -185,7 +185,7 @@
         long_mode: DOT
 - obj:
     x: 532
-    y: 100
+    y: 90
     width: 700
     height: 236
     styles:
@@ -874,7 +874,7 @@
             align: TOP_MID
 - obj:
     x: 532
-    y: 360
+    y: 350
     width: 700
     height: 260
     styles:
@@ -1267,7 +1267,7 @@
         width: 48
 - obj:
     align: BOTTOM_MID
-    y: -34
+    y: -47
     width: 194
     height: 10
     styles: s_plain

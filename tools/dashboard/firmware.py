@@ -178,7 +178,8 @@ def presets():
     return dict(levels=[f'light_level_{p}' for p in LEVELS] if lights else [],
                 tones=[f'light_tone_{t}' for t in TONES] if lights else [],
                 speeds=[f'fan_{k}_button' for k in FAN_SPEEDS] if air else [],
-                fan_off='fan_off_button' if air else None)
+                fan_off='fan_off_button' if air else None,
+                fan_icon='home_fan_icon')  # spins while the purifier runs (controls_logic.fan_spins)
 
 
 def control_groups():
@@ -205,6 +206,8 @@ def controls_lines():
             f'{c}.tones = {{{ids(p["tones"])}}};',
             f'{c}.speeds = {{{ids(p["speeds"])}}};',
             f'{c}.fan_off = {on("air", "fan_off_button")};',
+            f'{c}.fan_icon = id({p["fan_icon"]});',
+            f'{c}.fan_rest = lv_image_get_src(id({p["fan_icon"]}));  // its first frame, to rest on',
             'tab5_panes::s.labels = {' + ''.join(f'{on("forecast", forecast_ids()[k])}, ' for k in
                                                 ('condition', 'now', 'wind', 'humidity', 'updated')) +
             f'{on("air", "air_fan_state")}, {on("lights", "tv_brightness_value")}, {on("lights", "tv_tone_value")}, '

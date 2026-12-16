@@ -81,6 +81,9 @@ struct Controls {
   std::vector<lv_obj_t *> fan;     // every purifier control
   std::vector<lv_obj_t *> speeds;  // its speed presets; fan_off: the Off button
   lv_obj_t *fan_off{nullptr};
+  lv_obj_t *fan_icon{nullptr};      // Home's purifier icon, an animimg: spins while it runs (controls_logic.fan_spins)
+  const void *fan_rest{nullptr};    // ... and its first frame, which it rests on
+  bool fan_spinning{false};
   std::vector<lv_obj_t *> media;   // the media player's controls
   std::vector<lv_obj_t *> savers;  // the screensaver delays
   std::vector<std::pair<lv_obj_t *, lv_obj_t *>> themes;  // (button, icon)
@@ -149,6 +152,18 @@ inline void disable_switches() {
 
 // The purifier's state and speed (%): the Off button, or the speed preset nearest the speed.
 inline void show_fan(const std::string &state, float speed) {
+  auto &c = s.controls;
+  const bool spins = controls_logic::fan_spins(state);
+  if (c.fan_icon != nullptr && spins != c.fan_spinning) {
+    c.fan_spinning = spins;
+    if (spins) {
+      lv_animimg_set_repeat_count(c.fan_icon, LV_ANIM_REPEAT_INFINITE);
+      lv_animimg_start(c.fan_icon);
+    } else {
+      lv_anim_delete(c.fan_icon, nullptr);
+      lv_image_set_src(c.fan_icon, c.fan_rest);
+    }
+  }
   check(s.controls.fan_off, controls_logic::fan_off(state));
   check_preset(s.controls.speeds, controls_logic::speed(state, speed, std::isfinite(speed)));
 }

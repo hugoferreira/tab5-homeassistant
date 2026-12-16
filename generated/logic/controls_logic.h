@@ -19,12 +19,14 @@ inline constexpr float LIGHT_TONES[3] = {2300.0f, 3100.0f, 4000.0f};
 inline constexpr int SPEEDS = 3;
 inline constexpr float FAN_SPEEDS[3] = {33.0f, 67.0f, 100.0f};
 inline constexpr int NONE = -1;
+inline constexpr int SPIN_MS = 2000;
 
 // Each function, declared first: they call each other in any order.
 inline int level(float brightness, bool known);
 inline int tone(float kelvin, bool known);
 inline int speed(std::string_view state, float percent, bool known);
 inline bool fan_off(std::string_view state);
+inline bool fan_spins(std::string_view state);
 
 // The brightness preset nearest a light's brightness (Home Assistant's 0-255), or NONE without one (off).
 inline int level(float brightness, bool known) {
@@ -72,6 +74,11 @@ inline int speed(std::string_view state, float percent, bool known) {
 // The Off button is chosen while the purifier is off.
 inline bool fan_off(std::string_view state) {
     return std::string_view(state) == "off";
+}
+
+// The purifier's icon on Home spins while it runs, and rests on its first frame otherwise.
+inline bool fan_spins(std::string_view state) {
+    return std::string_view(state) == "on";
 }
 
 }  // namespace controls_logic
