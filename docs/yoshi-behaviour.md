@@ -2,7 +2,7 @@
 
 # Yoshi's behaviour
 
-Generated from [`tools/dashboard/yoshi.yaml`](../tools/dashboard/yoshi.yaml), which is the place to change it; [`packages/scene.h`](../packages/scene.h) runs the machine. The [Home scene](home-scene.md) describes what the poses look like.
+Generated from [`tools/dashboard/yoshi.yaml`](../tools/dashboard/yoshi.yaml), which is the place to change it; [`tools/dashboard/yoshi_logic.py`](../tools/dashboard/yoshi_logic.py) is the machine, transpiled for both panels. The [Home scene](home-scene.md) describes what the poses look like.
 
 He is in the first state, top to bottom, whose condition holds; a state that becomes current interrupts whatever he was doing. From an idle state he goes on an activity every so often, picked at random by weight among those allowed at the time, and returns to the state when it ends. A step is one frame, 160 ms.
 

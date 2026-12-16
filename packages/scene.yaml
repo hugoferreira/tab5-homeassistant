@@ -2,7 +2,7 @@
 # motion of fireworks, lanterns, bats, butterflies and Yoshi's outings. Its numbers come from dashboard-scene.h, generated from
 # tools/dashboard/{sky,festive,golden}.py and yoshi.yaml; bind_scene (generated) hands it the widgets at boot.
 esphome:
-  includes: [dashboard-scene.h, scene-logic.h, scene.h]
+  includes: [dashboard-scene.h, scene-logic.h, yoshi-logic.h, scene.h]
 
 substitutions:
   # The household's birthdays and anniversaries, kept in secrets.yaml so their dates stay out of the repository.
@@ -19,41 +19,16 @@ script:
           tab5_scene::update(id(sun_state).state == "below_horizon", tab5_scene::date_of(id(panel_time).now()));
       - script.execute: refresh_golden
 
-  # Yoshi's pose; in bed from house.yaml's scene.bedtime to scene.wake (tab5_scene::in_bed), not from sunset.
+  # Yoshi: what the house is doing; in bed from house.yaml's scene.bedtime to scene.wake (tab5_scene::in_bed), not
+  # from sunset. His logic (yoshi_logic) picks a sleeping spot at bedtime and another every 15-45 minutes.
   - id: refresh_golden
     then:
       - lambda: |-
           const auto now = id(panel_time).now();
-          const bool in_bed = tab5_scene::in_bed(tab5_scene::date_of(now), id(sun_state).state == "below_horizon");
-          tab5_scene::refresh_yoshi({tab5_panes::anyone_home(), in_bed, tab5_panes::any_leak(),
-                                     tab5_panes::watched_open(), now.is_valid() || id(sun_state).has_state()});
-          if (in_bed && !id(golden_night).is_running()) id(golden_night)->execute();
-
-  # In bed Yoshi sleeps in a spot and pose picked at random (yoshi.yaml: spots, night_poses), facing either way,
-  # and every 15-45 minutes gets up, walks to another and circles before lying down again (tab5_scene::new_night_spot).
-  - id: golden_night
-    mode: single
-    then:
-      - lambda: tab5_scene::new_night_spot();
-      - script.execute: refresh_golden
-      - while:
-          condition:
-            lambda: |-
-              return tab5_scene::in_bed(tab5_scene::date_of(id(panel_time).now()), id(sun_state).state == "below_horizon");
-          then:
-            - delay: !lambda return 15 * 60 * 1000 + random_uint32() % (30 * 60 * 1000);
-            - script.execute: golden_shuffle
-
-  - id: golden_shuffle
-    mode: single
-    then:
-      - if:
-          condition:
-            lambda: |-
-              return tab5_scene::in_bed(tab5_scene::date_of(id(panel_time).now()), id(sun_state).state == "below_horizon");
-          then:
-            - lambda: tab5_scene::new_night_spot();
-            - script.execute: refresh_golden
+          tab5_scene::refresh_yoshi(tab5_panes::anyone_home(),
+                                    tab5_scene::in_bed(tab5_scene::date_of(now), id(sun_state).state == "below_horizon"),
+                                    tab5_panes::any_leak(), tab5_panes::watched_open(),
+                                    now.is_valid() || id(sun_state).has_state());
 
   - id: place_weather_text
     then:

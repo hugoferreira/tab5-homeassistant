@@ -1,6 +1,6 @@
-"""Yoshi's behaviour: the state machine in yoshi.yaml, checked and turned into tables for packages/scene.h (in
-dashboard-scene.h) and into docs/yoshi-behaviour.md, its diagram and step lists. golden.py draws the poses and the
-visitors; scene.h runs the machine.
+"""Yoshi's behaviour: the state machine in yoshi.yaml, checked and turned into the tables yoshi_logic.py runs and
+into docs/yoshi-behaviour.md, its diagram and step lists. golden.py draws the poses and the visitors; yoshi_logic.py
+is the machine, transpiled for the firmware (packages/yoshi-logic.h, drawn by scene.h) and the Android panel.
 """
 import math
 from pathlib import Path
@@ -169,75 +169,17 @@ def max_script():
 
 # ------------------------------------------------------------------ C++
 def cpp(pose_index):
-    """The machine's tables for dashboard-scene.h. `pose_index`: pose name -> its index in POSES."""
+    """Names for dashboard-scene.h: the machine itself is yoshi_logic.py, transpiled into yoshi-logic.h. scene.h
+    logs these and debug_outing takes them. `pose_index`: pose name -> its index, which must be golden.POSES order."""
     check()
-    ps, vs, acts, sts = places(), visitors(), activities(), states()
-    place_ids, visitor_ids = list(ps), list(vs)
-    rows, scripts = [], {}
-
-    def script(key, steps):
-        first = len(rows)
-        for op, pose, arg, n, face in steps:
-            p = SPECIAL_POSES.get(pose, pose_index.get(pose, -1)) if pose else -1
-            a = visitor_ids.index(arg) if op in ('visit', 'leave') else place_ids.index(arg) if arg else 0
-            rows.append(f'{{OP_{op.upper()}, {p}, {a}, {n}, {FACES[face]}}}')
-        scripts[key] = (first, len(steps))
-        return f'{{{first}, {len(steps)}}}'
-
-    act_rows = []
-    for name, (steps, weight, needs) in acts.items():
-        mask = sum(NEEDS[x] for x in needs)
-        act_rows.append(f'{{"{name}", {script(name, steps)}, {round(weight * 10)}, {mask}}}')
-    state_rows = []
-    for name, st in sts.items():
-        state_rows.append(
-            f'{{"{name}", S_{st["when"].upper()}, {st["for_s"] * 1000}, {place_ids.index(st["at"])}, '
-            f'{SPECIAL_POSES.get(st["pose"], pose_index.get(st["pose"], -1))}, GO_{st["go"].upper()}, '
-            f'{script(name + ".arrive", st["arrive"])}, {script(name + ".do", st["do"])}, '
-            f'{str(st["loop"]).lower()}, {str(st["idle"]).lower()}}}')
-    place_rows = ', '.join(f'{{{x}, {y}, {r}, {y2}, {str(f).lower()}, {str(b).lower()}}}' for x, y, r, y2, f, b in ps.values())
-    spot_rows = ', '.join(f'{{{x}, {y}, {str(f).lower()}}}' for x, y, f in spots())
-    visitor_rows = ', '.join('{' + ', '.join(map(str, v)) + '}' for v in vs.values())
-    night = [p for p, w in SPEC['night_poses'].items() for _ in range(w)]
-    events = SPEC.get('events', {})
-    lo, hi = SPEC['idle_every']
-    act_names = list(acts)
-    return f'''// ---- Yoshi's behaviour (yoshi.yaml, behaviour.py): scene.h runs this machine
-enum Sense : uint8_t {{ {', '.join('S_' + s.upper() for s in SENSES)} }};
-enum Op : uint8_t {{ {', '.join('OP_' + o.upper() for o in OPS)} }};
-enum Go : uint8_t {{ {', '.join('GO_' + g.upper() for g in GO)} }};
-enum Need : uint8_t {{ {', '.join(f'NEED_{n.upper()} = {v}' for n, v in NEEDS.items())} }};
-enum Face : int8_t {{ FACE_LEFT = -1, FACE_KEEP = 0, FACE_RIGHT = 1, FACE_RANDOM = 2, FACE_NIGHT = 3 }};
-inline constexpr int16_t POSE_NONE = -1, POSE_REST = {SPECIAL_POSES['rest']}, POSE_NIGHT = {SPECIAL_POSES['night']};
-enum PlaceId : uint8_t {{ {', '.join('PLACE_' + p.upper() for p in place_ids)} }};
-struct PlaceDef {{ int16_t x, y, right, y2; bool full, box; }};  // box: anywhere from (x, y) to (width - right, y2)
-inline constexpr PlaceDef PLACES[] = {{{place_rows}}};
-struct Spot {{ int16_t x, y; bool full_only; }};  // where he sleeps
-inline constexpr Spot SPOTS[] = {{{spot_rows}}};
-inline constexpr int SPOT_COUNT = {len(spots())};
-inline constexpr int16_t NIGHT_POSES[] = {{{', '.join(str(pose_index[p]) for p in night)}}};  // repeated by weight
-inline constexpr int NIGHT_POSE_COUNT = {len(night)};
-enum VisitorId : uint8_t {{ {', '.join('V_' + v.upper() for v in visitor_ids)} }};
-struct VisitorDef {{ int16_t from_x, from_y, x, y, up_x, up_y, flees_at; }};
-inline constexpr VisitorDef VISITORS[] = {{{visitor_rows}}};
-inline constexpr int VISITOR_COUNT = {len(visitor_ids)};
-struct Step {{ uint8_t op; int16_t pose; uint8_t arg; uint16_t steps; int8_t face; }};  // arg: a PlaceId or VisitorId
-inline constexpr Step STEPS[] = {{
-    {(',' + chr(10) + '    ').join(rows)}
-}};
-struct Script {{ uint16_t first, count; }};
-struct Activity {{ const char *name; Script script; uint8_t weight, needs; }};  // weight in tenths
-inline constexpr Activity ACTIVITIES[] = {{
-    {(',' + chr(10) + '    ').join(act_rows)}
-}};
-inline constexpr int ACTIVITY_COUNT = {len(act_rows)};
-struct StateDef {{ const char *name; uint8_t when; uint32_t for_ms; uint8_t at; int16_t pose; uint8_t go; Script arrive, act; bool loop, idle; }};
-inline constexpr StateDef STATES[] = {{
-    {(',' + chr(10) + '    ').join(state_rows)}
-}};
-inline constexpr int STATE_COUNT = {len(state_rows)}, MAX_SCRIPT = {max_script()};
-inline constexpr int EVENT_RAIN_STOPPED = {act_names.index(events['rain_stopped']) if 'rain_stopped' in events else -1};  // an activity, or -1
-inline constexpr uint32_t IDLE_MIN_MS = {lo * 60000}, IDLE_MAX_MS = {hi * 60000};
+    assert list(pose_index) == list(golden.POSES), 'poses out of golden.POSES order'
+    acts, sts = list(activities()), list(states())
+    quoted = lambda names: ', '.join(f'"{n}"' for n in names)
+    return f'''// ---- Yoshi's behaviour: yoshi-logic.h runs the machine (yoshi_logic.py, from yoshi.yaml); these are its names
+inline constexpr const char *ACTIVITY_NAMES[] = {{{quoted(acts)}}};
+inline constexpr int ACTIVITY_COUNT = {len(acts)};
+inline constexpr const char *STATE_NAMES[] = {{{quoted(sts)}}};
+inline constexpr int STATE_COUNT = {len(sts)};
 '''
 
 
@@ -287,7 +229,8 @@ def doc():
     lines.append('    activity --> senses: done')
     body = [NOTICE, '', "# Yoshi's behaviour", '',
             'Generated from [`tools/dashboard/yoshi.yaml`](../tools/dashboard/yoshi.yaml), which is the place to change it; '
-            '[`packages/scene.h`](../packages/scene.h) runs the machine. The [Home scene](home-scene.md) describes what '
+            '[`tools/dashboard/yoshi_logic.py`](../tools/dashboard/yoshi_logic.py) is the machine, transpiled for both '
+            'panels. The [Home scene](home-scene.md) describes what '
             'the poses look like.', '',
             'He is in the first state, top to bottom, whose condition holds; a state that becomes current interrupts '
             'whatever he was doing. From an idle state he goes on an activity every so often, picked at random by '

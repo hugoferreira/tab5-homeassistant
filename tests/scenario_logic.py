@@ -1,9 +1,10 @@
 """Scenarios over the logic modules, in the subset so that they run in Python and, transpiled, in C++ and Java:
 test_transpile.py compares the three traces."""
 from dashboard import festive_logic as F
+from dashboard import yoshi_logic as Y
 from dashboard.subset import Array, array, struct
 
-TRACE: int = 20000
+TRACE: int = 400000
 
 
 @struct
@@ -58,3 +59,63 @@ def festive(t: Trace) -> None:
             put(t, lanterns.sy[i])
             put(t, bats.sx[i])
             put(t, petals.sy[i])
+
+
+def yoshi_put(t: Trace, y: Y.Yoshi) -> None:
+    put(t, y.x)
+    put(t, y.y)
+    put(t, float(y.pose))
+    put(t, float(y.frame))
+    put(t, float(y.state))
+    put(t, float(y.activity))
+    put(t, float(y.toy))
+    put(t, float(y.squirrel.phase * 10 + y.bird.phase))
+    put(t, y.squirrel.x + y.bird.y)
+    put(t, y.flutter.x[0] + y.flutter.y[2] if y.flutter.on else -1.0)
+
+
+def yoshi_run(t: Trace, y: Y.Yoshi, steps: int, home: bool, bed: bool, leak: bool, door: bool) -> None:
+    """`steps` steps of 160 ms, sensing every five seconds as the panels do."""
+    for i in range(steps):
+        Y.elapse(y, 160)
+        if i % 31 == 0:
+            Y.sense(y, home, bed, leak, door, True)
+        Y.step(y)
+        yoshi_put(t, y)
+
+
+def yoshi(t: Trace) -> None:
+    y: Y.Yoshi = Y.Yoshi()
+    Y.set_view(y, False, 640)
+    Y.set_sky(y, False, False, False, False, False)
+    Y.set_animating(y, True)
+    Y.elapse(y, 70000)  # settled
+    yoshi_run(t, y, 300, True, False, False, False)
+    for full in range(2):
+        Y.set_view(y, full == 1, 640 + 284 * full)
+        for a in range(Y.ACTIVITIES):
+            y.pending = a
+            yoshi_run(t, y, 700, True, False, False, False)
+    yoshi_run(t, y, 200, False, False, False, False)  # nobody home
+    yoshi_run(t, y, 300, True, False, False, False)  # an arrival
+    yoshi_run(t, y, 100, True, False, True, False)  # a leak
+    yoshi_run(t, y, 100, True, False, False, True)  # the door
+    yoshi_run(t, y, 600, True, True, False, False)  # bed
+    Y.elapse(y, 50 * 60000)
+    yoshi_run(t, y, 400, True, True, False, False)  # another spot
+    y.pending = -2
+    yoshi_run(t, y, 300, True, True, False, False)
+    yoshi_run(t, y, 400, True, False, False, False)  # up
+    Y.set_sky(y, True, True, False, False, False)
+    yoshi_run(t, y, 50, True, False, False, False)
+    Y.set_sky(y, True, False, False, False, False)  # the rain stops
+    yoshi_run(t, y, 200, True, False, False, False)
+    y.pending = 0
+    yoshi_run(t, y, 5, True, False, False, False)
+    Y.set_animating(y, False)  # off screen: the trip ends
+    yoshi_put(t, y)
+    Y.set_animating(y, True)
+    Y.elapse(y, 40 * 60000)  # an activity of his own, due
+    yoshi_run(t, y, 2000, True, False, False, False)
+    put(t, 1.0 if Y.in_bed(23 * 60) else 0.0)
+    put(t, 1.0 if Y.in_bed(12 * 60) else 0.0)

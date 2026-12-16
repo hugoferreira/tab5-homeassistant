@@ -1,5 +1,5 @@
-"""Yoshi's state machine (yoshi.yaml): it checks out, it catches a broken script, and scene.h handles every sense,
-op and visitor the tables use."""
+"""Yoshi's state machine (yoshi.yaml): it checks out, it catches a broken script, and yoshi_logic.py handles every
+sense, op and visitor the tables use."""
 import copy
 import re
 
@@ -8,7 +8,7 @@ import pytest
 from conftest import ROOT
 from dashboard import behaviour, golden
 
-SCENE_H = (ROOT / 'packages' / 'scene.h').read_text()
+LOGIC = (ROOT / 'tools' / 'dashboard' / 'yoshi_logic.py').read_text()
 
 
 def test_spec_checks():
@@ -30,21 +30,21 @@ def test_spec_catches(monkeypatch, breakage, message):
         behaviour.check()
 
 
-def test_scene_handles_every_sense_and_op():
+def test_logic_handles_every_sense_and_op():
     for sense in behaviour.SENSES[1:]:  # S_ALWAYS is the default
-        assert f'case S_{sense.upper()}:' in SCENE_H, sense
+        assert f'if sense == S_{sense.upper()}:' in LOGIC, sense
     for op in behaviour.OPS:
-        assert f'OP_{op.upper()}' in SCENE_H or op in ('run', 'walk', 'zoom', 'leap'), op
+        assert f'== OP_{op.upper()}' in LOGIC or op in ('walk', 'leap'), op  # walk: the default speed; leap: the last move
 
 
 def test_visitors_have_pictures():
     ids = list(behaviour.visitors())
     toys = [v for v in ids if v.startswith('toy_')]
-    assert toys == [f'toy_{t}' for t in golden.TOY_BOX]  # scene.h indexes pic.toys from V_TOY_BALL in this order
-    assert ids.index(toys[0]) == len(ids) - len(toys)    # the toys last: scene.h's default case
+    assert toys == [f'toy_{t}' for t in golden.TOY_BOX]  # scene.h indexes pic.toys in this order, after the bird
+    assert ids.index(toys[0]) == ids.index('bird') + 1 == len(ids) - len(toys)  # the toys last: visitor_in's else
 
 
-def test_only_twins_end_in_back():  # set_pose takes name + BACK for the pose facing right
+def test_only_twins_end_in_back():  # yoshi_logic's POSE_TWIN: name + BACK is the pose facing right
     for name in golden.POSES:
         if name.endswith(golden.BACK):
             assert name[:-len(golden.BACK)] in golden.FACING, name

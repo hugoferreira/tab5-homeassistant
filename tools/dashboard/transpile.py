@@ -98,9 +98,16 @@ class Module:
                         self.fail(item, f'struct {node.name}: fields are `name: type = default`')
                     fields.append((item.target.id, item.annotation, item.value))
                 self.structs[node.name] = fields
+            elif isinstance(node, (ast.Assign, ast.AnnAssign)) and all(
+                    isinstance(t, ast.Name) and t.id.startswith('_')
+                    for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
+                    for t in (target.elts if isinstance(target, ast.Tuple) else [target])):
+                continue  # Python only: works a constant out
             elif isinstance(node, ast.AnnAssign):
                 name = node.target.id
                 self.constants[name] = (node.annotation, getattr(self.py, name))
+            elif isinstance(node, ast.FunctionDef) and node.name.startswith('_'):
+                continue  # Python only: works the constants out
             elif isinstance(node, ast.FunctionDef):
                 if any(isinstance(d, ast.Name) and d.id == 'extern' for d in node.decorator_list):
                     self.externs[node.name] = node
@@ -577,6 +584,8 @@ class Cpp(Emitter):
         if isinstance(t, Arr):
             dims = ''.join(f'[{d}]' for d in t.dims)
             return f'{self.ctype(t.elem)} {name}{dims}{{}};'
+        if self.struct_fields(t) is not None:
+            return f'{self.ctype(t)} {name}{{}};'
         return f'{self.ctype(t)} {name}{{{self.default(owner, node, t)}}};'
 
     def emit(self, notice):
@@ -596,9 +605,18 @@ class Cpp(Emitter):
                 out.append(f'inline constexpr {self.ctype(t)} {name} = {self.value(v, t)};')
         for name, fields in m.structs.items():
             out += ['', f'struct {name} {{', *self.indent([self.field(m, f, t, d) for f, t, d in fields]), '};']
-        for fn in m.functions.values():
-            out += ['', *self.function(fn)]
+        bodies = [self.function(fn) for fn in m.functions.values()]
+        out += ['', '// Each function, declared first: they call each other in any order.']
+        out += [self.prototype(fn) for fn in m.functions.values()]
+        for body in bodies:
+            out += ['', *body]
         return '\n'.join(out + ['', f'}}  // namespace {m.name}', ''])
+
+    def prototype(self, fn):
+        m = self.m
+        self.changed = mutated(m, fn)
+        params = [(p.arg, m.type_of(p.annotation)) for p in fn.args.args]
+        return f'inline {self.ctype(m.type_of(fn.returns))} {fn.name}({", ".join(self.param(n, t) for n, t in params)});'
 
 
 # ------------------------------------------------------------------ Java
@@ -664,6 +682,8 @@ class Java(Emitter):
                 return (f'final {elem}[] {name} = new {elem}[{t.dims[0]}];\n'
                         f'{{ for (int i = 0; i < {t.dims[0]}; i++) {name}[i] = new {elem}(); }}')
             return f'final {self.jtype(t)} {name} = new {elem}{dims};'
+        if self.struct_fields(t) is not None:
+            return f'final {self.jtype(t)} {name} = new {self.jtype(t)}();'
         return f'{self.jtype(t)} {name} = {self.default(owner, node, t)};'
 
     def emit(self, notice, package, cls):

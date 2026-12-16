@@ -4,8 +4,9 @@ A logic module written in it runs as ordinary Python, so pytest checks the behav
 same functions for both panels. The subset:
 
 - module constants: `NAME: int = expr`, `float`, `bool`, or `Array[...]` of numbers, evaluated by importing the module;
+  module names that start with `_` are Python only (helpers for working the constants out) and are not emitted;
 - structs: classes decorated with @struct, fields `name: int = 0`, `float`, `bool`, `Array[T, N]` (numbers or
-  structs), each with a default;
+  structs), or another struct (`= make(Other)`), each with a default;
 - functions with annotated parameters and return (`-> None` for none); structs are passed by reference;
 - locals annotated where first assigned (`x: float = ...`); then assignment, augmented assignment, if/elif/else,
   `for i in range(...)`, while, return, break, continue;
@@ -29,6 +30,11 @@ class Array(list):
 def array(n, make=float):
     """A struct field's default: `x: Array[float, N] = array(N)`; `array(N, Burst)` for structs."""
     return dataclasses.field(default_factory=lambda: Array(make() for _ in range(n)))
+
+
+def make(cls):
+    """A struct field's default when the field is itself a struct: `flutter: Flutter = make(Flutter)`."""
+    return dataclasses.field(default_factory=cls)
 
 
 def struct(cls):

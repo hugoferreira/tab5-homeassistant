@@ -75,6 +75,21 @@ struct Drift {
     float sy[8]{};
 };
 
+// Each function, declared first: they call each other in any order.
+inline bool is_easter(int y, int m, int d);
+inline int festivity_on(int y, int m, int d, int celebration);
+inline bool xmas_on(int m, int d);
+inline int layers(int fest, bool night);
+inline void firework_rate(Fireworks &f, int fest, int minute, bool debug);
+inline void fireworks_tick(Fireworks &f, int view);
+inline float burst_radius(int age);
+inline float burst_fall(int age);
+inline int burst_opacity(int age);
+inline float spark_angle(const Burst &b, int k);
+inline void lanterns_tick(Drift &m, int width);
+inline void bats_tick(Drift &m, int width);
+inline void petals_tick(Drift &m, int width);
+
 // Easter Sunday by the anonymous Gregorian algorithm, and the Monday after.
 inline bool is_easter(int y, int m, int d) {
     int a = floormod(y, 19);
