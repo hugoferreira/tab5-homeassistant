@@ -328,6 +328,9 @@ STRUCT = '@struct\nclass S:\n    n: int = 0\n    v: Array[int, 2] = array(2, int
 BUMP = 'def bump(s: S) -> int:\n    s.n += 1\n    return s.n\n\n\n'
 DRAWS = '@extern\ndef rnd(n: int) -> int:\n    return 0\n\n\n'
 REFUSED = [
+    ('def f(s: str) -> str:\n    for c in s:\n        s = s + c\n    return s\n', 'assigns it'),
+    ('def f(x: int) -> int:\n    for c in x:\n        pass\n    return x\n', 'a str'),
+    ('def f(s: str) -> str:\n    return ascii_lower(s, s)\n', 'ascii_lower\\(\\) takes one str'),
     ('def f(x: int) -> int:\n    return [x][0]\n', 'List'),
     ('def f(x: int) -> int:\n    return max(x, 1, 2)\n', 'max\\(\\) takes 2 arguments'),
     ('def f(x: bool) -> float:\n    return float(x)\n', 'float\\(\\) of a bool'),
