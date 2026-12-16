@@ -23,7 +23,7 @@ PLAN = sources(HOUSE['tube'])
 
 
 async def verify(config_dir, fixture_server):
-    config = yaml.safe_load((ROOT / 'home-assistant' / 'tab5-tube.yaml').read_text())
+    config = yaml.safe_load((ROOT / 'generated' / 'home-assistant' / 'tab5-tube.yaml').read_text())
     config['rest_command']['tab5_tfl_feed']['url'] = fixture_server + '/{{ path }}'
     config['homeassistant'] = {'time_zone': 'Europe/London'}
     hass = HomeAssistant(config_dir)

@@ -2,7 +2,7 @@
 
 Everything named here comes from house.yaml's `journeys` section (checked in house.py). The cards and their rows are
 laid out here; packages/journeys.h fills them: it picks each card's direction, sorts the rows, and draws each row's
-bar from the segments Home Assistant sends (home-assistant/tab5-journeys.yaml, built by ha_package below).
+bar from the segments Home Assistant sends (generated/home-assistant/tab5-journeys.yaml, built by ha_package below).
 """
 import json
 from math import ceil
@@ -170,7 +170,7 @@ NUMBERS = tuple(ACTION[f] for f in ('alert', 'segs', 'mins', 'usual'))
 
 def firmware():
     """(binary sensor, text sensor, api action, script, interval) entries for dashboard-house.yaml."""
-    sensor = '''  # On while the Journeys pane shows: Home Assistant asks TfL and Waze only then (home-assistant/tab5-journeys.yaml).
+    sensor = '''  # On while the Journeys pane shows: Home Assistant asks TfL and Waze only then (generated/home-assistant/tab5-journeys.yaml).
   - platform: template
     id: journeys_shown
     # Read from the pane's flag rather than published on page changes, so that it is off from boot and Home
@@ -211,7 +211,7 @@ def firmware():
     return sensor, text, action, script, interval
 
 
-# ------------------------------------------------------------------ Home Assistant (home-assistant/tab5-journeys.yaml)
+# ------------------------------------------------------------------ Home Assistant (generated/home-assistant/tab5-journeys.yaml)
 USUAL_SENSOR = 'sensor.tab5_journeys_usual_times'
 PEOPLE_BY_KEY = {p['key']: p for p in PEOPLE}
 

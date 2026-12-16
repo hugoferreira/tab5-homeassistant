@@ -7,7 +7,7 @@
 # Colour correction: the per-channel tables generated from calibration/matches.json (calibration-patches.h), applied
 # by the display to every pixel it sends. The switch compares with and without.
 esphome:
-  includes: [calibration-patches.h, calibration.h]
+  includes: [generated/packages/calibration-patches.h, packages/calibration.h]
 
 # Every saved match, kept across restarts so a patch reopens where it was left (calibration.h: pack | STORED).
 # The size is written out because ESPHome declares globals before the included headers; bind_calibration checks it

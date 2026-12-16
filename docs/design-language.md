@@ -8,11 +8,11 @@ The captures are taken from the panel (`tools/device/pane_shots.py`, [Debugging]
 
 ## Themes
 
-The **Theme** select (Auto, Light, Dark) switches every themed colour at once; Auto follows `sun.sun`. Themed colours live in shared LVGL styles generated with both palettes, so `apply_theme` rewrites the styles instead of touching widgets. Colours set from C++ (state chips, floor-plan markers, power rows) read the active palette from `packages/dashboard-theme.h` and are repainted on a switch. Hero cards keep their own colours in both themes.
+The **Theme** select (Auto, Light, Dark) switches every themed colour at once; Auto follows `sun.sun`. Themed colours live in shared LVGL styles generated with both palettes, so `apply_theme` rewrites the styles instead of touching widgets. Colours set from C++ (state chips, floor-plan markers, power rows) read the active palette from `generated/packages/dashboard-theme.h` and are repainted on a switch. Hero cards keep their own colours in both themes.
 
 ## Colour
 
-The palette lives in [`tools/dashboard/theme.py`](../tools/dashboard/theme.py): its roles become the themed styles of [the dashboard package](../packages/dashboard-ui.yaml) (both palettes), and `dashboard-theme.h` gives C++ the same colours.
+The palette lives in [`tools/dashboard/theme.py`](../tools/dashboard/theme.py): its roles become the themed styles of [the dashboard package](../generated/packages/dashboard-ui.yaml) (both palettes), and `dashboard-theme.h` gives C++ the same colours.
 
 | Role | Colour | Use |
 | --- | --- | --- |

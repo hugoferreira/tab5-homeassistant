@@ -1,6 +1,6 @@
 """Yoshi's behaviour: the state machine of yoshi.yaml (behaviour.py checks it and works out its tables), his trips, the
 visitors and his night spots. Written in the subset (subset.py): transpile.py emits it for the firmware
-(packages/yoshi-logic.h, which packages/scene.h draws) and for the Android panel.
+(generated/logic/yoshi_logic.h, which packages/scene.h draws) and for the Android panel.
 
 He is in the first state whose sense holds, resting at its place in its pose; a state that becomes current interrupts
 what he was doing. From an idle state he goes on an activity every so often. Getting somewhere and an activity are
@@ -10,8 +10,8 @@ timers count down and no clock wraps.
 """
 import math
 
-from . import behaviour, festive, golden
-from .house import HOUSE
+from dashboard import behaviour, festive, golden
+from dashboard.house import HOUSE
 from .subset import Array, array, make, rnd, struct
 
 # ------------------------------------------------------------------ the tables (yoshi.yaml, golden.py)

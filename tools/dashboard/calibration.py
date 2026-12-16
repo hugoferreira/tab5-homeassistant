@@ -6,7 +6,7 @@ display's own RGB565 steps) until it looks like the swatch with the same ID. The
 tone curve, the primaries and secondaries the mix between channels, and the palette patches are left out of the fit
 to check its predictions.
 
-The sheet is `make calibration-swatches`; the panel's list is packages/calibration-patches.h.
+The sheet is `make calibration-swatches`; the panel's list is generated/packages/calibration-patches.h.
 
 The correction (CORRECTION) comes from the neutral ramp alone, one curve per channel in linear light: on the
 2026-12-15 matches it halved the error on the held-out palette patches, while a 3x3 channel mix fitted to the

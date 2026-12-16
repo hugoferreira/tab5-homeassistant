@@ -42,25 +42,25 @@ Drive per channel as a share of its range, second session:
 | N4 Grey 128 | 0.42 | 0.33 | 0.32 | 0.79 | 0.77 |
 | N6 Grey 64 | 0.19 | 0.16 | 0.16 | 0.82 | 0.83 |
 
-![Green and blue drive over red for each grey, both sessions](calibration/balance.svg)
+![Green and blue drive over red for each grey, both sessions](../generated/docs/calibration/balance.svg)
 
 The balance holds from white to Grey 64; Grey 32 is a step or two per channel, too coarse to read a ratio from. The first session's light greys drift towards 1.0 because its white was left at full red and green rather than matched.
 
 Against each channel's white, the ramp runs below the sRGB code values: the panel's native gamma is about 1.9 in the mid-tones (noisy near white), flatter than sRGB, so uncorrected mid-tones look light. At Grey 128 the correction drives each channel about 9 % less than its share of white.
 
-![Drive each channel needs for each sRGB grey, scaled so white's brightest channel is 1](calibration/tone.svg)
+![Drive each channel needs for each sRGB grey, scaled so white's brightest channel is 1](../generated/docs/calibration/tone.svg)
 
 ## The model
 
-One curve per channel through black and the eight neutral matches, in linear light, never falling as the input rises. The white match is scaled so its brightest channel runs at full: the backlight sets brightness, the tables only balance and curve. The tables in `packages/calibration-patches.h` give the output step for each RGB565 input step; `make generate` rebuilds them from `calibration/matches.json`, and without a complete neutral ramp there is no correction.
+One curve per channel through black and the eight neutral matches, in linear light, never falling as the input rises. The white match is scaled so its brightest channel runs at full: the backlight sets brightness, the tables only balance and curve. The tables in `generated/packages/calibration-patches.h` give the output step for each RGB565 input step; `make generate` rebuilds them from `calibration/matches.json`, and without a complete neutral ramp there is no correction.
 
-![The correction tables: output step against input step per channel](calibration/correction.svg)
+![The correction tables: output step against input step per channel](../generated/docs/calibration/correction.svg)
 
 Test: the first session's theme colours, matched under different conditions and not used in the fit. Summed over them, the distance from the match (in steps, green halved to weigh as red and blue) is 77 uncorrected and 35 corrected; curves fitted to the first session's own greys gave 35 too. The first session's full primaries were matched at 90 %, 71 % and 71 % of full drive, the second session's white balance (90 %, 73 %, 71 %): two separate sets of matches agree, as a per-channel model predicts, and the first session's white, left at full, is the outlier. A 3x3 mix between channels fitted to the first session (P1–P9) made the test worse (45) and is not used.
 
-![Error per held-out theme colour, uncorrected and corrected](calibration/validation.svg)
+![Error per held-out theme colour, uncorrected and corrected](../generated/docs/calibration/validation.svg)
 
-![Each full primary's matched drive beside the same channel in the brightness-matched white](calibration/primaries.svg)
+![Each full primary's matched drive beside the same channel in the brightness-matched white](../generated/docs/calibration/primaries.svg)
 
 ## Limits
 

@@ -145,7 +145,7 @@ def main():
         command = ssh_command(secrets) + ['sudo -n python3 -c ' + shlex.quote(remote)]
         snapshot = json.loads(subprocess.check_output(command + ['snapshot'], timeout=30))
 
-        source_dir = ROOT / 'home-assistant'
+        source_dir = ROOT / 'generated' / 'home-assistant'
         dashboard, dashboard_id = replace_dashboard(snapshot[DASHBOARD], (source_dir / 'tab5-dashboard.yaml').read_text())
         updates, ids, rest_commands, needed, domains = {DASHBOARD: dashboard}, [dashboard_id], [], [], set()
         for name in PACKAGES:  # the packages this home generates (house.yaml)

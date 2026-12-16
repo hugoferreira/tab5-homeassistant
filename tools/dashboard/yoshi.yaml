@@ -1,5 +1,5 @@
 # Yoshi's behaviour, as a state machine. tools/dashboard/behaviour.py checks this file and generates its tables
-# into tools/dashboard/yoshi_logic.py, the machine, transpiled for both panels (packages/yoshi-logic.h, which
+# into tools/logic/yoshi_logic.py, the machine, transpiled for both panels (generated/logic/yoshi_logic.h, which
 # packages/scene.h draws), and the diagram in docs/yoshi-behaviour.md.
 # The poses are drawn in golden.py; the visitors' pictures too.
 #

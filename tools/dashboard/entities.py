@@ -1,8 +1,8 @@
 """The Home Assistant entities the panel shows and controls, taken from house.yaml.
 
-lay_out_panes.py writes ENTITIES into packages/dashboard-entities.yaml (the firmware reads each as
+lay_out_panes.py writes ENTITIES into generated/packages/dashboard-entities.yaml (the firmware reads each as
 ${dashboard_entity.<key>}) and fills the ${...} placeholders of automation.yaml to make
-home-assistant/tab5-dashboard.yaml, the automation that answers the panel.
+generated/home-assistant/tab5-dashboard.yaml, the automation that answers the panel.
 """
 import re
 from pathlib import Path
@@ -36,7 +36,7 @@ def _entities(h):
 
 ENTITIES = _entities(HOUSE)
 
-# Numeric sensors the panel reads through a rounded copy (home-assistant/tab5-sensors.yaml): Home Assistant sends the
+# Numeric sensors the panel reads through a rounded copy (generated/home-assistant/tab5-sensors.yaml): Home Assistant sends the
 # panel a state only when it changes, so a sensor that reports every few seconds in hundredths sends far less once
 # rounded to what the panel shows. Key suffix -> decimal places (-1: to tens: CO₂ moves by a few ppm a minute).
 ROUNDING = {'_temperature': 1, '_humidity': 0, '_pm': 1, '_co2': -1, 'grid_energy': 2, 'grid_cost': 2}

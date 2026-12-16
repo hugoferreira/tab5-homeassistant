@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from dashboard import festive_logic, sky_logic, transpile, yoshi_logic
+from logic import festive_logic, sky_logic, transpile, yoshi_logic
 
 import scenario_logic
 
@@ -138,7 +138,7 @@ def test_java_matches_python(tmp_path, monkeypatch):
 
 
 def test_the_subset_refuses_what_it_cannot_translate(tmp_path, monkeypatch):
-    source = 'from dashboard.subset import struct\n\ndef f(x: int) -> int:\n    return [x][0]\n'
+    source = 'from logic.subset import struct\n\ndef f(x: int) -> int:\n    return [x][0]\n'
     (tmp_path / 'bad_logic.py').write_text(source)
     monkeypatch.syspath_prepend(str(tmp_path))
     with pytest.raises(transpile.SubsetError, match='List'):

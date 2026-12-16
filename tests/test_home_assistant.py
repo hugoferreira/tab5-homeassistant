@@ -28,7 +28,7 @@ def render(template, **variables):
 
 @pytest.fixture
 def tube_actions():
-    path = ROOT / 'home-assistant' / 'tab5-tube.yaml'
+    path = ROOT / 'generated' / 'home-assistant' / 'tab5-tube.yaml'
     if not path.exists():
         pytest.skip('no Tube pane in this home')
     return yaml.safe_load(path.read_text())['automation'][0]['actions']
@@ -69,7 +69,7 @@ def test_tube_snapshot_matches_the_python_feed(tube_actions):
     ('plugs', 'plug_states', True), ('panel', 'plug_tv_on', True), ('panel', 'fan_low', False),
 ])
 def test_plugs_are_sent_only_when_they_matter(origin, command, sends):
-    automation = yaml.safe_load((ROOT / 'home-assistant' / 'tab5-dashboard.yaml').read_text())
+    automation = yaml.safe_load((ROOT / 'generated' / 'home-assistant' / 'tab5-dashboard.yaml').read_text())
     template = automation['actions'][0]['variables']['plug_run']
     assert render(template, origin=origin, command=command) is sends
 
@@ -83,7 +83,7 @@ HomeAssistantLoader.add_constructor('!secret', lambda loader, node: f'secret:{lo
 
 @pytest.fixture
 def journey_package():
-    path = ROOT / 'home-assistant' / 'tab5-journeys.yaml'
+    path = ROOT / 'generated' / 'home-assistant' / 'tab5-journeys.yaml'
     if not path.exists():
         pytest.skip('no Journeys pane in this home')
     return yaml.load(path.read_text(), Loader=HomeAssistantLoader)
@@ -371,7 +371,7 @@ def test_rounded_sensors_copy_their_source(reading, shown):
     """Each rounded copy reads its source and keeps the places the panel shows; the panel subscribes to the copy."""
     from dashboard import entities
 
-    package = yaml.safe_load((ROOT / 'home-assistant' / 'tab5-sensors.yaml').read_text())
+    package = yaml.safe_load((ROOT / 'generated' / 'home-assistant' / 'tab5-sensors.yaml').read_text())
     sensors = {s['unique_id']: s for s in package['template'][0]['sensor']}
     assert set(sensors) == {f'tab5_{k}' for k in entities.ROUNDED}
     e = env()

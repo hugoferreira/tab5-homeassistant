@@ -1,4 +1,4 @@
-"""The colour calibration study's charts (docs/calibration/*.svg), drawn from the committed matches and the fitted
+"""The colour calibration study's charts (generated/docs/calibration/*.svg), drawn from the committed matches and the fitted
 tables, so they change only when the data does. Plain SVG on a white card, so they read the same on GitHub's light
 and dark pages."""
 import json
@@ -194,8 +194,8 @@ def files(notice):
     if not tables or not FIRST_PASS.exists():
         return {}
     first, second = _matches(FIRST_PASS), _matches(MATCHES)
-    return {'docs/calibration/tone.svg': _tone(notice, second),
-            'docs/calibration/balance.svg': _balance(notice, first, second),
-            'docs/calibration/correction.svg': _correction(notice, tables),
-            'docs/calibration/validation.svg': _validation(notice, validation(first, tables)),
-            'docs/calibration/primaries.svg': _primaries(notice, first, second)}
+    return {'generated/docs/calibration/tone.svg': _tone(notice, second),
+            'generated/docs/calibration/balance.svg': _balance(notice, first, second),
+            'generated/docs/calibration/correction.svg': _correction(notice, tables),
+            'generated/docs/calibration/validation.svg': _validation(notice, validation(first, tables)),
+            'generated/docs/calibration/primaries.svg': _primaries(notice, first, second)}

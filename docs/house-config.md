@@ -8,15 +8,15 @@
 
 | File | From |
 | --- | --- |
-| `packages/panes/*.yaml` | Pane titles, names, counts, icons and the floor plan |
-| `packages/dashboard-entities.yaml` | Every entity, as `${dashboard_entity.<key>}` substitutions |
-| `packages/dashboard-house.yaml` | The listed devices' Home Assistant sensors, the panel's command event types, the `panel_contacts` action and `bind_panes` |
-| `home-assistant/tab5-dashboard.yaml` | The automation's trigger lists, plug map and device routing |
-| `home-assistant/tab5-sensors.yaml` | The rounded copies of the room, energy and plug sensors that the panel reads (below) |
-| `home-assistant/tab5-tube.yaml` | With a Tube pane: the TfL request and the automation that sends the panel its trains |
-| `home-assistant/tab5-journeys.yaml` | With a Journeys pane: the TfL and Waze requests and the automation that sends the panel each person's routes |
+| `generated/packages/panes/*.yaml` | Pane titles, names, counts, icons and the floor plan |
+| `generated/packages/dashboard-entities.yaml` | Every entity, as `${dashboard_entity.<key>}` substitutions |
+| `generated/packages/dashboard-house.yaml` | The listed devices' Home Assistant sensors, the panel's command event types, the `panel_contacts` action and `bind_panes` |
+| `generated/home-assistant/tab5-dashboard.yaml` | The automation's trigger lists, plug map and device routing |
+| `generated/home-assistant/tab5-sensors.yaml` | The rounded copies of the room, energy and plug sensors that the panel reads (below) |
+| `generated/home-assistant/tab5-tube.yaml` | With a Tube pane: the TfL request and the automation that sends the panel its trains |
+| `generated/home-assistant/tab5-journeys.yaml` | With a Journeys pane: the TfL and Waze requests and the automation that sends the panel each person's routes |
 
-The panel reads the rooms' temperature, humidity and air quality, the energy meter and the plugs' power through `sensor.tab5_<key>`, template sensors in `home-assistant/tab5-sensors.yaml` that copy each `house.yaml` entity rounded to what the panel shows (`ROUNDED` in `tools/dashboard/entities.py`: temperature and PM2.5 to 0.1, humidity and watts to 1, CO₂ to 10 ppm, energy and cost to 0.01). Home Assistant sends the panel a state only when it changes, and some of these sensors report every few seconds in hundredths: measured on 15 December 2026, the raw CO₂, server plug and energy sensors alone sent about 250 updates an hour. Install the package (`make import-ha`) before flashing a panel that reads it, or those values show `--`. The automation still reads the source entities.
+The panel reads the rooms' temperature, humidity and air quality, the energy meter and the plugs' power through `sensor.tab5_<key>`, template sensors in `generated/home-assistant/tab5-sensors.yaml` that copy each `house.yaml` entity rounded to what the panel shows (`ROUNDED` in `tools/dashboard/entities.py`: temperature and PM2.5 to 0.1, humidity and watts to 1, CO₂ to 10 ppm, energy and cost to 0.01). Home Assistant sends the panel a state only when it changes, and some of these sensors report every few seconds in hundredths: measured on 15 December 2026, the raw CO₂, server plug and energy sensors alone sent about 250 updates an hour. Install the package (`make import-ha`) before flashing a panel that reads it, or those values show `--`. The automation still reads the source entities.
 
 The firmware's logic for listed devices is hand-written and generic, in [`packages/panes.h`](../packages/panes.h): the Power rows and plug taps, presence, the Home banner, the Doors & Alerts chips and plan markers, and the air-quality grades. `bind_panes` hands it its lists at boot; like the Home scene, it ignores calls until then.
 
@@ -76,7 +76,7 @@ The Tube pane shows TfL's live arrivals at the stops listed here, on a schematic
 
 The map places trains from TfL's `currentLocation`. “Between X and Y” places a train halfway between two mapped stations, and “At Platform” places it at the destination stop. A train needs a usable position within the schematic to get a marker. The Elizabeth and DLR feeds used here supply times for the cards and leave their positions blank.
 
-`home-assistant/tab5-tube.yaml` polls every 30 seconds while **Tube Shown** is on and `when` allows it. Each update carries up to four rows per stop, line and direction. Times are computed from TfL's timestamps so a cached response cannot reset the countdown. The package sends the responding feeds during a partial outage and lets the panel's previous update age if all requests fail. Set Home Assistant's time zone to Europe/London when using `journeys`.
+`generated/home-assistant/tab5-tube.yaml` polls every 30 seconds while **Tube Shown** is on and `when` allows it. Each update carries up to four rows per stop, line and direction. Times are computed from TfL's timestamps so a cached response cannot reset the countdown. The package sends the responding feeds during a partial outage and lets the panel's previous update age if all requests fail. Set Home Assistant's time zone to Europe/London when using `journeys`.
 
 Run the Python feed script from the repository root to inspect a live payload, capture a response set or replay one. The unit tests run without a device, Home Assistant, or network access.
 
@@ -124,7 +124,7 @@ tab5_journey_rui:                    # drive, stretches: 3
     - {name: Town}
 ```
 
-`home-assistant/tab5-journeys.yaml` holds two automations, each sending the panel only its own people's rows, while **Journeys Shown** is on and `when` allows it. The panel reports **Journeys Shown** (like **Tube Shown**) from boot, so Home Assistant never holds it unknown, which would stop the polls until the pane next showed. Both ask only for the direction each card shows (the panel publishes them as **Journey Directions**, `W` or `H` in `people` order) and run again when it changes.
+`generated/home-assistant/tab5-journeys.yaml` holds two automations, each sending the panel only its own people's rows, while **Journeys Shown** is on and `when` allows it. The panel reports **Journeys Shown** (like **Tube Shown**) from boot, so Home Assistant never holds it unknown, which would stop the polls until the pane next showed. Both ask only for the direction each card shows (the panel publishes them as **Journey Directions**, `W` or `H` in `people` order) and run again when it changes.
 
 - **Tab5 Journeys** asks TfL for the transit trips every 2 minutes: one search per person and one per `via` stop.
 - **Tab5 Journeys drive** asks Waze, once per stretch (each request's ends go through the package's two `input_text` helpers, since a template that renders `lat,lon` reaches Waze as a pair of numbers, which it refuses), at most every `DRIVE_EVERY` minutes (`journeys.py`: 18 for six stretches), and at once when a drive's card turns round. Home Assistant's Waze integration assumes about 100 route requests per 2 hours from one address, shared with its own Waze sensors; the drives' times now take about 40 of them while the pane shows. The usual times (Waze without live traffic) are asked both ways at most every 3 hours and kept in **Tab5 journeys usual times** (`sensor.tab5_journeys_usual_times`), which survives restarts. A refresh that misses a stretch isn't kept, so it is tried again next poll.

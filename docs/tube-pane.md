@@ -56,7 +56,7 @@ Stations without a walk time (Bank) show none of this. The station dropdown and 
 
 ## Data flow
 
-The panel does not call TfL. Home Assistant does, and sends the panel what it draws, the way it sends the forecast today (`panel_forecast` in `home-assistant/tab5-dashboard.yaml`).
+The panel does not call TfL. Home Assistant does, and sends the panel what it draws, the way it sends the forecast today (`panel_forecast` in `generated/home-assistant/tab5-dashboard.yaml`).
 
 - **Configuration, in Home Assistant**: favourite stations with their TfL ids (look them up with `GET /StopPoint/Search/{name}`; do not guess them) and the walk from home to each: Stratford International (DLR), Stratford (Central, Jubilee, Elizabeth line, DLR), Bank (Central). The panel's cards are station + line + direction, chosen from these.
 - **Polling**: `GET /Line/central,jubilee,elizabeth,dlr/Arrivals` every 30 s while the Tube pane is showing and the panel is not in sleep mode; otherwise stop. The panel does not report its current pane yet: add a text sensor for it (the pane's name, published on each change of page). Without a TfL app key the API allows light use; add a key if requests are throttled.

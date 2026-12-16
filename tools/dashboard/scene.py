@@ -100,7 +100,7 @@ def header():
 
 namespace tab5_scene {{
 
-// ---- the sky (sky.py): its rules and palette are sky_logic (sky-logic.h); these place the sun and the text
+// ---- the sky (sky.py): its rules and palette are sky_logic (generated/logic/sky_logic.h); these place the sun and the text
 struct Disc {{ int16_t cx, cy, r; }};
 inline constexpr Disc SUN_CLEAR{{{', '.join(map(str, sky.SUN['clear']))}}}, SUN_PART{{{', '.join(map(str, sky.SUN['part']))}}};
 inline constexpr int TEXT_RIGHT = {sky.EDGE[0] - 10};  // the weather text stops short of the rain beside it

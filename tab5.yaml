@@ -15,10 +15,10 @@ substitutions:
 
 packages:
   home_assistant_panel: !include packages/home-assistant.yaml
-  dashboard: !include packages/dashboard-ui.yaml
-  dashboard_entities: !include packages/dashboard-entities.yaml
+  dashboard: !include generated/packages/dashboard-ui.yaml
+  dashboard_entities: !include generated/packages/dashboard-entities.yaml
   dashboard_sources: !include packages/dashboard-sources.yaml
-  dashboard_house: !include packages/dashboard-house.yaml
+  dashboard_house: !include generated/packages/dashboard-house.yaml
   dashboard_state: !include packages/dashboard-state.yaml
   scene: !include packages/scene.yaml
   screensaver: !include packages/screensaver.yaml

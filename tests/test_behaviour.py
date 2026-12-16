@@ -8,7 +8,7 @@ import pytest
 from conftest import ROOT
 from dashboard import behaviour, golden
 
-LOGIC = (ROOT / 'tools' / 'dashboard' / 'yoshi_logic.py').read_text()
+LOGIC = (ROOT / 'tools' / 'logic' / 'yoshi_logic.py').read_text()
 
 
 def test_spec_checks():

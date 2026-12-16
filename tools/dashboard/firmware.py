@@ -1,4 +1,4 @@
-"""packages/dashboard-house.yaml: the firmware for the devices listed in house.yaml.
+"""generated/packages/dashboard-house.yaml: the firmware for the devices listed in house.yaml.
 
 It holds the panel's command event, the Home Assistant sensors of the rooms, other lights, plugs and Doors &
 Alerts items, the panel_contacts action, and bind_panes, which hands panes.h its lists at boot.
@@ -29,7 +29,7 @@ def commands():
 
 def include(file, **vars):
     body = ', '.join(f'{k}: {v}' for k, v in vars.items())
-    return f'  - !include {{file: widgets/{file}.yaml, vars: {{{body}}}}}'
+    return f'  - !include {{file: ../../packages/widgets/{file}.yaml, vars: {{{body}}}}}'  # from generated/packages
 
 
 entity = lambda key: f'"${{dashboard_entity.{key}}}"'
@@ -219,7 +219,7 @@ def house_yaml(notice):
     return f'''# {notice}
 # Source: house.yaml, through tools/dashboard/firmware.py.
 esphome:
-  includes: [panes.h{', tube.h' if tube.TUBE else ''}{', journeys.h' if journeys.JOURNEYS else ''}]
+  includes: [packages/panes.h{', packages/tube.h' if tube.TUBE else ''}{', packages/journeys.h' if journeys.JOURNEYS else ''}]
 
 event:
   - platform: template

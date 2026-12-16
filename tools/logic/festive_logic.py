@@ -1,10 +1,10 @@
 """Festivities' behaviour: which day it is, which layers show, and the motion of fireworks, lanterns, bats and petals.
-Written in the subset (subset.py): transpile.py emits it for the firmware (packages/scene-logic.h, which
+Written in the subset (subset.py): transpile.py emits it for the firmware (generated/logic/festive_logic.h, which
 packages/scene.h applies to its widgets) and for the Android panel. Positions are hero units, as in festive.py.
 """
 import math
 
-from . import festive
+from dashboard import festive
 from .subset import Array, array, rnd, struct
 
 # Festivities, in festive.NAMES order (the firmware's Fest enum).

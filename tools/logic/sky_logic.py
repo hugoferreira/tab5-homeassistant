@@ -1,10 +1,10 @@
 """The sky's rules: which of seven skies a Home Assistant weather state is, which layers show for it by day and by
 night, their colours and opacities, the shade rain, snow and storms lay over the sky and the land (each panel blends
 it in its own way), and tonight's moon. Written in the subset
-(subset.py): transpile.py emits it for the firmware (packages/sky-logic.h, which packages/scene.h applies to its
+(subset.py): transpile.py emits it for the firmware (generated/logic/sky_logic.h, which packages/scene.h applies to its
 widgets) and for the Android panel. The geometry and the palette are sky.py's.
 """
-from . import sky
+from dashboard import sky
 from .subset import Array
 
 # Home Assistant's weather states fall into seven skies; anything else is NONE (no weather in the sky).

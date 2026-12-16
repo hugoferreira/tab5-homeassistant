@@ -2,7 +2,8 @@
 # motion of fireworks, lanterns, bats, butterflies and Yoshi's outings. Its numbers come from dashboard-scene.h, generated from
 # tools/dashboard/{sky,festive,golden}.py and yoshi.yaml; bind_scene (generated) hands it the widgets at boot.
 esphome:
-  includes: [dashboard-scene.h, scene-logic.h, yoshi-logic.h, sky-logic.h, scene.h]
+  includes: [generated/packages/dashboard-scene.h, generated/logic/festive_logic.h, generated/logic/yoshi_logic.h,
+             generated/logic/sky_logic.h, packages/scene.h]
 
 substitutions:
   # The household's birthdays and anniversaries, kept in secrets.yaml so their dates stay out of the repository.

@@ -214,7 +214,7 @@ def bind_lines():
 
 def firmware():
     """(binary sensor, api action, interval) entries for dashboard-house.yaml."""
-    sensor = '''  # On while the Tube pane shows: Home Assistant polls TfL only then (home-assistant/tab5-tube.yaml).
+    sensor = '''  # On while the Tube pane shows: Home Assistant polls TfL only then (generated/home-assistant/tab5-tube.yaml).
   - platform: template
     id: tube_shown
     # Read from the pane's flag rather than published on page changes, so that it is off from boot and Home
@@ -245,7 +245,7 @@ def firmware():
     return sensor, action, other
 
 
-# ------------------------------------------------------------------ Home Assistant (home-assistant/tab5-tube.yaml)
+# ------------------------------------------------------------------ Home Assistant (generated/home-assistant/tab5-tube.yaml)
 
 
 def ha_package(notice):

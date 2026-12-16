@@ -6,12 +6,12 @@ from dashboard import entities, journeys, panes, tube
 
 
 def header(name):
-    text = (ROOT / 'packages' / 'dashboard-panes.h').read_text()
+    text = (ROOT / 'generated' / 'packages' / 'dashboard-panes.h').read_text()
     return int(re.search(rf'\b{name} = (-?\d+)', text)[1])
 
 
 def widgets(pattern):
-    text = ''.join(p.read_text() for p in (ROOT / 'packages' / 'panes').glob('*.yaml'))
+    text = ''.join(p.read_text() for p in (ROOT / 'generated' / 'packages' / 'panes').glob('*.yaml'))
     return set(re.findall(rf'\bid: ({pattern})\b', text))
 
 

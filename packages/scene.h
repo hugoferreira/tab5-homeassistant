@@ -22,9 +22,9 @@
 #include "lvgl.h"
 #include "dashboard-format.h"
 #include "dashboard-scene.h"
-#include "scene-logic.h"
-#include "yoshi-logic.h"
-#include "sky-logic.h"
+#include "festive_logic.h"
+#include "yoshi_logic.h"
+#include "sky_logic.h"
 
 // The generated logic draws its random numbers here.
 inline int festive_logic::rnd(int n) { return static_cast<int>(esphome::random_uint32() % static_cast<uint32_t>(n)); }
@@ -36,8 +36,8 @@ namespace tab5_scene {
 static_assert(NONE == festive_logic::NONE && NYE == festive_logic::NYE && ANNIVERSARY == festive_logic::ANNIVERSARY &&
               BIRTHDAY == festive_logic::BIRTHDAY && FEST_COUNT == festive_logic::ANNIVERSARY + 1, "festivities");
 
-// Home Assistant's weather states fall into seven skies: sky_logic (sky-logic.h, transpiled from
-// tools/dashboard/sky_logic.py), like the layers each shows and their colours.
+// Home Assistant's weather states fall into seven skies: sky_logic (generated/logic/sky_logic.h, transpiled from
+// tools/logic/sky_logic.py), like the layers each shows and their colours.
 namespace K = sky_logic;
 
 // The local date and time, or valid = false before the clock is set.
@@ -71,7 +71,7 @@ struct State {
   uint32_t clock{0};      // millis() when Yoshi's logic was last told the time
 };
 inline State s;
-// Yoshi: what he does is yoshi_logic (yoshi-logic.h, transpiled from tools/dashboard/yoshi_logic.py); this file
+// Yoshi: what he does is yoshi_logic (generated/logic/yoshi_logic.h, transpiled from tools/logic/yoshi_logic.py); this file
 // shows it on the view's widgets.
 inline yoshi_logic::Yoshi yoshi;
 static_assert(yoshi_logic::POSE_COUNT == POSE_COUNT && yoshi_logic::ACTIVITIES == ACTIVITY_COUNT &&

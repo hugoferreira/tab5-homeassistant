@@ -81,7 +81,7 @@ def test_no_places_in_the_repository():
     import re
     from conftest import ROOT
     point = re.compile(r'-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}')
-    files = [ROOT / 'house.yaml', ROOT / 'house.example.yaml', *(ROOT / 'home-assistant').glob('*.yaml'),
+    files = [ROOT / 'house.yaml', ROOT / 'house.example.yaml', *(ROOT / 'generated').rglob('*.yaml'),
              *(ROOT / 'packages').rglob('*.yaml')]
     found = [f'{f.relative_to(ROOT)}: {m[0]}' for f in files for m in point.finditer(f.read_text())]
     assert not found

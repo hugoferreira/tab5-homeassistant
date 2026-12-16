@@ -1,6 +1,6 @@
 """Turn TfL Journey Planner and Waze replies into one Tab5 journeys snapshot, without Home Assistant.
 
-home-assistant/tab5-journeys.yaml does the same in Jinja (journey_feed.jinja); tests/test_home_assistant.py checks
+generated/home-assistant/tab5-journeys.yaml does the same in Jinja (journey_feed.jinja); tests/test_home_assistant.py checks
 that the two agree. Run from the repository root with python -m tools.dashboard.journey_feed to ask TfL for the
 transit routes in house.yaml (Waze is reached only through Home Assistant):
 

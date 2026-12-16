@@ -7,7 +7,7 @@
 
 namespace tab5_scene {
 
-// ---- the sky (sky.py): its rules and palette are sky_logic (sky-logic.h); these place the sun and the text
+// ---- the sky (sky.py): its rules and palette are sky_logic (generated/logic/sky_logic.h); these place the sun and the text
 struct Disc { int16_t cx, cy, r; };
 inline constexpr Disc SUN_CLEAR{556, 82, 46}, SUN_PART{578, 70, 40};
 inline constexpr int TEXT_RIGHT = 556;  // the weather text stops short of the rain beside it
@@ -82,7 +82,7 @@ inline constexpr int YOSHI_X = 232, YOSHI_Y = 415;  // by the door, hero units
 inline constexpr float WALK_STEP = 5.6f, ZOOM = 1.5f;  // ZOOM: times RUN_STEP
 inline constexpr int BUTTERFLIES = 3, BUTTERFLY_W = 18, BUTTERFLY_H = 14;
 inline constexpr int SQUIRREL_W = 29, BIRD_W = 31;  // hero units
-// ---- Yoshi's behaviour: yoshi-logic.h runs the machine (yoshi_logic.py, from yoshi.yaml); these are its names
+// ---- Yoshi's behaviour: yoshi_logic.h runs the machine (tools/logic/yoshi_logic.py, from yoshi.yaml); these are its names
 inline constexpr const char *ACTIVITY_NAMES[] = {"play_ball", "play_kong", "play_tongue", "pine", "pond", "watch", "chase", "zoomies", "roll", "scratch", "stretch", "tail", "squirrel", "bird", "pounce_ball", "pounce_kong", "shake"};
 inline constexpr int ACTIVITY_COUNT = 17;
 inline constexpr const char *STATE_NAMES[] = {"leak", "guarding", "greeting", "waking", "asleep", "anniversary", "lying", "sitting"};

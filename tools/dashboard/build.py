@@ -4,9 +4,10 @@ import json
 
 import yaml
 
-from . import (behaviour, calibration, calibration_charts, entities, festive, festive_logic, firmware, golden, journeys,
-               scene, sky, sky_logic, transpile, tube, yoshi_logic,
+from . import (behaviour, calibration, calibration_charts, entities, festive, firmware, golden, journeys,
+               scene, sky, tube,
                vector)
+from logic import festive_logic, sky_logic, transpile, yoshi_logic
 from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, shows
 from .panes import DAYS, HOURS, PANES, SCREENSAVER, THEMES, TRACK, WX_ICONS, dialogs
@@ -222,23 +223,25 @@ def files():
     pages = [f'  id: {stem}_page\n  on_load:\n    - logger.log: "Pane loaded: {title}"{shown(stem, True)}'
              + (f'\n  on_unload:{shown(stem, False)}' if stem in POLLED else '') + f'\n  widgets: !include {stem}.yaml'
              for stem, title, _ in PANES]
-    return {**{f'packages/panes/{stem}.yaml': dump(build(i + 1)) for i, (stem, _, build) in enumerate(PANES)},
-            'packages/panes/dialogs.yaml': dump(dialogs()),
-            'packages/panes/definitions.yaml': page_list(pages),
-            'packages/dashboard-ui.yaml': dashboard_ui(),
-            'packages/dashboard-theme.h': theme_header(),
-            'packages/dashboard-panes.h': panes_header(),
-            'packages/dashboard-scene.h': scene.header(),
-            # The scene's logic, written once in the subset and transpiled; the Android panel gets the same as Java.
-            'packages/scene-logic.h': transpile.cpp(festive_logic, NOTICE + ' Source: tools/dashboard/festive_logic.py.'),
-            'packages/yoshi-logic.h': transpile.cpp(yoshi_logic, NOTICE + ' Source: tools/dashboard/yoshi_logic.py.'),
-            'packages/sky-logic.h': transpile.cpp(sky_logic, NOTICE + ' Source: tools/dashboard/sky_logic.py.'),
+    # Everything this writes lives under generated/ (ADR 4 in the Tab M8 repository): committed, never edited.
+    logic = lambda module: transpile.cpp(module, NOTICE + f' Source: tools/logic/{module.__name__.rsplit(".", 1)[1]}.py.')
+    return {**{f'generated/packages/panes/{stem}.yaml': dump(build(i + 1)) for i, (stem, _, build) in enumerate(PANES)},
+            'generated/packages/panes/dialogs.yaml': dump(dialogs()),
+            'generated/packages/panes/definitions.yaml': page_list(pages),
+            'generated/packages/dashboard-ui.yaml': dashboard_ui(),
+            'generated/packages/dashboard-theme.h': theme_header(),
+            'generated/packages/dashboard-panes.h': panes_header(),
+            'generated/packages/dashboard-scene.h': scene.header(),
+            # Behaviour written once in the subset (tools/logic) and transpiled; the Android panel gets the same as Java.
+            'generated/logic/festive_logic.h': logic(festive_logic),
+            'generated/logic/yoshi_logic.h': logic(yoshi_logic),
+            'generated/logic/sky_logic.h': logic(sky_logic),
             behaviour.DOC: behaviour.doc(),
-            'packages/calibration-patches.h': calibration.header(NOTICE),
+            'generated/packages/calibration-patches.h': calibration.header(NOTICE),
             **calibration_charts.files(NOTICE),
-            'packages/dashboard-entities.yaml': entities.entities_yaml(NOTICE),
-            'packages/dashboard-house.yaml': firmware.house_yaml(NOTICE),
-            'home-assistant/tab5-dashboard.yaml': entities.automation_yaml(NOTICE),
-            'home-assistant/tab5-sensors.yaml': entities.sensors_package(NOTICE),
-            **({'home-assistant/tab5-tube.yaml': tube.ha_package(NOTICE)} if tube.TUBE else {}),
-            **({'home-assistant/tab5-journeys.yaml': journeys.ha_package(NOTICE)} if journeys.JOURNEYS else {})}
+            'generated/packages/dashboard-entities.yaml': entities.entities_yaml(NOTICE),
+            'generated/packages/dashboard-house.yaml': firmware.house_yaml(NOTICE),
+            'generated/home-assistant/tab5-dashboard.yaml': entities.automation_yaml(NOTICE),
+            'generated/home-assistant/tab5-sensors.yaml': entities.sensors_package(NOTICE),
+            **({'generated/home-assistant/tab5-tube.yaml': tube.ha_package(NOTICE)} if tube.TUBE else {}),
+            **({'generated/home-assistant/tab5-journeys.yaml': journeys.ha_package(NOTICE)} if journeys.JOURNEYS else {})}

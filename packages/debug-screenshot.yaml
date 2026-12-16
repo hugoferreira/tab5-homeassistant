@@ -1,7 +1,7 @@
 # Debug only: a switch that serves the current screen as a BMP at http://<tab5>:8765/.
 # Remove this package from tab5.yaml to drop it from the firmware.
 esphome:
-  includes: [screenshot-server.h]
+  includes: [packages/screenshot-server.h]
 
 switch:
   - platform: template

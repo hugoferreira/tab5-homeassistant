@@ -1,9 +1,9 @@
 """Scenarios over the logic modules, in the subset so that they run in Python and, transpiled, in C++ and Java:
 test_transpile.py compares the three traces."""
-from dashboard import festive_logic as F
-from dashboard import sky_logic as K
-from dashboard import yoshi_logic as Y
-from dashboard.subset import Array, array, struct
+from logic import festive_logic as F
+from logic import sky_logic as K
+from logic import yoshi_logic as Y
+from logic.subset import Array, array, struct
 
 TRACE: int = 400000
 
