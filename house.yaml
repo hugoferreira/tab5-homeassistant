@@ -153,7 +153,7 @@ alerts:
       - [bed, 478, bed, 536]             # hall to bedroom 1
 
 # Live departures and a schematic map of the lines near home (the Tube pane). Home Assistant polls TfL every 30 s
-# while the pane shows (home-assistant/tab5-tube.yaml) and sends the panel the next trains at each stop.
+# while the pane shows (generated/home-assistant/tab5-tube.yaml) and sends the panel the next trains at each stop.
 tube:
   when: zone.home        # optional: poll only while this entity is on, home or above 0
   # `key` is TfL's line id. `axis`: the directions the card's switch offers, WE or NS. `twin`: drawn as twin
@@ -259,7 +259,7 @@ tube:
       - {name: Stratford International, circle: [490, 130, 12], label: [470, 116, right], main: true}
 
 # Ways to work and back, one card per person (the Journeys pane). Home Assistant asks TfL's Journey Planner and Waze
-# every 2 minutes while the pane shows (home-assistant/tab5-journeys.yaml), for the direction each card shows. Where
+# every 2 minutes while the pane shows (generated/home-assistant/tab5-journeys.yaml), for the direction each card shows. Where
 # each person works (name, address, coordinates) and how they get there (via stops, stretches of road) is in Home
 # Assistant's secrets.yaml, `tab5_journey_<key>`, so that it stays out of this repository (docs/house-config.md#journeys).
 journeys:

@@ -103,7 +103,7 @@ inline void darken_at_night(lv_obj_t *obj) {
 inline int moon_phase(int64_t timestamp) { return K::moon_phase(static_cast<int>(timestamp - K::NEW_MOON)); }
 
 // ------------------------------------------------------------------ Yoshi
-// The machine is yoshi_logic (yoshi.yaml, docs/yoshi-behaviour.md): this part tells it the time, the senses and the
+// The machine is yoshi_logic (yoshi.yaml, generated/docs/yoshi-behaviour.md): this part tells it the time, the senses and the
 // view, and shows where he is, his pose and his visitors. Poses face left; one played facing right is its mirrored
 // twin, which the logic picks.
 inline int rnd(int n) { return static_cast<int>(esphome::random_uint32() % n); }

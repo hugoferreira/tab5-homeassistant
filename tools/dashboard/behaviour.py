@@ -1,5 +1,5 @@
 """Yoshi's behaviour: the state machine in yoshi.yaml, checked and turned into the tables yoshi_logic.py runs and
-into docs/yoshi-behaviour.md, its diagram and step lists. golden.py draws the poses and the visitors; yoshi_logic.py
+into generated/docs/yoshi-behaviour.md, its diagram and step lists. golden.py draws the poses and the visitors; yoshi_logic.py
 is the machine, transpiled for the firmware (generated/logic/yoshi_logic.h, drawn by scene.h) and the Android panel.
 """
 import math
