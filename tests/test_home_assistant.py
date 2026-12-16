@@ -237,18 +237,13 @@ def test_journey_directions_follow_the_panel_or_the_time(journey_automations, as
         assert rendered == dict(zip(keys, expected))
 
 
-def test_android_drive_renewals_share_the_request_interval(drive_automation):
-    from datetime import timedelta
+def test_drive_entries_on_either_panel_run_at_once(drive_automation):
+    """The drives' times are kept, so the M8 showing the pane runs the automation whenever it opens it; each panel's
+    triggers count only while it is the one showing."""
     template = drive_automation['conditions'][-2]['value_template']
-    now = datetime(2026, 12, 15, 8, 0)
-    for native, trigger, age, runs in (
-        (False, 'viewer', 0, False), (False, 'viewer', journeys.DRIVE_EVERY * 60, True),
-        (False, 'poll', 1, False), (False, 'turned', journeys.DRIVE_EVERY * 60, False),
-        (True, 'viewer', journeys.DRIVE_EVERY * 60, False), (True, 'turned', 0, True),
-    ):
-        context = dict(trigger=dict(id=trigger), states=lambda _: 'on' if native else 'off',
-                       as_timestamp=lambda value: value.timestamp(), now=lambda: now,
-                       this=dict(attributes=dict(last_triggered=now - timedelta(seconds=age))))
+    for native, trigger, runs in ((False, 'viewer', True), (False, 'poll', True), (False, 'turned', False),
+                                  (True, 'viewer', False), (True, 'turned', True), (True, 'shown', True)):
+        context = dict(trigger=dict(id=trigger), states=lambda _: 'on' if native else 'off')
         assert render(template, **context) is runs
 
 
@@ -260,25 +255,81 @@ def drive_automation(journey_automations):
     return automation
 
 
-@pytest.mark.parametrize('trigger, minutes_ago, asks', [
-    ('poll', None, True), ('poll', 30, True), ('poll', 10, False), ('shown', 10, False), ('shown', 40, True),
-    ('turned-drive', 1, True), ('turned-other', 1, False),
+@pytest.mark.parametrize('trigger, runs', [
+    ('poll', True), ('shown', True), ('turned-drive', True), ('turned-other', False),
 ])
-def test_waze_is_asked_only_as_often_as_its_quota_allows(drive_automation, trigger, minutes_ago, asks):
-    from datetime import timedelta
+def test_a_drive_runs_on_its_own_card_turning(drive_automation, trigger, runs):
     template = drive_automation['conditions'][-1]['value_template']
     drive = next(i for i, p in enumerate(journeys.PEOPLE) if 'drive' in p)
     before, after = ['W'] * len(journeys.PEOPLE), ['W'] * len(journeys.PEOPLE)
     after[drive if trigger == 'turned-drive' else (drive + 1) % len(after)] = 'H'
     if trigger == 'turned-other' and len(after) == 1:
         pytest.skip('one person only')
-    now = datetime(2026, 12, 15, 8, 0)
     state = lambda text: type('State', (), {'state': ' '.join(text)})
-    context = dict(trigger=dict(id=trigger.split('-')[0], from_state=state(before), to_state=state(after)),
-                   this=dict(attributes=dict(last_triggered=None if minutes_ago is None
-                                             else now - timedelta(minutes=minutes_ago))),
-                   now=lambda: now, timedelta=timedelta)
-    assert env().from_string(template).render(**context).strip() == str(asks)
+    context = dict(trigger=dict(id=trigger.split('-')[0], from_state=state(before), to_state=state(after)))
+    assert env().from_string(template).render(**context).strip() == str(runs)
+
+
+def drive_context(kept, direction, trigger='shown'):
+    """What the drive's templates see: DRIVE_SENSOR's times `kept` ({person: {direction: minutes ago}}), the card
+    facing `direction`, 08:00 now."""
+    now = datetime(2026, 12, 15, 8, 0)
+    person = next(p for p in journeys.PEOPLE if 'drive' in p)
+    k, n = person['key'], person['drive']['stretches']
+    times = {who: {d: {'at': now.timestamp() - ago * 60, 'mins': [10 + j for j in range(n)]} for d, ago in ways.items()}
+             for who, ways in kept.items()}
+    attrs = {(journeys.DRIVE_SENSOR, 'times'): times}
+    return k, n, dict(trigger=dict(id=trigger), dirs={k: direction}, now=lambda: now,
+                      as_timestamp=lambda dt: dt.timestamp(), state_attr=lambda e, a: attrs.get((e, a)))
+
+
+@pytest.mark.parametrize('trigger, ago, asks', [
+    ('poll', None, True), ('poll', 30, True), ('poll', 10, False), ('shown', 10, False), ('shown', 30, True),
+    ('turned', 10, False), ('turned', None, True),
+])
+def test_waze_is_asked_only_when_the_kept_times_are_old(drive_automation, trigger, ago, asks):
+    """Waze is asked at most every DRIVE_EVERY minutes for each way a card faces; a poll with fresh times stops."""
+    actions = drive_automation['actions']
+    person = next(p for p in journeys.PEOPLE if 'drive' in p)
+    k = person['key']
+    kept = {} if ago is None else {k: {'W': ago, 'H': 1}}
+    _, _, context = drive_context(kept, 'W', trigger)
+    poll = next(a for a in actions if 'condition' in a and 'poll' in a['value_template'])['value_template']
+    ask = next(a for a in actions if 'if' in a and 'drive_times' in a['if'][0]['value_template'])
+    goes_on = env().from_string(poll).render(**context).strip() == 'True'
+    calls = env().from_string(ask['if'][0]['value_template']).render(**context).strip() == 'True'
+    assert (goes_on and calls) is asks
+    assert goes_on is (trigger != 'poll' or asks)
+
+
+def test_drive_times_are_kept_whole_and_read_back_while_fresh(drive_automation):
+    actions = drive_automation['actions']
+    ask = next(a for a in actions if 'if' in a and 'drive_times' in a['if'][0]['value_template'])['then']
+    k, n, context = drive_context({}, 'H')
+    gathered = next(a for a in ask if 'variables' in a and f'{k}_now_mins' in a['variables'])
+    replies = {f'{k}_{j}_now': {'routes': [{'duration': 10.4 + j}, {'duration': 9.0 + j}]} for j in range(n)}
+    mins = ast.literal_eval(journey_env().from_string(gathered['variables'][f'{k}_now_mins']).render(**replies).strip())
+    assert mins == [9.0 + j for j in range(n)]
+    keep = next(a for a in ask if 'if' in a)
+    assert env().from_string(keep['if'][0]['value_template']).render(**{f'{k}_now_mins': mins}).strip() == 'True'
+    assert env().from_string(keep['if'][0]['value_template']).render(
+        **{f'{k}_now_mins': [None] + mins[1:]}).strip() == 'False'
+    # A new answer for one way keeps the other way's.
+    event = next(a for a in keep['then'] if 'event' in a)
+    assert event['event'] == journeys.DRIVE_EVENT
+    _, _, context = drive_context({k: {'W': 5}}, 'H')
+    merged = ast.literal_eval(env().from_string(event['event_data']['times']).render(
+        **context, drive_stamp=123.0, **{f'{k}_now_mins': mins}).strip())
+    assert merged[k]['H'] == {'at': 123.0, 'mins': mins} and merged[k]['W']['mins'] == [10 + j for j in range(n)]
+    # Read back as Waze replies while younger than DRIVE_EVERY - 1 minutes; older ones read as no reply.
+    kept_at = next(i for i, a in enumerate(actions) if 'variables' in a and f'{k}_now_kept' in a['variables'])
+    for ago, expected in ((5, 10), (30, None)):
+        _, _, context = drive_context({k: {'H': ago}}, 'H')
+        context['drive_kept'] = context['state_attr'](journeys.DRIVE_SENSOR, 'times')
+        got = ast.literal_eval(env().from_string(actions[kept_at]['variables'][f'{k}_now_kept']).render(**context).strip())
+        reply = ast.literal_eval(env().from_string(actions[kept_at + 1]['variables'][f'{k}_0_now']).render(
+            **{f'{k}_now_kept': got}).strip())
+        assert reply == ({'routes': [{'duration': expected}]} if expected else {})
 
 
 def test_usual_times_are_kept_whole_and_read_back(drive_automation):

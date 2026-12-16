@@ -21,6 +21,17 @@ namespace logic_runtime {
 inline int floordiv(int a, int b) { const int q = a / b; return (a % b != 0 && (a < 0) != (b < 0)) ? q - 1 : q; }
 inline int floormod(int a, int b) { const int r = a % b; return (r != 0 && (r < 0) != (b < 0)) ? r + b : r; }
 inline bool starts_with(std::string_view s, std::string_view p) { return s.substr(0, p.size()) == p; }
+/** ASCII letters in lower case, anything else (UTF-8 included) as it is. */
+inline std::string ascii_lower(std::string_view s) {
+    std::string out(s);
+    for (char &c : out) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + ('a' - 'A'));
+    return out;
+}
+/** The bytes of the UTF-8 sequence a lead byte starts. */
+inline size_t utf8_len(char lead) {
+    const unsigned char b = static_cast<unsigned char>(lead);
+    return b < 0x80 ? 1 : (b >> 5) == 6 ? 2 : (b >> 4) == 14 ? 3 : 4;
+}
 inline int str_len(std::string_view s) {
   int n = 0;
   for (const char c : s) n += (static_cast<unsigned char>(c) & 0xC0) != 0x80;

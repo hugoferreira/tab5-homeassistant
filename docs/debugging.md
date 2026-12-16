@@ -61,7 +61,7 @@ It also sets the logger to debug level, which costs some CPU itself, so turn it 
 | Script | Use |
 |---|---|
 | `doc_shots.py <outdir> kind:tod:value …` | The weather and festivity crops in `docs/` (`sky:day:rainy`, `fest:night:nye`) |
-| `screens.py <outdir>` | The README's captures (`make screens` writes them to `docs/screens`): every pane in house.yaml's order as `<n>-<kind>-{light,dark,sleep}.png`, the Status dialog as `status-{light,dark}.png` and the screensaver as `screensaver-{day,night}.png`. The panes show live data, so capture when the house and TfL have something to show; the Tube pane waits 40 s for Home Assistant's first answer |
+| `screens.py <outdir>` | The README's captures (`make screens` writes them to `docs/screens`): every pane in house.yaml's order as `<n>-<kind>-{light,dark,sleep}.png`, the Status dialog as `status-{light,dark}.png` and the screensaver as `screensaver-{day,night}.png`. The panes show live data, so capture when the house and TfL have something to show; the Tube pane waits 40 s for Home Assistant's first answer and Journeys 130 s (a drive's card may still be waiting: Waze is asked at most every 18 minutes) |
 | `pane_shots.py <outdir> Theme:page …` | Single panes in given themes, as BMPs |
 | `fest_shots.py tod:fest …` | Full screenshots of festivities in the temporary folder |
 | `panel_check.py` | Compares what LVGL drew with what the panel shows |

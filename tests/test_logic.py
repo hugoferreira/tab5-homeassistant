@@ -353,7 +353,9 @@ def test_the_tube_lowers_where_and_sizes_its_marks():
     if T.CARDS == 0:
         pytest.skip('no Tube cards')
     T.add(t, T.STOP_KEYS[0], T.LINE_KEYS[0], 'W', 'Somewhere', 'Approaching LEYTON', '', 60)
-    assert t.trains[0].place == 'approaching leyton'
+    T.add(t, T.STOP_KEYS[0], T.LINE_KEYS[0], 'W', 'Somewhere', 'approaching leyton', '', 60)
+    a, b = t.trains[0], t.trains[1]  # located once, as it comes, whatever the case of TfL's words
+    assert (a.on_map, a.along, a.forward) == (b.on_map, b.along, b.forward)
     T.update(t, 0)
     assert t.dot_h[0] == T.DOT_ACTIVE and all(t.dot_h[i] == T.DOT for i in range(1, T.CARDS))
     v = t.views[0]

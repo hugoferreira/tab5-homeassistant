@@ -14,7 +14,7 @@ ESPHome firmware for an M5Stack Tab5 used as a Home Assistant panel: up to eight
 | `images/` | Pictures, drawn by `images/render.py` from the same Python numbers. PNGs are committed |
 | `components/mipi_dsi` | Local display component: partial redraw, PPA rotation, sleep-mode filter |
 | `components/lz4_image` | Local `image:` platform: every picture stored LZ4-compressed for LVGL |
-| `tools/logic/` | Behaviour both this panel and the Tab M8's Android panel run, written once in a Python subset (`subset.py`, `*_logic.py`) and transpiled by `transpile.py` to C++ (`generated/logic/`) and Java ([Developer notes](docs/developer-notes.md#how-the-pieces-fit)) |
+| `tools/logic/` | Behaviour both this panel and the Tab M8's Android panel run, written once in a Python subset (`subset.py`, `*_logic.py`) and transpiled by `transpile.py` to C++ (`generated/logic/`) and Java ([Developer notes](docs/developer-notes.md#logic-shared-with-the-tab-m8)) |
 | `tools/device/` | Scripts that drive a running panel over the API: captures, profiling, boot log |
 | `tests/` | The generator's tests: the house checks, every `id()` declared, counts the C++ shares with the widgets, the Home Assistant templates, the logic's decisions (`test_logic.py`) and its C++ and Java against its Python (`test_transpile.py`) |
 
@@ -78,6 +78,7 @@ Pending changes that need all four together:
 - The Tab5 Dashboard automation runs the light, purifier and media player commands from one table (`entities.COMMANDS`): a toggle now runs only while its entity is `on` or `off`, as on the Tab M8. Home Assistant only (`make import-ha`); the Tab M8's APK reads the same table.
 - A plug's relay is found strictly on both panels (`entities.PLUG_STRICT`): without a switch named after the power sensor, only a device's single switch, never the shortest-named of several. The Tab5 automation took the shortest before. Home Assistant only (`make import-ha`, and the M8's feed package, which already looked strictly).
 - `panel_contacts` takes each contact's and presence sensor's last change as an int timestamp (seconds since 1970, 0 unknown); `alerts_logic` words it.
+- The drives' times are kept per person and direction in `sensor.tab5_journeys_drive_times` (`journeys.DRIVE_SENSOR`): opening the Journeys pane on either panel, or turning a card round, sends them at once while younger than `DRIVE_EVERY - 1` minutes, and a poll asks Waze only for older ones. Home Assistant only (`make import-ha`).
 - The `tab5_journeys_report` event carries `places`, the place each report names; the M8's journeys feed publishes it as each report sensor's `place` attribute, without the address.
 
 The Tube and Journeys packages name the Tab M8's Pane and Journey Directions sensors from `house.yaml` `tab_m8`. A change there (the device renamed or moved to another area in Home Assistant, so `entity_prefix` changes) needs steps 1, 3 and 4.

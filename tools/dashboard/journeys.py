@@ -233,6 +233,10 @@ def firmware():
 
 # ------------------------------------------------------------------ Home Assistant (generated/home-assistant/tab5-journeys.yaml)
 USUAL_SENSOR = 'sensor.tab5_journeys_usual_times'
+# The drives' times now, per person and direction, with when Waze gave them: what a run sends while they are younger
+# than DRIVE_EVERY - 1 minutes, so that the pane shows them as soon as it opens without asking Waze again.
+DRIVE_SENSOR = 'sensor.tab5_journeys_drive_times'
+DRIVE_EVENT = 'tab5_journeys_drive'
 PEOPLE_BY_KEY = {p['key']: p for p in PEOPLE}
 
 
@@ -257,13 +261,32 @@ def _throttle(people, gate):
           {{%- endif -%}}'''
 
 
+def _viewer_gate(tab5_view, drives, every):
+    """Which panel's triggers count: the Tab5's own while it shows the pane, else the M8's. The M8's pane entries ask
+    TfL at most every `every` minutes; the drives' only resend the kept times or ask Waze when they are old."""
+    if drives:
+        return f'''      # The Tab5's triggers while it shows the pane, the M8's otherwise. The drives' times are kept (DRIVE_SENSOR),
+      # so an entry on either panel sends them at once; Waze is asked only when they are old.
+      - condition: template
+        value_template: >-
+          {{{{ ({tab5_view} and trigger.id != 'viewer') or (not ({tab5_view}) and trigger.id != 'turned') }}}}'''
+    return f'''      # M8 pane entries and direction taps share the normal request interval.
+      # The Tab5 keeps its existing behaviour when both panels show this pane.
+      - condition: template
+        value_template: >-
+          {{{{ ({tab5_view} and trigger.id != 'viewer') or
+               (not ({tab5_view}) and trigger.id != 'turned' and
+                (this.attributes.last_triggered is none or
+                 as_timestamp(now()) - as_timestamp(this.attributes.last_triggered) >= {every * 60})) }}}}'''
+
+
 def _automation(ident, alias, description, people, every, throttle, calls):
     """One automation: ask for `people`'s rows, convert the replies (journey_feed.jinja) and send them to the panel."""
     node = f'binary_sensor.{NODE}_journeys_shown'
     asked = f'sensor.{NODE}_journey_directions'
     tab5_view = f"states('{node}') == 'on'"
     viewer = f"{tab5_view} or {m8_shows('journeys')}"
-    viewer_interval = DRIVE_EVERY if any('drive' in p for p in people) else every
+    drives = any('drive' in p for p in people)
     all_keys = [p['key'] for p in PEOPLE]
     keys = [p['key'] for p in people]
     places = '\n'.join(f'            {k}: !secret tab5_journey_{k}' for k in keys)
@@ -324,14 +347,7 @@ def _automation(ident, alias, description, people, every, throttle, calls):
     conditions:
       - condition: template
         value_template: "{{{{ {viewer} }}}}"{condition}
-      # M8 pane entries and direction taps share the normal request interval.
-      # The Tab5 keeps its existing behaviour when both panels show this pane.
-      - condition: template
-        value_template: >-
-          {{{{ ({tab5_view} and trigger.id != 'viewer') or
-               (not ({tab5_view}) and trigger.id != 'turned' and
-                (this.attributes.last_triggered is none or
-                 as_timestamp(now()) - as_timestamp(this.attributes.last_triggered) >= {viewer_interval * 60})) }}}}{throttle}
+{_viewer_gate(tab5_view, drives, every)}{throttle}
     actions:
       - variables:
           home: "{{{{ state_attr('zone.home', 'latitude') }}}},{{{{ state_attr('zone.home', 'longitude') }}}}"
@@ -411,7 +427,8 @@ def _waze(origin, destination, realtime, name, pad='      '):
 
 def _drive_calls(people):
     """The usual times, both ways, when the kept ones (USUAL_SENSOR) are older than USUAL_HOURS; then the times now
-    for the direction each card shows."""
+    for the direction each card shows, from Waze when the kept ones (DRIVE_SENSOR) are older than DRIVE_EVERY - 1
+    minutes. A poll with nothing old stops before either."""
     pad = '          '
     usual, times = [], []
     for p in people:
@@ -463,11 +480,67 @@ def _drive_calls(people):
         f'{pad}      timeout: 10',
         f'{pad}      continue_on_timeout: true',
     ]
+    fresh = {p['key']: _fresh(p['key']) for p in people}
+    # A poll goes ahead only for a card whose times are old: the rest were sent when they were asked for.
+    calls = ['      - condition: template',
+             f"        value_template: \"{{{{ trigger.id != 'poll' or not ({' and '.join(fresh.values())}) }}}}\"",
+             *calls]
+    for p in people:
+        k, n = p['key'], p['drive']['stretches']
+        way = f"({_points(k)} if dirs.{k} == 'W' else {_points(k)} | reverse | list)"
+        asks = []
+        for j in range(n):
+            asks += _waze(f'{way}[{j}]', f'{way}[{j + 1}]', 'true', f'{k}_{j}_now', pad)
+        replies = ', '.join(f'{k}_{j}_now | default({{}})' for j in range(n))
+        calls += [
+            f'      # {p["name"]}: Waze only when the kept times for the way the card faces are old.',
+            '      - if:',
+            '          - condition: template',
+            f'            value_template: "{{{{ not ({fresh[k]}) }}}}"',
+            '        then:',
+            *asks,
+            f'{pad}- variables:',
+            f'{pad}    # Each stretch\'s quickest route, in minutes, or none (journey_feed.fastest).',
+            f'{pad}    {k}_now_mins: >-',
+            f'{pad}      {{%- set out = namespace(list=[]) -%}}',
+            f'{pad}      {{%- for reply in [{replies}] -%}}',
+            f"{pad}        {{%- set times = (reply.routes | map(attribute='duration') | select('number') | reject('boolean') | list) if reply is mapping and reply.get('routes') is list else [] -%}}",
+            f'{pad}        {{%- set out.list = out.list + [times | min if times else none] -%}}',
+            f'{pad}      {{%- endfor -%}}',
+            f'{pad}      {{{{ out.list }}}}',
+            f'{pad}# Kept only if every stretch answered: a failed request leaves the times to age.',
+            f'{pad}- if:',
+            f'{pad}    - condition: template',
+            f"{pad}      value_template: \"{{{{ {k}_now_mins | select('number') | list | count == {n} }}}}\"",
+            f'{pad}  then:',
+            f'{pad}    - variables:',
+            f'{pad}        drive_stamp: "{{{{ as_timestamp(now()) }}}}"',
+            f'{pad}    - event: {DRIVE_EVENT}',
+            f'{pad}      event_data:',
+            f'{pad}        stamp: "{{{{ drive_stamp }}}}"',
+            f'{pad}        times: >-',
+            f"{pad}          {{%- set kept = state_attr('{DRIVE_SENSOR}', 'times') or {{}} -%}}",
+            f"{pad}          {{%- set mine = dict(kept.get('{k}') or {{}}, **{{dirs.{k}: {{'at': drive_stamp, 'mins': {k}_now_mins}}}}) -%}}",
+            f"{pad}          {{{{ dict(kept, **{{'{k}': mine}}) }}}}",
+            f"{pad}    - wait_template: \"{{{{ state_attr('{DRIVE_SENSOR}', 'stamp') == drive_stamp }}}}\"",
+            f'{pad}      timeout: 10',
+            f'{pad}      continue_on_timeout: true',
+        ]
+    calls += ['      - variables:',
+              f"          drive_kept: \"{{{{ state_attr('{DRIVE_SENSOR}', 'times') or {{}} }}}}\"",
+              '      # The kept times now, while fresh, in the shape of Waze replies for the conversion; older ones read as no',
+              '      # reply, so that a failed request leaves the panel\'s rows to age.',
+              '      - variables:']
     for p in people:
         k = p['key']
-        way = f"({_points(k)} if dirs.{k} == 'W' else {_points(k)} | reverse | list)"
+        kept = f"((drive_kept.get('{k}') or {{}}).get(dirs.{k}) or {{}}).get('mins') or []"
+        calls.append(f"          {k}_now_kept: \"{{{{ ({kept}) if {_fresh(k, 'drive_kept')} else [] }}}}\"")
+    calls.append('      - variables:')
+    for p in people:
+        k = p['key']
         for j in range(p['drive']['stretches']):
-            calls += _waze(f'{way}[{j}]', f'{way}[{j + 1}]', 'true', f'{k}_{j}_now')
+            got = f"({k}_now_kept[{j}:{j + 1}] | select('number') | list)"
+            calls.append(f"          {k}_{j}_now: \"{{{{ {{'routes': [{{'duration': {got}[0]}}]}} if {got} else {{}} }}}}\"")
     calls += ['      - variables:',
               f"          usual_kept: \"{{{{ state_attr('{USUAL_SENSOR}', 'times') or {{}} }}}}\"",
               '      # The kept usual times, in the shape of Waze replies for the conversion.',
@@ -478,6 +551,14 @@ def _drive_calls(people):
             kept = f"(((usual_kept.get('{k}') or {{}}).get(dirs.{k}) or [])[{j}:{j + 1}] | select('number') | list)"
             calls.append(f"          {k}_{j}_usual: \"{{{{ {{'routes': [{{'duration': {kept}[0]}}]}} if {kept} else {{}} }}}}\"")
     return calls
+
+
+def _fresh(k, kept=None):
+    """Jinja: whether person k's kept times now, for the way the card faces, are younger than DRIVE_EVERY - 1 minutes.
+    `kept`: the variable holding DRIVE_SENSOR's times; by default, read from it."""
+    kept = kept or f"(state_attr('{DRIVE_SENSOR}', 'times') or {{}})"
+    at = f"(({kept}.get('{k}') or {{}}).get(dirs.{k}) or {{}}).get('at')"
+    return f"{at} is number and {at} > as_timestamp(now()) - {(DRIVE_EVERY - 1) * 60}"
 
 
 def ha_package(notice):
@@ -492,11 +573,8 @@ def ha_package(notice):
             '\n      # Only a turn of one of these cards asks again before the next poll.' + _throttle(transit, 'true'),
             _transit_calls(transit)))
     if drives:
-        throttle = f'''
-      # Waze is asked at most every {DRIVE_EVERY} minutes ({STRETCHES} requests each time, about {WAZE_BUDGET} in 2 hours),
-      # and again whenever a drive's card turns round.''' + _throttle(
-            drives, f'this.attributes.last_triggered is none or now() - this.attributes.last_triggered >= '
-                    f'timedelta(minutes={DRIVE_EVERY - 1})')
+        throttle = '''
+      # Only a turn of one of these cards runs it before the next poll.''' + _throttle(drives, 'true')
         automations.append(_automation(
             'tab5_journeys_drive', 'Tab5 Journeys drive', 'Sends the Tab5 panel each drive to work or home, stretch '
             'by stretch, while its Journeys pane shows.', drives, DRIVE_TICK, throttle, _drive_calls(drives)))
@@ -527,6 +605,20 @@ template:
         device_class: timestamp
         state: "{{ now().isoformat() }}"
         attributes:
+          times: "{{ trigger.event.data.times }}"
+
+# The drives' times now (Waze with live traffic), per person and direction with when they were asked, so that the
+# pane shows them as soon as it opens.
+  - triggers:
+      - trigger: event
+        event_type: tab5_journeys_drive
+    sensor:
+      - name: Tab5 journeys drive times
+        unique_id: tab5_journeys_drive_times
+        device_class: timestamp
+        state: "{{ now().isoformat() }}"
+        attributes:
+          stamp: "{{ trigger.event.data.stamp }}"
           times: "{{ trigger.event.data.times }}"
 ''' if drives else ''
     newline = '\n'

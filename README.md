@@ -104,6 +104,14 @@ Home Assistant asks TfL every 30 seconds while the pane shows and someone is hom
 
 ### 8. Journeys
 
+<table>
+<tr><th>Light</th><th>Dark</th></tr>
+<tr>
+<td><img src="docs/screens/8-journeys-light.png" alt="journeys pane, light theme" width="420"></td>
+<td><img src="docs/screens/8-journeys-dark.png" alt="journeys pane, dark theme" width="420"></td>
+</tr>
+</table>
+
 One card per person, with the ways to work, or home, if they left now. Each row is one way to go, its bar the journey laid out in time: dotted for walking, grey for waiting or changing, the line's colour for a ride, and for a drive one block per stretch of road, green as usual, amber slow and red queueing. Rows are sorted by total time; the quickest has a sage band and a **Fastest** tag. On the right are the total and the arrival time. A transit card shows the quickest different ways TfL finds, each named by its lines; under it, when and where it leaves, or a line's status when it is not good service; under a drive's, what the traffic adds now and where. A card shows **To work** before noon and **Home** after it; tap its switch to turn it round until the next noon or midnight.
 
 While the pane shows and someone is home, Home Assistant asks TfL's Journey Planner (its fastest trips, and those through each `via` stop) every two minutes, and Waze (each stretch) less often, within its request quota; only for the direction each card shows. Where each person works is kept in Home Assistant's `secrets.yaml`, not in this repository. [House configuration](docs/house-config.md#journeys)
@@ -151,7 +159,7 @@ From 02:00 until dawn the panel sleeps: every pane keeps the dark layout but sho
 </tr>
 <tr>
 <td><img src="docs/screens/7-tube-sleep.png" alt="tube pane, sleep" width="420"></td>
-<td></td>
+<td><img src="docs/screens/8-journeys-sleep.png" alt="journeys pane, sleep" width="420"></td>
 </tr>
 </table>
 

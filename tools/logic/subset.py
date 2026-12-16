@@ -11,7 +11,8 @@ same functions for both panels. The subset:
 - functions with annotated parameters and return (`-> None` for none); structs are passed by reference, and a
   function returns no struct or array (C++ would copy it where Python and Java share it: fill one passed in);
 - locals annotated where first assigned (`x: float = ...`), once: a name already in scope is not annotated again;
-  then assignment, augmented assignment, if/elif/else, `for i in range(...)` (the bound is read once, as in Python),
+  then assignment, augmented assignment, if/elif/else, `for i in range(...)` (the bound is read once, as in Python), `for c in text` (each code
+  point as a str of one; the body may not assign the text), `ascii_lower(text)`,
   while, return, break, continue. Every path of a function that returns a value ends in a return;
 - arithmetic (`/` is always true division; `//` and `%` floor, as in Python), comparisons, and/or/not, the
   conditional expression, int(), float(), abs(), min(), max(), math.sin/cos/sqrt/floor/hypot/atan2;
@@ -94,6 +95,15 @@ def pad(values, n, fill):
 
 def struct(cls):
     return dataclasses.dataclass(cls)
+
+
+_ASCII_LOWER = str.maketrans('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')
+
+
+def ascii_lower(s: str) -> str:
+    """The text with ASCII letters in lower case and anything else as it is: one pass in every language (the
+    runtime's ascii_lower in C++ and Java), the same on every panel."""
+    return s.translate(_ASCII_LOWER)
 
 
 def extern(fn):

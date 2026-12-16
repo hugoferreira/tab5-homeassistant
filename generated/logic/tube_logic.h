@@ -75,9 +75,11 @@ struct Train {
     std::string dir{""};
     std::string dest{""};
     std::string where{""};
-    std::string place{""};
     std::string vehicle{""};
     int secs{0};
+    bool on_map{false};
+    float along{0.0f};
+    bool forward{true};
 };
 
 struct Card {
@@ -188,7 +190,7 @@ inline void view(const Tube &t, View &v, int c, int age);
 inline void update(Tube &t, int age);
 inline void at(Tube &t, int line, float along, bool forward);
 inline float station_in(Tube &t, int line, std::string_view where, int start);
-inline bool locate(Tube &t, const Train &a, float target);
+inline void locate(Tube &t, Train &a, std::string_view where);
 inline void mark(const Tube &t, Marker &m, const Train &a, std::string_view label, bool badge, bool catching, bool faded);
 inline int place_train(Tube &t, int used, int i, bool listed, bool catching, int age);
 inline void place_trains(Tube &t, int age);
@@ -250,9 +252,9 @@ inline bool add(Tube &t, std::string_view stop, std::string_view line, std::stri
     a.dir = dir;
     a.dest = dest;
     a.where = where;
-    a.place = text_logic::lower(where);
     a.vehicle = vehicle;
     a.secs = secs;
+    locate(t, a, text_logic::lower(where));
     t.n += 1;
     return true;
 }
@@ -445,14 +447,16 @@ inline float station_in(Tube &t, int line, std::string_view where, int start) {
     return t.found.along;
 }
 
-// Where TfL says a train is, on its line's path, into t.place; false when it is off the map. The train heads for
-// `target` (its stop); one at the stop leaves it the way its direction points, or by the path's only way out.
-inline bool locate(Tube &t, const Train &a, float target) {
+// Where TfL says a train is (`where`, in lower case) on its line's path: a.on_map, a.along and a.forward. The
+// train heads for its stop; one at the stop leaves it the way its direction points, or by the path's only way out.
+// Worked out once per snapshot (add); placing it is then at(), each update.
+inline void locate(Tube &t, Train &a, std::string_view where) {
+    a.on_map = false;
     int line = a.line;
+    float target = STOP_ALONG[a.stop][line];
     if ((PATH_N[line] == 0) || (target < 0)) {
-        return false;
+        return;
     }
-    std::string where = a.place;
     float along = -1.0f;
     float towards = target;
     if (logic_runtime::starts_with(where, "between ")) {
@@ -474,7 +478,7 @@ inline bool locate(Tube &t, const Train &a, float target) {
         }
     }
     if (along < 0) {
-        return false;
+        return;
     }
     bool forward = towards > along;
     if (std::abs(towards - along) < 1) {
@@ -489,8 +493,9 @@ inline bool locate(Tube &t, const Train &a, float target) {
             forward = (((std::cos(t.place.angle) * cx) + (std::sin(t.place.angle) * cy)) >= 0);
         }
     }
-    at(t, line, along, forward);
-    return true;
+    a.along = along;
+    a.forward = forward;
+    a.on_map = true;
 }
 
 inline void mark(const Tube &t, Marker &m, const Train &a, std::string_view label, bool badge, bool catching, bool faded) {
@@ -535,9 +540,10 @@ inline int place_train(Tube &t, int used, int i, bool listed, bool catching, int
             }
         }
     }
-    if (!locate(t, a, STOP_ALONG[a.stop][a.line])) {
+    if (!a.on_map) {
         return used;
     }
+    at(t, a.line, a.along, a.forward);
     int m = minutes_left(a, age);
     mark(t, t.markers[used], a, ((m == 0) ? std::string(DUE) : std::to_string(m)), listed, catching, (a.line != t.cards[t.active].line));
     t.markers[used].line = a.line;

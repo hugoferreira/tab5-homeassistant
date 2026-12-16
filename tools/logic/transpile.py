@@ -538,6 +538,10 @@ class Emitter:
                 m.fail(node, f'{name}() takes {want} argument{"s" if want > 1 else ""}: {ast.unparse(node)}')
             if any(t not in NUMERIC for _, t in args):
                 m.fail(node, f'{name}() of a {", ".join(str(t) for _, t in args)}: {ast.unparse(node)}')
+        if name == 'ascii_lower':  # subset.ascii_lower: the runtime's, one pass
+            if len(args) != 1 or args[0][1] != STR:
+                m.fail(node, f'ascii_lower() takes one str: {ast.unparse(node)}')
+            return self.ascii_lower(args[0][0]), STR
         if name == 'int':
             return self.to_int(args[0][0], args[0][1]), INT
         if name == 'float':
@@ -728,6 +732,9 @@ class Emitter:
             if rest:
                 out += ['} else {', *self.indent(self.block(rest))]
             return out + ['}']
+        if isinstance(st, ast.For) and not (isinstance(st.iter, ast.Call) and isinstance(st.iter.func, ast.Name)
+                                            and st.iter.func.id == 'range'):
+            return self.chars(st)
         if isinstance(st, ast.For):
             call = st.iter
             if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == 'range'
@@ -794,6 +801,37 @@ class Emitter:
         if isinstance(st, ast.Pass):
             return []
         m.fail(st, f'not in the subset: {type(st).__name__}')
+
+    def chars(self, st):
+        """`for c in text:` each code point of a str, as a str of one, in one pass: Java steps by Character.charCount,
+        C++ by UTF-8 lead bytes. The text is worked out once and the body may not assign it."""
+        m = self.m
+        if not isinstance(st.target, ast.Name) or st.orelse:
+            m.fail(st, 'loops are `for i in range(...)` or `for c in text`')
+        self.ordered(st.iter)
+        text, t = self.expr(st.iter)
+        if t != STR:
+            m.fail(st, 'loops are `for i in range(...)` or `for c in text` (a str)')
+        c = m.declared(st, st.target.id)
+        self.not_a_module(st, c)
+        if self.local(c) is not None:
+            m.fail(st, f'{c} is declared already: give the loop variable a name of its own')
+        for suffix in ('_at', '_n', '_text'):
+            if c + suffix in self.names:
+                m.fail(st, f'{c}{suffix} is a name the generated loop uses: rename it')
+        assigned = {t.id for node in ast.walk(ast.Module(body=st.body, type_ignores=[]))
+                    for t in (node.targets if isinstance(node, ast.Assign) else
+                              [node.target] if isinstance(node, (ast.AugAssign, ast.AnnAssign)) else [])
+                    if isinstance(t, ast.Name)}
+        if isinstance(st.iter, ast.Name) and st.iter.id in assigned:
+            m.fail(st, f'the loop over {st.iter.id} assigns it: keep the text it runs over as it is')
+        self.scopes.append({c: STR})
+        self.loops.add(c)
+        head = self.chars_head(c, st.iter, self.bare(text))
+        body = self.block(st.body)
+        self.loops.discard(c)
+        self.scopes.pop()
+        return [*head[:-1], *self.indent([head[-1], *self.indent(body), '}']), '}']
 
     def declare_local(self, st, name, t, text, vt):
         return self.declare(name, t, self.store(st.value, text, vt, t, True))
@@ -917,6 +955,17 @@ CPP_HELPERS = {
     'floormod': ['inline int floormod(int a, int b) { const int r = a % b; return (r != 0 && (r < 0) != (b < 0)) ? r + b : r; }'],
     'starts_with': ['inline bool starts_with(std::string_view s, std::string_view p) { return s.substr(0, p.size()) == p; }'],
     # Text is UTF-8: len() and find() count code points, as Python and the Java do.
+    'ascii_lower': ['/** ASCII letters in lower case, anything else (UTF-8 included) as it is. */',
+                    'inline std::string ascii_lower(std::string_view s) {',
+                    '    std::string out(s);',
+                    "    for (char &c : out) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + ('a' - 'A'));",
+                    '    return out;',
+                    '}'],
+    'utf8_len': ['/** The bytes of the UTF-8 sequence a lead byte starts. */',
+                 'inline size_t utf8_len(char lead) {',
+                 '    const unsigned char b = static_cast<unsigned char>(lead);',
+                 '    return b < 0x80 ? 1 : (b >> 5) == 6 ? 2 : (b >> 4) == 14 ? 3 : 4;',
+                 '}'],
     'str_len': ['inline int str_len(std::string_view s) {',
                 '  int n = 0;',
                 '  for (const char c : s) n += (static_cast<unsigned char>(c) & 0xC0) != 0x80;',
@@ -1005,6 +1054,15 @@ class Cpp(Emitter):
             return f'std::string({self.bare(text)})'
         return super().store(node, text, got, want, init)
 
+    def chars_head(self, c, node, text):
+        own = self.kind(node) in ('own', 'cat') and not isinstance(node, ast.Name)
+        self.views.add(c)
+        return ['{',
+                f'    const std::string {c}_text = {text};' if own else f'    const std::string_view {c}_text = {text};',
+                f'    for (size_t {c}_at = 0, {c}_n = 0; {c}_at < {c}_text.size(); {c}_at += {c}_n) {{',
+                f'        {c}_n = {RUNTIME_CPP}::utf8_len({c}_text[{c}_at]);',
+                f'        const std::string_view {c} = std::string_view({c}_text).substr({c}_at, {c}_n);']
+
     def declare_local(self, st, name, t, text, vt):
         """A str local set once from a constant is a view of it: no copy."""
         if t == STR and self.kind(st.value) in ('lit', 'view') and self.constant_text(st.value) \
@@ -1054,6 +1112,9 @@ class Cpp(Emitter):
 
     def startswith(self, text, prefix):
         return f'{RUNTIME_CPP}::starts_with({self.bare(text)}, {self.bare(prefix)})'
+
+    def ascii_lower(self, text):
+        return f'{RUNTIME_CPP}::ascii_lower({self.bare(text)})'
 
     def find(self, text, sub, start):
         return f'{RUNTIME_CPP}::str_find({self.bare(text)}, {self.bare(sub)}, {self.bare(start)})'
@@ -1166,6 +1227,12 @@ class Cpp(Emitter):
 JAVA_HELPERS = {
     # Strings are UTF-16: len() and find() count code points, as Python and the C++ do.
     'str_len': ['static int str_len(String s) { return s.codePointCount(0, s.length()); }'],
+    'ascii_lower': ['/** ASCII letters in lower case, anything else as it is. */',
+                    'static String ascii_lower(String s) {',
+                    '    char[] out = s.toCharArray();',
+                    "    for (int i = 0; i < out.length; i++) if (out[i] >= 'A' && out[i] <= 'Z') out[i] += 'a' - 'A';",
+                    '    return new String(out);',
+                    '}'],
     'str_find': ["/** Python's s.find(p, from): a negative start counts from the end; one past the end finds nothing. */",
                  'static int str_find(String s, String p, int from) {',
                  '    int n = str_len(s);',
@@ -1186,6 +1253,13 @@ JAVA_HELPERS = {
 
 
 class Java(Emitter):
+    def chars_head(self, c, node, text):
+        return ['{',
+                f'    final String {c}_text = {text};',
+                f'    for (int {c}_at = 0, {c}_n; {c}_at < {c}_text.length(); {c}_at += {c}_n) {{',
+                f'        {c}_n = Character.charCount({c}_text.codePointAt({c}_at));',
+                f'        final String {c} = {c}_text.substring({c}_at, {c}_at + {c}_n);']
+
     def str_equal(self, a, b, equal):
         return f'({"" if equal else "!"}{a}.equals({b}))'
 
@@ -1194,6 +1268,9 @@ class Java(Emitter):
 
     def startswith(self, text, prefix):
         return f'{text}.startsWith({self.bare(prefix)})'
+
+    def ascii_lower(self, text):
+        return f'{RUNTIME_JAVA}.ascii_lower({self.bare(text)})'
 
     def find(self, text, sub, start):
         return f'{RUNTIME_JAVA}.str_find({self.bare(text)}, {self.bare(sub)}, {self.bare(start)})'
@@ -1249,9 +1326,16 @@ class Java(Emitter):
             self.m.fail(self.at, 'local arrays')
         return f'{self.jtype(t)} {name} = {self.bare(value)};'
 
+    profile = False  # the profiling mode (ADR 6): each public function timed through LogicRuntime
+
     def function_text(self, fn, params, ret, body, doc):
         head = ['/** ' + ' '.join((doc or '').split()) + ' */'] if doc else []
         sig = f'static {self.jtype(ret)} {fn.name}({", ".join(f"{self.jtype(t)} {n}" for n, t in params)}) {{'
+        if self.profile and not fn.name.startswith('_'):
+            slot = f'PROFILE_{fn.name}'
+            self.profiled.append((slot, fn.name))
+            body = [f'final long profiled = {RUNTIME_JAVA}.enter();', 'try {', *self.indent(body),
+                    f'}} finally {{ {RUNTIME_JAVA}.exit({slot}, profiled); }}']
         return [*head, sig, *self.indent(body), '}']
 
     def field(self, owner, name, t, node):
@@ -1275,6 +1359,7 @@ class Java(Emitter):
 
     def emit(self, notice, package, cls):
         m = self.m
+        self.profiled = []
         functions = [self.function(fn) for fn in m.functions.values()]
         out = [f'// {notice}'] + ([f'package {package};', ''] if package else [])
         out += (['import java.util.function.IntUnaryOperator;', ''] if m.externs else [])
@@ -1288,6 +1373,8 @@ class Java(Emitter):
         out.append('')
         for name, (t, v) in m.constants.items():
             out.append(f'    static final {self.jtype(t)} {name} = {self.constant(name, t, v)};')
+        for slot, name in self.profiled:
+            out.append(f'    private static final int {slot} = {RUNTIME_JAVA}.slot("{cls}.{name}");')
         for name, fields in m.structs.items():
             body = []
             for f, t, d in fields:
@@ -1307,11 +1394,54 @@ def runtime_cpp(notice):
     return '\n'.join(out + ['', f'}}  // namespace {RUNTIME_CPP}', ''])
 
 
-def runtime_java(notice, package):
-    """LogicRuntime.java: the helpers every module's Java calls."""
+# The profiling mode's counters (ADR 6), in LogicRuntime.java: per public function on the profiled thread, its calls,
+# its time including what it calls (`inclusive`, nested calls too), and for the outermost logic calls alone their
+# number, time and longest: the outermost times add up to the logic's share without counting a call twice. The host
+# sets `thread` and reads report().
+JAVA_PROFILE = [
+    'static Thread thread;  // the thread profiled; calls on others are not counted',
+    'private static int depth, count;',
+    'private static String[] names = new String[1024];',
+    'private static final long[] calls = new long[1024], outer = new long[1024], nanos = new long[1024], longest = new long[1024],',
+    '    inclusive = new long[1024];',
+    'static int slot(String name) { names[count] = name; return count++; }',
+    'static long enter() {',
+    '    if (Thread.currentThread() != thread) return -2;',
+    '    long now = System.nanoTime();',
+    '    return depth++ == 0 ? now : -now - 3;  // -3 and below: a nested call, started at -(value + 3)',
+    '}',
+    'static void exit(int slot, long started) {',
+    '    if (started == -2) return;',
+    '    depth--;',
+    '    calls[slot]++;',
+    '    long took = System.nanoTime() - (started < 0 ? -started - 3 : started);',
+    '    inclusive[slot] += took;',
+    '    if (started < 0) return;',
+    '    outer[slot]++;',
+    '    nanos[slot] += took;',
+    '    if (took > longest[slot]) longest[slot] = took;',
+    '}',
+    '/** One line per function called since the last report: name, calls, outermost calls, their total and longest us,',
+    '    and the inclusive us of every call. */',
+    'static String report() {',
+    '    StringBuilder out = new StringBuilder();',
+    '    for (int i = 0; i < count; i++) {',
+    '        if (calls[i] == 0) continue;',
+    '        out.append(names[i]).append(\' \').append(calls[i]).append(\' \').append(outer[i]).append(\' \')',
+    '           .append(nanos[i] / 1000).append(\' \').append(longest[i] / 1000).append(\' \')',
+    '           .append(inclusive[i] / 1000).append(\'\\n\');',
+    '        calls[i] = outer[i] = nanos[i] = longest[i] = inclusive[i] = 0;',
+    '    }',
+    '    return out.toString();',
+    '}',
+]
+
+
+def runtime_java(notice, package, profile=False):
+    """LogicRuntime.java: the helpers every module's Java calls, and in the profiling mode its counters."""
     out = [f'// {notice}'] + ([f'package {package};', ''] if package else [])
     out += [f'final class {RUNTIME_JAVA} {{', f'    private {RUNTIME_JAVA}() {{}}']
-    for lines in JAVA_HELPERS.values():
+    for lines in [*JAVA_HELPERS.values(), *([JAVA_PROFILE] if profile else [])]:
         out += ['', *Emitter.indent(lines)]
     return '\n'.join(out + ['}', ''])
 
@@ -1320,9 +1450,10 @@ def cpp(module, notice):
     return Cpp(Module(module) if not isinstance(module, Module) else module).emit(notice)
 
 
-def java(module, notice, package, cls=None):
+def java(module, notice, package, cls=None, profile=False):
     m = Module(module) if not isinstance(module, Module) else module
     emitter = Java(m)
+    emitter.profile = profile
     return emitter.emit(notice, package, cls or emitter.class_of(m))
 
 
@@ -1334,13 +1465,14 @@ def main(argv=None):
     parser.add_argument('outdir', type=Path)
     parser.add_argument('--package')
     parser.add_argument('--by', default='tools/logic/transpile.py')
+    parser.add_argument('--profile', action='store_true', help='time each public function (ADR 6)')
     args = parser.parse_args(argv)
     args.outdir.mkdir(parents=True, exist_ok=True)
     for module in modules():
         notice = f'Generated by {args.by} from Tab5 tools/logic/{short_name(module)}.py: do not edit.'
-        (args.outdir / f'{class_name(module)}.java').write_text(java(module, notice, args.package))
+        (args.outdir / f'{class_name(module)}.java').write_text(java(module, notice, args.package, profile=args.profile))
     notice = f'Generated by {args.by} from Tab5 tools/logic/transpile.py: do not edit.'
-    (args.outdir / f'{RUNTIME_JAVA}.java').write_text(runtime_java(notice, args.package))
+    (args.outdir / f'{RUNTIME_JAVA}.java').write_text(runtime_java(notice, args.package, args.profile))
 
 
 if __name__ == '__main__':

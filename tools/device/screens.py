@@ -1,7 +1,8 @@
 # The README's captures: python screens.py <outdir>. Every pane in house.yaml's order (TAB5_HOUSE for another
 # home) in the light and dark themes and in sleep mode, as <n>-<kind>-{light,dark,sleep}.png, then the Status
 # dialog in both themes and the screensaver by day and by night. The panes show live data; Home Assistant asks TfL
-# only while the Tube pane shows, so that pane waits for its first answer.
+# only while the Tube and Journeys panes show, so those panes wait for their first answer (a Journeys drive, which
+# Waze times at most every 18 minutes, may still be waiting).
 import asyncio
 import os
 import sys
@@ -13,7 +14,7 @@ from common import TMP, session, shot  # noqa: E402
 
 HOUSE = os.environ.get('TAB5_HOUSE', os.path.join(os.path.dirname(__file__), '..', '..', 'house.yaml'))
 SETTLE = 2.5  # seconds for a page, theme or sleep change to draw
-FIRST_ANSWER = {'tube': 40}  # seconds to wait the first time a pane shows: TfL is asked every 30 s
+FIRST_ANSWER = {'tube': 40, 'journeys': 130}  # seconds to wait the first time a pane shows: TfL every 30 s and 2 min
 
 
 async def save(path):

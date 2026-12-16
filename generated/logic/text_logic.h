@@ -132,25 +132,22 @@ inline std::string date_line(int weekday, int day, int month) {
 
 // ASCII letters in lower case, anything else as it is, so every panel lowers text alike.
 inline std::string lower(std::string_view s) {
-    std::string out = "";
-    for (int i = 0, i_end = logic_runtime::str_len(s); i < i_end; i++) {
-        std::string c = logic_runtime::str_slice(s, i, i + 1);
-        int k = logic_runtime::str_find(UPPER, c, 0);
-        out.append((k >= 0) ? logic_runtime::str_slice(LOWER, k, k + 1) : c);
-    }
-    return out;
+    return logic_runtime::ascii_lower(s);
 }
 
 // A Home Assistant state as words: its first ASCII letter in upper case, `_` and `-` as spaces: "Not home".
 inline std::string readable(std::string_view state) {
     std::string out = "";
-    for (int i = 0, i_end = logic_runtime::str_len(state); i < i_end; i++) {
-        std::string c = logic_runtime::str_slice(state, i, i + 1);
-        if ((std::string_view(c) == "_") || (std::string_view(c) == "-")) {
-            c = " ";
+    bool first = true;
+    {
+        const std::string_view c_text = state;
+        for (size_t c_at = 0, c_n = 0; c_at < c_text.size(); c_at += c_n) {
+            c_n = logic_runtime::utf8_len(c_text[c_at]);
+                const std::string_view c = std::string_view(c_text).substr(c_at, c_n);
+            int k = logic_runtime::str_find(LOWER, c, 0);
+            out.append(((std::string_view(c) == "_") || (std::string_view(c) == "-")) ? " " : ((first && (k >= 0)) ? logic_runtime::str_slice(UPPER, k, k + 1) : std::string(c)));
+            first = false;
         }
-        int k = logic_runtime::str_find(LOWER, c, 0);
-        out.append(((i == 0) && (k >= 0)) ? logic_runtime::str_slice(UPPER, k, k + 1) : c);
     }
     return out;
 }

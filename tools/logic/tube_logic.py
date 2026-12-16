@@ -114,9 +114,11 @@ class Train:
     dir: str = ''
     dest: str = ''
     where: str = ''    # as TfL words it, for the card
-    place: str = ''    # `where` in lower case, for the map
     vehicle: str = ''
     secs: int = 0      # to the stop, when the snapshot was taken
+    on_map: bool = False  # where it is on its line's path (locate), worked out once when the snapshot comes:
+    along: float = 0.0    # how far along the path ...
+    forward: bool = True  # ... and which way it faces
 
 
 @struct
@@ -268,9 +270,9 @@ def add(t: Tube, stop: str, line: str, dir: str, dest: str, where: str, vehicle:
     a.dir = dir
     a.dest = dest
     a.where = where
-    a.place = text.lower(where)
     a.vehicle = vehicle
     a.secs = secs
+    locate(t, a, text.lower(where))
     t.n += 1
     return True
 
@@ -444,13 +446,15 @@ def station_in(t: Tube, line: int, where: str, start: int) -> float:
     return t.found.along
 
 
-def locate(t: Tube, a: Train, target: float) -> bool:
-    """Where TfL says a train is, on its line's path, into t.place; false when it is off the map. The train heads for
-    `target` (its stop); one at the stop leaves it the way its direction points, or by the path's only way out."""
+def locate(t: Tube, a: Train, where: str) -> None:
+    """Where TfL says a train is (`where`, in lower case) on its line's path: a.on_map, a.along and a.forward. The
+    train heads for its stop; one at the stop leaves it the way its direction points, or by the path's only way out.
+    Worked out once per snapshot (add); placing it is then at(), each update."""
+    a.on_map = False
     line: int = a.line
+    target: float = STOP_ALONG[a.stop][line]
     if PATH_N[line] == 0 or target < 0:
-        return False
-    where: str = a.place
+        return
     along: float = -1.0
     towards: float = target
     if where.startswith('between '):  # "between a and b": from a, half way to b
@@ -467,7 +471,7 @@ def locate(t: Tube, a: Train, target: float) -> bool:
         if along >= 0 and (where.startswith('left ') or where.startswith('leaving ') or where.startswith('departed ')):
             along += (1.0 if target > along else -1.0) * min(15.0, abs(target - along) / 2)  # just past it
     if along < 0:
-        return False
+        return
     forward: bool = towards > along
     if abs(towards - along) < 1:
         if along < 1:
@@ -479,8 +483,9 @@ def locate(t: Tube, a: Train, target: float) -> bool:
             cx: float = 1.0 if a.dir == 'E' else -1.0 if a.dir == 'W' else 0.0
             cy: float = 1.0 if a.dir == 'S' else -1.0 if a.dir == 'N' else 0.0
             forward = math.cos(t.place.angle) * cx + math.sin(t.place.angle) * cy >= 0
-    at(t, line, along, forward)
-    return True
+    a.along = along
+    a.forward = forward
+    a.on_map = True
 
 
 def mark(t: Tube, m: Marker, a: Train, label: str, badge: bool, catching: bool, faded: bool) -> None:
@@ -519,8 +524,9 @@ def place_train(t: Tube, used: int, i: int, listed: bool, catching: bool, age: i
         for k in range(used):
             if t.markers[k].line == a.line and t.markers[k].vehicle == a.vehicle:
                 return used
-    if not locate(t, a, STOP_ALONG[a.stop][a.line]):
+    if not a.on_map:
         return used
+    at(t, a.line, a.along, a.forward)
     m: int = minutes_left(a, age)
     mark(t, t.markers[used], a, DUE if m == 0 else str(m), listed, catching, a.line != t.cards[t.active].line)
     t.markers[used].line = a.line

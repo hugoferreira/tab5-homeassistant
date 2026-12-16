@@ -5,7 +5,7 @@ Assistant state in words, ASCII lower case, and the header a stale pane shows. W
 """
 import math
 
-from .subset import Array
+from .subset import Array, ascii_lower
 
 SEPARATOR: str = ' · '
 MIN: str = 'min'
@@ -107,23 +107,17 @@ def date_line(weekday: int, day: int, month: int) -> str:
 
 def lower(s: str) -> str:
     """ASCII letters in lower case, anything else as it is, so every panel lowers text alike."""
-    out: str = ''
-    for i in range(len(s)):
-        c: str = s[i:i + 1]
-        k: int = UPPER.find(c)
-        out = out + (LOWER[k:k + 1] if k >= 0 else c)
-    return out
+    return ascii_lower(s)
 
 
 def readable(state: str) -> str:
     """A Home Assistant state as words: its first ASCII letter in upper case, `_` and `-` as spaces: "Not home"."""
     out: str = ''
-    for i in range(len(state)):
-        c: str = state[i:i + 1]
-        if c == '_' or c == '-':
-            c = ' '
+    first: bool = True
+    for c in state:
         k: int = LOWER.find(c)
-        out = out + (UPPER[k:k + 1] if i == 0 and k >= 0 else c)
+        out = out + (' ' if c == '_' or c == '-' else UPPER[k:k + 1] if first and k >= 0 else c)
+        first = False
     return out
 
 
