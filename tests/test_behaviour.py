@@ -21,6 +21,15 @@ def test_spec_checks():
     (lambda s: s['activities']['watch']['steps'].append({'visit': 'cat'}), "no visitor 'cat'"),
     (lambda s: s['states']['sitting'].update(when='home'), 'the last state must have no `when`'),
     (lambda s: s['events'].update(rain_stopped='dance'), "no activity 'dance'"),
+    # The views: a common activity or state stays in common places, and those keep his frame inside the hero.
+    (lambda s: s['activities']['pond'].pop('view'), "activity pond: goes to pond, the screensaver's only"),
+    (lambda s: s['states']['sitting'].update(at='pond'), "state sitting: rests at pond, the screensaver's only"),
+    (lambda s: s['places'].update(pond=[555, 415]), 'place pond: x 555 puts his frame past the hero'),
+    (lambda s: s['spots'].append([600, 420]), 'spot 6: x 600 puts his frame past the hero'),
+    (lambda s: s['places'].update(anywhere={'at': [20, 405], 'right': 100, 'y2': 425}),
+     'place anywhere: x 540 puts his frame past the hero'),
+    (lambda s: s['activities']['pond'].update(view='hero'), "activity pond: no view 'hero'"),
+    (lambda s: s['activities']['pond'].update(needs=['full']), '`needs: [full]` is `view: screensaver`'),
 ])
 def test_spec_catches(monkeypatch, breakage, message):
     spec = copy.deepcopy(behaviour.SPEC)
@@ -48,6 +57,14 @@ def test_only_twins_end_in_back():  # yoshi_logic's POSE_TWIN: name + BACK is th
     for name in golden.POSES:
         if name.endswith(golden.BACK):
             assert name[:-len(golden.BACK)] in golden.FACING, name
+
+
+def test_screensaver_tags_reach_the_logic():
+    """`view: screensaver` sets the 'full' need and place and spot flags yoshi_logic reads; the rest are common."""
+    views = behaviour.views()
+    assert views['pond'] == 'screensaver' and views['pine'] == 'common'
+    assert {n for n, p in behaviour.places().items() if p[4]} == {'pond'}
+    assert [s[2] for s in behaviour.spots()] == [False] * 4 + [True] * 2
 
 
 def test_every_activity_documented():

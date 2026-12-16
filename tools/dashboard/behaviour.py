@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from . import festive, golden
+from . import festive, golden, sky
 
 SPEC = yaml.safe_load((Path(__file__).parent / 'yoshi.yaml').read_text())
 STEP_MS = festive.TICK_MS * festive.ANNIVERSARY_TICKS
@@ -15,7 +15,10 @@ STEP_MS = festive.TICK_MS * festive.ANNIVERSARY_TICKS
 SENSES = ['always', 'leak', 'entrance_open', 'arrived', 'woke', 'in_bed', 'anniversary', 'home']
 OPS = ['walk', 'run', 'zoom', 'leap', 'hold', 'visit', 'leave']
 FACES = {None: 0, 'left': -1, 'right': 1, 'random': 2, 'night': 3}
-NEEDS = {'day': 1, 'dry': 2, 'full': 4}
+NEEDS = {'day': 1, 'dry': 2, 'full': 4}  # 'full': the screensaver's, set by `view: screensaver`, not by `needs`
+# Where a place, spot or activity runs: in both views (the Home hero and the screensaver), or the screensaver only.
+VIEWS = ('common', 'screensaver')
+FRAME_W = round(float(golden.VIEWBOX.split()[2]) * golden.SCALE)  # his frame's width, hero units
 GO = ['walk', 'jump', 'script']
 SPECIAL_PLACES = ['here', 'spot']  # where he is; tonight's spot
 SPECIAL_POSES = {'rest': -2, 'night': -3}
@@ -35,18 +38,29 @@ def _xy(v):
     return x, y, {k: w for k, w in v.items() if k != 'at'}
 
 
+def _view(v):
+    """A place's, spot's or activity's `view`: 'common' unless tagged."""
+    return v.get('view', 'common') if isinstance(v, dict) else 'common'
+
+
+def _screensaver(v):
+    return _view(v) == 'screensaver'
+
+
 def places():
-    """Place name -> (x, y, right, y2, full, box); 'here' and 'spot' first, resolved by scene.h."""
+    """Place name -> (x, y, right, y2, full, box); 'here' and 'spot' first, resolved by scene.h. `full`: the
+    screensaver's only."""
     out = {name: (0, 0, 0, 0, False, False) for name in SPECIAL_PLACES}
     for name, v in SPEC['places'].items():
         x, y, extra = _xy(v)
         box = 'right' in extra
-        out[name] = (x, y, extra.get('right', 0), extra.get('y2', y), bool(extra.get('full')), box)
+        out[name] = (x, y, extra.get('right', 0), extra.get('y2', y), _screensaver(v), box)
     return out
 
 
 def spots():
-    return [(*_xy(v)[:2], bool(_xy(v)[2].get('full'))) for v in SPEC['spots']]
+    """Night spots: (x, y, full), `full` for the screensaver's only."""
+    return [(*_xy(v)[:2], _screensaver(v)) for v in SPEC['spots']]
 
 
 def visitors():
@@ -89,6 +103,11 @@ def expand(steps, values):
     return out
 
 
+def _needs(a):
+    """An activity's needs, with 'full' for one the screensaver keeps (`view: screensaver`)."""
+    return [*a.get('needs', []), *(['full'] if _screensaver(a) else [])]
+
+
 def activities():
     """Activity name -> (steps, weight, needs); `vary` spreads one into several. Reactions come last, weight 0."""
     out = {}
@@ -97,12 +116,17 @@ def activities():
         if vary:
             (key, values), = vary.items()
             for v in values:
-                out[f'{name}_{v}'] = (expand(a['steps'], {key: v}), a['weight'] / len(values), a.get('needs', []))
+                out[f'{name}_{v}'] = (expand(a['steps'], {key: v}), a['weight'] / len(values), _needs(a))
         else:
-            out[name] = (expand(a['steps'], {}), a['weight'], a.get('needs', []))
+            out[name] = (expand(a['steps'], {}), a['weight'], _needs(a))
     for name, a in SPEC.get('reactions', {}).items():
-        out[name] = (expand(a['steps'], {}), 0, a.get('needs', []))
+        out[name] = (expand(a['steps'], {}), 0, _needs(a))
     return out
+
+
+def views():
+    """Activity name -> its view, as activities() names them."""
+    return {name: 'screensaver' if 'full' in needs else 'common' for name, (_, _, needs) in activities().items()}
 
 
 def states():
@@ -116,11 +140,42 @@ def states():
     return out
 
 
+def _check_views(ps, acts, sts):
+    """Each tag is a view; a common place or spot keeps his frame inside the hero; a common activity or state goes
+    only to common places, so the hero never sends him past its edge."""
+    problems = []
+    tagged = [(f'place {n}', v) for n, v in SPEC['places'].items()] + \
+        [(f'spot {i}', v) for i, v in enumerate(SPEC['spots'])] + \
+        [(f'activity {n}', a) for n, a in {**SPEC['activities'], **SPEC.get('reactions', {})}.items()]
+    for where, v in tagged:
+        if _view(v) not in VIEWS:
+            problems.append(f'{where}: no view {_view(v)!r}')
+        if isinstance(v, dict) and 'full' in v.get('needs', []):
+            problems.append(f'{where}: `needs: [full]` is `view: screensaver`')
+    hero_x = sky.HERO_W - FRAME_W  # the rightmost frame's left edge in the hero
+    for name, (x, _, right, _, full, box) in ps.items():
+        far = sky.HERO_W - right if box else x  # a box's rightmost point in the hero
+        if name not in SPECIAL_PLACES and not full and far > hero_x:
+            problems.append(f'place {name}: x {far} puts his frame past the hero; tag it `view: screensaver`')
+    for i, (x, _, full) in enumerate(spots()):
+        if not full and x > hero_x:
+            problems.append(f'spot {i}: x {x} puts his frame past the hero; tag it `view: screensaver`')
+    scripts = [(f'activity {n}', s) for n, (s, _, needs) in acts.items() if 'full' not in needs] + \
+        [(f'state {n}', st[k]) for n, st in sts.items() for k in ('arrive', 'do')]
+    for where, script in scripts:
+        for op, _, arg, _, _ in script:
+            if op not in ('hold', 'visit', 'leave') and arg in ps and ps[arg][4]:
+                problems.append(f'{where}: goes to {arg}, the screensaver\'s only; tag it `view: screensaver`')
+    problems += [f'state {n}: rests at {st["at"]}, the screensaver\'s only' for n, st in sts.items()
+                 if st['at'] in ps and ps[st['at']][4]]
+    return problems
+
+
 def check():
-    """Every name the machine uses exists; the last state always holds."""
+    """Every name the machine uses exists; the last state always holds; the views are kept apart."""
     ps, vs, acts, sts = places(), visitors(), activities(), states()
     poses = set(golden.POSES) | set(SPECIAL_POSES)
-    problems = []
+    problems = _check_views(ps, acts, sts)
     scripts = [(f'activity {n}', s) for n, (s, _, _) in acts.items()] + \
         [(f'state {n}', st[k]) for n, st in sts.items() for k in ('arrive', 'do')]
     for where, script in scripts:
@@ -189,7 +244,7 @@ NOTICE = '<!-- Generated by tools/lay_out_panes.py from tools/dashboard/yoshi.ya
 WHEN = {'always': 'otherwise', 'leak': 'a leak', 'entrance_open': 'an entrance open',
         'arrived': 'someone arrived', 'woke': 'got up', 'in_bed': 'bed hours', 'anniversary': 'the anniversary',
         'home': 'someone home'}
-NEED = {'day': 'by day', 'dry': 'dry', 'full': 'full screen'}
+NEED = {'day': 'by day', 'dry': 'dry', 'full': 'screensaver only'}
 
 
 def _step_text(op, pose, arg, n, face):
@@ -244,8 +299,22 @@ def doc():
         pose = st['pose'] + (' (idle)' if st['idle'] else '')
         body.append(f'| {name} | {when} | {st["at"].replace("_", " ")} | {pose} | {arrive}'
                     + (f'; then {"loops " if st["loop"] else ""}{do}' if do else '') + ' |')
-    body += ['', '## Activities', '', '| Activity | Weight | Needs | Steps |', '| --- | --- | --- | --- |']
+    body += ['', '## Views', '',
+             'The scene runs in the Home hero and, wider, as the screensaver. Places, spots and activities are common '
+             'to both unless tagged `view: screensaver`. A screensaver spot is the door\'s while the hero shows; a '
+             'screensaver activity is not picked there.', '',
+             '| Place | At | View |', '| --- | --- | --- |']
+    for name, (x, y, right, y2, full, box) in places().items():
+        if name not in SPECIAL_PLACES:
+            at = f'x {x} to width − {right}, y {y}–{y2}' if box else f'{x}, {y}'
+            body.append(f'| {name.replace("_", " ")} | {at} | {"screensaver" if full else "common"} |')
+    body += ['', '| Night spot | At | View |', '| --- | --- | --- |']
+    for i, (x, y, full) in enumerate(spots()):
+        body.append(f'| {i} | {x}, {y} | {"screensaver" if full else "common"} |')
+    body += ['', '## Activities', '', '| Activity | View | Weight | Needs | Steps |', '| --- | --- | --- | --- | --- |']
     for name, (steps, w, needs) in acts.items():
+        view = 'screensaver' if 'full' in needs else 'common'
+        needs = [x for x in needs if x != 'full']
         text = []
         for s in steps:  # runs of the same step, once with a count
             t = _step_text(*s)
@@ -254,5 +323,5 @@ def doc():
             else:
                 text.append([t, 1])
         steps_text = '; '.join(t + (f' (×{k})' if k > 1 else '') for t, k in text)
-        body.append(f'| {name} | {w:g} | {", ".join(NEED[x] for x in needs) or "-"} | {steps_text} |')
+        body.append(f'| {name} | {view} | {w:g} | {", ".join(NEED[x] for x in needs) or "-"} | {steps_text} |')
     return '\n'.join(body) + '\n'

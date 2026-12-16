@@ -33,7 +33,7 @@ stateDiagram-v2
     state "Activities, by weight" as activity {
         state "play: 3" as act_play
         state "pine: 3" as act_pine
-        state "pond: 2 (full screen)" as act_pond
+        state "pond: 2 (screensaver only)" as act_pond
         state "watch: 2 (by day, dry)" as act_watch
         state "chase: 2 (by day, dry)" as act_chase
         state "zoomies: 2" as act_zoomies
@@ -66,24 +66,52 @@ stateDiagram-v2
 | lying | someone home | door | lying (idle) | walks |
 | sitting | otherwise | door | awake (idle) | walks |
 
+## Views
+
+The scene runs in the Home hero and, wider, as the screensaver. Places, spots and activities are common to both unless tagged `view: screensaver`. A screensaver spot is the door's while the hero shows; a screensaver activity is not picked there.
+
+| Place | At | View |
+| --- | --- | --- |
+| door | 232, 415 | common |
+| pine | 397, 380 | common |
+| pond | 555, 415 | screensaver |
+| run from | 110, 415 | common |
+| run to | 500, 415 | common |
+| lawn | 60, 418 | common |
+| lawn near | 170, 415 | common |
+| toy bow | 138, 415 | common |
+| toy pin | 93, 415 | common |
+| bird near | 165, 415 | common |
+| bird | 70, 415 | common |
+| anywhere | x 20 to width − 150, y 405–425 | common |
+
+| Night spot | At | View |
+| --- | --- | --- |
+| 0 | 232, 415 | common |
+| 1 | 40, 418 | common |
+| 2 | 372, 414 | common |
+| 3 | 452, 398 | common |
+| 4 | 530, 420 | screensaver |
+| 5 | 785, 420 | screensaver |
+
 ## Activities
 
-| Activity | Weight | Needs | Steps |
-| --- | --- | --- | --- |
-| play_ball | 1 | - | run to run from (running_ball); run to run to (running_ball); run to run from (running_ball); run to run to (running_ball); run to run from (running_ball); run to run to (running_ball); run to door (running_ball) |
-| play_kong | 1 | - | run to run from (running_kong); run to run to (running_kong); run to run from (running_kong); run to run to (running_kong); run to run from (running_kong); run to run to (running_kong); run to door (running_kong) |
-| play_tongue | 1 | - | run to run from; run to run to; run to run from; run to run to; run to run from; run to run to; run to door |
-| pine | 3 | - | walk to pine; sniff_pine for 25 steps; peeing for 22 steps, facing left; walk to door |
-| pond | 2 | full screen | walk to pond; sniff_pond for 32 steps; shaking for 9 steps; walk to door |
-| watch | 2 | by day, dry | visit the butterflies; watching for 110 steps; leave the butterflies |
-| chase | 2 | by day, dry | visit the butterflies chased; run to run from; run to run to; run to run from; run to run to; run to run from; run to run to; run to door; leave the butterflies chased |
-| zoomies | 2 | - | zoom to anywhere (×6); zoom to door; happy for 12 steps, facing left |
-| roll | 2 | dry | walk to lawn; rolling for 30 steps; shaking for 9 steps; walk to door |
-| scratch | 3 | - | scratching for 12 steps, facing left; rest for 8 steps; scratching for 9 steps |
-| stretch | 2 | - | stretch for 16 steps, facing left; stretch_leg for 12 steps |
-| tail | 1 | - | walk to lawn near; chasing_tail for 24 steps, facing random; happy for 8 steps; walk to door |
-| squirrel | 2 | by day | visit the squirrel; alert for 14 steps, facing left; run to pine; barking for 30 steps; leave the squirrel; sniff_pine for 12 steps; walk to door |
-| bird | 2 | by day | visit the bird; alert for 18 steps, facing left; walk to bird near; stretch for 6 steps; run to bird; leave the bird; happy for 10 steps, facing left; walk to door |
-| pounce_ball | 1.5 | dry | visit the toy ball; walk to toy bow; stretch for 14 steps, facing left; leap to toy pin (pounce); pinning for 6 steps; leave the toy ball; run to run to (running_ball); run to run from (running_ball); run to run to (running_ball); run to run from (running_ball); run to door (running_ball) |
-| pounce_kong | 1.5 | dry | visit the toy kong; walk to toy bow; stretch for 14 steps, facing left; leap to toy pin (pounce); pinning for 6 steps; leave the toy kong; run to run to (running_kong); run to run from (running_kong); run to run to (running_kong); run to run from (running_kong); run to door (running_kong) |
-| shake | 0 | - | shaking for 12 steps, facing left |
+| Activity | View | Weight | Needs | Steps |
+| --- | --- | --- | --- | --- |
+| play_ball | common | 1 | - | run to run from (running_ball); run to run to (running_ball); run to run from (running_ball); run to run to (running_ball); run to run from (running_ball); run to run to (running_ball); run to door (running_ball) |
+| play_kong | common | 1 | - | run to run from (running_kong); run to run to (running_kong); run to run from (running_kong); run to run to (running_kong); run to run from (running_kong); run to run to (running_kong); run to door (running_kong) |
+| play_tongue | common | 1 | - | run to run from; run to run to; run to run from; run to run to; run to run from; run to run to; run to door |
+| pine | common | 3 | - | walk to pine; sniff_pine for 25 steps; peeing for 22 steps, facing left; walk to door |
+| pond | screensaver | 2 | - | walk to pond; sniff_pond for 32 steps; shaking for 9 steps; walk to door |
+| watch | common | 2 | by day, dry | visit the butterflies; watching for 110 steps; leave the butterflies |
+| chase | common | 2 | by day, dry | visit the butterflies chased; run to run from; run to run to; run to run from; run to run to; run to run from; run to run to; run to door; leave the butterflies chased |
+| zoomies | common | 2 | - | zoom to anywhere (×6); zoom to door; happy for 12 steps, facing left |
+| roll | common | 2 | dry | walk to lawn; rolling for 30 steps; shaking for 9 steps; walk to door |
+| scratch | common | 3 | - | scratching for 12 steps, facing left; rest for 8 steps; scratching for 9 steps |
+| stretch | common | 2 | - | stretch for 16 steps, facing left; stretch_leg for 12 steps |
+| tail | common | 1 | - | walk to lawn near; chasing_tail for 24 steps, facing random; happy for 8 steps; walk to door |
+| squirrel | common | 2 | by day | visit the squirrel; alert for 14 steps, facing left; run to pine; barking for 30 steps; leave the squirrel; sniff_pine for 12 steps; walk to door |
+| bird | common | 2 | by day | visit the bird; alert for 18 steps, facing left; walk to bird near; stretch for 6 steps; run to bird; leave the bird; happy for 10 steps, facing left; walk to door |
+| pounce_ball | common | 1.5 | dry | visit the toy ball; walk to toy bow; stretch for 14 steps, facing left; leap to toy pin (pounce); pinning for 6 steps; leave the toy ball; run to run to (running_ball); run to run from (running_ball); run to run to (running_ball); run to run from (running_ball); run to door (running_ball) |
+| pounce_kong | common | 1.5 | dry | visit the toy kong; walk to toy bow; stretch for 14 steps, facing left; leap to toy pin (pounce); pinning for 6 steps; leave the toy kong; run to run to (running_kong); run to run from (running_kong); run to run to (running_kong); run to run from (running_kong); run to door (running_kong) |
+| shake | common | 0 | - | shaking for 12 steps, facing left |

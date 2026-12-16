@@ -5,13 +5,17 @@
 #
 # Units: places are the top-left corner of his frame in hero units (the hero is 640 × 520; full screen, the
 # screensaver, is 924 wide). A step is one frame of his animation, 160 ms (festive.ANNIVERSARY_TICKS ticks of 80 ms).
+#
+# Views: the scene runs in the Home hero and, wider, as the screensaver. Places, spots and activities are common to
+# both unless tagged `view: screensaver`, which keeps them to the screensaver. A common place or spot keeps his
+# whole frame inside the hero, and a common activity or state goes only to common places (behaviour.check).
 
-# Where he goes. [x, y]; `full: true` places exist only full screen. `anywhere` is a box he can be sent to at
+# Where he goes. [x, y]; or {at: [x, y], view: screensaver} for a place past the hero's edge. `anywhere` is a box he can be sent to at
 # random: x from `x` to the scene's width minus `right`, y from `y` to `y2`.
 places:
   door: [232, 415]            # by the door of the house: where he rests by day
   pine: [397, 380]            # at the foot of the near pine (sky.MID_PINES[0]): facing it, his nose at the trunk
-  pond: {at: [555, 415], full: true}   # at the pond's left edge (sky.POND), nose over the water
+  pond: {at: [555, 415], view: screensaver}   # at the pond's left edge (sky.POND), nose over the water
   run_from: [110, 415]        # the ends of a play run, clear of the pond full screen (festive.RUN)
   run_to: [500, 415]
   lawn: [60, 418]             # on the lawn left of the path: where he rolls
@@ -23,13 +27,14 @@ places:
   anywhere: {at: [20, 405], right: 150, y2: 425}
 
 # Where he sleeps: one at random each night and each time he circles to another (golden.NIGHT_SPOTS: the pose).
+# A screensaver spot is the door's while the hero shows.
 spots:
   - [232, 415]                # by the door
   - [40, 418]                 # on the lawn left of the path
   - [372, 414]                # right of the house
   - [452, 398]                # on the slope under the pines
-  - {at: [530, 420], full: true}   # between the pines and the pond
-  - {at: [785, 420], full: true}   # past the pond, under the far pines
+  - {at: [530, 420], view: screensaver}   # between the pines and the pond
+  - {at: [785, 420], view: screensaver}   # past the pond, under the far pines
 night_poses: {asleep: 5, sprawl: 3, bellyup: 2}   # weights
 
 # Who else turns up. yoshi_logic.py moves each: in with a `visit` step, away with `leave` (or by itself).
@@ -63,7 +68,7 @@ states:
 idle_every: [10, 30]          # minutes, at random within
 
 # Activities: what he does from an idle state, then back to it. `weight`: how often, among those allowed now.
-# `needs`: day (the sun is up), dry (no rain, snow or fog), full (full screen only). `vary` makes one activity per
+# `needs`: day (the sun is up), dry (no rain, snow or fog). `view: screensaver`: only while the screensaver shows. `vary` makes one activity per
 # value, sharing the weight, with {name} replaced in its steps.
 # Steps: walk/run/zoom (a fast run) to a place, in `pose` (walking, running_tongue by default); leap to a place in
 # `pose` over its frames; hold a pose for `steps` (`face`: left, right, random, night); visit/leave a visitor;
@@ -81,7 +86,7 @@ activities:
     steps: [{walk: pine}, {hold: sniff_pine, steps: 25}, {hold: peeing, steps: 22, face: left}, {walk: door}]
   pond:
     weight: 2
-    needs: [full]
+    view: screensaver
     steps: [{walk: pond}, {hold: sniff_pond, steps: 32}, {hold: shaking, steps: 9}, {walk: door}]
   watch:
     weight: 2
