@@ -33,7 +33,18 @@ struct Day {
 
 struct Widgets {
   lv_obj_t *home_line, *home_line_fs;  // Home's summary, on the hero and the screensaver
-  lv_obj_t *summary, *rain, *daylight, *rain_caption, *updated, *now_marker;
+  lv_obj_t *summary, *rain, *rain_caption, *updated, *now_marker;
+};
+
+// The wind's compass and the sun's arc (forecast_logic.dial and sun). A line's points must outlive it: they are here.
+struct Wind {
+  lv_obj_t *speed, *unit, *below, *dot, *tail, *shaft, *head, *dial;
+};
+struct Sun {
+  lv_obj_t *title, *time, *other, *band, *curve, *day, *horizon, *dot;
+};
+struct Points {
+  lv_point_precise_t tail[2], shaft[2], head[3], curve[forecast_logic::SUN_POINTS], day[forecast_logic::SUN_DAY_POINTS];
 };
 
 struct State {
@@ -42,7 +53,12 @@ struct State {
   std::array<Day, FORECAST_DAYS> days{};
   std::array<const lv_image_dsc_t *, forecast_logic::ICONS> icons{};  // in forecast_logic::ICON_NAMES order
   Widgets w{};
+  Wind wind{};
+  Sun sun{};
+  Points points{};
   forecast_logic::Forecast f;
+  forecast_logic::Dial dial;
+  forecast_logic::Sun arc;
 };
 inline State s;
 
@@ -55,6 +71,46 @@ template<typename... Lists> int count(int most, const Lists &...lists) {
   return static_cast<int>(std::min({static_cast<size_t>(most), static_cast<size_t>(lists.size())...}));
 }
 
+template<size_t N> void set_line(lv_obj_t *line, lv_point_precise_t (&points)[N], const int *xy) {
+  for (size_t i = 0; i < N; i++) points[i] = {static_cast<lv_value_precise_t>(xy[2 * i]), static_cast<lv_value_precise_t>(xy[2 * i + 1])};
+  lv_line_set_points(line, points, N);
+}
+
+// The wind now (dashboard-sources.yaml's update_wind): the compass's needle and words.
+inline void apply_wind(float speed, const std::string &unit, float bearing, float gust) {
+  if (!s.bound || s.wind.speed == nullptr) return;
+  auto &d = s.dial;
+  lv_obj_update_layout(s.wind.dial);  // its size: 0 until LVGL has laid it out (at boot, the wind comes first)
+  forecast_logic::dial(d, speed, std::isfinite(speed), unit, bearing, std::isfinite(bearing), gust, std::isfinite(gust),
+                       lv_obj_get_width(s.wind.dial));
+  label_text(s.wind.speed, d.speed.c_str());
+  label_text(s.wind.unit, d.unit.c_str());
+  label_text(s.wind.below, d.below.c_str());
+  for (auto *w : {s.wind.dot, s.wind.tail, s.wind.shaft, s.wind.head}) lv_obj_set_hidden(w, !d.shown);
+  if (!d.shown) return;
+  lv_obj_set_pos(s.wind.dot, d.dot_x - lv_obj_get_width(s.wind.dot) / 2, d.dot_y - lv_obj_get_height(s.wind.dot) / 2);
+  set_line(s.wind.tail, s.points.tail, d.tail);
+  set_line(s.wind.shaft, s.points.shaft, d.shaft);
+  set_line(s.wind.head, s.points.head, d.head);
+}
+
+// The sun's arc at a minute of the day (each minute, and as a forecast comes), from the forecast's sunrise and sunset.
+inline void apply_sun(int now) {
+  if (!s.bound || s.sun.band == nullptr) return;
+  auto &a = s.arc;
+  lv_obj_update_layout(s.sun.band);  // its size, likewise
+  forecast_logic::sun(a, s.f.sunrise, s.f.sunset, now, lv_obj_get_width(s.sun.band), lv_obj_get_height(s.sun.band));
+  label_text(s.sun.title, a.title.c_str());
+  label_text(s.sun.time, a.time.c_str());
+  label_text(s.sun.other, a.other.c_str());
+  for (auto *w : {s.sun.curve, s.sun.day, s.sun.horizon, s.sun.dot}) lv_obj_set_hidden(w, !a.shown);
+  if (!a.shown) return;
+  set_line(s.sun.curve, s.points.curve, a.curve);
+  set_line(s.sun.day, s.points.day, a.day);
+  lv_obj_set_y(s.sun.horizon, a.horizon);
+  lv_obj_set_pos(s.sun.dot, a.dot_x - lv_obj_get_width(s.sun.dot) / 2, a.dot_y - lv_obj_get_height(s.sun.dot) / 2);
+}
+
 // The panel_forecast action (entities.FORECAST_FIELDS; firmware.py writes it) reads Home Assistant's lists into s.f,
 // then calls this with the time now (minutes after midnight, -1 before the clock is set) and the temperature now.
 inline void apply(int now, float current) {
@@ -64,12 +120,12 @@ inline void apply(int now, float current) {
   f.current = current;
   f.current_known = std::isfinite(current);
   forecast_logic::update(f);
+  apply_sun(now);
 
   label_text(s.w.home_line, f.home_line.c_str());
   label_text(s.w.home_line_fs, f.home_line.c_str());
   label_text(s.w.summary, f.summary.c_str());
   label_text(s.w.rain, f.rain_chip.c_str());
-  label_text(s.w.daylight, f.daylight.c_str());
   label_text(s.w.rain_caption, f.rain_caption.c_str());
   label_text(s.w.updated, f.updated.c_str());
   if (s.hours[0].time == nullptr) return;  // no Forecast pane in this home: Home's line only

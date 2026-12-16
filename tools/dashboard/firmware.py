@@ -209,7 +209,7 @@ def controls_lines():
             f'{c}.fan_icon = id({p["fan_icon"]});',
             f'{c}.fan_rest = lv_image_get_src(id({p["fan_icon"]}));  // its first frame, to rest on',
             'tab5_panes::s.labels = {' + ''.join(f'{on("forecast", forecast_ids()[k])}, ' for k in
-                                                ('condition', 'now', 'wind', 'humidity', 'updated')) +
+                                                ('condition', 'now', 'humidity', 'updated')) +
             f'{on("air", "air_fan_state")}, {on("lights", "tv_brightness_value")}, {on("lights", "tv_tone_value")}, '
             f'{on("lights", "tv_group_state")}, {on("lights", "tv_group_toggle")}, {on("lights", "tv_media_state")}}};',
             f'{c}.savers = {{{ids(status["savers"])}}};',
@@ -227,13 +227,18 @@ def forecast_lines():
         return [f'{f}.w.home_line = id(today_forecast);', f'{f}.w.home_line_fs = id(today_forecast_fs);',
                 f'{f}.bound = true;']
     n = forecast_ids()
+    lines = {n['wind'][k] for k in ('tail', 'shaft', 'head')} | {n['sun'][k] for k in ('curve', 'day')}
+    widget = lambda name: f'id({name})->obj' if name in lines else f'id({name})'
     out = [f'{f}.hours[{i}] = {{' + ', '.join(f'id({h[k]})' for k in ('time', 'icon', 'temp', 'bar', 'rain')) + '};'
            for i, h in enumerate(n['hours'])]
     out += [f'{f}.days[{i}] = {{' + ', '.join(f'id({d[k]})' for k in ('day', 'icon', 'rain', 'low', 'range', 'high')) + '};'
             for i, d in enumerate(n['days'])]
     out += [f'{f}.icons = {{{", ".join(f"id(img_wx_{n})->get_lv_image_dsc()" for n in forecast_logic.ICON_NAMES)}}};',
             f'{f}.w = {{id(today_forecast), id(today_forecast_fs), ' + ', '.join(
-                f'id({n[k]})' for k in ('summary', 'rain', 'daylight', 'rain_caption', 'updated', 'now_marker')) + '};',
+                f'id({n[k]})' for k in ('summary', 'rain', 'rain_caption', 'updated', 'now_marker')) + '};',
+            # the wind's compass and the sun's arc, in forecast.h's Wind and Sun order (ESPHome's lines wrap their obj)
+            f'{f}.wind = {{' + ', '.join(widget(n['wind'][k]) for k in ('speed', 'unit', 'below', 'dot', 'tail', 'shaft', 'head', 'dial')) + '};',
+            f'{f}.sun = {{' + ', '.join(widget(n['sun'][k]) for k in ('title', 'time', 'other', 'band', 'curve', 'day', 'horizon', 'dot')) + '};',
             f'{f}.bound = true;']
     return out
 

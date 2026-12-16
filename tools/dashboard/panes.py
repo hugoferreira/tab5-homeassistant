@@ -3,10 +3,12 @@
 Names, counts and devices come from house.yaml (house.py); each pane function takes its 1-based position and returns its widgets; positions inside a card are
 offsets from the card's corner, and cards come from splitting CONTENT with columns() and stack().
 """
-from . import festive, floorplan, golden, journeys as journeys_pane, sky, tube as tube_pane
+import math
+
+from . import festive, floorplan, golden, journeys as journeys_pane, sky, tube as tube_pane, vector
 from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, HouseError, wid
-from .theme import fixed
+from .theme import FIXED, fixed
 from logic import controls_logic, panel_logic as L
 from .ui import (CONTENT, H, W, TAB5, TAB_M8, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered, frames,
                  anchor, check_only, chip, columns, dialog, fit, fixed_box, fixed_card, header, image, label, markers, muted,
@@ -283,13 +285,82 @@ FORECAST_HOUR = ('time', 'icon', 'temp', 'bar', 'rain')
 FORECAST_DAY = ('day', 'icon', 'rain', 'low', 'range', 'track', 'high')
 
 
+GAUGE_W = GAUGE_H = 188  # the wind's compass and the sun's arc on the Forecast card: square, on every screen
+
+
+def wind_gauge(x, y, n):
+    """The wind's compass: a dial of ticks and the four points, the needle from where the wind comes from through the
+    speed in the middle to where it goes, and the gusts underneath (forecast_logic.dial sets the needle and words)."""
+    from logic import forecast_logic as F  # it imports this module
+    d, ring = F.DIAL, F.DIAL_RING
+    c = d / 2
+    def at(angle, radius):
+        a = math.radians(angle)
+        return [round(c + radius * math.sin(a)), round(c - radius * math.cos(a))]
+    ticks = [{'line': dict(points=[at(a, ring - (5 if a % 30 else 8)), at(a, ring)], width=d, height=d,
+                           line_width=2, line_color=fixed('sky_soft'), line_opa='45%', line_rounded=True)}
+             for a in range(0, 360, 10) if a % 90 not in (0, 10, 80)]  # clear of the letters
+    # the four points, centred on the ring (their offsets from the middle scale with the dial; the text does not)
+    points = [label(p, at(a, ring - 2)[0] - round(c), at(a, ring - 2)[1] - round(c), 'f16', 'sky_soft', align='CENTER')
+              for p, a in (('N', 0), ('E', 90), ('S', 180), ('W', 270))]
+    needle = lambda id, count: {'line': dict(id=id, points=[[0, 0]] * count, width=d, height=d, line_width=3,
+                                             line_color=fixed('sky_text'), line_rounded=True, hidden=True)}
+    dial = anchor(box((GAUGE_W - d) // 2, 30, d, d, id=n['dial'], bg_opa='TRANSP', children=[
+        *ticks, *points,
+        needle(n['tail'], 2), needle(n['shaft'], 2), needle(n['head'], 3),
+        box(0, 0, 10, 10, radius=5, id=n['dot'], hidden=True, bg_color=fixed('sky_text')),
+        label('--', 0, -6, 'f26', 'sky_text', id=n['speed'], align='CENTER'),
+        label('', 0, 14, 'f16', 'sky_soft', id=n['unit'], align='CENTER'),
+    ]), zoom=True)
+    return fixed_box(x, y, GAUGE_W, GAUGE_H, 'sky_chip', 18, [
+        label('Wind', 16, 9, 'f18', 'sky_soft'),
+        dial,
+        label('', 0, -8, 'f16', 'sky_soft', id=n['below'], align='BOTTOM_MID'),  # at the bottom by its alignment
+    ])
+
+
+def sun_gauge(x, y, n):
+    """The sun's arc: the next sunrise or sunset, its height through the day as a curve across the band with the
+    horizon and the dot at the time now, and the other event underneath (forecast_logic.sun sets them)."""
+    from logic import forecast_logic as F  # it imports this module
+    band_y, band_h = 78, GAUGE_H - 78 - 30
+
+    def over_chip(colour, share):
+        """A fixed colour at `share` over the gauge's own (sky_chip): solid, so the curve's segments, where they
+        meet, do not lay their transparency twice."""
+        a, b = int(FIXED[colour][1:], 16), int(FIXED['sky_chip'][1:], 16)
+        mix = [round(((a >> s) & 255) * share + ((b >> s) & 255) * (1 - share)) for s in (16, 8, 0)]
+        return f'0x{mix[0]:02X}{mix[1]:02X}{mix[2]:02X}'
+    curve = lambda id, count, share: {'line': dict(id=id, points=[[0, 0]] * count, width=GAUGE_W, height=band_h,
+                                                   line_width=3, line_color=over_chip('sky_text', share),
+                                                   line_rounded=True, hidden=True)}
+    band = anchor(box(0, band_y, GAUGE_W, band_h, id=n['band'], bg_opa='TRANSP', children=[
+        anchor(box(0, 0, GAUGE_W, 1, id=n['horizon'], hidden=True, bg_color=fixed('sky_soft'), bg_opa='45%'),
+               v='scale'),
+        anchor(curve(n['curve'], F.SUN_POINTS, 0.3), v='stretch'),
+        anchor(curve(n['day'], F.SUN_DAY_POINTS, 0.85), v='stretch'),
+        anchor(box(0, 0, 12, 12, radius=6, id=n['dot'], hidden=True, bg_color=fixed('sky_text'), border_width=2,
+                   border_color=fixed('sky_chip')), v='scale'),
+    ]), v='stretch')
+    return fixed_box(x, y, GAUGE_W, GAUGE_H, 'sky_chip', 18, [
+        label('Daylight', 16, 9, 'f18', 'sky_soft', id=n['title']),
+        label('--', 16, 26, 'f36', 'sky_text', id=n['time']),
+        band,
+        anchor(label('', 16, GAUGE_H - 28, 'f16', 'sky_soft', id=n['other']), v='bottom'),
+    ])
+
+
 def forecast_ids():
     """The Forecast pane's widgets: one source for its layout, forecast.h's binding and the Tab M8."""
     return dict(hours=[{part: f'fc_h{i}_{part}' for part in FORECAST_HOUR} for i in range(HOURS)],
                 days=[{part: f'fc_d{i}_{part}' for part in FORECAST_DAY} for i in range(DAYS)],
-                now='fc_now', condition='fc_condition', summary='fc_summary', rain='fc_rain', wind='fc_wind',
-                humidity='fc_humidity', daylight='fc_daylight', rain_caption='fc_rain_caption', updated='fc_updated',
-                now_marker='fc_now_marker')
+                now='fc_now', condition='fc_condition', summary='fc_summary', rain='fc_rain',
+                humidity='fc_humidity', rain_caption='fc_rain_caption', updated='fc_updated', now_marker='fc_now_marker',
+                # the wind's compass and the sun's arc (forecast_logic.dial and sun)
+                wind={part: f'fc_wind_{part}' for part in ('speed', 'unit', 'below', 'dot', 'tail', 'shaft', 'head',
+                                                           'dial')},
+                sun={part: f'fc_sun_{part}' for part in ('title', 'time', 'other', 'band', 'curve', 'day', 'horizon',
+                                                         'dot')})
 
 
 def quality_ids(room):
@@ -305,19 +376,24 @@ def forecast(position):
     left, right = columns(CONTENT, 460, 700)
     hours, week = stack(right, 236, 260)
     x, y = left.x + 36, left.y
-    tiles = [fixed_box(x + 200 * (i % 2), y + 338 + 82 * (i // 2), 188, 70, 'sky_chip', 18, [
+    hero_art = vector.ARTS['forecast_hero']
+    # Where the pane grows (ui.GROWS): the hero's picture stays at the top over a box of its colour that stretches,
+    # the tiles stay at its bottom; the hourly and weekly cards grow with their share, each hour's column filling its
+    # card and its parts (the rain bar included) growing with it, the days spreading.
+    tiles = [anchor(fixed_box(x + 200 * i, y + 428, 188, 66, 'sky_chip', 18, [
         label(name, 16, 9, 'f18', 'sky_soft'),
         label('--', 16, 33, 'f24', 'sky_text', id=id, width=164, long_mode='DOT'),
-    ]) for i, (name, id) in enumerate([('Rain', n['rain']), ('Wind', n['wind']), ('Humidity', n['humidity']),
-                                        ('Daylight', n['daylight'])])]
-    hour = lambda i: box(24 + i * 54, 56, 50, 172, 'b_sage' if i == 0 else None, 20, [  # the first column is now
+    ]), v='bottom') for i, (name, id) in enumerate([('Rain', n['rain']), ('Humidity', n['humidity'])])]
+    # square on every screen: where the card grows they stay just above the small tiles
+    gauges = [anchor(widget, v='bottom') for widget in (wind_gauge(x, y + 230, n['wind']), sun_gauge(x + 200, y + 230, n['sun']))]
+    hour = lambda i: anchor(box(24 + i * 54, 56, 50, 172, 'b_sage' if i == 0 else None, 20, [  # the first is now
         label('--', 0, 10, 'f20', 't_accent' if i == 0 else 't_muted', id=n['hours'][i]['time'], align='TOP_MID'),
         image('img_wx_cloud', 0, 36, id=n['hours'][i]['icon'], align='TOP_MID'),
         label('--', 0, 80, 'f24', id=n['hours'][i]['temp'], align='TOP_MID'),
         {'bar': dict(id=n['hours'][i]['bar'], y=114, width=10, height=26, align='TOP_MID', min_value=0, max_value=100,
                      value=0, styles='b_bar', radius=5, indicator={'styles': 'b_rain', 'radius': 5})},
         muted('', 0, 146, 'f16', id=n['hours'][i]['rain'], align='TOP_MID'),
-    ], bg_opa='COVER' if i == 0 else 'TRANSP')
+    ], bg_opa='COVER' if i == 0 else 'TRANSP'), v='stretch', inner=('left', 'grow'))
 
     def day(i):  # day, icon, rain, low, the range bar on the week's scale (today's marks now), high
         y, d = 15 + 40 * i, n['days'][i]
@@ -330,16 +406,19 @@ def forecast(position):
                     id=d['track']),
                 label('', 632, y + 4, id=d['high'], width=48)]
     return chrome(TITLES['forecast'], 'link_forecast', position, [
+        anchor(box(*left, radius=hero_art.radius, bg_color=f'0x{hero_art.background:06X}'), v='stretch'),
         art('forecast_hero', left),
-        label('Today', x, y + 30, 'f24', 'sky_soft'),
-        label('--°', x - 4, y + 56, 'f128', 'sky_text', id=n['now']),
-        label('--', x, y + 196, 'f26', 'sky_text', id=n['condition'], width=390, long_mode='DOT'),
-        label('', x, y + 232, role='sky_soft', id=n['summary'], width=390, long_mode='DOT'),
+        # The f128 line box puts the digits 37 px below its top and 5 px right of its left: this puts them 36 px from
+        # the card's top and left (measured on the Tab5).
+        label('--°', x - 5, y - 1, 'f128', 'sky_text', id=n['now']),
+        label('--', x, y + 139, 'f26', 'sky_text', id=n['condition'], width=390, long_mode='DOT'),
+        label('', x, y + 175, role='sky_soft', id=n['summary'], width=390, long_mode='DOT'),
+        *gauges,
         *tiles,
-        card(hours, [muted('Next 12 hours', 24, 20),
-                     muted('Rain', -24, 20, id=n['rain_caption'], align='TOP_RIGHT'),
-                     *map(hour, range(HOURS))]),
-        card(week, [w for i in range(DAYS) for w in day(i)]),
+        anchor(card(hours, [muted('Next 12 hours', 24, 20),
+                            muted('Rain', -24, 20, id=n['rain_caption'], align='TOP_RIGHT'),
+                            *map(hour, range(HOURS))]), v='grow'),
+        anchor(card(week, [w for i in range(DAYS) for w in day(i)]), v='grow', inner=('left', 'scale')),
     ], muted('Waiting for forecast', 222, SUBTITLE_Y, id=n['updated'], width=400, long_mode='DOT'))
 
 

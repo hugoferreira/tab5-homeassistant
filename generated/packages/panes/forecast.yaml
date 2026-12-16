@@ -43,27 +43,31 @@
         clickable: false
         scrollable: false
         align: LEFT_MID
+- obj:
+    x: 48
+    y: 90
+    width: 460
+    height: 520
+    styles: s_box
+    radius: 32
+    clickable: false
+    scrollable: false
+    bg_color: '0x24435C'
 - image:
     x: 48
     y: 90
     src: img_forecast_hero
     id: art_forecast_hero
 - label:
-    x: 84
-    y: 120
-    text: Today
-    text_font: f24
-    text_color: '0xAFC4D8'
-- label:
-    x: 80
-    y: 146
+    x: 79
+    y: 89
     text: --°
     text_font: f128
     text_color: '0xF2F6FA'
     id: fc_now
 - label:
     x: 84
-    y: 286
+    y: 229
     text: --
     text_font: f26
     text_color: '0xF2F6FA'
@@ -72,7 +76,7 @@
     long_mode: DOT
 - label:
     x: 84
-    y: 322
+    y: 265
     text: ''
     text_font: f22
     text_color: '0xAFC4D8'
@@ -81,9 +85,559 @@
     long_mode: DOT
 - obj:
     x: 84
-    y: 428
+    y: 320
     width: 188
-    height: 70
+    height: 188
+    styles: s_box
+    radius: 18
+    clickable: false
+    scrollable: false
+    bg_color: '0x2F5470'
+    widgets:
+    - label:
+        x: 16
+        y: 9
+        text: Wind
+        text_font: f18
+        text_color: '0xAFC4D8'
+    - obj:
+        x: 34
+        y: 30
+        width: 120
+        height: 120
+        styles: s_box
+        clickable: false
+        scrollable: false
+        id: fc_wind_dial
+        bg_opa: TRANSP
+        widgets:
+        - line:
+            points:
+            - - 77
+              - 12
+            - - 79
+              - 7
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 84
+              - 18
+            - - 88
+              - 12
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 93
+              - 21
+            - - 96
+              - 17
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 99
+              - 27
+            - - 103
+              - 24
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 102
+              - 36
+            - - 108
+              - 32
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 108
+              - 43
+            - - 113
+              - 41
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 108
+              - 77
+            - - 113
+              - 79
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 102
+              - 84
+            - - 108
+              - 88
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 99
+              - 93
+            - - 103
+              - 96
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 93
+              - 99
+            - - 96
+              - 103
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 84
+              - 102
+            - - 88
+              - 108
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 77
+              - 108
+            - - 79
+              - 113
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 43
+              - 108
+            - - 41
+              - 113
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 36
+              - 102
+            - - 32
+              - 108
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 27
+              - 99
+            - - 24
+              - 103
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 21
+              - 93
+            - - 17
+              - 96
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 18
+              - 84
+            - - 12
+              - 88
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 12
+              - 77
+            - - 7
+              - 79
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 12
+              - 43
+            - - 7
+              - 41
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 18
+              - 36
+            - - 12
+              - 32
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 21
+              - 27
+            - - 17
+              - 24
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 27
+              - 21
+            - - 24
+              - 17
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 36
+              - 18
+            - - 32
+              - 12
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - line:
+            points:
+            - - 43
+              - 12
+            - - 41
+              - 7
+            width: 120
+            height: 120
+            line_width: 2
+            line_color: '0xAFC4D8'
+            line_opa: 45%
+            line_rounded: true
+        - label:
+            x: 0
+            y: -54
+            text: N
+            text_font: f16
+            text_color: '0xAFC4D8'
+            align: CENTER
+        - label:
+            x: 54
+            y: 0
+            text: E
+            text_font: f16
+            text_color: '0xAFC4D8'
+            align: CENTER
+        - label:
+            x: 0
+            y: 54
+            text: S
+            text_font: f16
+            text_color: '0xAFC4D8'
+            align: CENTER
+        - label:
+            x: -54
+            y: 0
+            text: W
+            text_font: f16
+            text_color: '0xAFC4D8'
+            align: CENTER
+        - line:
+            id: fc_wind_tail
+            points:
+            - - 0
+              - 0
+            - - 0
+              - 0
+            width: 120
+            height: 120
+            line_width: 3
+            line_color: '0xF2F6FA'
+            line_rounded: true
+            hidden: true
+        - line:
+            id: fc_wind_shaft
+            points:
+            - - 0
+              - 0
+            - - 0
+              - 0
+            width: 120
+            height: 120
+            line_width: 3
+            line_color: '0xF2F6FA'
+            line_rounded: true
+            hidden: true
+        - line:
+            id: fc_wind_head
+            points:
+            - - 0
+              - 0
+            - - 0
+              - 0
+            - - 0
+              - 0
+            width: 120
+            height: 120
+            line_width: 3
+            line_color: '0xF2F6FA'
+            line_rounded: true
+            hidden: true
+        - obj:
+            x: 0
+            y: 0
+            width: 10
+            height: 10
+            styles: s_box
+            radius: 5
+            clickable: false
+            scrollable: false
+            id: fc_wind_dot
+            hidden: true
+            bg_color: '0xF2F6FA'
+        - label:
+            x: 0
+            y: -6
+            text: --
+            text_font: f26
+            text_color: '0xF2F6FA'
+            id: fc_wind_speed
+            align: CENTER
+        - label:
+            x: 0
+            y: 14
+            text: ''
+            text_font: f16
+            text_color: '0xAFC4D8'
+            id: fc_wind_unit
+            align: CENTER
+    - label:
+        x: 0
+        y: -8
+        text: ''
+        text_font: f16
+        text_color: '0xAFC4D8'
+        id: fc_wind_below
+        align: BOTTOM_MID
+- obj:
+    x: 284
+    y: 320
+    width: 188
+    height: 188
+    styles: s_box
+    radius: 18
+    clickable: false
+    scrollable: false
+    bg_color: '0x2F5470'
+    widgets:
+    - label:
+        x: 16
+        y: 9
+        text: Daylight
+        text_font: f18
+        text_color: '0xAFC4D8'
+        id: fc_sun_title
+    - label:
+        x: 16
+        y: 26
+        text: --
+        text_font: f36
+        text_color: '0xF2F6FA'
+        id: fc_sun_time
+    - obj:
+        x: 0
+        y: 78
+        width: 188
+        height: 80
+        styles: s_box
+        clickable: false
+        scrollable: false
+        id: fc_sun_band
+        bg_opa: TRANSP
+        widgets:
+        - obj:
+            x: 0
+            y: 0
+            width: 188
+            height: 1
+            styles: s_box
+            clickable: false
+            scrollable: false
+            id: fc_sun_horizon
+            hidden: true
+            bg_color: '0xAFC4D8'
+            bg_opa: 45%
+        - line:
+            id: fc_sun_curve
+            points:
+            - &id001
+              - 0
+              - 0
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            - *id001
+            width: 188
+            height: 80
+            line_width: 3
+            line_color: '0x6A8599'
+            line_rounded: true
+            hidden: true
+        - line:
+            id: fc_sun_day
+            points:
+            - &id002
+              - 0
+              - 0
+            - *id002
+            - *id002
+            - *id002
+            - *id002
+            - *id002
+            - *id002
+            - *id002
+            - *id002
+            - *id002
+            - *id002
+            - *id002
+            - *id002
+            width: 188
+            height: 80
+            line_width: 3
+            line_color: '0xD5DEE5'
+            line_rounded: true
+            hidden: true
+        - obj:
+            x: 0
+            y: 0
+            width: 12
+            height: 12
+            styles: s_box
+            radius: 6
+            clickable: false
+            scrollable: false
+            id: fc_sun_dot
+            hidden: true
+            bg_color: '0xF2F6FA'
+            border_width: 2
+            border_color: '0x2F5470'
+    - label:
+        x: 16
+        y: 160
+        text: ''
+        text_font: f16
+        text_color: '0xAFC4D8'
+        id: fc_sun_other
+- obj:
+    x: 84
+    y: 518
+    width: 188
+    height: 66
     styles: s_box
     radius: 18
     clickable: false
@@ -107,35 +661,9 @@
         long_mode: DOT
 - obj:
     x: 284
-    y: 428
+    y: 518
     width: 188
-    height: 70
-    styles: s_box
-    radius: 18
-    clickable: false
-    scrollable: false
-    bg_color: '0x2F5470'
-    widgets:
-    - label:
-        x: 16
-        y: 9
-        text: Wind
-        text_font: f18
-        text_color: '0xAFC4D8'
-    - label:
-        x: 16
-        y: 33
-        text: --
-        text_font: f24
-        text_color: '0xF2F6FA'
-        id: fc_wind
-        width: 164
-        long_mode: DOT
-- obj:
-    x: 84
-    y: 510
-    width: 188
-    height: 70
+    height: 66
     styles: s_box
     radius: 18
     clickable: false
@@ -155,32 +683,6 @@
         text_font: f24
         text_color: '0xF2F6FA'
         id: fc_humidity
-        width: 164
-        long_mode: DOT
-- obj:
-    x: 284
-    y: 510
-    width: 188
-    height: 70
-    styles: s_box
-    radius: 18
-    clickable: false
-    scrollable: false
-    bg_color: '0x2F5470'
-    widgets:
-    - label:
-        x: 16
-        y: 9
-        text: Daylight
-        text_font: f18
-        text_color: '0xAFC4D8'
-    - label:
-        x: 16
-        y: 33
-        text: --
-        text_font: f24
-        text_color: '0xF2F6FA'
-        id: fc_daylight
         width: 164
         long_mode: DOT
 - obj:

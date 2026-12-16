@@ -119,12 +119,15 @@ def forecast():
              Rect(172, 196, 118, 26, 0x8FA6BB, radius=13),
              Lines([((200, 236), (194, 252)), ((226, 236), (220, 252)), ((252, 236), (246, 252)),
                     ((212, 262), (206, 278)), ((238, 262), (232, 278))], 0x7DB2E0, 4, 204)]
-    return Art('forecast_hero', 460, 520, background=0x24435C, shapes=[
+    symbol = [
         circle(350, 96, 44, 0xF0C75E),
         circle(300, 134, 34, 0xC9D6E2), circle(348, 122, 44, 0xC9D6E2), circle(398, 138, 30, 0xC9D6E2),
         Rect(266, 134, 162, 34, 0xC9D6E2, radius=17),
         *[scaled(s, 200, -16, 0.85) for s in small],
-    ])
+    ]
+    # The symbol's top and right edges (the sun's top, the small cloud's rain) 36 px from the card's, as the
+    # temperature is from its top and left: measured on the rendered picture, 52 and 13 px before this move.
+    return Art('forecast_hero', 460, 520, background=0x24435C, shapes=[scaled(s, -23, -16, 1) for s in symbol])
 
 
 def purifier(height=196):

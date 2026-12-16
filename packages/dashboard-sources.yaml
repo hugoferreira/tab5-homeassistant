@@ -106,6 +106,15 @@ sensor:
     on_value:
       - script.execute: update_wind
 
+  # Gusts, where the weather entity gives them (not every provider does): the compass's line underneath.
+  - platform: homeassistant
+    id: wind_gust_source
+    entity_id: ${dashboard_entity.weather}
+    attribute: wind_gust_speed
+    internal: true
+    on_value:
+      - script.execute: update_wind
+
   - platform: homeassistant
     id: wind_bearing_source
     entity_id: ${dashboard_entity.weather}
@@ -149,6 +158,4 @@ script:
       - lambda: |-
           const float speed = id(wind_speed_source).state;
           const float bearing = id(wind_bearing_source).state;
-          const auto text = forecast_logic::wind(speed, std::isfinite(speed), id(wind_unit_source).state, bearing,
-                                                 std::isfinite(bearing));  // shared with the Tab M8
-          tab5_dashboard::label_text(tab5_panes::s.labels.fc_wind, text.c_str());
+          tab5_forecast::apply_wind(speed, id(wind_unit_source).state, bearing, id(wind_gust_source).state);  // shared with the Tab M8

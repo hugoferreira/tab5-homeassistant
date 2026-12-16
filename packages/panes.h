@@ -95,7 +95,7 @@ struct Controls {
 // Widgets the hand-written YAML updates (dashboard-sources.yaml, dashboard-state.yaml); nullptr when the pane they
 // are on is left out of house.yaml.
 struct Labels {
-  lv_obj_t *fc_condition{nullptr}, *fc_now{nullptr}, *fc_wind{nullptr}, *fc_humidity{nullptr}, *fc_updated{nullptr};
+  lv_obj_t *fc_condition{nullptr}, *fc_now{nullptr}, *fc_humidity{nullptr}, *fc_updated{nullptr};
   lv_obj_t *air_fan_state{nullptr};
   lv_obj_t *tv_brightness{nullptr}, *tv_tone{nullptr}, *tv_group_state{nullptr}, *tv_group_toggle{nullptr};
   lv_obj_t *tv_media_state{nullptr};

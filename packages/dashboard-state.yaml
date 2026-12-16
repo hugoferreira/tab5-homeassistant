@@ -169,6 +169,7 @@ script:
             // ESPTime's day_of_week is 1 for Sunday; text_logic's weekday 0 for Monday.
             tab5_dashboard::label_text(id(clock_date),
                                        text_logic::date_line((now.day_of_week + 5) % 7, now.day_of_month, now.month).c_str());
+            tab5_forecast::apply_sun(now.hour * 60 + now.minute);  // the sun's dot moves on the Forecast card
           }
       - script.execute: update_scene
 

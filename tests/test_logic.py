@@ -247,7 +247,7 @@ def test_the_next_rain_and_the_hours():
     hours(f, 9 * 60, [0.25, 0.04, 0.3], percent=False)
     O.update(f)
     assert f.rain_chip == '0.3 mm · now' and f.rain_note == 'Rain now' and f.rain_caption == 'Rain, mm'
-    assert f.hour[0].bar == 6 and f.hour[1].rain == '0' and f.hour[2].rain == '0.3'
+    assert f.hour[0].bar == 6 and f.hour[1].rain == '0.0' and f.hour[2].rain == '0.3'
     hours(f, 9 * 60, [0.1, 0.1])
     O.update(f)
     assert f.rain_chip == 'Dry' and f.rain_note == 'Dry'
@@ -432,3 +432,22 @@ def test_the_preset_nearest_a_reading():
     assert L.fan_off('off') and not L.fan_off('unavailable')
     assert L.fan_spins('on') and not L.fan_spins('off') and not L.fan_spins('unavailable')
     assert X.kelvin(3099.5, True) == '3100 K' and X.kelvin(0.0, False) == '--'
+
+
+def test_the_winds_compass_and_the_suns_arc():
+    from logic import forecast_logic as O
+    d = O.Dial()
+    O.dial(d, 19.4, True, 'km/h', 315.0, True, 0.0, False, O.DIAL)
+    assert (d.speed, d.unit, d.below, d.shown) == ('19', 'km/h', 'From NW', True)
+    assert d.dot_x < O.DIAL / 2 and d.dot_y < O.DIAL / 2  # the dot where it blows from: north-west
+    assert d.shaft[2] > O.DIAL / 2 and d.shaft[3] > O.DIAL / 2  # the arrowhead where it goes: south-east
+    O.dial(d, 19.4, True, '', 315.0, True, 31.0, True, 2 * O.DIAL)
+    assert d.below == 'Gusts 31 km/h' and d.dot_x < O.DIAL  # on a dial twice the size, the same place scaled
+    s = O.Sun()
+    O.sun(s, 481, 950, 600, 188, 34)  # 08:01 to 15:50, at 10:00
+    assert (s.title, s.time, s.other) == ('Sunset', '15:50', 'Sunrise 08:01')
+    assert s.dot_y < s.horizon  # above the horizon by day
+    O.sun(s, 481, 950, 1290, 188, 34)
+    assert s.title == 'Sunrise' and s.dot_y > s.horizon
+    O.sun(s, -1, 950, 600, 188, 34)
+    assert not s.shown and s.time == '--'
