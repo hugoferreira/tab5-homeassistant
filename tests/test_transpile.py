@@ -4,6 +4,7 @@ import dataclasses
 import importlib
 import math
 import os
+import platform
 import re
 import struct
 import shutil
@@ -282,18 +283,21 @@ def test_cpp_matches_python(tmp_path, monkeypatch, kind, flags):
 FUSED = re.compile(r'\b(v?f[n]?m(add|sub)[a-z0-9.]*|fmla|fmls|vfmadd\w*|vfnmadd\w*|vfmsub\w*|vfnmsub\w*)\b')
 
 
-@pytest.mark.parametrize('kind, flags', COMPILERS + [('c++', ['-ffp-contract=fast-honor-pragmas'])],
-                         ids=['c++', 'g++', 'c++ honor-pragmas'])
+@pytest.mark.parametrize('kind, flags', COMPILERS + [('clang++', ['-ffp-contract=fast-honor-pragmas'])],
+                         ids=['c++', 'g++', 'clang++ honor-pragmas'])
 def test_the_logic_never_fuses_multiply_add(tmp_path, kind, flags):
     """The headers' pragma, not a command-line flag, keeps a * b + c in two roundings: no fused instruction in the
-    logic's code, where the same expression outside the logic is fused."""
-    compiler = GCC if kind == 'g++' else shutil.which('c++') or shutil.which('clang++')
+    logic's code, where the same expression outside the logic is fused. fast-honor-pragmas is Clang's alone, so that
+    case asks for clang++ by name: on Linux c++ is GCC, which refuses it."""
+    compiler = {'g++': GCC, 'clang++': shutil.which('clang++')}.get(kind) or \
+        (shutil.which('c++') or shutil.which('clang++') if kind == 'c++' else None)
     if compiler is None:
         pytest.skip(f'no {kind}')
     write_cpp(tmp_path)
     probe = tmp_path / 'probe.cpp'
     probe.write_text('#include "main.cpp"\nfloat fused(float a, float b, float c) { return a * b + c; }\n')
-    asm = subprocess.run([compiler, '-std=c++17', '-O2', *flags, '-S', '-o', '-', probe], check=True,
+    fma = ['-mfma'] if platform.machine().lower() in ('x86_64', 'amd64') else []  # baseline x86-64 has no FMA
+    asm = subprocess.run([compiler, '-std=c++17', '-O2', *fma, *flags, '-S', '-o', '-', probe], check=True,
                          capture_output=True, text=True).stdout
     functions, name = {}, None
     for line in asm.splitlines():
@@ -404,7 +408,7 @@ REFUSED = [
     # Errors name the line
     ('X = 1\n', ':3: X = 1: annotate a constant'),
     ('def f(x: int) -> int:\n    if x > 0:\n        return 1\n', ':3: f can end without returning a int'),
-    ('A: Array[int, NOPE] = [1]\n', ':3: dimension NOPE: NameError'),
+    ('def f() -> int:\n    a: Array[int, NOPE] = [1]\n    return a[0]\n', ':4: dimension NOPE: NameError'),
     ("@struct\nclass S:\n    n: int = 'x'\n", ":5: default 'x': constant 'x' is not an int"),
     (STRUCT + 'def f(s: S) -> None:\n    s.n: int = 1\n', 'annotating s.n: annotate a plain name'),
     ('@extern\ndef pick(n: int) -> float:\n    return 0.0\n', 'extern pick: an extern is int -> int'),
