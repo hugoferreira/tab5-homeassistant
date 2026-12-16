@@ -33,6 +33,8 @@ inline constexpr int SUN_DOWN = 2;
 inline constexpr int DAY_HOUR = 7;
 inline constexpr int NIGHT_HOUR = 19;
 inline constexpr int IN_USE_MS = 30000;
+inline constexpr int SHOW_LEVEL_MS = 4000;
+inline constexpr int SPEAKER_VOLUME = 45;
 inline constexpr int BRIGHTNESS_MIN = 5;
 inline constexpr int BRIGHTNESS_MAX = 100;
 inline constexpr int BRIGHTNESS_STEP = 5;
@@ -64,6 +66,11 @@ struct Sleep {
     int scheduled{-1};
 };
 
+struct Mute {
+    bool on{false};
+    bool by_sleep{false};
+};
+
 struct Rotation {
     int phase{-1};
     bool began{false};
@@ -77,6 +84,7 @@ inline bool night_by_clock(int hour);
 inline bool night(bool sun_known, bool sun_below, int hour);
 inline bool asleep_by_schedule(int hour, bool dawn_known, int seconds_to_dawn, bool sun_known, bool sun_below);
 inline bool schedule_sleep(Sleep &s, bool asleep);
+inline bool sleep_mute(Mute &m, bool sleeping);
 inline bool dark(int theme, bool sleeping, bool is_night);
 inline int brightness_level(bool is_night, bool in_use, bool sleeping);
 inline bool screensaver_due(int screensaver, int idle_ms);
@@ -153,6 +161,24 @@ inline bool schedule_sleep(Sleep &s, bool asleep) {
         return false;
     }
     s.on = asleep;
+    return true;
+}
+
+// Sleep mode mutes the speaker and leaving it unmutes only what it muted; true when the mute changed.
+inline bool sleep_mute(Mute &m, bool sleeping) {
+    if (sleeping) {
+        if (m.on) {
+            return false;
+        }
+        m.on = true;
+        m.by_sleep = true;
+        return true;
+    }
+    if (!m.by_sleep) {
+        return false;
+    }
+    m.by_sleep = false;
+    m.on = false;
     return true;
 }
 

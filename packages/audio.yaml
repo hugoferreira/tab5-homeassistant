@@ -49,4 +49,4 @@ media_player:
       num_channels: 1
     # The lower part of the ES8388's digital gain range is nearly silent.
     volume_min: 72%
-    volume_initial: 45%
+    volume_initial: ${speaker_volume}  # panel_logic.SPEAKER_VOLUME (dashboard-ui.yaml)

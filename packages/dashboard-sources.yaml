@@ -46,7 +46,7 @@ text_sensor:
       - lambda: |-
           tab5_dashboard::set_text({id(home_lights_state), tab5_panes::s.labels.tv_group_state},
                                    tab5_dashboard::display_state(x).c_str());
-          tab5_panes::enable_all(tab5_panes::s.controls.light, x == "on" || x == "off");
+          tab5_panes::enable_all(tab5_panes::s.controls.light, text_logic::switchable(x));  // firmware.control_groups
           tab5_dashboard::check(tab5_panes::s.labels.tv_group_toggle, x == "on");
           tab5_dashboard::check(id(home_lights_button), x == "on");
 
@@ -57,7 +57,7 @@ text_sensor:
     on_value:
       - script.execute: update_fan
       - lambda: |-
-          tab5_panes::enable_all(tab5_panes::s.controls.fan, x == "on" || x == "off");
+          tab5_panes::enable_all(tab5_panes::s.controls.fan, text_logic::switchable(x));  // firmware.control_groups
 
   - platform: homeassistant
     id: tv_media_source
@@ -122,9 +122,8 @@ sensor:
     internal: true
     on_value:
       - lambda: |-
-          const float percent = x * 100.0f / 255.0f;
           tab5_dashboard::label_text(tab5_panes::s.labels.tv_brightness, text_logic::brightness(x, std::isfinite(x)).c_str());
-          tab5_panes::check_nearest(tab5_panes::s.controls.levels, tab5_layout::LIGHT_LEVELS, percent);
+          tab5_panes::check_preset(tab5_panes::s.controls.levels, controls_logic::level(x, std::isfinite(x)));
 
   - platform: homeassistant
     id: tv_tone_source
@@ -133,8 +132,8 @@ sensor:
     internal: true
     on_value:
       - lambda: |-
-          tab5_dashboard::label_text(tab5_panes::s.labels.tv_tone, std::isfinite(x) ? str_sprintf("%.0f K", x).c_str() : "--");
-          tab5_panes::check_nearest(tab5_panes::s.controls.tones, tab5_layout::LIGHT_TONES, x);
+          tab5_dashboard::label_text(tab5_panes::s.labels.tv_tone, text_logic::kelvin(x, std::isfinite(x)).c_str());
+          tab5_panes::check_preset(tab5_panes::s.controls.tones, controls_logic::tone(x, std::isfinite(x)));
 
   - platform: homeassistant
     id: purifier_speed

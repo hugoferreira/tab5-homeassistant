@@ -9,7 +9,7 @@ from .house import HOUSE, HouseError, wid
 from .theme import fixed
 from logic import panel_logic as L
 from .ui import (CONTENT, H, W, TAB5, TAB_M8, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered,
-                 check_only, chip, columns, dialog, fixed_box, fixed_card, header, image, label, markers, muted,
+                 anchor, check_only, chip, columns, dialog, fit, fixed_box, fixed_card, header, image, label, markers, muted,
                  row, rule, set_text, stack, switch, text_button, toggled, turning)
 
 
@@ -20,10 +20,16 @@ def chrome(title, link, position, body, *extra):
     return [*header(title, link, *extra), *body, markers(position, len(PANES))]
 
 
-def hero(r, st):
+def hero(r, st, height=None):
     """Home's scene on a stage (sky.Stage): in the Home hero, or full screen as the screensaver. `r` is where it sits
-    in pixels; positions inside it are hero units, turned into pixels by st.px. Back to front: hero_layers, Yoshi,
-    then the text."""
+    in pixels, as laid out for TAB5; positions inside it are hero units, turned into pixels by st.px. `height`, when
+    taller than r: the scene's height on a larger screen. The ground and what stands on it keep their distance from
+    the bottom, the clock, the weather text and the sky's sun, moon and clouds theirs from the top, and the sky
+    stretches (ui.fit). Back to front: hero_layers, Yoshi, then the text."""
+    return fit(_hero(r, st), (r.w, r.h), (r.w, height or r.h), default=('left', 'bottom'))
+
+
+def _hero(r, st):
     x, y, P = r.x, r.y, st.px
     n = lambda id: id + st.suffix
     font = {'clock': 'f128', 'temperature': 'f64', 'condition': 'f26', 'forecast': 'f22'} if st is sky.CARD else \
@@ -45,15 +51,21 @@ def hero(r, st):
         image(f'img_scene_bird_0{st.suffix}', x, y, id=n('scene_bird'), hidden=True),
         # The f128 line box adds about 38 px above the digits and 4 px of side bearing: this puts the digits
         # themselves 36 px from the card's top and left edges.
-        label('--:--', x + P(32), y + P(-2), font['clock'], 'white', id=n('clock_time')),
-        label('--°', x + P(40), y + P(148), font['temperature'], 'white', id=n('outside_temperature')),  # baseline on the forecast line's
+        top(label('--:--', x + P(32), y + P(-2), font['clock'], 'white', id=n('clock_time'), text_opa=f'{sky.CLOCK_OPA}%')),
+        top(label('--°', x + P(40), y + P(148), font['temperature'], 'white', id=n('outside_temperature'),
+                  text_opa=f'{sky.WEATHER_OPA}%')),  # baseline on the forecast line's
         image(f'img_fest_hat_party{st.suffix}', x, y, id=n('golden_hat'), hidden=True),  # place_hat: party or witch's hat
         # place_weather_text moves these two right of the temperature, up to the rain beside the longest line.
-        label('Waiting for weather', x + P(146), y + P(156), font['condition'], 'white', id=n('outside_condition'),
-              width=P(410), long_mode='DOT'),
-        label('Forecast unavailable', x + P(146), y + P(190), font['forecast'], role='on_green', id=n('today_forecast'),
-              width=P(410), long_mode='DOT'),
+        top(label('Waiting for weather', x + P(146), y + P(156), font['condition'], 'white', id=n('outside_condition'),
+                  width=P(410), long_mode='DOT', text_opa=f'{sky.WEATHER_OPA}%')),
+        top(label('Forecast unavailable', x + P(146), y + P(190), font['forecast'], role='on_green',
+                  id=n('today_forecast'), width=P(410), long_mode='DOT', text_opa=f'{sky.WEATHER_OPA}%')),
     ]
+
+
+def top(widget):
+    """Keeps its distance from the top of the hero on a taller screen (hero's default is the bottom)."""
+    return anchor(widget, v='top')
 
 
 def hero_layers(r, st):
@@ -82,12 +94,12 @@ def hero_layers(r, st):
                    children=[box(pw // 5, ph // 4, pw * 2 // 5, P(3), radius=1, bg_color=0xDCEBF5, bg_opa='60%')])
 
     return [
-        box(x, y, r.w, r.h, radius=st.radius, id=n('home_sky'), bg_color=sky.SKY['day']),
-        box(x, y, r.w, P(sky.STAR_COVER_H), id=n('sky_stars'), hidden=True, bg_opa='TRANSP',
-            children=[star(*s) for s in st.stars]),
-        image(f'img_moon_0{st.suffix}', x + P(510), y + P(28), id=n('home_moon'), hidden=True),  # beside the clock, top right
-        disc('sky_halo', *sky.HALO, bg_opa=f'{sky.HALO_OPA}%'), disc('sky_sun', *sky.SUN['clear']),
-        *[mask(f'sky_{c}', f'sky_puff_{c}') for c in ('back', 'front', 'far')],
+        anchor(box(x, y, r.w, r.h, radius=st.radius, id=n('home_sky'), bg_color=sky.SKY['day']), v='stretch'),
+        anchor(box(x, y, r.w, P(sky.STAR_COVER_H), id=n('sky_stars'), hidden=True, bg_opa='TRANSP',
+                   children=[star(*s) for s in st.stars]), v='stretch', inner=('left', 'scale')),
+        top(image(f'img_moon_0{st.suffix}', x + P(510), y + P(28), id=n('home_moon'), hidden=True)),  # beside the clock
+        top(disc('sky_halo', *sky.HALO, bg_opa=f'{sky.HALO_OPA}%')), top(disc('sky_sun', *sky.SUN['clear'])),
+        *[top(mask(f'sky_{c}', f'sky_puff_{c}')) for c in ('back', 'front', 'far')],
         mask('sky_rain', 'sky_rain'), mask('sky_snow', 'sky_snow'), mask('sky_bolt', 'sky_bolt'),
         *festive_sky(r, st),
         image(f'img_home_land{st.suffix}', x, y + P(st.land_y), id=n('home_land')),  # transparent above the hills; update() swaps it at night
@@ -196,27 +208,7 @@ def screensaver(viewport=TAB5):
     """Full screen. Both displays use the same 1280-wide picture and sprite coordinates."""
     if viewport not in (TAB5, TAB_M8):
         raise ValueError(f'No screensaver layout for {viewport}')
-    children = hero(Rect(0, 0, W, H), sky.FULL)
-    extra = viewport.height - TAB5.height
-    if extra:
-        # Only the fresh widget tree changes. Ground effects and visitors move with the
-        # landscape. The clock and sky objects get a smaller inset above the horizon.
-        for widget in children:
-            node = next(iter(widget.values()))
-            name = node['id'].removesuffix(sky.FULL.suffix)
-            if name == 'home_sky':
-                node['height'] = viewport.height
-            elif name == 'sky_stars':
-                old = node['height']
-                node['height'] += extra
-                for star in node['widgets']:
-                    point = star['obj']
-                    point['y'] = round(point['y'] * node['height'] / old)
-            elif name in ('home_moon', 'sky_sun', 'sky_halo', 'clock_time', 'outside_temperature',
-                          'outside_condition', 'today_forecast') or name.startswith('sky_puff_'):
-                node['y'] += extra // 3
-            else:
-                node['y'] += extra
+    children = hero(Rect(0, 0, W, H), sky.FULL, viewport.height)
     return box(0, 0, viewport.width, viewport.height, id='screensaver', hidden=True, clickable=True, bg_opa='TRANSP',
                on_press=[{'lambda': 'lv_indev_wait_release(lv_indev_active());'},
                          {'script.execute': 'leave_screensaver'}],

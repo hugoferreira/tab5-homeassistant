@@ -30,6 +30,8 @@ SUN_DOWN: int = 2
 DAY_HOUR: int = 7                # day and night by the clock, while the sun is unknown
 NIGHT_HOUR: int = 19
 IN_USE_MS: int = 30000           # a touch (or, on the Tab M8, motion) counts as use this long
+SHOW_LEVEL_MS: int = 4000        # a brightness level just set shows on the screen this long, in use or not
+SPEAKER_VOLUME: int = 45         # the speaker's volume, in percent, before any choice
 
 # The screen's brightness levels, in percent: one setting each, in the Status dialog and Home Assistant. The firmware's
 # numbers are backlight_<key>; the Tab M8 keeps brightness_<key>. Which level applies: brightness_level().
@@ -141,6 +143,29 @@ def schedule_sleep(s: Sleep, asleep: bool) -> bool:
     if s.on == asleep:
         return False
     s.on = asleep
+    return True
+
+
+@struct
+class Mute:
+    """The speaker's mute, and whether sleep mode set it. Hosts keep both across restarts, so a restart during sleep
+    mode does not leave the speaker muted for good."""
+    on: bool = False
+    by_sleep: bool = False
+
+
+def sleep_mute(m: Mute, sleeping: bool) -> bool:
+    """Sleep mode mutes the speaker and leaving it unmutes only what it muted; true when the mute changed."""
+    if sleeping:
+        if m.on:  # muted by hand, or by sleep mode before a restart
+            return False
+        m.on = True
+        m.by_sleep = True
+        return True
+    if not m.by_sleep:
+        return False
+    m.by_sleep = False
+    m.on = False
     return True
 
 

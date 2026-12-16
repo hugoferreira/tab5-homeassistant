@@ -5,5 +5,5 @@ internal: true
 on_value:
   - lambda: |-
       lv_label_set_text(id(${widget}), tab5_dashboard::display_state(x).c_str());
-      tab5_dashboard::enable({id(${button})}, x == "on" || x == "off");
+      tab5_dashboard::enable({id(${button})}, text_logic::switchable(x));  // firmware.control_groups
       tab5_dashboard::check(id(${button}), x == "on");

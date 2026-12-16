@@ -31,7 +31,7 @@ class Lcg:
         return self.state % n
 
 
-SCENARIOS = ['festive', 'yoshi', 'sky', 'panel', 'strings', 'text', 'tube', 'journeys', 'alerts', 'power',
+SCENARIOS = ['festive', 'yoshi', 'sky', 'panel', 'strings', 'text', 'controls', 'tube', 'journeys', 'alerts', 'power',
              'forecast', 'comfort', 'celebrations', 'visitors']
 MODULES = logic.modules()
 EXTERN = [m for m in MODULES if hasattr(m, 'rnd')]  # the modules that draw random numbers from the host

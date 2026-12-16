@@ -9,7 +9,6 @@ from . import (behaviour, calibration, calibration_charts, entities, festive, fi
                vector)
 import logic
 from logic import panel_logic as L, transpile
-from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, shows
 from .panes import DAYS, HOURS, PANES, SCREENSAVER, THEMES, TRACK, WX_ICONS, dialogs
 from .theme import DARK, LIGHT, ROLES, hex_literal
@@ -96,6 +95,7 @@ def timings():
     """The logic's durations as substitutions (milliseconds): the hand-written YAML reads them by name."""
     from logic import festive_logic, journeys_logic, power_logic, tube_logic, yoshi_logic
     durations = {'in_use_timeout': L.IN_USE_MS,               # backlight.yaml: the touch boost
+                 'show_level_time': L.SHOW_LEVEL_MS,         # dashboard-state.yaml: a new brightness level
                  'plug_hint_delay': power_logic.HINT_MS,      # dashboard-state.yaml: a locked plug's hint
                  'festive_tick': festive_logic.TICK_MS,       # scene.yaml: the festive motion
                  'festive_twinkle': festive_logic.TWINKLE_MS,  # scene.yaml: the Christmas lights
@@ -139,6 +139,7 @@ substitutions:
   # The logic's timings, for the hand-written packages and dashboard-house.yaml: ${{name}} in an interval, a delay or
   # a timeout.
 {timings()}
+  speaker_volume: {L.SPEAKER_VOLUME}%  # panel_logic.SPEAKER_VOLUME, for audio.yaml
 
 font:
 {fonts}
@@ -238,7 +239,6 @@ inline uint32_t c(Shade shade) {{ return dark_mode ? DARK[shade] : LIGHT[shade];
 
 def panes_header():
     """Counts, steps and options that both the generated widgets and the hand-written C++ depend on."""
-    floats = lambda values: ', '.join(f'{v}.0f' for v in values)
     return f'''// {NOTICE}
 #pragma once
 
@@ -253,10 +253,6 @@ inline constexpr int JOURNEY_TRACK = {journeys.TRACK_W};
 inline constexpr int FORECAST_HOURS = {HOURS}, FORECAST_DAYS = {DAYS};  // the Forecast pane's columns and rows (panes.py)
 inline constexpr int FORECAST_TRACK = {TRACK};  // the week's range bars: the track's width in pixels
 inline constexpr int FORECAST_PAGE = {STEMS.index('forecast') if 'forecast' in STEMS else -1};  // the idle rotation's other pane; -1: none
-// Preset buttons, in the order they are bound (entities.py): checked for the step nearest the device's state.
-inline constexpr float LIGHT_LEVELS[] = {{{floats(LEVELS)}}};  // %
-inline constexpr float LIGHT_TONES[] = {{{floats(TONES.values())}}};  // kelvin
-inline constexpr float FAN_SPEEDS[] = {{{floats(FAN_SPEEDS.values())}}};  // %
 
 }}  // namespace tab5_layout
 '''

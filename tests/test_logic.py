@@ -129,6 +129,18 @@ def test_a_sleep_choice_made_by_hand_holds_until_the_schedules_next_moment():
     assert P.schedule_sleep(s, True) is True and s.on  # the next 02:00
 
 
+def test_sleep_mode_unmutes_only_what_it_muted():
+    m = P.Mute()
+    assert P.sleep_mute(m, True) is True and m.on and m.by_sleep
+    assert P.sleep_mute(m, False) is True and not m.on and not m.by_sleep
+    m.on = True  # muted by hand
+    assert P.sleep_mute(m, True) is False and not m.by_sleep
+    assert P.sleep_mute(m, False) is False and m.on  # stays muted
+    m = P.Mute(on=True, by_sleep=True)  # a restart during sleep mode
+    assert P.sleep_mute(m, True) is False and m.by_sleep
+    assert P.sleep_mute(m, False) is True and not m.on
+
+
 def test_the_screensaver_starts_after_its_delay():
     for i, minutes in enumerate(P.SCREENSAVER_MINUTES):
         assert P.screensaver_of(P.SCREENSAVER_NAMES[i]) == i
@@ -352,3 +364,13 @@ def test_the_tube_lowers_where_and_sizes_its_marks():
                                            ('unavailable', False), ('', False)])
 def test_play_pause_acts_only_while_playing_or_paused(state, active):
     assert X.media_active(state) is active
+
+
+def test_the_preset_nearest_a_reading():
+    from logic import controls_logic as L, text_logic as X
+    assert L.level(0.0, False) == L.NONE  # a light that is off has no brightness
+    assert [L.level(b, True) for b in (0.0, 96.0, 160.0, 255.0)] == [0, 1, 2, 3]  # 25, 50, 75, 100 %
+    assert [L.tone(k, True) for k in (2000.0, 2800.0, 3600.0, 6500.0)] == [0, 1, 2, 2]
+    assert L.speed('on', 60.0, True) == 1 and L.speed('on', 50.0, True) == 0 and L.speed('off', 50.0, True) == L.NONE and L.speed('on', 0, False) == L.NONE
+    assert L.fan_off('off') and not L.fan_off('unavailable')
+    assert X.kelvin(3099.5, True) == '3100 K' and X.kelvin(0.0, False) == '--'

@@ -4278,6 +4278,7 @@
         text_font: f176
         text_color: '0xFFFEFA'
         id: clock_time_fs
+        text_opa: 90%
     - label:
         x: 55
         y: 205
@@ -4285,6 +4286,7 @@
         text_font: f88
         text_color: '0xFFFEFA'
         id: outside_temperature_fs
+        text_opa: 75%
     - image:
         x: 0
         y: 0
@@ -4300,6 +4302,7 @@
         id: outside_condition_fs
         width: 568
         long_mode: DOT
+        text_opa: 75%
     - label:
         x: 202
         y: 263
@@ -4309,6 +4312,7 @@
         id: today_forecast_fs
         width: 568
         long_mode: DOT
+        text_opa: 75%
 - obj:
     x: 0
     y: 0

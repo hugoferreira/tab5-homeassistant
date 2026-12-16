@@ -43,11 +43,13 @@ inline std::string degrees(float x, bool known, bool in_tenths);
 inline std::string percent(float x);
 inline std::string level(int n);
 inline std::string brightness(float x, bool known);
+inline std::string kelvin(float x, bool known);
 inline std::string humidity(float x, bool known);
 inline std::string date_line(int weekday, int day, int month);
 inline std::string lower(std::string_view s);
 inline std::string readable(std::string_view state);
 inline bool available(std::string_view state);
+inline bool switchable(std::string_view state);
 inline bool media_active(std::string_view state);
 inline std::string state_text(std::string_view state, bool online);
 inline std::string fan(std::string_view state, float speed, bool known, bool online);
@@ -113,6 +115,11 @@ inline std::string brightness(float x, bool known) {
     return known ? percent(((x * 100.0f) / 255.0f)) : std::string(NONE);
 }
 
+// A colour temperature: "3100 K"; "--" without one.
+inline std::string kelvin(float x, bool known) {
+    return known ? std::to_string(round_half(x)).append(" K") : std::string(NONE);
+}
+
 // A relative humidity: "45%", or "--" without a reading.
 inline std::string humidity(float x, bool known) {
     return known ? percent(x) : std::string(NONE);
@@ -151,6 +158,11 @@ inline std::string readable(std::string_view state) {
 // A Home Assistant state with a value: not empty, unknown or unavailable.
 inline bool available(std::string_view state) {
     return (std::string_view(state) != "") && (std::string_view(state) != "unknown") && (std::string_view(state) != "unavailable");
+}
+
+// A light or purifier that its controls act on: on or off (not unavailable or unknown).
+inline bool switchable(std::string_view state) {
+    return (std::string_view(state) == "on") || (std::string_view(state) == "off");
 }
 
 // A media player that play/pause acts on: playing or paused (MEDIA_STATES).

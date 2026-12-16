@@ -64,3 +64,25 @@ def test_screensaver_viewports():
         panes.screensaver(ui.Viewport(800, 1280))
 
 
+
+
+def test_anchors_keep_their_edges_on_a_larger_screen():
+    """ui.fit: each widget keeps its distance from the parent's edges it is anchored to; children follow their
+    parent's growth; on the layout's own size nothing moves, and no anchor reaches the output."""
+    from dashboard.ui import anchor, box, fit
+    tree = [anchor(box(10, 20, 100, 50), h='right', v='bottom'),
+            anchor(box(10, 20, 100, 50), v='middle'),
+            anchor(box(0, 0, 200, 100, children=[box(0, 40, 4, 4), anchor(box(0, 90, 4, 4), v='bottom')]),
+                   h='stretch', v='stretch', inner=('left', 'scale')),
+            box(5, 5, 10, 10)]
+    import copy
+    same = fit(copy.deepcopy(tree), (200, 100), (200, 100))
+    out = fit(tree, (200, 100), (240, 180), default=('left', 'top'))
+    nodes = [w['obj'] for w in out]
+    assert (nodes[0]['x'], nodes[0]['y']) == (50, 100)
+    assert (nodes[1]['x'], nodes[1]['y']) == (10, 60)
+    assert (nodes[2]['width'], nodes[2]['height']) == (240, 180)
+    assert [c['obj']['y'] for c in nodes[2]['widgets']] == [72, 170]  # scaled; the second anchored to the bottom
+    assert (nodes[3]['x'], nodes[3]['y']) == (5, 5)
+    assert 'anchor' not in repr(out) and 'anchor' not in repr(same)
+    assert [w['obj']['y'] for w in same] == [20, 20, 0, 5]

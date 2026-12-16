@@ -2,6 +2,7 @@
 test_transpile.py compares the three traces."""
 from logic import alerts_logic as A
 from logic import comfort_logic as C
+from logic import controls_logic as L
 from logic import forecast_logic as O
 from logic import festive_logic as F
 from logic import journeys_logic as J
@@ -245,6 +246,13 @@ def panel(t: Trace) -> None:
         put_bool(t, P.schedule_sleep(s, asleep))
         put_bool(t, s.on)
         put_int(t, s.scheduled)
+    m: P.Mute = P.Mute()
+    for step in range(120):
+        if step % 13 == 4:
+            m.on = not m.on  # muted or unmuted by hand
+        put_bool(t, P.sleep_mute(m, (step // 9) % 2 == 1))
+        put_bool(t, m.on)
+        put_bool(t, m.by_sleep)
     r: P.Rotation = P.Rotation()
     page: int = 3
     for step in range(400):
@@ -772,6 +780,17 @@ def text(t: Trace) -> None:
         put_bool(t, X.media_active(STATES[i]))
     put_bool(t, X.media_active('playing'))
     put_bool(t, X.media_active('paused'))
+    for i in range(-3, 9):
+        put_str(t, X.kelvin(float(i) * 612.5 + 0.5, i % 4 != 0))
+
+
+def controls(t: Trace) -> None:
+    for i in range(-2, 60):
+        put_int(t, L.level(float(i) * 4.5, i % 9 != 0))
+        put_int(t, L.tone(float(i) * 80.0 + 1500.0, i % 7 != 0))
+        put_int(t, L.speed(STATES[(i + 8) % 4], float(i) * 1.9, i % 5 != 0))
+    for i in range(4):
+        put_bool(t, L.fan_off(STATES[i]))
 
 
 def power_put(t: Trace, pw: W.Power) -> None:

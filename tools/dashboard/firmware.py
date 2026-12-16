@@ -170,21 +170,41 @@ def plugs_action():
         - script.execute: update_power'''
 
 
+def presets():
+    """The preset buttons on the Lights and Air panes, in controls_logic's order (entities.LEVELS, TONES,
+    FAN_SPEEDS), and the purifier's Off button: the firmware checks the one controls_logic chooses, as does the
+    Tab M8. Empty where the home leaves the pane out."""
+    lights, air = shows('lights'), shows('air')
+    return dict(levels=[f'light_level_{p}' for p in LEVELS] if lights else [],
+                tones=[f'light_tone_{t}' for t in TONES] if lights else [],
+                speeds=[f'fan_{k}_button' for k in FAN_SPEEDS] if air else [],
+                fan_off='fan_off_button' if air else None)
+
+
+def control_groups():
+    """The controls that start disabled and act only while their device can take them: each group's entity key,
+    the text_logic rule on its state (switchable: on or off; media_active: playing or paused) and the widget ids.
+    dashboard-sources.yaml enables them; the Tab M8 reads the same table from its bundle."""
+    lights, p = shows('lights'), presets()
+    return {'light': dict(entity='main_light', rule='switchable',
+                          ids=['home_lights_button', *(['tv_group_toggle'] if lights else []), *p['levels'], *p['tones']]),
+            'fan': dict(entity='purifier', rule='switchable',
+                        ids=['home_fan_button', *([p['fan_off']] if p['fan_off'] else []), *p['speeds']]),
+            'media': dict(entity='media', rule='media_active', ids=['tv_play_button'] if lights else []),
+            # The other lights' switches, each by its own light (ha-light.yaml).
+            **{f"light_{o['key']}": dict(entity=o['key'], rule='switchable', ids=[f'{wid(o)}_button'])
+               for o in HOUSE['lights']['others'] if lights}}
+
+
 def controls_lines():
     """The main light's, purifier's and media player's controls, and the Status dialog's choices (panes.h)."""
-    lights, air = shows('lights'), shows('air')
     ids = lambda names: ', '.join(f'id({n})' for n in names)
-    levels = [f'light_level_{p}' for p in LEVELS] if lights else []
-    tones = [f'light_tone_{t}' for t in TONES] if lights else []
-    speeds = [f'fan_{k}_button' for k in FAN_SPEEDS] if air else []
-    c, status = 'tab5_panes::s.controls', status_ids(TAB5)
-    return [f'{c}.light = {{{ids(["home_lights_button", *(["tv_group_toggle"] if lights else []), *levels, *tones])}}};',
-            f'{c}.levels = {{{ids(levels)}}};',
-            f'{c}.tones = {{{ids(tones)}}};',
-            f'{c}.fan = {{{ids(["home_fan_button", *(["fan_off_button"] if air else []), *speeds])}}};',
-            f'{c}.speeds = {{{ids(speeds)}}};',
+    c, status, groups, p = 'tab5_panes::s.controls', status_ids(TAB5), control_groups(), presets()
+    return [*[f'{c}.{name} = {{{ids(groups[name]["ids"])}}};' for name in ('light', 'fan', 'media')],
+            f'{c}.levels = {{{ids(p["levels"])}}};',
+            f'{c}.tones = {{{ids(p["tones"])}}};',
+            f'{c}.speeds = {{{ids(p["speeds"])}}};',
             f'{c}.fan_off = {on("air", "fan_off_button")};',
-            f'{c}.media = {{{ids(["tv_play_button"] if lights else [])}}};',
             'tab5_panes::s.labels = {' + ''.join(f'{on("forecast", forecast_ids()[k])}, ' for k in
                                                 ('condition', 'now', 'wind', 'humidity', 'updated')) +
             f'{on("air", "air_fan_state")}, {on("lights", "tv_brightness_value")}, {on("lights", "tv_tone_value")}, '
@@ -262,7 +282,7 @@ def house_yaml(notice):
     return f'''# {notice}
 # Source: house.yaml, through tools/dashboard/firmware.py.
 esphome:
-  includes: [generated/logic/alerts_logic.h, generated/logic/power_logic.h, generated/logic/comfort_logic.h, packages/panes.h{', generated/logic/tube_logic.h, packages/tube.h' if tube.TUBE else ''}{', generated/logic/journeys_logic.h, packages/journeys.h' if journeys.JOURNEYS else ''}]
+  includes: [generated/logic/alerts_logic.h, generated/logic/power_logic.h, generated/logic/comfort_logic.h, generated/logic/controls_logic.h, packages/panes.h{', generated/logic/tube_logic.h, packages/tube.h' if tube.TUBE else ''}{', generated/logic/journeys_logic.h, packages/journeys.h' if journeys.JOURNEYS else ''}]
 
 event:
   - platform: template

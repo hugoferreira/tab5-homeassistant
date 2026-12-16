@@ -41,6 +41,60 @@ def row(area, count, gap=12):
     return columns(area, *[w + (i < spare) for i in range(count)], gap=gap)
 
 
+# ------------------------------------------------------------------ anchors
+# A layout is drawn for TAB5's screen. On a larger one, each widget keeps its distance from the edges it is anchored
+# to; fit() resolves that when the tree is generated, so the firmware and the Tab M8 both get plain pixels.
+# Horizontal: left, right, center, stretch (grows with the parent), scale (moves in proportion). Vertical: top,
+# bottom, middle, stretch, scale.
+H_ANCHORS = ('left', 'right', 'center', 'stretch', 'scale')
+V_ANCHORS = ('top', 'bottom', 'middle', 'stretch', 'scale')
+
+
+def anchor(widget, h=None, v=None, inner=('left', 'top')):
+    """Marks how `widget` follows a larger screen; unset axes take fit()'s default, and its children take `inner`
+    (h, v). Returns the widget."""
+    assert h in (None, *H_ANCHORS) and v in (None, *V_ANCHORS), (h, v)
+    assert inner[0] in H_ANCHORS and inner[1] in V_ANCHORS, inner
+    next(iter(widget.values()))['anchor'] = (h, v, inner)
+    return widget
+
+
+def _shift(mode, pos, size, old, new):
+    """`pos` and `size` along one axis, in a parent `old` long that is now `new` long."""
+    grow = new - old
+    if mode in ('left', 'top'):
+        return pos, size
+    if mode in ('right', 'bottom'):
+        return pos + grow, size
+    if mode in ('center', 'middle'):
+        return pos + grow // 2, size
+    if mode == 'stretch':
+        return pos, size + grow
+    return round(pos * new / old), size  # scale
+
+
+def fit(widgets, old, new, default=('left', 'top')):
+    """Resolves the anchors of `widgets` (and their children) in a parent of size `old` (w, h) drawn at `new`, and
+    removes them. Unanchored widgets take `default` (h, v); children of a widget that kept its size keep theirs."""
+    for widget in widgets:
+        node = next(iter(widget.values()))
+        if not isinstance(node, dict):
+            continue
+        h, v, inner = node.pop('anchor', (None, None, ('left', 'top')))
+        h, v = h or default[0], v or default[1]
+        size = (node.get('width', 0), node.get('height', 0))
+        for axis, mode, pos_key, size_key in ((0, h, 'x', 'width'), (1, v, 'y', 'height')):
+            pos, length = _shift(mode, node.get(pos_key, 0), size[axis], old[axis], new[axis])
+            if pos_key in node or pos != 0:
+                node[pos_key] = pos
+            if size_key in node:
+                node[size_key] = length
+        for key in ('widgets', 'children'):
+            if isinstance(node.get(key), list):
+                fit(node[key], size, (node.get('width', size[0]), node.get('height', size[1])), inner)
+    return widgets
+
+
 def centered(w, h, y=None):
     return Rect((W - w) // 2, (H - h) // 2 if y is None else y, w, h)
 

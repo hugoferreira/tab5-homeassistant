@@ -25,6 +25,7 @@
 #include "comfort_logic.h"
 #include "power_logic.h"
 #include "panel_logic.h"
+#include "controls_logic.h"
 
 namespace tab5_panes {
 
@@ -133,10 +134,9 @@ inline void enable_all(const std::vector<lv_obj_t *> &widgets, bool enabled) {
   }
 }
 
-// Checks the preset nearest `value` (none when it isn't a number).
-template<size_t N> void check_nearest(const std::vector<lv_obj_t *> &buttons, const float (&steps)[N], float value) {
-  const int chosen = std::isfinite(value) ? nearest(value, steps) : -1;
-  for (size_t i = 0; i < buttons.size() && i < N; i++) check(buttons[i], static_cast<int>(i) == chosen);
+// Checks preset `chosen` of a row (controls_logic's index; NONE: none).
+inline void check_preset(const std::vector<lv_obj_t *> &buttons, int chosen) {
+  for (size_t i = 0; i < buttons.size(); i++) check(buttons[i], static_cast<int>(i) == chosen);
 }
 
 // Home Assistant went away: every control waits for it to report its entity again.
@@ -149,8 +149,8 @@ inline void disable_switches() {
 
 // The purifier's state and speed (%): the Off button, or the speed preset nearest the speed.
 inline void show_fan(const std::string &state, float speed) {
-  check(s.controls.fan_off, state == "off");
-  check_nearest(s.controls.speeds, tab5_layout::FAN_SPEEDS, state == "on" ? speed : NAN);
+  check(s.controls.fan_off, controls_logic::fan_off(state));
+  check_preset(s.controls.speeds, controls_logic::speed(state, speed, std::isfinite(speed)));
 }
 
 // The Status dialog follows the settings: its sliders and values, the screensaver and theme buttons, the switches.

@@ -90,6 +90,11 @@ def brightness(x: float, known: bool) -> str:
     return percent(x * 100.0 / 255.0) if known else NONE
 
 
+def kelvin(x: float, known: bool) -> str:
+    """A colour temperature: "3100 K"; "--" without one."""
+    return str(round_half(x)) + ' K' if known else NONE
+
+
 def humidity(x: float, known: bool) -> str:
     """A relative humidity: "45%", or "--" without a reading."""
     return percent(x) if known else NONE
@@ -125,6 +130,11 @@ def readable(state: str) -> str:
 def available(state: str) -> bool:
     """A Home Assistant state with a value: not empty, unknown or unavailable."""
     return state != '' and state != 'unknown' and state != 'unavailable'
+
+
+def switchable(state: str) -> bool:
+    """A light or purifier that its controls act on: on or off (not unavailable or unknown)."""
+    return state == 'on' or state == 'off'
 
 
 def media_active(state: str) -> bool:

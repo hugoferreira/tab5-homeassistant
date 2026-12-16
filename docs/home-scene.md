@@ -4,7 +4,7 @@ The hero card on Home is an illustrated scene: a house in a green valley, pines 
 
 ## Screensaver viewports
 
-`panes.screensaver()` defaults to the original 1280 × 720 Tab5 profile. The Android exporter passes `ui.TAB_M8` for 1280 × 800. The builder distributes stars over the taller sky, lowers the clock and celestial bodies by 26 px and moves the terrain, dog and decorations down by 80 px. Keep fixed-size sprites at their native scale. Run the layout tests and generator check after editing either target.
+`panes.screensaver()` defaults to the original 1280 × 720 Tab5 profile. The Android exporter passes `ui.TAB_M8` for 1280 × 800. Layouts are drawn for the Tab5's screen, and each widget is anchored to edges of its parent (`ui.anchor`): `left`, `right`, `center`, `stretch` or `scale` across, `top`, `bottom`, `middle`, `stretch` or `scale` down. `ui.fit` resolves the anchors for the actual size when the tree is generated, so the firmware and the Tab M8 both receive plain pixels, and removes them; a child is fitted to its parent's old and new size. The hero (`panes.hero`) anchors to the bottom by default: the ground, Yoshi, visitors and decorations keep their distance from the bottom. The clock, the weather text, the sun, the moon and the clouds are anchored to the top, the sky stretches, and the stars spread over it (`scale`). On the Tab5 every anchor resolves to the position as drawn, so its generated files do not change. Keep fixed-size sprites at their native scale. Run the layout tests and generator check after editing either target.
 
 ## Code layout
 

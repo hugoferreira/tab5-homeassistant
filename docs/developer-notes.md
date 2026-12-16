@@ -35,6 +35,10 @@ ESPHome + LVGL 9.6 ── widgets, scripts, packages/scene.h ──────�
 - **Boot order.** LVGL creates every widget during setup. Sensors can publish during setup too, before `on_boot` runs. At priority −100, `home-assistant.yaml` attaches the display, runs `bind_panes` (generated: the device lists for `panes.h`, `s.bound` last), then `bind_scene` (generated: it hands the scene its widgets and pictures and sets `s.bound` last), then `update_scene`. Anything in the scene called earlier returns at once.
 - **Display path.** LVGL renders in direct mode into one 1280 × 720 buffer. The panel is a 720 × 1280 video-mode DSI screen with no hardware rotation, so `mipi_dsi` rotates each changed rectangle with the PPA into the framebuffer the panel showed before the current one (of three; the third holds the outgoing pane during a slide), tracking what each still lacks. See [Performance](performance.md#display-path).
 
+## The Tab M8 draws the same trees
+
+The Tab M8's Android panel does not run LVGL. Its build resolves the generator's widget trees with `tools/dashboard/resolve.py` into primitives (boxes, text, images, arcs, bars, sliders, switches, lines) in pixels and colours, and paints those. The resolver gives each property LVGL's meaning: styles and theme roles, opacity, inherited text style, padding, alignment, the pressed, checked and disabled states, which widgets take touches, and what the widgets get from LVGL's default theme (`lv_theme_default.c` in LVGL 9.6): a disabled button or switch mixed half way to #E0E0E0, children included, unless its disabled style sets `recolor_opa`; a pressed button darkened by 35/255; a bar's or slider's track at 20% unless it sets `bg_opa`. Check those constants in `resolve.py` when LVGL or its theme changes. A property it does not know fails `tests/test_resolve.py` here. See the Tab M8's [ADR 5](../../tab%20m8/docs/adr/0005-resolve-widgets-in-python-paint-primitives.md).
+
 ## LVGL options ESPHome doesn't expose
 
 ESPHome writes `lv_conf.h` itself, near the end of LVGL's code generation (after waiting for every image a widget uses). Options it has no YAML for are added from Python before that point:

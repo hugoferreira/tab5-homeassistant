@@ -73,20 +73,14 @@ script:
       - script.execute: apply_backlight
       - script.execute: apply_theme_mode
       - lambda: |-
-          if (state) {
-            auto *player = id(tab5_speaker_player);
-            if (!player->is_muted()) {  // already muted: by the user, or by sleep mode before a restart (kept)
-              id(sleep_muted_speaker) = true;
-              player->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_MUTE).perform();
-            }
-            ESP_LOGI("sleep", "Sleep mode on%s", id(sleep_muted_speaker) ? "; speaker muted" : "");
-          } else {
-            if (id(sleep_muted_speaker)) {
-              id(tab5_speaker_player)->make_call().set_command(media_player::MEDIA_PLAYER_COMMAND_UNMUTE).perform();
-              id(sleep_muted_speaker) = false;
-            }
-            ESP_LOGI("sleep", "Sleep mode off");
-          }
+          // panel_logic.sleep_mute: sleep mutes the speaker; waking unmutes only what sleep muted.
+          auto *player = id(tab5_speaker_player);
+          panel_logic::Mute mute{player->is_muted(), id(sleep_muted_speaker)};
+          if (panel_logic::sleep_mute(mute, state))
+            player->make_call().set_command(mute.on ? media_player::MEDIA_PLAYER_COMMAND_MUTE
+                                                    : media_player::MEDIA_PLAYER_COMMAND_UNMUTE).perform();
+          id(sleep_muted_speaker) = mute.by_sleep;
+          ESP_LOGI("sleep", "Sleep mode %s%s", state ? "on" : "off", state && mute.by_sleep ? "; speaker muted" : "");
   # The Status dialog's corner: which firmware runs (the git commit `make` built it from, and when) and how much
   # PSRAM is free now and was at its lowest, so a build and its memory can be checked on the panel itself.
   - id: show_build_info
@@ -260,7 +254,7 @@ script:
     then:
       - lambda: id(theme_mode).make_call().set_option(option).perform();
 
-  # A new brightness level (from Home Assistant or the dialog) is shown for 4 s, even when it is not
+  # A new brightness level (from Home Assistant or the dialog) is shown for a moment, even when it is not
   # the level in use now (e.g. "when idle" at night); then the level for the moment applies again.
   - id: show_backlight_level
     mode: restart
@@ -273,7 +267,7 @@ script:
           then:
             - lambda: |-
                 id(display_backlight).turn_on().set_brightness(level / 100.0f).set_transition_length(200).set_save(false).perform();
-            - delay: 4s
+            - delay: ${show_level_time}  # panel_logic.SHOW_LEVEL_MS (dashboard-ui.yaml)
             - if:
                 condition:
                   lambda: return !id(backlight_touch_boost);
