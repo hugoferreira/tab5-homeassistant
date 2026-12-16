@@ -68,31 +68,84 @@ SIT_FORE, SIT_FORE_FAR = [(19, 38), (19.4, 50), (18, 53.4)], [(28, 39), (28.4, 5
 SIT_HIND = [(49, 52), (50, 53.6), (37, 53.6)]
 
 
-def sitting_body(tail):
+def sitting_body(tail, over=()):
+    """`over`: what lies over the body and the top of the near front leg (a raincoat, the leg coming out under it)."""
     return [*group(f'rotate({tail} 46 46)', p('M46 46 C56 44 62 34 60 24')),
             *leg(SIT_FORE_FAR, SHADE, 7.5, (4, 2.6)), e(36, 42, 17, 14), e(40, 47, 9, 7, SHADE),
-            *leg(SIT_HIND, COAT, 5.5, (4.2, 2.5), -1.5), e(22, 31, 10, 15), *leg(SIT_FORE, COAT, 7.5, (4, 2.6))]
+            *leg(SIT_HIND, COAT, 5.5, (4.2, 2.5), -1.5), e(22, 31, 10, 15), *leg(SIT_FORE, COAT, 7.5, (4, 2.6)), *over]
 
 
 def standing_body(bounce=0):
     return [*far_legs(), *group(f'translate(0 {bounce})', e(34, 32, 20, 10), e(46, 33, 9, 8, SHADE)), *near_legs()]
 
 
-def awake(f):  # sitting by the door, wagging
-    return [*sitting_body([0, -25][f]),
-            c(19, 14, 10), e(9, 18, 7, 5), e(24, 16, 4.5, 8, SHADE), c(3.5, 16.5, 2.2, INK), c(15, 11, 1.5, INK),
-            p('M6 22 Q9 24 12 22', INK, 1.2)]
+# ------------------------------------------------------------------ the hooded raincoat (rain and snow)
+# Awake, lying down and asleep have a twin in a hooded raincoat for wet days ('_rain') and one with snow lying on it
+# ('_snow'): the same frames with the coat drawn over the back and chest, so timings, the frame and the ground line
+# stay. The hood covers the head, the face showing through a dark-rimmed opening, the ear a bump in the hood.
+RAINCOAT, RAINCOAT_SHADE, HEM, STRIP, SNOW, SNOW_SHADOW = ('#2F6B50', '#285C45', '#1F4A37', '#E4EBE1', '#FCFDFA',
+                                                            '#D5DFE2')
+COATS = ('rain', 'snow')
 
 
-def asleep(f):  # breathing, the Zz rising
+def raincoat(body, haunch, box, strip, hem):
+    """The coat over the body's ellipses `body` (cx, cy, rx, ry): a band `box` (x, y, w, h) clipped to them, darker
+    over the `haunch` as the fur is, with a reflective strip and a dark hem at those heights."""
+    shape = ''.join(f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}"/>' for cx, cy, rx, ry in body)
+    x, y, w, h = box
+    band = lambda top, height, fill: f'<rect x="{x}" y="{top}" width="{w}" height="{height}" fill="{fill}"/>'
+    return [f'<clipPath id="coat">{shape}</clipPath>',
+            '<clipPath id="coat_haunch"><ellipse cx="{}" cy="{}" rx="{}" ry="{}"/></clipPath>'.format(*haunch),
+            '<g clip-path="url(#coat)">', band(y, h, RAINCOAT),
+            f'<g clip-path="url(#coat_haunch)">{band(y, h, RAINCOAT_SHADE)}</g>',
+            band(strip, 2, STRIP), band(hem, 2, HEM), '</g>']
+
+
+def snow(cx, cy, rx, ry):  # a drift of snow, its shadow under it
+    return [e(cx, cy, rx, ry, SNOW_SHADOW), e(cx, round(cy - 0.6, 2), round(rx - 0.3, 2), round(ry - 0.2, 2), SNOW)]
+
+
+def drifts(coat, spots, dy=0):
+    return [part for x, y, rx, ry in spots for part in snow(x, round(y + dy, 2), rx, ry)] if coat == 'snow' else []
+
+
+def hood(coat, head, face, muzzle, ear, cap):
+    """Over the head: the hood `head` (cx, cy, rx, ry), the face's opening `face` with its rim, the `muzzle` through
+    it, the ear's bump `ear` (cx, cy, rx, ry, tilt) and, in snow, a cap of snow `cap` on top. The eyes go over it."""
+    fx, fy, frx, fry = face
+    return [e(*head, RAINCOAT),
+            f'<ellipse cx="{fx}" cy="{fy}" rx="{frx}" ry="{fry}" fill="{COAT}" stroke="{HEM}" stroke-width="1.3"/>',
+            e(*muzzle), e(*ear[:4], RAINCOAT_SHADE, rot=ear[4]), *drifts(coat, [cap])]
+
+
+def awake(f, coat=None):  # sitting by the door, wagging
+    face = [c(3.5, 16.5, 2.2, INK), c(15, 11, 1.5, INK), p('M6 22 Q9 24 12 22', INK, 1.2)]
+    if not coat:
+        return [*sitting_body([0, -25][f]), c(19, 14, 10), e(9, 18, 7, 5), e(24, 16, 4.5, 8, SHADE), *face]
+    over = [*raincoat([(36, 42, 17, 14), (22, 31, 10, 15), (40, 47, 9, 7)], (40, 47, 9, 7), (11, 19, 52, 26), 33, 43),
+            e(22, 25.6, 8.2, 2.6, HEM),
+            *drifts(coat, [(30, 23, 2.6, 1.5), (35, 29.2, 4.2, 1.8), (42.5, 29.5, 4.4, 1.8), (49, 32, 3, 1.5)])]
+    return [*sitting_body([0, -25][f], over), c(19, 14, 10),
+            *hood(coat, (19.5, 13.5, 11, 11), (13, 15.2, 6.2, 7.2), (9, 18, 7, 5), (24.5, 9.5, 3.2, 4.6, 20),
+                  (20.5, 3.7, 5.2, 1.8)), *face]
+
+
+def asleep(f, coat=None):  # breathing, the Zz rising; in snow, the snow on his back rises with him
     lift = [0, 0.8, 0][f]
     zz = [[('M16 2 h6 l-6 7 h6', 1.6)],
           [('M16 2 h6 l-6 7 h6', 1.6), ('M26 -10 h8 l-8 9 h8', 1.9)],
           [('M17 0 h6 l-6 7 h6', 1.6), ('M27 -12 h8 l-8 9 h8', 1.9)]][f]
+    body, haunch = (34, 20 - lift, 27, 12 + lift), (48, 17 - lift, 13, 10)
+    over = [*raincoat([body, haunch], haunch, (21, -2, 42, 29), 17.5, 25), e(23.6, 19, 2.6, 8.4, HEM),
+            *drifts(coat, [(26.5, 10, 4, 1.7), (35, 8.7, 5, 1.8), (44.5, 8.1, 4.6, 1.7), (53, 9.8, 3.6, 1.6)],
+                    -2 * lift)] if coat else []
+    head = ([e(11, 20, 11, 8.5), *hood(coat, (12, 19.5, 11.6, 9.2), (5.2, 21.2, 5.6, 6.2), (2, 24, 6.5, 4.2),
+                                      (16.5, 12, 3, 4.2, 40), (12.5, 11.4, 4.8, 1.6))] if coat else
+            [e(11, 20, 11, 8.5), e(2, 24, 6.5, 4.2), e(15, 21, 4.2, 7, SHADE, rot=-25)])
     return group('translate(0 23)',
-                 e(34, 20 - lift, 27, 12 + lift), e(48, 17 - lift, 13, 10, SHADE), p('M58 24 C64 31 52 36 38 33', w=6),
+                 e(*body), e(*haunch, SHADE), *over, p('M58 24 C64 31 52 36 38 33', w=6),
                  *leg([(52, 28), (54, 30.4), (40, 30.4)], SHADE, 5, (4, 2.3), -1.5),
-                 r(-2, 26, 22, 7), e(-1, 30, 4, 2.6), e(11, 20, 11, 8.5), e(2, 24, 6.5, 4.2), e(15, 21, 4.2, 7, SHADE, rot=-25),
+                 r(-2, 26, 22, 7), e(-1, 30, 4, 2.6), *head,
                  c(-3.6, 23.4, 2, INK), p('M5 18 Q7.5 20.2 10 18', INK, 1.4), *[p(d, MARK, w) for d, w in zz])
 
 
@@ -105,12 +158,19 @@ def alert(f):  # ears up, one twitching; a bouncing "!"
             p(f'M1 {1.5 + bang} V{6.5 + bang}', MARK, 2.2), c(1, 10 + bang, 1.2, MARK)]
 
 
-def lying(f):  # head up, the tail thumping
+def lying(f, coat=None):  # head up, the tail thumping
     tail = ['M58 48 C66 50 65 53.5 55 53.5', 'M58 48 C65 44 68 47 64 52', 'M58 48 C66 50 65 53.5 55 53.5'][f]
+    over = [*raincoat([(36, 46, 24, 10), (17, 40, 9, 11), (50, 45, 12, 9)], (50, 45, 12, 9), (7, 28, 56, 18), 39.5, 44),
+            e(18, 36.6, 7.2, 2.3, HEM),
+            *drifts(coat, [(29, 37.5, 4, 1.7), (38.5, 36.7, 5, 1.8), (48.5, 36.8, 4.4, 1.7), (56.5, 39.5, 2.6, 1.4)])
+            ] if coat else []
+    head = ([c(14, 26, 9.5), *hood(coat, (14.5, 25.5, 10.5, 10.5), (8.6, 27.6, 5.8, 6.8), (5, 29.5, 6.5, 4.6),
+                                   (19.5, 18.5, 3, 4.4, 20), (15.5, 16.2, 5, 1.7))] if coat else
+            [c(14, 26, 9.5), e(5, 29.5, 6.5, 4.6), e(20, 28, 4.2, 7.5, SHADE)])
     return [p(tail, w=5), *leg([(22, 46), (21, 50), (7, 50)], SHADE, 6, (3.6, 2.6), -1.5), e(36, 46, 24, 10),
             e(50, 45, 12, 9, SHADE), *leg([(54, 51.5), (55.5, 53.4), (42, 53.4)], COAT, 5.5, (4, 2.5), -1.5),
-            e(17, 40, 9, 11), *leg([(20, 47), (19, 53), (2, 53)], COAT, 6, (4, 2.8), -1.5),
-            *group(f'rotate({[0, -6, 0][f]} 16 34)', c(14, 26, 9.5), e(5, 29.5, 6.5, 4.6), e(20, 28, 4.2, 7.5, SHADE),
+            e(17, 40, 9, 11), *over, *leg([(20, 47), (19, 53), (2, 53)], COAT, 6, (4, 2.8), -1.5),
+            *group(f'rotate({[0, -6, 0][f]} 16 34)', *head,
                    c(-0.6, 28.4, 2.1, INK), c(10.5, 23.5, 1.5, INK), p('M3 33 Q5.5 34.8 8 33', INK, 1.2))]
 
 
@@ -534,10 +594,13 @@ POSES = {
     'pounce': (pounce, 1, [0], 160),
     'pinning': (pinning, 1, [0], 500),
 }
+# In the hooded raincoat, plain ('_rain') or with snow on it ('_snow'): awake, lying down and asleep.
+POSES.update({f'{name}_{coat}': ((lambda draw, coat: lambda f: draw(f, coat))(POSES[name][0], coat), *POSES[name][1:])
+              for name in ('awake', 'lying', 'asleep') for coat in COATS})
 BACK = '_back'
 STEPPED = ('running', 'walking', 'watching', 'pounce')  # scene.h steps these poses' frames itself
-FACING = ['asleep', 'bellyup', 'sprawl', 'circling', 'running', 'running_ball', 'running_kong', 'running_tongue',
-          'walking']
+FACING = ['asleep', 'asleep_rain', 'asleep_snow', 'bellyup', 'sprawl', 'circling', 'running', 'running_ball',
+          'running_kong', 'running_tongue', 'walking']
 POSES.update({name + BACK: ((lambda draw: lambda f: mirror(draw(f)))(POSES[name][0]), *POSES[name][1:])
               for name in FACING})
 
@@ -558,6 +621,7 @@ HAT = {'awake': (19, 4.5, 12), 'asleep': (12, 35, -8), 'alert': (17, 3.5, -8), '
        'sniff_pond': (51, 32.5, 30), 'watching': (20, 3.5, 0), 'rolling': None, 'scratching': (21, 4.5, 26),
        'shaking': None, 'stretch_leg': (10, 8, -6), 'chasing_tail': None, 'barking': None, 'pounce': None,
        'pinning': (13, 29.5, -14)}
+HAT.update({f'{name}_{coat}': HAT[name] for name in ('awake', 'lying', 'asleep') for coat in COATS})  # on the hood
 HAT.update({name + BACK: HAT[name] and (60 - HAT[name][0], HAT[name][1], -HAT[name][2]) for name in FACING})
 
 

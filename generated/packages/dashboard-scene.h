@@ -38,20 +38,20 @@ inline constexpr int ANNIVERSARY_TICKS = 2;  // ticks of 80 ms a step of petals 
 struct Pose { const char *name; uint8_t frames; uint16_t ms; uint8_t order[13]; bool stepped; int16_t twin; };
 inline constexpr Pose POSES[] = {
     {"awake", 2, 500, {0, 1}, false, -1},
-    {"asleep", 4, 700, {0, 1, 2, 1}, false, 27},
+    {"asleep", 4, 700, {0, 1, 2, 1}, false, 33},
     {"alert", 2, 450, {0, 1}, false, -1},
     {"lying", 4, 500, {0, 1, 2, 2}, false, -1},
     {"happy", 4, 400, {0, 1, 0, 2}, false, -1},
     {"sniffing", 2, 500, {0, 1}, false, -1},
     {"stretch", 4, 500, {0, 1, 2, 1}, false, -1},
-    {"bellyup", 4, 600, {0, 1, 0, 2}, false, 28},
-    {"sprawl", 4, 500, {0, 1, 0, 2}, false, 29},
-    {"circling", 13, 450, {0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6}, false, 30},
-    {"running", 4, 160, {0, 1, 2, 3}, true, 31},
-    {"running_ball", 4, 160, {0, 1, 2, 3}, true, 32},
-    {"running_kong", 4, 160, {0, 1, 2, 3}, true, 33},
-    {"running_tongue", 4, 160, {0, 1, 2, 3}, true, 34},
-    {"walking", 4, 160, {0, 1, 2, 3}, true, 35},
+    {"bellyup", 4, 600, {0, 1, 0, 2}, false, 36},
+    {"sprawl", 4, 500, {0, 1, 0, 2}, false, 37},
+    {"circling", 13, 450, {0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6}, false, 38},
+    {"running", 4, 160, {0, 1, 2, 3}, true, 39},
+    {"running_ball", 4, 160, {0, 1, 2, 3}, true, 40},
+    {"running_kong", 4, 160, {0, 1, 2, 3}, true, 41},
+    {"running_tongue", 4, 160, {0, 1, 2, 3}, true, 42},
+    {"walking", 4, 160, {0, 1, 2, 3}, true, 43},
     {"sniff_pine", 2, 500, {0, 1}, false, -1},
     {"peeing", 7, 450, {0, 1, 2, 1, 2, 1, 2}, false, -1},
     {"sniff_pond", 2, 500, {0, 1}, false, -1},
@@ -64,7 +64,15 @@ inline constexpr Pose POSES[] = {
     {"barking", 2, 300, {0, 1}, false, -1},
     {"pounce", 1, 160, {0}, true, -1},
     {"pinning", 1, 500, {0}, false, -1},
+    {"awake_rain", 2, 500, {0, 1}, false, -1},
+    {"awake_snow", 2, 500, {0, 1}, false, -1},
+    {"lying_rain", 4, 500, {0, 1, 2, 2}, false, -1},
+    {"lying_snow", 4, 500, {0, 1, 2, 2}, false, -1},
+    {"asleep_rain", 4, 700, {0, 1, 2, 1}, false, 34},
+    {"asleep_snow", 4, 700, {0, 1, 2, 1}, false, 35},
     {"asleep_back", 4, 700, {0, 1, 2, 1}, false, -1},
+    {"asleep_rain_back", 4, 700, {0, 1, 2, 1}, false, -1},
+    {"asleep_snow_back", 4, 700, {0, 1, 2, 1}, false, -1},
     {"bellyup_back", 4, 600, {0, 1, 0, 2}, false, -1},
     {"sprawl_back", 4, 500, {0, 1, 0, 2}, false, -1},
     {"circling_back", 13, 450, {0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6}, false, -1},
@@ -74,7 +82,7 @@ inline constexpr Pose POSES[] = {
     {"running_tongue_back", 4, 160, {0, 1, 2, 3}, true, -1},
     {"walking_back", 4, 160, {0, 1, 2, 3}, true, -1}
 };
-inline constexpr int POSE_COUNT = 36, MAX_FRAMES = 13;
+inline constexpr int POSE_COUNT = 44, MAX_FRAMES = 13;
 inline constexpr uint8_t NIGHT_DARKEN = 38;
 inline constexpr int YOSHI_X = 232, YOSHI_Y = 415;  // by the door, hero units
 inline constexpr float WALK_STEP = 5.6f, ZOOM = 1.5f;  // ZOOM: times RUN_STEP

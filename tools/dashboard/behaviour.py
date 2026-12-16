@@ -24,6 +24,7 @@ SPECIAL_PLACES = ['here', 'spot']  # where he is; tonight's spot
 SPECIAL_POSES = {'rest': -2, 'night': -3}
 DEFAULT_POSE = {'walk': 'walking', 'run': 'running_tongue', 'zoom': 'running_tongue'}
 EVENTS = ['rain_stopped']
+WEATHERS = {'rain': 1, 'snow': 2, 'storm': 4, 'fog': 8}  # what a coat's `weather` can name: set_sky's
 
 
 class SpecError(ValueError):
@@ -129,6 +130,16 @@ def views():
     return {name: 'screensaver' if 'full' in needs else 'common' for name, (_, _, needs) in activities().items()}
 
 
+def coats():
+    """Coat name (golden's pose suffix) -> (weather, outings), first match first."""
+    return {name: (list(c.get('weather', [])), bool(c.get('outings', True))) for name, c in SPEC.get('coats', {}).items()}
+
+
+def coat_poses(coat):
+    """The poses that have a twin in this coat: pose -> its twin."""
+    return {p: f'{p}_{coat}' for p in golden.POSES if f'{p}_{coat}' in golden.POSES}
+
+
 def states():
     """State name -> its row, in priority order."""
     out = {}
@@ -205,6 +216,14 @@ def check():
         problems.append('the last state must have no `when`')
     for a, (_, _, needs) in acts.items():
         problems += [f'activity {a}: no need {x!r}' for x in needs if x not in NEEDS]
+    for name, (weather, _) in coats().items():
+        if name not in golden.COATS:
+            problems.append(f'coat {name}: not one of golden.COATS {golden.COATS}')
+        elif not coat_poses(name):
+            problems.append(f'coat {name}: no pose has a twin in it')
+        if not weather:
+            problems.append(f'coat {name}: no weather')
+        problems += [f'coat {name}: no weather {w!r}' for w in weather if w not in WEATHERS]
     for ev, a in SPEC.get('events', {}).items():
         if ev not in EVENTS:
             problems.append(f'no event {ev!r}')
@@ -299,6 +318,13 @@ def doc():
         pose = st['pose'] + (' (idle)' if st['idle'] else '')
         body.append(f'| {name} | {when} | {st["at"].replace("_", " ")} | {pose} | {arrive}'
                     + (f'; then {"loops " if st["loop"] else ""}{do}' if do else '') + ' |')
+    body += ['', '## Coats', '',
+             'On a wet day he wears the first coat whose weather holds. A pose with a twin in the coat plays in it; '
+             'the others play as they are. A coat without outings stops activities while he wears it, and ends one '
+             'under way when it goes on.', '',
+             '| Coat | Weather | Outings | Poses in it |', '| --- | --- | --- | --- |']
+    for name, (weather, outings) in coats().items():
+        body.append(f'| {name} | {", ".join(weather)} | {"yes" if outings else "no"} | {", ".join(coat_poses(name))} |')
     body += ['', '## Views', '',
              'The scene runs in the Home hero and, wider, as the screensaver. Places, spots and activities are common '
              'to both unless tagged `view: screensaver`. A screensaver spot is the door\'s while the hero shows; a '

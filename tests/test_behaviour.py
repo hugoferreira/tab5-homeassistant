@@ -30,6 +30,10 @@ def test_spec_checks():
      'place anywhere: x 540 puts his frame past the hero'),
     (lambda s: s['activities']['pond'].update(view='hero'), "activity pond: no view 'hero'"),
     (lambda s: s['activities']['pond'].update(needs=['full']), '`needs: [full]` is `view: screensaver`'),
+    # Coats: golden's, with a weather set_sky knows.
+    (lambda s: s['coats'].update(scarf={'weather': ['snow']}), 'coat scarf: not one of golden.COATS'),
+    (lambda s: s['coats']['rain'].update(weather=['hail']), "coat rain: no weather 'hail'"),
+    (lambda s: s['coats']['rain'].update(weather=[]), 'coat rain: no weather'),
 ])
 def test_spec_catches(monkeypatch, breakage, message):
     spec = copy.deepcopy(behaviour.SPEC)

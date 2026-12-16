@@ -42,11 +42,21 @@ inline constexpr int S_WOKE = 4;
 inline constexpr int S_IN_BED = 5;
 inline constexpr int S_ANNIVERSARY = 6;
 inline constexpr int S_HOME = 7;
-inline constexpr int POSE_COUNT = 36;
-inline constexpr int POSE_TWIN[36] = {-1, 27, -1, -1, -1, -1, -1, 28, 29, 30, 31, 32, 33, 34, 35, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
-inline constexpr bool POSE_STEPPED[36] = {false, false, false, false, false, false, false, false, false, false, true, true, true, true, true, false, false, false, true, false, false, false, false, false, false, true, false, false, false, false, false, true, true, true, true, true};
+inline constexpr int POSE_COUNT = 44;
+inline constexpr int POSE_TWIN[44] = {-1, 33, -1, -1, -1, -1, -1, 36, 37, 38, 39, 40, 41, 42, 43, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 34, 35, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+inline constexpr bool POSE_STEPPED[44] = {false, false, false, false, false, false, false, false, false, false, true, true, true, true, true, false, false, false, true, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, true};
 inline constexpr int POSE_WALKING = 14;
 inline constexpr int POSE_ASLEEP = 1;
+inline constexpr int COATS = 2;
+inline constexpr int COAT_NONE = -1;
+inline constexpr int WEATHER_RAIN = 1;
+inline constexpr int WEATHER_SNOW = 2;
+inline constexpr int WEATHER_STORM = 4;
+inline constexpr int WEATHER_FOG = 8;
+inline constexpr int COAT_WEATHER[2] = {2, 5};
+inline constexpr bool COAT_OUTINGS[2] = {false, false};
+inline constexpr int POSE_COAT[2][44] = {{28, 32, -1, 30, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, {27, 31, -1, 29, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}};
+inline constexpr std::string_view COAT_NAMES[2] = {"snow", "rain"};
 inline constexpr int PLACES = 14;
 inline constexpr int PLACE_HERE = 0;
 inline constexpr int PLACE_SPOT = 1;
@@ -122,10 +132,10 @@ inline constexpr int HATS = 2;
 inline constexpr std::string_view HAT_NAMES[2] = {"party", "witch"};
 inline constexpr int FESTIVITIES = 10;
 inline constexpr int FEST_HAT[10] = {-1, 0, 0, -1, -1, 1, -1, -1, 0, -1};
-inline constexpr bool POSE_HAT[36] = {true, true, true, true, true, true, true, false, true, false, false, false, false, false, false, true, true, true, true, false, true, false, true, false, false, false, true, true, false, true, false, false, false, false, false, false};
-inline constexpr int POSE_HAT_X[36] = {46, 35, 43, 38, 37, 30, 32, 0, 24, 0, 0, 0, 0, 0, 0, 98, 37, 98, 48, 0, 50, 0, 32, 0, 0, 0, 37, 93, 0, 104, 0, 0, 0, 0, 0, 0};
-inline constexpr int POSE_HAT_Y[36] = {7, 56, 6, 27, 10, 52, 50, 0, 62, 0, 0, 0, 0, 0, 0, 52, 12, 52, 6, 0, 7, 0, 13, 0, 0, 0, 47, 56, 0, 62, 0, 0, 0, 0, 0, 0};
-inline constexpr int POSE_HAT_DEG[36] = {12, -8, -8, 10, 10, -30, -14, 0, -50, 0, 0, 0, 0, 0, 0, 30, 10, 30, 0, 0, 26, 0, -6, 0, 0, 0, -14, 8, 0, 50, 0, 0, 0, 0, 0, 0};
+inline constexpr bool POSE_HAT[44] = {true, true, true, true, true, true, true, false, true, false, false, false, false, false, false, true, true, true, true, false, true, false, true, false, false, false, true, true, true, true, true, true, true, true, true, true, false, true, false, false, false, false, false, false};
+inline constexpr int POSE_HAT_X[44] = {46, 35, 43, 38, 37, 30, 32, 0, 24, 0, 0, 0, 0, 0, 0, 98, 37, 98, 48, 0, 50, 0, 32, 0, 0, 0, 37, 46, 46, 38, 38, 35, 35, 93, 93, 93, 0, 104, 0, 0, 0, 0, 0, 0};
+inline constexpr int POSE_HAT_Y[44] = {7, 56, 6, 27, 10, 52, 50, 0, 62, 0, 0, 0, 0, 0, 0, 52, 12, 52, 6, 0, 7, 0, 13, 0, 0, 0, 47, 7, 7, 27, 27, 56, 56, 56, 56, 56, 0, 62, 0, 0, 0, 0, 0, 0};
+inline constexpr int POSE_HAT_DEG[44] = {12, -8, -8, 10, 10, -30, -14, 0, -50, 0, 0, 0, 0, 0, 0, 30, 10, 30, 0, 0, 26, 0, -6, 0, 0, 0, -14, 12, 12, 10, 10, -8, -8, 8, 8, 8, 0, 50, 0, 0, 0, 0, 0, 0};
 inline constexpr int HAT_LIFT = 3;
 inline constexpr std::string_view ACTIVITY_NAMES[17] = {"play_ball", "play_kong", "play_tongue", "pine", "pond", "watch", "chase", "zoomies", "roll", "scratch", "stretch", "tail", "squirrel", "bird", "pounce_ball", "pounce_kong", "shake"};
 inline constexpr std::string_view STATE_NAMES[8] = {"leak", "guarding", "greeting", "waking", "asleep", "anniversary", "lying", "sitting"};
@@ -173,6 +183,8 @@ struct Yoshi {
     float y{415.0f};
     int facing{-1};
     int pose{-1};
+    int asked{-1};
+    int coat{-1};
     int frame{0};
     int pose_ms{0};
     int state{-1};
@@ -242,6 +254,7 @@ inline void step(Yoshi &y);
 inline bool moving(const Yoshi &y);
 inline bool holds(const Yoshi &y, int sense);
 inline int sense_ms(int sense);
+inline bool outings(const Yoshi &y);
 inline bool allowed(const Yoshi &y, int a);
 inline int pick_activity(const Yoshi &y);
 inline void start_activity(Yoshi &y, int a);
@@ -325,12 +338,17 @@ inline int pose_of(const Yoshi &y, int pose) {
     return p;
 }
 
-// Plays a pose, facing his way when it has a twin, unless it is already playing.
+// Plays a pose, in the weather's coat and facing his way when it has those twins, unless it is already
+// playing.
 inline void set_pose(Yoshi &y, int pose) {
     if ((pose < 0) || (pose >= POSE_COUNT)) {
         return;
     }
+    y.asked = pose;
     int p = pose;
+    if ((y.coat != COAT_NONE) && (POSE_COAT[y.coat][p] >= 0)) {
+        p = POSE_COAT[y.coat][p];
+    }
     if ((y.facing > 0) && (POSE_TWIN[p] >= 0)) {
         p = POSE_TWIN[p];
     }
@@ -723,9 +741,14 @@ inline int sense_ms(int sense) {
     return 0;
 }
 
+// Whether what he wears lets him go on activities.
+inline bool outings(const Yoshi &y) {
+    return (y.coat == COAT_NONE) || COAT_OUTINGS[y.coat];
+}
+
 inline bool allowed(const Yoshi &y, int a) {
     int n = ACT_NEEDS[a];
-    return (ACT_WEIGHT[a] > 0) && (((n & NEED_DAY) == 0) || (!y.night)) && (((n & NEED_DRY) == 0) || y.dry) && (((n & NEED_FULL) == 0) || y.full);
+    return (ACT_WEIGHT[a] > 0) && outings(y) && (((n & NEED_DAY) == 0) || (!y.night)) && (((n & NEED_DRY) == 0) || y.dry) && (((n & NEED_FULL) == 0) || y.full);
 }
 
 // An activity, at random by weight among those allowed now; -1 if none is.
@@ -920,11 +943,30 @@ inline void set_animating(Yoshi &y, bool on) {
     }
 }
 
-// Day or night and the weather. Rain, snow or a storm stopping makes him shake.
+// Day or night and the weather. The first coat whose weather holds goes on (yoshi.yaml `coats`), and the pose
+// playing changes at once; a coat without outings ends an activity under way, and he walks back. Rain, snow or a
+// storm stopping makes him shake.
 inline void set_sky(Yoshi &y, bool night, bool rain, bool snow, bool storm, bool fog) {
     y.night = night;
     bool wet = rain || snow || storm;
     y.dry = ((!wet) && (!fog));
+    int weather = (((rain ? WEATHER_RAIN : 0) + (snow ? WEATHER_SNOW : 0)) + (storm ? WEATHER_STORM : 0)) + (fog ? WEATHER_FOG : 0);
+    int coat = COAT_NONE;
+    for (int c = 0; c < COATS; c++) {
+        if ((coat == COAT_NONE) && ((COAT_WEATHER[c] & weather) != 0)) {
+            coat = c;
+        }
+    }
+    if (coat != y.coat) {
+        y.coat = coat;
+        if (y.asked >= 0) {
+            set_pose(y, y.asked);
+        }
+        if ((!outings(y)) && (y.activity >= 0)) {
+            cancel_trip(y, (!y.animating));
+            y.arrived = false;
+        }
+    }
     if (y.wet && (!wet)) {
         on_event(y, EVENT_RAIN_STOPPED);
     }

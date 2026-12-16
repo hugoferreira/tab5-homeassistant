@@ -66,6 +66,15 @@ stateDiagram-v2
 | lying | someone home | door | lying (idle) | walks |
 | sitting | otherwise | door | awake (idle) | walks |
 
+## Coats
+
+On a wet day he wears the first coat whose weather holds. A pose with a twin in the coat plays in it; the others play as they are. A coat without outings stops activities while he wears it, and ends one under way when it goes on.
+
+| Coat | Weather | Outings | Poses in it |
+| --- | --- | --- | --- |
+| snow | snow | no | awake, asleep, lying |
+| rain | rain, storm | no | awake, asleep, lying |
+
 ## Views
 
 The scene runs in the Home hero and, wider, as the screensaver. Places, spots and activities are common to both unless tagged `view: screensaver`. A screensaver spot is the door's while the hero shows; a screensaver activity is not picked there.

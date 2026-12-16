@@ -159,6 +159,13 @@ activities:
         steps: [{run: run_to, pose: 'running_{toy}'}, {run: run_from, pose: 'running_{toy}'}]
       - {run: door, pose: 'running_{toy}'}
 
+# What he wears on a wet day: the first coat whose `weather` holds (rain, snow, storm, fog), else none. A coat is one
+# of golden.COATS: a pose with a twin in it (awake: awake_rain) plays in the coat, others as they are.
+# `outings: false`: no activity starts while he wears it, and one under way when it goes on ends with him walking back.
+coats:
+  snow: {weather: [snow], outings: false}          # the hooded raincoat with snow lying on it
+  rain: {weather: [rain, storm], outings: false}   # the hooded raincoat
+
 # Events: things that happen to him while he rests (idle), and what he does then.
 events:
   rain_stopped: shake         # the rain, snow or storm has stopped: he shakes the water off

@@ -81,6 +81,20 @@ POSE_TWIN: Array[int, POSE_COUNT] = [_poses.index(p + golden.BACK) if p + golden
 POSE_STEPPED: Array[bool, POSE_COUNT] = [p.startswith(golden.STEPPED) for p in _poses]
 POSE_WALKING: int = _poses.index('walking')
 POSE_ASLEEP: int = _poses.index('asleep')
+# What he wears on a wet day (yoshi.yaml `coats`, in order): the first whose weather holds. A pose with a twin in the
+# coat plays in it (POSE_COAT, -1 for none); a coat without outings holds off activities while he wears it.
+_coats = behaviour.coats()
+COATS: int = len(_coats)
+COAT_NONE: int = -1
+WEATHER_RAIN: int = behaviour.WEATHERS['rain']
+WEATHER_SNOW: int = behaviour.WEATHERS['snow']
+WEATHER_STORM: int = behaviour.WEATHERS['storm']
+WEATHER_FOG: int = behaviour.WEATHERS['fog']
+COAT_WEATHER: Array[int, COATS] = [sum(behaviour.WEATHERS[w] for w in weather) for weather, _ in _coats.values()]
+COAT_OUTINGS: Array[bool, COATS] = [outings for _, outings in _coats.values()]
+POSE_COAT: Array[int, COATS, POSE_COUNT] = [[_poses.index(behaviour.coat_poses(c)[p]) if p in behaviour.coat_poses(c) else -1
+                                              for p in _poses] for c in _coats]
+COAT_NAMES: Array[str, COATS] = list(_coats)
 
 PLACES: int = len(_place_ids)
 PLACE_HERE: int = _place_ids.index('here')
@@ -236,6 +250,8 @@ class Yoshi:
     y: float = float(HOME_Y)
     facing: int = -1           # -1 left, 1 right
     pose: int = -1             # in golden.POSES order, the twin already chosen; -1 before the first refresh
+    asked: int = -1            # the pose set_pose was last given, before the coat and the twin
+    coat: int = COAT_NONE      # what the weather has him wear: a coat in COAT_NAMES, or COAT_NONE
     frame: int = 0             # a stepped pose's frame, in its playback order
     pose_ms: int = 0           # how long the pose has played, for the hosts' frame timing
     state: int = -1
@@ -333,10 +349,14 @@ def pose_of(y: Yoshi, pose: int) -> int:
 
 
 def set_pose(y: Yoshi, pose: int) -> None:
-    """Plays a pose, facing his way when it has a twin, unless it is already playing."""
+    """Plays a pose, in the weather's coat and facing his way when it has those twins, unless it is already
+    playing."""
     if pose < 0 or pose >= POSE_COUNT:
         return
+    y.asked = pose
     p: int = pose
+    if y.coat != COAT_NONE and POSE_COAT[y.coat][p] >= 0:
+        p = POSE_COAT[y.coat][p]
     if y.facing > 0 and POSE_TWIN[p] >= 0:
         p = POSE_TWIN[p]
     if p == y.pose:
@@ -674,9 +694,14 @@ def sense_ms(sense: int) -> int:
     return 0
 
 
+def outings(y: Yoshi) -> bool:
+    """Whether what he wears lets him go on activities."""
+    return y.coat == COAT_NONE or COAT_OUTINGS[y.coat]
+
+
 def allowed(y: Yoshi, a: int) -> bool:
     n: int = ACT_NEEDS[a]
-    return (ACT_WEIGHT[a] > 0 and ((n & NEED_DAY) == 0 or not y.night) and ((n & NEED_DRY) == 0 or y.dry)
+    return (ACT_WEIGHT[a] > 0 and outings(y) and ((n & NEED_DAY) == 0 or not y.night) and ((n & NEED_DRY) == 0 or y.dry)
             and ((n & NEED_FULL) == 0 or y.full))
 
 
@@ -847,10 +872,25 @@ def set_animating(y: Yoshi, on: bool) -> None:
 
 
 def set_sky(y: Yoshi, night: bool, rain: bool, snow: bool, storm: bool, fog: bool) -> None:
-    """Day or night and the weather. Rain, snow or a storm stopping makes him shake."""
+    """Day or night and the weather. The first coat whose weather holds goes on (yoshi.yaml `coats`), and the pose
+    playing changes at once; a coat without outings ends an activity under way, and he walks back. Rain, snow or a
+    storm stopping makes him shake."""
     y.night = night
     wet: bool = rain or snow or storm
     y.dry = not wet and not fog
+    weather: int = ((WEATHER_RAIN if rain else 0) + (WEATHER_SNOW if snow else 0) + (WEATHER_STORM if storm else 0)
+                    + (WEATHER_FOG if fog else 0))
+    coat: int = COAT_NONE
+    for c in range(COATS):
+        if coat == COAT_NONE and (COAT_WEATHER[c] & weather) != 0:
+            coat = c
+    if coat != y.coat:
+        y.coat = coat
+        if y.asked >= 0:
+            set_pose(y, y.asked)
+        if not outings(y) and y.activity >= 0:
+            cancel_trip(y, not y.animating)
+            y.arrived = False  # back to where the state rests
     if y.wet and not wet:
         on_event(y, EVENT_RAIN_STOPPED)
     y.wet = wet
