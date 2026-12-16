@@ -1,0 +1,19 @@
+{% macro power_switch(sensor, strict=false) -%}
+  {%- set device = device_id(sensor) -%}
+  {%- set switches = (device_entities(device) | select('match', 'switch\\.') | list) if device else [] -%}
+  {# The plug may also have a child lock or indicator. Prefer the switch matching the power sensor's name. #}
+  {%- set named = 'switch.' ~ (sensor | replace('sensor.', '') | regex_replace('_power$', '')) -%}
+  {%- if named in switches -%}
+    {{- named -}}
+  {%- elif named ~ '_switch' in switches -%}
+    {{- named ~ '_switch' -}}
+  {%- elif not strict or switches | count == 1 -%}
+    {%- set pick = namespace(entity='') -%}
+    {%- for entity in switches -%}
+      {%- if pick.entity == '' or entity | length < pick.entity | length -%}
+        {%- set pick.entity = entity -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {{- pick.entity -}}
+  {%- endif -%}
+{%- endmacro %}

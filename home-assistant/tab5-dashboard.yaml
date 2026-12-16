@@ -75,21 +75,29 @@ actions:
         mafalda: sensor.power_plug_1_power
         printer: sensor.power_plug_2_power
       plug_switches: >-
+        {% macro power_switch(sensor, strict=false) -%}
+          {%- set device = device_id(sensor) -%}
+          {%- set switches = (device_entities(device) | select('match', 'switch\\.') | list) if device else [] -%}
+          {# The plug may also have a child lock or indicator. Prefer the switch matching the power sensor's name. #}
+          {%- set named = 'switch.' ~ (sensor | replace('sensor.', '') | regex_replace('_power$', '')) -%}
+          {%- if named in switches -%}
+            {{- named -}}
+          {%- elif named ~ '_switch' in switches -%}
+            {{- named ~ '_switch' -}}
+          {%- elif not strict or switches | count == 1 -%}
+            {%- set pick = namespace(entity='') -%}
+            {%- for entity in switches -%}
+              {%- if pick.entity == '' or entity | length < pick.entity | length -%}
+                {%- set pick.entity = entity -%}
+              {%- endif -%}
+            {%- endfor -%}
+            {{- pick.entity -}}
+          {%- endif -%}
+        {%- endmacro %}
         {% if not plug_run %}{{ {} }}{% else %}
         {% set found = namespace(entries=[]) %}
         {% for key in ['tv', 'server', 'hugo', 'mafalda', 'printer'] %}
-          {% set device = device_id(plug_sensors[key]) %}
-          {% set switches = (device_entities(device) | select('match', 'switch\\.') | list) if device else [] %}
-          {# Plugs also expose config switches (child lock, indicator): prefer the one named like the
-             power sensor without "_power", otherwise the shortest entity ID. #}
-          {% set named = 'switch.' ~ (plug_sensors[key] | replace('sensor.', '') | regex_replace('_power$', '')) %}
-          {% set pick = namespace(entity='') %}
-          {% for entity in switches %}
-            {% if pick.entity != named and (entity == named or pick.entity == '' or entity | length < pick.entity | length) %}
-              {% set pick.entity = entity %}
-            {% endif %}
-          {% endfor %}
-          {% set found.entries = found.entries + [(key, pick.entity)] %}
+          {% set found.entries = found.entries + [(key, power_switch(plug_sensors[key]) or '')] %}
         {% endfor %}
         {{ dict(found.entries) }}{% endif %}
   - choose:

@@ -76,6 +76,7 @@ def _node():
 NODE = _node()
 
 TEMPLATE = Path(__file__).with_name('automation.yaml')
+PLUG_LOOKUP = Path(__file__).with_name('plug_switches.jinja').read_text().rstrip()
 PLACEHOLDER = re.compile(r'\$\{(\w+)\}')
 
 
@@ -108,6 +109,7 @@ def values():
             'contact_data': {k: f'"{{{{ contact_times.{k} }}}}"' for k in CONTACT_TIMES},
             'plug_entity_ids': [ENTITIES[s] for s in PLUGS.values()],
             'plug_sensors': {k: ENTITIES[s] for k, s in PLUGS.items()},
+            'plug_lookup': PLUG_LOOKUP,
             'plug_keys': repr(keys),
             'plug_pattern': '|'.join(keys)}
 
@@ -123,6 +125,8 @@ def automation_yaml(notice):
             out += [f'{indent}- {v}' for v in value]
         elif isinstance(value, dict):
             out += [f'{indent}{k}: {v}' for k, v in value.items()]
+        elif isinstance(value, str) and '\n' in value:
+            out += [indent + part for part in value.splitlines()]
         else:
             out.append(PLACEHOLDER.sub(lambda m: str(filled[m[1]]), line))
     return '\n'.join(out) + '\n'
