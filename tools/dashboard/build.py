@@ -4,7 +4,8 @@ import json
 
 import yaml
 
-from . import (behaviour, calibration, calibration_charts, entities, festive, firmware, golden, journeys, scene, sky, tube,
+from . import (behaviour, calibration, calibration_charts, entities, festive, festive_logic, firmware, golden, journeys,
+               scene, sky, transpile, tube,
                vector)
 from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, shows
@@ -228,6 +229,8 @@ def files():
             'packages/dashboard-theme.h': theme_header(),
             'packages/dashboard-panes.h': panes_header(),
             'packages/dashboard-scene.h': scene.header(),
+            # The scene's logic, written once in the subset and transpiled; the Android panel gets the same as Java.
+            'packages/scene-logic.h': transpile.cpp(festive_logic, NOTICE + ' Source: tools/dashboard/festive_logic.py.'),
             behaviour.DOC: behaviour.doc(),
             'packages/calibration-patches.h': calibration.header(NOTICE),
             **calibration_charts.files(NOTICE),

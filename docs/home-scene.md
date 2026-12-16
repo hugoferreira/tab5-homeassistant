@@ -9,7 +9,7 @@ The hero card on Home is an illustrated scene: a house in a green valley, pines 
 ## Code layout
 
 - **Numbers** (positions, colours, opacities, poses, festivity dates and sizes) live only in the Python modules above. `tools/lay_out_panes.py` writes them into `packages/dashboard-scene.h` as C++ constants, and writes a `bind_scene` script that hands the scene the ESPHome widget and picture ids listed in [`tools/dashboard/scene.py`](../tools/dashboard/scene.py).
-- **Behaviour** lives in [`packages/scene.h`](../packages/scene.h) (namespace `tab5_scene`): which layers show for the sun, the weather and the date, Yoshi's poses and hat, the animations and the update screen. It holds the scene's state in one struct instead of ESPHome globals.
+- **Behaviour** lives in [`packages/scene.h`](../packages/scene.h) (namespace `tab5_scene`): which layers show for the sun and the weather, Yoshi's poses and hat, the animations and the update screen. It holds the scene's state in one struct instead of ESPHome globals. The festivities' calendar, layers and motion are [`tools/dashboard/festive_logic.py`](../tools/dashboard/festive_logic.py), transpiled into `packages/scene-logic.h`, which `scene.h` applies to its widgets; the Android panel runs the same logic ([Developer notes](developer-notes.md#how-the-pieces-fit)).
 - **Wiring** lives in [`packages/scene.yaml`](../packages/scene.yaml): the scripts and intervals that call into `scene.h`. Sensors call `update_scene` or `tab5_scene::set_weather`.
 
 To change how something looks, edit the Python and regenerate; to change when or how it moves, edit `scene.h`. A new widget the scene drives gets an entry in `scene.py`'s `WIDGETS`.

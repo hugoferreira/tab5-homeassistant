@@ -22,8 +22,16 @@
 #include "lvgl.h"
 #include "dashboard-format.h"
 #include "dashboard-scene.h"
+#include "scene-logic.h"
+
+// The generated logic draws its random numbers here.
+inline int festive_logic::rnd(int n) { return static_cast<int>(esphome::random_uint32() % static_cast<uint32_t>(n)); }
 
 namespace tab5_scene {
+
+// festive_logic numbers the festivities as dashboard-scene.h's Fest does: both come from festive.NAMES.
+static_assert(NONE == festive_logic::NONE && NYE == festive_logic::NYE && ANNIVERSARY == festive_logic::ANNIVERSARY &&
+              BIRTHDAY == festive_logic::BIRTHDAY && FEST_COUNT == festive_logic::ANNIVERSARY + 1, "festivities");
 
 // Home Assistant's weather states fall into seven skies.
 enum class Sky : uint8_t { NONE, CLEAR, PART, CLOUD, RAIN, SNOW, FOG, STORM };
@@ -782,13 +790,6 @@ inline void set_weather(const std::string &state) {
 }
 
 // ------------------------------------------------------------------ the calendar
-inline bool is_easter(int y, int m, int d) {  // Sunday by the anonymous Gregorian algorithm, and the Monday after
-  const int a = y % 19, b = y / 100, c = y % 100, h = (19 * a + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30;
-  const int l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7, q = (a + 11 * h + 22 * l) / 451;
-  const int em = (h + l - 7 * q + 114) / 31, ed = (h + l - 7 * q + 114) % 31 + 1;
-  return (m == em && d == ed) || (em == 3 && ed == 31 ? m == 4 && d == 1 : m == em && d == ed + 1);
-}
-
 // The household's birthdays and anniversaries. Their dates are personal, so they are not in the repository: the
 // `celebrations` secret (secrets.yaml) lists them as "birthday 2020-03-14 Rex; anniversary 2015-09-05 Wedding",
 // and load_celebrations reads it once at boot. `year` is of the birth or the wedding; `key`, the name in lower
@@ -841,15 +842,11 @@ inline int celebration_on(const Date &d) {
   return -1;
 }
 
-// A celebration wins over a festivity on the same day.
+// A celebration wins over a festivity on the same day (festive_logic.festivity_on).
 inline int festivity_on(const Date &d) {
   if (!d.valid) return NONE;
   const int c = celebration_on(d);
-  if (c >= 0) return celebrations[c].fest;
-  const int m = d.month, day = d.day;
-  return m == 12 && day == 31 ? NYE : m == 1 && day == 1 ? NEWYEAR : m == 6 && (day == 23 || day == 24) ? SAOJOAO
-         : is_easter(d.year, m, day) ? EASTER : m == 10 && day == 31 ? HALLOWEEN : m == 11 && day == 5 ? BONFIRE
-         : m == 2 && day == 14 ? VALENTINE : NONE;
+  return festive_logic::festivity_on(d.year, d.month, d.day, c >= 0 ? celebrations[c].fest : festive_logic::NONE);
 }
 
 // For debug_festivity: a festivity's name or a celebration's key; anything else follows the calendar again.
@@ -873,18 +870,20 @@ inline void update_festivity(const Date &d) {
   const bool night = s.night;
   s.fest = fest;
   s.celebration = s.fest_override >= 0 ? s.celebration_override : celebration_on(d);
-  show(w.fireworks, night && (fest == NYE || fest == NEWYEAR || fest == BONFIRE));
-  show(w.lanterns, night && fest == SAOJOAO);
-  show(w.bats, night && fest == HALLOWEEN);
-  show(w.saojoao, fest == SAOJOAO);
-  show(w.easter, fest == EASTER);
-  show(w.halloween, fest == HALLOWEEN);
-  show(w.bonfire, night && fest == BONFIRE);
-  show(w.valentine, fest == VALENTINE || fest == ANNIVERSARY);
-  show(w.newyear, fest == NEWYEAR);
-  show(w.confetti, fest == NEWYEAR || fest == BIRTHDAY);
-  show(w.birthday, fest == BIRTHDAY);
-  show(w.petals, fest == ANNIVERSARY);
+  namespace L = festive_logic;
+  const int on = L::layers(fest, night);
+  show(w.fireworks, on & L::L_FIREWORKS);
+  show(w.lanterns, on & L::L_LANTERNS);
+  show(w.bats, on & L::L_BATS);
+  show(w.saojoao, on & L::L_SAOJOAO);
+  show(w.easter, on & L::L_EASTER);
+  show(w.halloween, on & L::L_HALLOWEEN);
+  show(w.bonfire, on & L::L_BONFIRE);
+  show(w.valentine, on & L::L_VALENTINE);
+  show(w.newyear, on & L::L_NEWYEAR);
+  show(w.confetti, on & L::L_CONFETTI);
+  show(w.birthday, on & L::L_BIRTHDAY);
+  show(w.petals, on & L::L_PETALS);
   // Halloween: the pumpkin is lit and glows at night; the bars of the orange windows take the wall's colour.
   tab5_dashboard::image_src(w.pumpkin, night ? pic.pumpkin_lit : pic.pumpkin);
   show(w.pumpkin_glow, night);
@@ -902,7 +901,7 @@ inline void update_festivity(const Date &d) {
 }
 
 inline void update_xmas(const Date &d) {
-  show(view().w.xmas, s.xmas_override >= 0 ? s.xmas_override == 1 : d.valid && d.month == 12 && d.day <= 30);
+  show(view().w.xmas, s.xmas_override >= 0 ? s.xmas_override == 1 : d.valid && festive_logic::xmas_on(d.month, d.day));
 }
 
 // Day or night, tonight's moon, the weather and the calendar: call on a change of sun, each minute and from debug.
@@ -955,33 +954,27 @@ inline void show_update_screen(const char *message) {
 }
 
 // ------------------------------------------------------------------ motion
-// Each firework burst is one object; this draws its sparks for the burst's age, so a tick changes a number and
-// invalidates one object instead of moving a dozen.
-struct Burst {
-  int age, wait;
-  bool live;
-  uint32_t colour;
-  float spin;
-};
-inline constexpr int BURST_LIFE = 18;  // ticks of 80 ms
-inline Burst bursts[BURSTS];  // the view on show's; the other view's bursts are hidden
+// Each firework burst is one object; this draws its sparks for the burst's age (festive_logic), so a tick changes a
+// number and invalidates one object instead of moving a dozen.
+inline festive_logic::Fireworks fireworks;  // the view on show's; the other view's bursts are hidden
 
 inline void draw_burst(lv_event_t *event) {
-  const auto *b = static_cast<const Burst *>(lv_event_get_user_data(event));
+  const auto *b = static_cast<const festive_logic::Burst *>(lv_event_get_user_data(event));
   if (!b->live) return;
   const Layout &g = view().g;
   lv_area_t box;
   lv_obj_get_coords(lv_event_get_target_obj(event), &box);
-  const float t = static_cast<float>(b->age) / BURST_LIFE, r = g.k * BURST_R * (1.0f - (1.0f - t) * (1.0f - t));
+  const float r = g.k * festive_logic::burst_radius(b->age);
   const int size = g.px(SPARK);
-  const int cx = box.x1 + g.px(BURST_R + SPARK), cy = box.y1 + g.px(BURST_R + SPARK) + static_cast<int>(g.k * SPARK_FALL * t * t);
+  const int cx = box.x1 + g.px(BURST_R + SPARK);
+  const int cy = box.y1 + g.px(BURST_R + SPARK) + static_cast<int>(g.k * festive_logic::burst_fall(b->age));
   lv_draw_rect_dsc_t spark;
   lv_draw_rect_dsc_init(&spark);
   spark.bg_color = lv_color_hex(b->colour);
-  spark.bg_opa = static_cast<lv_opa_t>(t < 0.55f ? 255.0f : 255 * (1.0f - t) / 0.45f);
+  spark.bg_opa = static_cast<lv_opa_t>(festive_logic::burst_opacity(b->age));
   spark.radius = LV_RADIUS_CIRCLE;
   for (int k = 0; k < SPARKS; k++) {
-    const float angle = 6.2832f * k / SPARKS + b->spin;
+    const float angle = festive_logic::spark_angle(*b, k);
     lv_area_t at;
     at.x1 = cx + static_cast<int>(r * cosf(angle)) - size / 2;
     at.y1 = cy + static_cast<int>(r * sinf(angle)) - size / 2;
@@ -991,105 +984,52 @@ inline void draw_burst(lv_event_t *event) {
   }
 }
 
-// How many bursts may be in the air, and how long a slot rests between them (ticks): sparse on New Year's Eve from
-// 21:00, a volley from 23:55 to 00:10, sparse again until 00:30; Bonfire Night until 23:00; three while debugging.
-inline void firework_rate(const Date &d, int &slots, int &pause) {
-  const int minute = d.valid ? d.hour * 60 + d.minute : 0;
-  slots = 0;
-  pause = 40;
-  if (s.fest_override >= 0) slots = 3;
-  else if (s.fest == NYE && minute >= 23 * 60 + 55) { slots = BURSTS; pause = 6; }
-  else if (s.fest == NYE && minute >= 21 * 60) slots = 2;
-  else if (s.fest == NEWYEAR && minute < 10) { slots = BURSTS; pause = 6; }
-  else if (s.fest == NEWYEAR && minute < 30) slots = 2;
-  else if (s.fest == BONFIRE && minute < 23 * 60) slots = 3;
-}
-
+// When and where bursts go up: festive_logic.firework_rate and fireworks_tick.
 inline void animate_fireworks(const Date &d) {
   const Widgets &w = view().w;
   const Layout &g = view().g;
-  int slots, pause;
-  firework_rate(d, slots, pause);
-  constexpr int ZONES = sizeof(BURST_ZONES[0]) / sizeof(BURST_ZONES[0][0]);
-  constexpr int COLOURS = sizeof(FIREWORK_COLOURS) / sizeof(FIREWORK_COLOURS[0]);
+  festive_logic::firework_rate(fireworks, s.fest, d.valid ? d.hour * 60 + d.minute : 0, s.fest_override >= 0);
+  festive_logic::fireworks_tick(fireworks, shown);
   for (int i = 0; i < BURSTS; i++) {
     lv_obj_t *burst = lv_obj_get_child(w.fireworks, i);
-    Burst &b = bursts[i];
-    if (b.live) {
-      if (++b.age >= BURST_LIFE) {
-        b.live = false;
-        b.wait = pause / 2 + rnd(pause);
-        show(burst, false);
-      } else {
-        lv_obj_invalidate(burst);
-      }
-    } else if (i < slots && --b.wait <= 0) {
-      const int16_t *zone = BURST_ZONES[shown][rnd(ZONES)];
+    const festive_logic::Burst &b = fireworks.bursts[i];
+    if (!b.live) {
+      show(burst, false);
+      continue;
+    }
+    if (b.age == 0) {  // just gone up
       const int size = lv_obj_get_width(burst);
-      lv_obj_set_pos(burst, g.px(zone[0] + rnd(zone[2] - zone[0])) - size / 2,
-                     g.px(zone[1] + rnd(zone[3] - zone[1])) - size / 2);
-      b = Burst{0, 0, true, FIREWORK_COLOURS[rnd(COLOURS)], static_cast<float>(rnd(628)) / 100};
+      lv_obj_set_pos(burst, g.px(b.x) - size / 2, g.px(b.y) - size / 2);
       show(burst, true);
     }
+    lv_obj_invalidate(burst);
   }
 }
 
-// Lanterns and bats, in hero units; started again when the view changes.
-struct Motion {
-  bool lanterns_started{false}, bats_started{false};
-  uint32_t lantern_tick{0}, bat_tick{0};
-  bool petals_started{false};
-  uint32_t petal_tick{0};
-  float lantern_x[LANTERNS]{}, lantern_y[LANTERNS]{}, bat_x[BATS]{}, bat_base[BATS]{}, petal_x[PETALS]{}, petal_y[PETALS]{};
-};
-inline Motion motion;
+// Lanterns, bats and petals (festive_logic), in hero units; started again when the view changes.
+inline festive_logic::Drift lanterns, bats, petals;
 
-inline void animate_lanterns() {  // rising slowly behind the hills, swaying; back to the hills past the top
-  const Widgets &w = view().w;
+inline void animate_lanterns() {
   const Layout &g = view().g;
-  Motion &m = motion;
-  m.lantern_tick++;
-  for (int i = 0; i < LANTERNS; i++) {
-    if (!m.lanterns_started) { m.lantern_x[i] = 40 + rnd(g.w - 80); m.lantern_y[i] = 20 + rnd(330); }
-    m.lantern_y[i] -= 0.35f;
-    if (m.lantern_y[i] < -30) { m.lantern_x[i] = 40 + rnd(g.w - 80); m.lantern_y[i] = LANTERN_RISE_LOW + rnd(LANTERN_RISE_HIGH - LANTERN_RISE_LOW); }
-    lv_obj_set_pos(lv_obj_get_child(w.lanterns, i), g.px(m.lantern_x[i] + 6 * sinf(m.lantern_tick * 0.02f + i)),
-                   g.px(m.lantern_y[i]));
-  }
-  m.lanterns_started = true;
+  festive_logic::lanterns_tick(lanterns, g.w);
+  for (int i = 0; i < LANTERNS; i++)
+    lv_obj_set_pos(lv_obj_get_child(view().w.lanterns, i), g.px(lanterns.sx[i]), g.px(lanterns.sy[i]));
 }
 
-inline void animate_bats() {  // crossing right to left at random heights, bobbing
-  const Widgets &w = view().w;
+inline void animate_bats() {
   const Layout &g = view().g;
-  Motion &m = motion;
-  m.bat_tick++;
-  for (int i = 0; i < BATS; i++) {
-    if (!m.bats_started) { m.bat_x[i] = g.w + 60 + 170 * i; m.bat_base[i] = 30 + rnd(170); }
-    m.bat_x[i] -= 2.2f;
-    if (m.bat_x[i] < -40) { m.bat_x[i] = g.w + 20 + rnd(300); m.bat_base[i] = 30 + rnd(170); }
-    lv_obj_set_pos(lv_obj_get_child(w.bats, i), g.px(m.bat_x[i]),
-                   g.px(m.bat_base[i] + 8 * sinf(m.bat_tick * 0.12f + i * 2)));
-  }
-  m.bats_started = true;
+  festive_logic::bats_tick(bats, g.w);
+  for (int i = 0; i < BATS; i++)
+    lv_obj_set_pos(lv_obj_get_child(view().w.bats, i), g.px(bats.sx[i]), g.px(bats.sy[i]));
 }
 
 // The anniversary's petals and Yoshi's run step together every ANNIVERSARY_TICKS, so each step is one redraw.
 // The petals are not rotated: a transformed picture is drawn through a layer, which cost more than the rest.
-inline void animate_petals() {  // drifting down and to the left, fluttering; back to the top past the grass
-  const Widgets &w = view().w;
+inline void animate_petals() {
   const Layout &g = view().g;
-  Motion &m = motion;
-  m.petal_tick++;
-  for (int i = 0; i < PETALS; i++) {
-    if (!m.petals_started) { m.petal_x[i] = rnd(g.w + 120); m.petal_y[i] = rnd(500); }
-    m.petal_y[i] += (0.9f + 0.1f * (i % 4)) * ANNIVERSARY_TICKS;
-    m.petal_x[i] -= 0.5f * ANNIVERSARY_TICKS;
-    if (m.petal_y[i] > 515) { m.petal_x[i] = 40 + rnd(g.w + 80); m.petal_y[i] = -10; }
-    lv_obj_set_pos(lv_obj_get_child(w.petals, i),
-                   g.px(m.petal_x[i] + 7 * sinf(m.petal_tick * 0.07f * ANNIVERSARY_TICKS + i * 1.7f)), g.px(m.petal_y[i]));
-  }
-  m.petals_started = true;
+  festive_logic::petals_tick(petals, g.w);
+  for (int i = 0; i < PETALS; i++)
+    lv_obj_set_pos(lv_obj_get_child(view().w.petals, i), g.px(petals.sx[i]), g.px(petals.sy[i]));
 }
 
 // Every 80 ms. Motion only while the scene is on screen, and held in sleep mode.
@@ -1125,7 +1065,7 @@ inline void twinkle(bool sleeping) {
 inline void bound() {
   for (View &v : views)
     for (int i = 0; i < BURSTS; i++)
-      lv_obj_add_event_cb(lv_obj_get_child(v.w.fireworks, i), draw_burst, LV_EVENT_DRAW_MAIN, &bursts[i]);
+      lv_obj_add_event_cb(lv_obj_get_child(v.w.fireworks, i), draw_burst, LV_EVENT_DRAW_MAIN, &fireworks.bursts[i]);
   s.bound = true;
 }
 
@@ -1135,11 +1075,9 @@ inline void show_view(int next) {
   if (!s.bound || next == shown || next < 0 || next >= VIEWS) return;
   const Widgets &old = view().w;
   lv_anim_delete(old.yoshi, nullptr);
-  for (int i = 0; i < BURSTS; i++) {
-    bursts[i] = Burst{};
-    show(lv_obj_get_child(old.fireworks, i), false);
-  }
-  motion = Motion{};
+  fireworks = festive_logic::Fireworks{};  // in place: the burst objects keep pointers into it
+  for (int i = 0; i < BURSTS; i++) show(lv_obj_get_child(old.fireworks, i), false);
+  lanterns = bats = petals = festive_logic::Drift{};
   finish_trip();  // the new view's Yoshi starts where the trip ends; visitors come with the next activity
   for (lv_obj_t *obj : {old.butterflies, old.squirrel, old.bird, old.toy}) show(obj, false);
   flutter = Flutter{};
