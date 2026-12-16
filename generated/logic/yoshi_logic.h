@@ -47,11 +47,16 @@ inline constexpr int POSE_TWIN[44] = {-1, 33, -1, -1, -1, -1, -1, 36, 37, 38, 39
 inline constexpr bool POSE_STEPPED[44] = {false, false, false, false, false, false, false, false, false, false, true, true, true, true, true, false, false, false, true, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, true};
 inline constexpr int POSE_WALKING = 14;
 inline constexpr int POSE_ASLEEP = 1;
-inline constexpr int COAT_NONE = 0;
-inline constexpr int COAT_RAIN = 1;
-inline constexpr int COAT_SNOW = 2;
-inline constexpr int POSE_RAIN[44] = {27, 31, -1, 29, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
-inline constexpr int POSE_SNOW[44] = {28, 32, -1, 30, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+inline constexpr int COATS = 2;
+inline constexpr int COAT_NONE = -1;
+inline constexpr int WEATHER_RAIN = 1;
+inline constexpr int WEATHER_SNOW = 2;
+inline constexpr int WEATHER_STORM = 4;
+inline constexpr int WEATHER_FOG = 8;
+inline constexpr int COAT_WEATHER[2] = {2, 5};
+inline constexpr bool COAT_OUTINGS[2] = {false, false};
+inline constexpr int POSE_COAT[2][44] = {{28, 32, -1, 30, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, {27, 31, -1, 29, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}};
+inline constexpr std::string_view COAT_NAMES[2] = {"snow", "rain"};
 inline constexpr int PLACES = 14;
 inline constexpr int PLACE_HERE = 0;
 inline constexpr int PLACE_SPOT = 1;
@@ -179,7 +184,7 @@ struct Yoshi {
     int facing{-1};
     int pose{-1};
     int asked{-1};
-    int coat{0};
+    int coat{-1};
     int frame{0};
     int pose_ms{0};
     int state{-1};
@@ -249,6 +254,7 @@ inline void step(Yoshi &y);
 inline bool moving(const Yoshi &y);
 inline bool holds(const Yoshi &y, int sense);
 inline int sense_ms(int sense);
+inline bool outings(const Yoshi &y);
 inline bool allowed(const Yoshi &y, int a);
 inline int pick_activity(const Yoshi &y);
 inline void start_activity(Yoshi &y, int a);
@@ -340,11 +346,8 @@ inline void set_pose(Yoshi &y, int pose) {
     }
     y.asked = pose;
     int p = pose;
-    if ((y.coat == COAT_RAIN) && (POSE_RAIN[p] >= 0)) {
-        p = POSE_RAIN[p];
-    }
-    if ((y.coat == COAT_SNOW) && (POSE_SNOW[p] >= 0)) {
-        p = POSE_SNOW[p];
+    if ((y.coat != COAT_NONE) && (POSE_COAT[y.coat][p] >= 0)) {
+        p = POSE_COAT[y.coat][p];
     }
     if ((y.facing > 0) && (POSE_TWIN[p] >= 0)) {
         p = POSE_TWIN[p];
@@ -738,9 +741,14 @@ inline int sense_ms(int sense) {
     return 0;
 }
 
+// Whether what he wears lets him go on activities.
+inline bool outings(const Yoshi &y) {
+    return (y.coat == COAT_NONE) || COAT_OUTINGS[y.coat];
+}
+
 inline bool allowed(const Yoshi &y, int a) {
     int n = ACT_NEEDS[a];
-    return (ACT_WEIGHT[a] > 0) && (((n & NEED_DAY) == 0) || (!y.night)) && (((n & NEED_DRY) == 0) || y.dry) && (((n & NEED_FULL) == 0) || y.full);
+    return (ACT_WEIGHT[a] > 0) && outings(y) && (((n & NEED_DAY) == 0) || (!y.night)) && (((n & NEED_DRY) == 0) || y.dry) && (((n & NEED_FULL) == 0) || y.full);
 }
 
 // An activity, at random by weight among those allowed now; -1 if none is.
@@ -935,17 +943,28 @@ inline void set_animating(Yoshi &y, bool on) {
     }
 }
 
-// Day or night and the weather. Rain or a storm puts him in the raincoat, snow in the snowy one, and the
-// pose playing changes at once; rain, snow or a storm stopping makes him shake.
+// Day or night and the weather. The first coat whose weather holds goes on (yoshi.yaml `coats`), and the pose
+// playing changes at once; a coat without outings ends an activity under way, and he walks back. Rain, snow or a
+// storm stopping makes him shake.
 inline void set_sky(Yoshi &y, bool night, bool rain, bool snow, bool storm, bool fog) {
     y.night = night;
     bool wet = rain || snow || storm;
     y.dry = ((!wet) && (!fog));
-    int coat = snow ? COAT_SNOW : (wet ? COAT_RAIN : COAT_NONE);
+    int weather = (((rain ? WEATHER_RAIN : 0) + (snow ? WEATHER_SNOW : 0)) + (storm ? WEATHER_STORM : 0)) + (fog ? WEATHER_FOG : 0);
+    int coat = COAT_NONE;
+    for (int c = 0; c < COATS; c++) {
+        if ((coat == COAT_NONE) && ((COAT_WEATHER[c] & weather) != 0)) {
+            coat = c;
+        }
+    }
     if (coat != y.coat) {
         y.coat = coat;
         if (y.asked >= 0) {
             set_pose(y, y.asked);
+        }
+        if ((!outings(y)) && (y.activity >= 0)) {
+            cancel_trip(y, (!y.animating));
+            y.arrived = false;
         }
     }
     if (y.wet && (!wet)) {

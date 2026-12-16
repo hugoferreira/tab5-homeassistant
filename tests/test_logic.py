@@ -367,6 +367,41 @@ def test_yoshi_wears_the_weathers_coat():
     assert poses[y.pose] == 'awake' and y.coat == Y.COAT_NONE
 
 
+def test_yoshis_coats_follow_yoshi_yaml():
+    """The first coat whose weather holds; a coat without outings holds off activities and ends one under way."""
+    coats = Y.behaviour.coats()
+    assert list(Y.COAT_NAMES) == list(coats)
+    for c, (weather, outings) in enumerate(coats.values()):
+        assert Y.COAT_OUTINGS[c] == outings
+        for w in weather:
+            y = Y.Yoshi()
+            Y.set_sky(y, False, w == 'rain', w == 'snow', w == 'storm', w == 'fog')
+            assert y.coat == next(i for i, (ws, _) in enumerate(coats.values()) if w in ws)
+    y = Y.Yoshi()
+    Y.set_sky(y, False, True, True, False, False)  # rain and snow: the first listed of the two
+    assert Y.COAT_NAMES[y.coat] == next(n for n, (ws, _) in coats.items() if 'rain' in ws or 'snow' in ws)
+
+
+def test_no_outings_in_a_coat_without_them():
+    y = Y.Yoshi()
+    Y.set_view(y, False, 640)
+    Y.set_sky(y, False, False, False, False, False)
+    Y.set_animating(y, True)
+    Y.sense(y, True, False, False, False, True)
+    Y.refresh(y)
+    Y.start_activity(y, Y.ACTIVITY_NAMES.index('zoomies'))
+    for _ in range(10):
+        Y.elapse(y, 160)
+        Y.step(y)
+    assert y.activity >= 0
+    Y.set_sky(y, False, True, False, False, False)  # rain: the raincoat, which has no outings
+    assert not Y.COAT_OUTINGS[y.coat] and y.activity < 0 and not y.arrived
+    assert not any(Y.allowed(y, a) for a in range(Y.ACTIVITIES))
+    assert Y.pick_activity(y) == -1
+    Y.set_sky(y, False, False, False, False, False)  # dry again: the shake, then activities as before
+    assert y.coat == Y.COAT_NONE and any(Y.allowed(y, a) for a in range(Y.ACTIVITIES))
+
+
 def test_the_tube_lowers_where_and_sizes_its_marks():
     t = T.Tube()
     T.setup(t)

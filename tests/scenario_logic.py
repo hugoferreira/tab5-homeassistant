@@ -184,6 +184,13 @@ def yoshi(t: Trace) -> None:
     Y.set_sky(y, True, False, False, False, False)  # the rain stops
     yoshi_run(t, y, 200, True, False, False, False)
     y.pending = 0
+    yoshi_run(t, y, 40, True, False, False, False)
+    Y.set_sky(y, False, True, False, False, False)  # rain by day, mid-outing: the raincoat, and he walks back
+    yoshi_run(t, y, 200, True, False, False, False)
+    Y.elapse(y, 40 * 60000)  # an activity due in the rain: none starts
+    yoshi_run(t, y, 100, True, False, False, False)
+    Y.set_sky(y, False, False, False, False, False)
+    y.pending = 0
     yoshi_run(t, y, 5, True, False, False, False)
     Y.set_animating(y, False)  # off screen: the trip ends
     yoshi_put(t, y)
