@@ -56,12 +56,12 @@ It also sets the logger to debug level, which costs some CPU itself, so turn it 
 
 ## Device scripts
 
-[`tools/device/`](../tools/device/) drives these actions over the ESPHome API (`make venv` installs what it needs; it reads the API key from `secrets.yaml` and takes the address from `TAB5_HOST`, default `m5stack-tab5.local`). Each script runs in a session (`common.session`) that puts the theme, sleep mode, screenshot server, debug overrides and page back as they were when it ends, also when it fails:
+[`tools/device/`](../tools/device/) drives these actions over the ESPHome API (`make venv` installs what it needs; it reads the API key from `secrets.yaml` and takes the address from `TAB5_HOST`, default `m5stack-tab5.local`). Each script runs in a session (`common.session`) that puts the theme, sleep mode, photo screensaver switch, screenshot server, debug overrides and page back as they were when it ends, also when it fails:
 
 | Script | Use |
 |---|---|
 | `doc_shots.py <outdir> kind:tod:value …` | The weather and festivity crops in `docs/` (`sky:day:rainy`, `fest:night:nye`) |
-| `screens.py <outdir>` | The README's captures (`make screens` writes them to `docs/screens`): every pane in house.yaml's order as `<n>-<kind>-{light,dark,sleep}.png`, the Status dialog as `status-{light,dark}.png` and the screensaver as `screensaver-{day,night}.png`. The panes show live data, so capture when the house and TfL have something to show; the Tube pane waits 40 s for Home Assistant's first answer and Journeys 130 s (a drive's card may still be waiting: Waze is asked at most every 18 minutes) |
+| `screens.py <outdir>` | The README's captures (`make screens` writes them to `docs/screens`): every pane in house.yaml's order as `<n>-<kind>-{light,dark,sleep}.png`, the Status dialog as `status-{light,dark}.png` and the screensaver as `screensaver-{day,night}.png` (with the photo screensaver off). With `PHOTO=<file>` (`make screens PHOTO=…`) and a home with `photos`, also the photo screensaver showing that file as `screensaver-photo.jpg`, prepared as Home Assistant prepares it and posted against the panel's own request; Home Assistant's answer to that request is refused, which leaves one warning in its log. The panes show live data, so capture when the house and TfL have something to show; the Tube pane waits 40 s for Home Assistant's first answer and Journeys 130 s (a drive's card may still be waiting: Waze is asked at most every 18 minutes) |
 | `pane_shots.py <outdir> Theme:page …` | Single panes in given themes, as BMPs |
 | `fest_shots.py tod:fest …` | Full screenshots of festivities in the temporary folder |
 | `panel_check.py` | Compares what LVGL drew with what the panel shows |

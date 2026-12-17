@@ -109,8 +109,8 @@ doc-shots: ## Recapture the weather and festivity crops in docs/
 	$(DEVICE_ENV) $(PYTHON) tools/device/doc_shots.py docs/weather $(WEATHER_SHOTS)
 	$(DEVICE_ENV) $(PYTHON) tools/device/doc_shots.py docs/festivities $(FEST_SHOTS)
 
-screens: ## Recapture the README's screenshots in docs/screens: every pane, the screensaver and the Status dialog
-	$(DEVICE_ENV) $(PYTHON) tools/device/screens.py docs/screens
+screens: ## Recapture the README's screenshots in docs/screens: every pane, the screensaver and the Status dialog (PHOTO: a photo for the photo screensaver)
+	$(DEVICE_ENV) $(if $(PHOTO),PHOTO=$(abspath $(PHOTO))) $(PYTHON) tools/device/screens.py docs/screens
 
 pose-sheet: ## Capture Yoshi in every pose, by day and night, to a PNG in the temporary folder
 	$(DEVICE_ENV) $(PYTHON) tools/device/pose_shots.py $(TMP)/tab5-poses.png

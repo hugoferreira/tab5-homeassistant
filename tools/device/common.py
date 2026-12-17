@@ -82,6 +82,8 @@ async def session(screenshots=False, awake=True):
         loop.add_signal_handler(sig, task.cancel)
     sleep_was = states[by['sleep_mode'].key].state if by['sleep_mode'].key in states else False
     theme_was = states[by['theme'].key].state if by['theme'].key in states else 'Auto'
+    photos = by.get('photo_screensaver')  # a home with house.yaml photos
+    photos_were = states[photos.key].state if photos is not None and photos.key in states else None
     try:
         if awake:
             p.switch('sleep_mode', False)
@@ -98,6 +100,8 @@ async def session(screenshots=False, awake=True):
                     await c.execute_service(svc[action], data)
             p.select('theme', theme_was)
             p.switch('sleep_mode', sleep_was)
+            if photos_were is not None:
+                p.switch('photo_screensaver', photos_were)
             if screenshots:
                 p.switch('screenshot_server', False)
             await asyncio.sleep(1)
