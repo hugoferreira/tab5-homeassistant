@@ -6,6 +6,7 @@ from logic import alerts_logic as A
 from logic import comfort_logic as C
 from logic import festive_logic as F
 from logic import forecast_logic as O
+from logic import journeys_logic as J
 from logic import panel_logic as P
 from logic import power_logic as W
 from logic import text_logic as X
@@ -298,6 +299,15 @@ def test_air_quality_grades():
     assert grade(C.PM, 35.5)[1] == 'Poor' and grade(C.PM, 0.0, False) == ('--', '--')
     assert grade(C.CO2, 799.6) == ('800 ppm', 'Good') and grade(C.CO2, 800.0)[1] == 'Fair'
     assert grade(C.CO2, 1200.0)[1] == 'Stuffy' and grade(C.CO2, 1500.0)[1] == 'Poor'
+
+
+def test_journeys_card_names_the_place_without_its_address():
+    j = J.Journeys()
+    for half, words in enumerate(('to ', 'home from ')):  # J.DIRS: to work, then home
+        J.set_direction(j, 0, half)
+        J.begin(j, 0, J.DIRS[half], 'Funding Circle', '1 Example Street, London', -1)
+        J.card(j, 0)
+        assert j.cards[0].subtitle == words + 'Funding Circle'
 
 
 def test_temperature_arc_follows_the_thresholds():

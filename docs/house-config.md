@@ -120,8 +120,8 @@ Where people work and how they get there stay out of this repository, which is p
 
 ```yaml
 tab5_journey_ana:                    # transit, via: 1
-  place: Example Ltd                 # "to Example Ltd, 1 Example Street" and "home from Example Ltd"
-  address: 1 Example Street
+  place: Example Ltd                 # "to Example Ltd" and "home from Example Ltd"
+  address: 1 Example Street          # passed to the panels, not shown: the cards name only the place
   at: "51.5080,-0.1281"              # latitude,longitude, where the trip ends
   via: [940GZZLUBNK]                 # NaPTAN IDs (TfL's /StopPoint/Search/{name}), as many as house.yaml's via
 tab5_journey_rui:                    # drive, stretches: 3

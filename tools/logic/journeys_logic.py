@@ -388,11 +388,8 @@ def card(j: Journeys, p: int) -> None:
     d: str = direction(j, p)
     drive: bool = PERSON_DRIVE[p]
     c.subtitle = ''
-    if len(person.place) > 0:
-        if d == WORK:
-            c.subtitle = TO + person.place + (', ' + person.address if len(person.address) > 0 else '')
-        else:
-            c.subtitle = HOME_FROM + person.place
+    if len(person.place) > 0:  # the place's name only: its street address stays off the screen and its captures
+        c.subtitle = (TO if d == WORK else HOME_FROM) + person.place
     for k in range(2):
         on: bool = DIRS[k] == d
         c.dir_fill[k] = theme.ACCENT if on else theme.SURFACE

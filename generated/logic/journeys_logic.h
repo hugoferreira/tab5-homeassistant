@@ -417,11 +417,7 @@ inline void card(Journeys &j, int p) {
     bool drive = PERSON_DRIVE[p];
     c.subtitle = "";
     if (logic_runtime::str_len(person.place) > 0) {
-        if (std::string_view(d) == WORK) {
-            c.subtitle = std::string(TO).append(person.place).append((logic_runtime::str_len(person.address) > 0) ? std::string(", ").append(person.address) : "");
-        } else {
-            c.subtitle = std::string(HOME_FROM).append(person.place);
-        }
+        c.subtitle = std::string((std::string_view(d) == WORK) ? TO : HOME_FROM).append(person.place);
     }
     for (int k = 0; k < 2; k++) {
         bool on = std::string_view(DIRS[k]) == d;
