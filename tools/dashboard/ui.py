@@ -262,11 +262,22 @@ def frames(srcs, x, y, ms, recolor=None, **kw):
                             **({'styles': _styles(recolor, 's_mask')} if recolor else {}), **kw)}
 
 
-def art(name, r):
-    """A hero drawn from shapes (vector.py) and rendered to a picture of the box's size by images/render.py."""
+ALIGNS = ('fill', 'top_left', 'top', 'top_right', 'left', 'center', 'right', 'bottom_left', 'bottom', 'bottom_right')
+
+
+def art(name, r, align='fill'):
+    """A hero drawn from shapes (vector.py) and rendered to a picture by images/render.py. `fill`: the box is the art's
+    size. Otherwise the art keeps its size and sits in the box at `align`; where it is larger than the box, the card
+    holding it crops it (both panels clip a card's children)."""
     art = ARTS[name]
-    assert (art.w, art.h) == (r.w, r.h), f'{name} is drawn {art.w} x {art.h}, its box is {r.w} x {r.h}'
-    return image(f'img_{name}', r.x, r.y, id=f'art_{name}', _art=name)  # fit() draws it again where it grows
+    assert align in ALIGNS, f'{name}: align {align!r} is not one of {ALIGNS}'
+    if align == 'fill':
+        assert (art.w, art.h) == (r.w, r.h), f'{name} is drawn {art.w} x {art.h}, its box is {r.w} x {r.h}'
+        x, y = r.x, r.y
+    else:
+        side = lambda free, start, end: 0 if start in align else free if end in align else free // 2
+        x, y = r.x + side(r.w - art.w, 'left', 'right'), r.y + side(r.h - art.h, 'top', 'bottom')
+    return image(f'img_{name}', x, y, id=f'art_{name}', _art=name)  # fit() draws it again where it grows
 
 
 def rule(x, y, w):
