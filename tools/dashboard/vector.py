@@ -4,7 +4,12 @@ Each art piece is a list of shapes (rounded rectangles and circles, polygons, li
 SVG; images/render.py rasterises it into a picture with transparent rounded corners, stored LZ4-compressed like
 every other picture. Coordinates are the art's own pixels.
 """
+import math
 from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+
+from .theme import FIXED
 
 CIRCLE = 0x7FFF  # LV_RADIUS_CIRCLE
 
@@ -40,6 +45,56 @@ class Lines:
     colour: int
     width: float
     opa: int = 255
+
+
+@dataclass
+class Text:
+    """Words in the panels' font (Outfit, as build.FONTS: size in pixels, weight), centred on (cx, cy) by their
+    outline's bounds; drawn as the font's outlines, so they render alike on any machine."""
+    text: str
+    cx: float
+    cy: float
+    size: int
+    colour: int
+    weight: int = 400
+    opa: int = 255
+
+
+# ESPHome downloads the fonts it builds the panels' from: the same files draw the art's words
+FONT_DIR = Path(__file__).resolve().parents[2] / '.esphome' / 'font'
+
+
+@lru_cache(maxsize=None)
+def _font(weight):
+    from fontTools.ttLib import TTFont
+    path = FONT_DIR / f'Outfit@{weight}@False@v1.ttf'
+    if not path.exists():
+        raise FileNotFoundError(f'{path}: compile the firmware once (make compile) for ESPHome to fetch the fonts')
+    return TTFont(path)
+
+
+def _text_path(t):
+    """An SVG path of `t`'s outlines, laid out by the font's advances and kerning-free, centred on (cx, cy)."""
+    from fontTools.pens.boundsPen import BoundsPen
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    font = _font(t.weight)
+    glyphs, cmap, hmtx = font.getGlyphSet(), font.getBestCmap(), font['hmtx']
+    k = t.size / font['head'].unitsPerEm
+    names, x, placed = [cmap[ord(ch)] for ch in t.text], 0, []
+    for name in names:
+        placed.append((name, x))
+        x += hmtx[name][0]
+    bounds = BoundsPen(glyphs)
+    for name, gx in placed:
+        glyphs[name].draw(TransformPen(bounds, (1, 0, 0, 1, gx, 0)))
+    x0, y0, x1, y1 = bounds.bounds
+    # font units, y up, to pixels, y down, centred
+    tx, ty = t.cx - (x0 + x1) / 2 * k, t.cy + (y0 + y1) / 2 * k
+    pen = SVGPathPen(glyphs, ntos=lambda v: f'{v:.2f}')
+    for name, gx in placed:
+        glyphs[name].draw(TransformPen(pen, (k, 0, 0, -k, tx + gx * k, ty)))
+    return pen.getCommands()
 
 
 @dataclass
@@ -151,9 +206,63 @@ def tv():
     ])
 
 
-ARTS = {a.name: a for a in (lights(), power(), forecast(), purifier(), tv())}
+SUN_W, SUN_H, SUN_PAD = 188, 80, 4  # the Forecast's sun gauge: its band, and the curve's inset at the top and bottom
+
+
+def over(colour, share, under):
+    """A fixed colour at `share` over another, as one solid colour."""
+    a, b = int(FIXED[colour][1:], 16), int(FIXED[under][1:], 16)
+    return sum(round(((a >> s) & 255) * share + ((b >> s) & 255) * (1 - share)) << s for s in (16, 8, 0))
+
+
+def sun_curve():
+    """The sun's height through the day, two days wide: one day spans the band, so sliding the picture sideways
+    (forecast_logic.sun) puts its peak at noon. Drawn in the daylight colour; the night is dimmed over it."""
+    span = SUN_H - 2 * SUN_PAD
+    y = lambda x: SUN_PAD + (1 - math.cos(2 * math.pi * (x - SUN_W / 2) / SUN_W)) / 2 * span
+    points = [(i / 2, y(i / 2)) for i in range(4 * SUN_W + 1)]
+    return Art('sun_curve', 2 * SUN_W, SUN_H, corners='none',
+               shapes=[Lines(list(zip(points, points[1:])), over('sky_text', 0.85, 'sky_chip'), 3)])
+
+
+DIAL, DIAL_RING, DIAL_INNER, DIAL_HEAD = 140, 56, 32, 9  # the wind's compass: its pictures' size (the letters on the
+# ring fit inside), the ticks' and the needle's outer radius, where the needle stops short of the speed in the middle,
+# the arrowhead's sides
+
+
+def _on_dial(angle, radius):
+    """A point `radius` from the dial's centre at a compass angle (degrees, north up, clockwise)."""
+    a, c = math.radians(angle), DIAL / 2
+    return c + radius * math.sin(a), c - radius * math.cos(a)
+
+
+def dial_face():
+    """The compass's ticks, every ten degrees, longer every thirty, clear of the four points' letters."""
+    soft = int(FIXED['sky_soft'][1:], 16)
+    ticks = [(_on_dial(a, DIAL_RING - (5 if a % 30 else 8)), _on_dial(a, DIAL_RING))
+             for a in range(0, 360, 10) if a % 90 not in (0, 10, 80)]
+    return Art('dial_face', DIAL, DIAL, corners='none', shapes=[
+        Lines(ticks, soft, 2, 115),
+        *[Text(p, *_on_dial(a, DIAL_RING - 2), 16, soft) for p, a in (('N', 0), ('E', 90), ('S', 180), ('W', 270))],
+    ])
+
+
+def wind_needle():
+    """The needle for a wind from the north: the dot where it comes from, through the middle to the arrowhead where it
+    goes. forecast_logic.dial turns it to the bearing."""
+    colour = int(FIXED['sky_text'][1:], 16)
+    tip = _on_dial(180, DIAL_RING)
+    return Art('wind_needle', DIAL, DIAL, corners='none', shapes=[
+        circle(DIAL / 2, DIAL / 2 - DIAL_RING, 5, colour),
+        Lines([(_on_dial(0, DIAL_RING), _on_dial(0, DIAL_INNER)), (_on_dial(180, DIAL_INNER), tip)], colour, 3),
+        Lines([(_on_dial(168, DIAL_RING - DIAL_HEAD), tip), (tip, _on_dial(192, DIAL_RING - DIAL_HEAD))], colour, 3),
+    ])
+
+
+ARTS = {a.name: a for a in (lights(), power(), forecast(), purifier(), tv(), sun_curve(), dial_face(), wind_needle())}
 # The pane each is shown on: a home without that pane does not carry its picture.
-PANE_OF = dict(lights_hero='lights', power_hero='power', forecast_hero='forecast', purifier_art='air', tv_art='lights')
+PANE_OF = dict(lights_hero='lights', power_hero='power', forecast_hero='forecast', purifier_art='air', tv_art='lights',
+               sun_curve='forecast', dial_face='forecast', wind_needle='forecast')
 
 
 # ------------------------------------------------------------------ outputs
@@ -175,13 +284,19 @@ def svg(art):
                 b = s.border_w
                 out.append(f'<rect x="{s.x + b / 2}" y="{s.y + b / 2}" width="{s.w - b}" height="{s.h - b}" '
                            f'rx="{max(0, r - b / 2)}" fill="none" stroke="{_hex(s.border)}" stroke-width="{b}"/>')
+        elif isinstance(s, Text):
+            out.append(f'<path d="{_text_path(s)}" fill="{_hex(s.colour)}" fill-opacity="{s.opa / 255:.3f}"/>')
         elif isinstance(s, Poly):
             pts = ' '.join(f'{x:.1f},{y:.1f}' for x, y in s.points)
             out.append(f'<polygon points="{pts}" fill="{_hex(s.colour)}" fill-opacity="{s.opa / 255:.3f}"/>')
         else:
-            d = ' '.join(f'M{a[0]:.1f} {a[1]:.1f} L{b[0]:.1f} {b[1]:.1f}' for a, b in s.segments)
-            out.append(f'<path d="{d}" stroke="{_hex(s.colour)}" stroke-width="{s.width}" stroke-opacity="{s.opa / 255:.3f}" '
-                       f'stroke-linecap="round" fill="none"/>')
+            # one path where the segments join end to end, so a line is stroked once along its length
+            d, end = [], None
+            for a, b in s.segments:
+                d.append((f'L{b[0]:.2f} {b[1]:.2f}' if a == end else f'M{a[0]:.2f} {a[1]:.2f} L{b[0]:.2f} {b[1]:.2f}'))
+                end = b
+            out.append(f'<path d="{" ".join(d)}" stroke="{_hex(s.colour)}" stroke-width="{s.width}" '
+                       f'stroke-opacity="{s.opa / 255:.3f}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>')
     body = ''.join(out)
     if art.corners != 'none':
         r = art.radius

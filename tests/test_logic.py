@@ -437,12 +437,10 @@ def test_the_preset_nearest_a_reading():
 def test_the_winds_compass_and_the_suns_arc():
     from logic import forecast_logic as O
     d = O.Dial()
-    O.dial(d, 19.4, True, 'km/h', 315.0, True, 0.0, False, O.DIAL)
-    assert (d.speed, d.unit, d.below, d.shown) == ('19', 'km/h', 'From NW', True)
-    assert d.dot_x < O.DIAL / 2 and d.dot_y < O.DIAL / 2  # the dot where it blows from: north-west
-    assert d.shaft[2] > O.DIAL / 2 and d.shaft[3] > O.DIAL / 2  # the arrowhead where it goes: south-east
-    O.dial(d, 19.4, True, '', 315.0, True, 31.0, True, 2 * O.DIAL)
-    assert d.below == 'Gusts 31 km/h' and d.dot_x < O.DIAL  # on a dial twice the size, the same place scaled
+    O.dial(d, 19.4, True, 'km/h', 315.0, True, 0.0, False)
+    assert (d.speed, d.unit, d.below, d.shown, d.rotation) == ('19', 'km/h', 'From NW', True, 3150)
+    O.dial(d, 19.4, True, '', -45.0, True, 31.0, True)
+    assert d.below == 'Gusts 31 km/h' and d.rotation == 3150  # a bearing below zero turns the same way
     s = O.Sun()
     O.sun(s, 481, 950, 600, 188, 34)  # 08:01 to 15:50, at 10:00
     assert (s.title, s.time, s.other) == ('Sunset', '15:50', 'Sunrise 08:01')

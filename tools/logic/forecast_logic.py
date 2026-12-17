@@ -309,13 +309,7 @@ def update(f: Forecast) -> None:
 # own box, so both panels only place what they are given. DIAL is the compass's diameter: the generator draws its
 # ticks and letters to it (panes.py), and the needle below is laid on the same circle.
 PI: float = math.pi
-DIAL: int = 120
-DIAL_RING: int = 56       # the ticks' and the needle's outer radius
-DIAL_INNER: int = 32      # where the needle stops short of the speed in the middle
-DIAL_HEAD: int = 9        # the arrowhead's sides
-SUN_POINTS: int = 25      # the day's curve: a point an hour, midnight to midnight
-SUN_DAY_POINTS: int = 13  # the daylight part of the curve, sunrise to sunset
-SUN_PAD: int = 4          # the curve's top and bottom inset in its band
+SUN_PAD: int = 4          # the curve's top and bottom inset in its band (vector.SUN_PAD draws it)
 
 
 def px(x: float) -> int:
@@ -327,30 +321,18 @@ def px(x: float) -> int:
 
 @struct
 class Dial:
-    """The compass: the needle from where the wind blows from (the dot) through the middle to where it goes (the
-    arrowhead), the speed in the middle, and the gusts (or where the wind comes from) underneath."""
+    """The compass: the needle (a picture, vector.wind_needle) turned from north to where the wind blows from, the speed
+    in the middle, and the gusts (or where the wind comes from) underneath."""
     shown: bool = False      # a bearing to point to
-    dot_x: int = 0           # the dot's centre
-    dot_y: int = 0
-    tail: Array[int, 4] = array(4, int)   # x0, y0, x1, y1: from the dot inwards
-    shaft: Array[int, 4] = array(4, int)  # from the middle's far side out to the tip
-    head: Array[int, 6] = array(6, int)   # one side, the tip, the other side
+    rotation: int = 0        # the needle's turn, in tenths of a degree clockwise
     speed: str = NONE
     unit: str = ''
     below: str = ''
 
 
-def ring_at(angle: float, radius: float, c: float, x: bool) -> int:
-    """A point `radius` from the dial's centre `c` (its half size) at a compass `angle` (degrees, north up,
-    clockwise): its x or y."""
-    a: float = angle * PI / 180.0
-    return px(c + radius * math.sin(a)) if x else px(c - radius * math.cos(a))
-
-
 def dial(d: Dial, speed: float, known: bool, unit: str, bearing: float, bearing_known: bool, gust: float,
-         gust_known: bool, size: int) -> None:
-    """The compass for the wind now, on a dial `size` pixels across (DIAL as laid out, larger where the card grows).
-    The bearing is where the wind blows from, as Home Assistant gives it."""
+         gust_known: bool) -> None:
+    """The compass for the wind now. The bearing is where the wind blows from, as Home Assistant gives it."""
     d.speed = str(text.round_half(speed)) if known else NONE
     d.unit = unit if unit != '' else WIND_UNIT
     d.shown = bearing_known
@@ -360,30 +342,7 @@ def dial(d: Dial, speed: float, known: bool, unit: str, bearing: float, bearing_
         d.below = 'From ' + POINTS[text.round_half(bearing / 45.0) % 8]
     else:
         d.below = ''
-    if not bearing_known:
-        return
-    to: float = bearing + 180.0
-    k: float = size / float(DIAL)
-    c: float = size / 2.0
-    ring: float = DIAL_RING * k
-    inner: float = DIAL_INNER * k
-    d.dot_x = ring_at(bearing, ring, c, True)
-    d.dot_y = ring_at(bearing, ring, c, False)
-    d.tail[0] = d.dot_x
-    d.tail[1] = d.dot_y
-    d.tail[2] = ring_at(bearing, inner, c, True)
-    d.tail[3] = ring_at(bearing, inner, c, False)
-    d.shaft[0] = ring_at(to, inner, c, True)
-    d.shaft[1] = ring_at(to, inner, c, False)
-    d.shaft[2] = ring_at(to, ring, c, True)
-    d.shaft[3] = ring_at(to, ring, c, False)
-    back: float = ring - DIAL_HEAD * k
-    d.head[0] = ring_at(to - 12.0, back, c, True)
-    d.head[1] = ring_at(to - 12.0, back, c, False)
-    d.head[2] = d.shaft[2]
-    d.head[3] = d.shaft[3]
-    d.head[4] = ring_at(to + 12.0, back, c, True)
-    d.head[5] = ring_at(to + 12.0, back, c, False)
+    d.rotation = (text.round_half(bearing * 10.0) % 3600 + 3600) % 3600 if bearing_known else 0
 
 
 @struct
@@ -391,9 +350,8 @@ class Sun:
     """The sun's arc: its height through the day as a curve across a band (midnight to midnight), the horizon, the
     daylight part, the dot at the time now; above, the next sunrise or sunset, and the other one below."""
     shown: bool = False
-    curve: Array[int, 50] = array(50, int)     # SUN_POINTS points, x and y in turn
-    day: Array[int, 26] = array(26, int)       # SUN_DAY_POINTS points
-    horizon: int = 0                           # the horizon's y
+    curve_x: int = 0                           # the curve's picture's x: two days wide, its first peak at noon
+    horizon: int = 0                           # the horizon's y; the night is dimmed below it
     dot_x: int = 0
     dot_y: int = 0
     title: str = 'Daylight'
@@ -422,15 +380,11 @@ def sun(s: Sun, sunrise: int, sunset: int, now: int, w: int, h: int) -> None:
     noon: float = (sunrise + sunset) / 2.0
     top: float = SUN_PAD
     span: float = h - 2.0 * SUN_PAD
-    for i in range(SUN_POINTS):
-        m: float = i * DAY_MINUTES / (SUN_POINTS - 1.0)
-        s.curve[2 * i] = px(i * (w - 1.0) / (SUN_POINTS - 1.0))
-        s.curve[2 * i + 1] = arc_y(m, noon, top, span)
-    for j in range(SUN_DAY_POINTS):
-        m2: float = sunrise + j * (sunset - sunrise) / (SUN_DAY_POINTS - 1.0)
-        s.day[2 * j] = px(m2 * (w - 1.0) / DAY_MINUTES)
-        s.day[2 * j + 1] = arc_y(m2, noon, top, span)
+    # the picture's peaks are a band apart, the first half a band in: slide it so one falls at noon, covering the band
+    s.curve_x = px(noon * w / DAY_MINUTES - w / 2.0)
+    if s.curve_x > 0:
+        s.curve_x -= w
     s.horizon = arc_y(float(sunrise), noon, top, span)
     t: float = float(now % DAY_MINUTES) if now >= 0 else noon
-    s.dot_x = px(t * (w - 1.0) / DAY_MINUTES)
+    s.dot_x = px(t * w / DAY_MINUTES)
     s.dot_y = arc_y(t, noon, top, span)

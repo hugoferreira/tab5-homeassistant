@@ -3,12 +3,11 @@
 Names, counts and devices come from house.yaml (house.py); each pane function takes its 1-based position and returns its widgets; positions inside a card are
 offsets from the card's corner, and cards come from splitting CONTENT with columns() and stack().
 """
-import math
 
 from . import festive, floorplan, golden, journeys as journeys_pane, sky, tube as tube_pane, vector
 from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, HouseError, wid
-from .theme import FIXED, fixed
+from .theme import fixed
 from logic import controls_logic, panel_logic as L
 from .ui import (CONTENT, H, W, TAB5, TAB_M8, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered, frames,
                  anchor, check_only, chip, columns, dialog, fit, fixed_box, fixed_card, header, image, label, markers, muted,
@@ -291,27 +290,15 @@ GAUGE_W = GAUGE_H = 188  # the wind's compass and the sun's arc on the Forecast 
 def wind_gauge(x, y, n):
     """The wind's compass: a dial of ticks and the four points, the needle from where the wind comes from through the
     speed in the middle to where it goes, and the gusts underneath (forecast_logic.dial sets the needle and words)."""
-    from logic import forecast_logic as F  # it imports this module
-    d, ring = F.DIAL, F.DIAL_RING
-    c = d / 2
-    def at(angle, radius):
-        a = math.radians(angle)
-        return [round(c + radius * math.sin(a)), round(c - radius * math.cos(a))]
-    ticks = [{'line': dict(points=[at(a, ring - (5 if a % 30 else 8)), at(a, ring)], width=d, height=d,
-                           line_width=2, line_color=fixed('sky_soft'), line_opa='45%', line_rounded=True)}
-             for a in range(0, 360, 10) if a % 90 not in (0, 10, 80)]  # clear of the letters
-    # the four points, centred on the ring (their offsets from the middle scale with the dial; the text does not)
-    points = [label(p, at(a, ring - 2)[0] - round(c), at(a, ring - 2)[1] - round(c), 'f16', 'sky_soft', align='CENTER')
-              for p, a in (('N', 0), ('E', 90), ('S', 180), ('W', 270))]
-    needle = lambda id, count: {'line': dict(id=id, points=[[0, 0]] * count, width=d, height=d, line_width=3,
-                                             line_color=fixed('sky_text'), line_rounded=True, hidden=True)}
-    dial = anchor(box((GAUGE_W - d) // 2, 30, d, d, id=n['dial'], bg_opa='TRANSP', children=[
-        *ticks, *points,
-        needle(n['tail'], 2), needle(n['shaft'], 2), needle(n['head'], 3),
-        box(0, 0, 10, 10, radius=5, id=n['dot'], hidden=True, bg_color=fixed('sky_text')),
+    d = vector.DIAL
+    # the ticks and the four points, and the needle, are pictures (vector.dial_face, wind_needle): only the needle's
+    # turn to the bearing is drawn at run time
+    dial = box((GAUGE_W - d) // 2, 20, d, d, bg_opa='TRANSP', children=[
+        image('img_dial_face', 0, 0),
+        image('img_wind_needle', 0, 0, id=n['needle'], hidden=True),
         label('--', 0, -6, 'f26', 'sky_text', id=n['speed'], align='CENTER'),
         label('', 0, 14, 'f16', 'sky_soft', id=n['unit'], align='CENTER'),
-    ]), zoom=True)
+    ])
     return fixed_box(x, y, GAUGE_W, GAUGE_H, 'sky_chip', 18, [
         label('Wind', 16, 9, 'f18', 'sky_soft'),
         dial,
@@ -324,29 +311,22 @@ def sun_gauge(x, y, n):
     horizon and the dot at the time now, and the other event underneath (forecast_logic.sun sets them)."""
     from logic import forecast_logic as F  # it imports this module
     band_y, band_h = 78, GAUGE_H - 78 - 30
-
-    def over_chip(colour, share):
-        """A fixed colour at `share` over the gauge's own (sky_chip): solid, so the curve's segments, where they
-        meet, do not lay their transparency twice."""
-        a, b = int(FIXED[colour][1:], 16), int(FIXED['sky_chip'][1:], 16)
-        mix = [round(((a >> s) & 255) * share + ((b >> s) & 255) * (1 - share)) for s in (16, 8, 0)]
-        return f'0x{mix[0]:02X}{mix[1]:02X}{mix[2]:02X}'
-    curve = lambda id, count, share: {'line': dict(id=id, points=[[0, 0]] * count, width=GAUGE_W, height=band_h,
-                                                   line_width=3, line_color=over_chip('sky_text', share),
-                                                   line_rounded=True, hidden=True)}
-    band = anchor(box(0, band_y, GAUGE_W, band_h, id=n['band'], bg_opa='TRANSP', children=[
-        anchor(box(0, 0, GAUGE_W, 1, id=n['horizon'], hidden=True, bg_color=fixed('sky_soft'), bg_opa='45%'),
-               v='scale'),
-        anchor(curve(n['curve'], F.SUN_POINTS, 0.3), v='stretch'),
-        anchor(curve(n['day'], F.SUN_DAY_POINTS, 0.85), v='stretch'),
-        anchor(box(0, 0, 12, 12, radius=6, id=n['dot'], hidden=True, bg_color=fixed('sky_text'), border_width=2,
-                   border_color=fixed('sky_chip')), v='scale'),
-    ]), v='stretch')
+    assert (vector.SUN_W, vector.SUN_H, vector.SUN_PAD) == (GAUGE_W, band_h, F.SUN_PAD), 'the curve fits its band'
+    # The curve is a picture in the daylight colour, slid so its peak is at noon. Below the horizon a box of the
+    # gauge's own colour dims it to the night's (0.3 of sky_text over sky_chip, from 0.85): over the gauge's colour
+    # the box changes nothing else.
+    band = box(0, band_y, GAUGE_W, band_h, id=n['band'], bg_opa='TRANSP', children=[
+        image('img_sun_curve', 0, 0, id=n['curve'], hidden=True),
+        box(0, 0, GAUGE_W, band_h, id=n['night'], hidden=True, bg_color=fixed('sky_chip'), bg_opa='65%'),
+        box(0, 0, GAUGE_W, 1, id=n['horizon'], hidden=True, bg_color=fixed('sky_soft'), bg_opa='45%'),
+        box(0, 0, 12, 12, radius=6, id=n['dot'], hidden=True, bg_color=fixed('sky_text'), border_width=2,
+            border_color=fixed('sky_chip')),
+    ])
     return fixed_box(x, y, GAUGE_W, GAUGE_H, 'sky_chip', 18, [
         label('Daylight', 16, 9, 'f18', 'sky_soft', id=n['title']),
         label('--', 16, 26, 'f36', 'sky_text', id=n['time']),
         band,
-        anchor(label('', 16, GAUGE_H - 28, 'f16', 'sky_soft', id=n['other']), v='bottom'),
+        label('', 0, -8, 'f16', 'sky_soft', id=n['other'], align='BOTTOM_MID'),
     ])
 
 
@@ -357,9 +337,8 @@ def forecast_ids():
                 now='fc_now', condition='fc_condition', summary='fc_summary', rain='fc_rain',
                 humidity='fc_humidity', rain_caption='fc_rain_caption', updated='fc_updated', now_marker='fc_now_marker',
                 # the wind's compass and the sun's arc (forecast_logic.dial and sun)
-                wind={part: f'fc_wind_{part}' for part in ('speed', 'unit', 'below', 'dot', 'tail', 'shaft', 'head',
-                                                           'dial')},
-                sun={part: f'fc_sun_{part}' for part in ('title', 'time', 'other', 'band', 'curve', 'day', 'horizon',
+                wind={part: f'fc_wind_{part}' for part in ('speed', 'unit', 'below', 'needle')},
+                sun={part: f'fc_sun_{part}' for part in ('title', 'time', 'other', 'band', 'curve', 'night', 'horizon',
                                                          'dot')})
 
 
@@ -380,12 +359,14 @@ def forecast(position):
     # Where the pane grows (ui.GROWS): the hero's picture stays at the top over a box of its colour that stretches,
     # the tiles stay at its bottom; the hourly and weekly cards grow with their share, each hour's column filling its
     # card and its parts (the rain bar included) growing with it, the days spreading.
-    tiles = [anchor(fixed_box(x + 200 * i, y + 428, 188, 66, 'sky_chip', 18, [
-        label(name, 16, 9, 'f18', 'sky_soft'),
-        label('--', 16, 33, 'f24', 'sky_text', id=id, width=164, long_mode='DOT'),
+    # One line each, the name on the left and the value on the right; the last 36 px from the card's bottom
+    tiles = [anchor(fixed_box(x + 200 * i, y + 436, 188, 48, 'sky_chip', 18, [
+        label(name, 16, 0, 'f18', 'sky_soft', align='LEFT_MID'),
+        label('--', -16, 0, 'f24', 'sky_text', id=id, align='RIGHT_MID'),
     ]), v='bottom') for i, (name, id) in enumerate([('Rain', n['rain']), ('Humidity', n['humidity'])])]
     # square on every screen: where the card grows they stay just above the small tiles
-    gauges = [anchor(widget, v='bottom') for widget in (wind_gauge(x, y + 230, n['wind']), sun_gauge(x + 200, y + 230, n['sun']))]
+    gauges = [anchor(widget, v='bottom') for widget in (wind_gauge(x, y + 236, n['wind']),
+                                                         sun_gauge(x + 200, y + 236, n['sun']))]
     hour = lambda i: anchor(box(24 + i * 54, 56, 50, 172, 'b_sage' if i == 0 else None, 20, [  # the first is now
         label('--', 0, 10, 'f20', 't_accent' if i == 0 else 't_muted', id=n['hours'][i]['time'], align='TOP_MID'),
         image('img_wx_cloud', 0, 36, id=n['hours'][i]['icon'], align='TOP_MID'),

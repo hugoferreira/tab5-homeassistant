@@ -117,30 +117,13 @@ H_ANCHORS = ('left', 'right', 'center', 'stretch', 'scale', 'grow')
 V_ANCHORS = ('top', 'bottom', 'middle', 'stretch', 'scale', 'grow')
 
 
-ZOOM_MARGIN = 16  # a zoomed group stays this far from its parent's sides
-
-
-def anchor(widget, h=None, v=None, inner=('left', 'top'), zoom=False):
+def anchor(widget, h=None, v=None, inner=('left', 'top')):
     """Marks how `widget` follows a larger screen; unset axes take fit()'s default, and its children take `inner`
-    (h, v). `zoom`: the widget and everything in it scale alike, to fill the height its parent gains, as wide as the
-    parent allows less ZOOM_MARGIN a side, centred across and in its new height; text keeps its size. Returns the
-    widget."""
+    (h, v). Returns the widget."""
     assert h in (None, *H_ANCHORS) and v in (None, *V_ANCHORS), (h, v)
     assert inner[0] in H_ANCHORS and inner[1] in V_ANCHORS, inner
-    next(iter(widget.values()))['anchor'] = (h, v, inner, zoom)
+    next(iter(widget.values()))['anchor'] = (h, v, inner)
     return widget
-
-
-def _scaled(widgets, k):
-    """Positions, sizes, corner radii and line points in `widgets`, and their children's, times k."""
-    for widget in widgets:
-        node = next(iter(widget.values()))
-        for key in ('x', 'y', 'width', 'height', 'radius'):
-            if isinstance(node.get(key), int):
-                node[key] = round(node[key] * k)
-        if 'points' in node:
-            node['points'] = [[round(px * k), round(py * k)] for px, py in node['points']]
-        _scaled(node.get('widgets') or [], k)
 
 
 def _shift(mode, pos, size, old, new):
@@ -167,18 +150,9 @@ def fit(widgets, old, new, default=('left', 'top')):
         node = next(iter(widget.values()))
         if not isinstance(node, dict):
             continue
-        h, v, inner, zoom = node.pop('anchor', (None, None, ('left', 'top'), False))
+        h, v, inner = node.pop('anchor', (None, None, ('left', 'top')))
         h, v = h or default[0], v or default[1]
         size = (node.get('width', 0), node.get('height', 0))
-        if zoom:  # scale alike into the height the parent gains, as wide as it allows
-            room_h = size[1] + new[1] - old[1]
-            k = max(1.0, min((new[0] - 2 * ZOOM_MARGIN) / size[0], room_h / size[1]))
-            w, hh = round(size[0] * k), round(size[1] * k)
-            node['x'] = (new[0] - w) // 2
-            node['y'] = node.get('y', 0) + (room_h - hh) // 2
-            node['width'], node['height'] = w, hh
-            _scaled(node.get('widgets') or [], k)
-            continue
         for axis, mode, pos_key, size_key in ((0, h, 'x', 'width'), (1, v, 'y', 'height')):
             pos, length = _shift(mode, node.get(pos_key, 0), size[axis], old[axis], new[axis])
             if pos_key in node or pos != 0:

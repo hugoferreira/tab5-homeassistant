@@ -375,7 +375,8 @@ script:
           tab5_panes::s.controls.speeds = {id(fan_low_button), id(fan_medium_button), id(fan_high_button)};
           tab5_panes::s.controls.fan_off = id(fan_off_button);
           tab5_panes::s.controls.fan_icon = id(home_fan_icon);
-          tab5_panes::s.controls.fan_rest = lv_image_get_src(id(home_fan_icon));  // its first frame, to rest on
+          tab5_panes::s.controls.fan_rest = id(img_mask_fan)->get_lv_image_dsc();
+          lv_image_set_src(id(home_fan_icon), tab5_panes::s.controls.fan_rest);
           tab5_panes::s.labels = {id(fc_condition), id(fc_now), id(fc_humidity), id(fc_updated), id(air_fan_state), id(tv_brightness_value), id(tv_tone_value), id(tv_group_state), id(tv_group_toggle), id(tv_media_state)};
           tab5_panes::s.controls.savers = {id(saver_0), id(saver_1), id(saver_2), id(saver_3)};
           tab5_panes::s.controls.themes = {{id(theme_auto), id(theme_auto_icon)}, {id(theme_light), id(theme_light_icon)}, {id(theme_dark), id(theme_dark_icon)}};
@@ -401,8 +402,8 @@ script:
           tab5_forecast::s.days[5] = {id(fc_d5_day), id(fc_d5_icon), id(fc_d5_rain), id(fc_d5_low), id(fc_d5_range), id(fc_d5_high)};
           tab5_forecast::s.icons = {id(img_wx_cloud)->get_lv_image_dsc(), id(img_wx_sun)->get_lv_image_dsc(), id(img_wx_part)->get_lv_image_dsc(), id(img_wx_rain)->get_lv_image_dsc(), id(img_wx_moon)->get_lv_image_dsc(), id(img_wx_mooncloud)->get_lv_image_dsc(), id(img_wx_snow)->get_lv_image_dsc(), id(img_wx_fog)->get_lv_image_dsc(), id(img_wx_storm)->get_lv_image_dsc()};
           tab5_forecast::s.w = {id(today_forecast), id(today_forecast_fs), id(fc_summary), id(fc_rain), id(fc_rain_caption), id(fc_updated), id(fc_now_marker)};
-          tab5_forecast::s.wind = {id(fc_wind_speed), id(fc_wind_unit), id(fc_wind_below), id(fc_wind_dot), id(fc_wind_tail)->obj, id(fc_wind_shaft)->obj, id(fc_wind_head)->obj, id(fc_wind_dial)};
-          tab5_forecast::s.sun = {id(fc_sun_title), id(fc_sun_time), id(fc_sun_other), id(fc_sun_band), id(fc_sun_curve)->obj, id(fc_sun_day)->obj, id(fc_sun_horizon), id(fc_sun_dot)};
+          tab5_forecast::s.wind = {id(fc_wind_speed), id(fc_wind_unit), id(fc_wind_below), id(fc_wind_needle)};
+          tab5_forecast::s.sun = {id(fc_sun_title), id(fc_sun_time), id(fc_sun_other), id(fc_sun_band), id(fc_sun_curve), id(fc_sun_night), id(fc_sun_horizon), id(fc_sun_dot)};
           tab5_forecast::s.bound = true;
           tab5_panes::s.w = {id(watts_total), id(home_alert), id(home_alert_bar), id(alerts_count), id(plug_confirm),
                              id(plug_confirm_title), id(plug_confirm_body), id(plug_confirm_ok_label)};

@@ -53,12 +53,6 @@ inline constexpr std::string_view UPDATED = "Updated ";
 inline constexpr std::string_view UPDATED_SOON = "Updated";
 inline constexpr std::string_view NONE = "--";
 inline constexpr float PI = 3.141592653589793f;
-inline constexpr int DIAL = 120;
-inline constexpr int DIAL_RING = 56;
-inline constexpr int DIAL_INNER = 32;
-inline constexpr int DIAL_HEAD = 9;
-inline constexpr int SUN_POINTS = 25;
-inline constexpr int SUN_DAY_POINTS = 13;
 inline constexpr int SUN_PAD = 4;
 
 struct Hour {
@@ -126,11 +120,7 @@ struct Forecast {
 
 struct Dial {
     bool shown{false};
-    int dot_x{0};
-    int dot_y{0};
-    int tail[4]{};
-    int shaft[4]{};
-    int head[6]{};
+    int rotation{0};
     std::string speed{"--"};
     std::string unit{""};
     std::string below{""};
@@ -138,8 +128,7 @@ struct Dial {
 
 struct Sun {
     bool shown{false};
-    int curve[50]{};
-    int day[26]{};
+    int curve_x{0};
     int horizon{0};
     int dot_x{0};
     int dot_y{0};
@@ -161,8 +150,7 @@ inline bool night_at(const Forecast &f, int minute);
 inline int edge(float t, float lowest, float span);
 inline void update(Forecast &f);
 inline int px(float x);
-inline int ring_at(float angle, float radius, float c, bool x);
-inline void dial(Dial &d, float speed, bool known, std::string_view unit, float bearing, bool bearing_known, float gust, bool gust_known, int size);
+inline void dial(Dial &d, float speed, bool known, std::string_view unit, float bearing, bool bearing_known, float gust, bool gust_known);
 inline int arc_y(float minute, float noon, float top, float span);
 inline void sun(Sun &s, int sunrise, int sunset, int now, int w, int h);
 
@@ -365,16 +353,8 @@ inline int px(float x) {
     return static_cast<int>(std::floor(x + 0.501f));
 }
 
-// A point `radius` from the dial's centre `c` (its half size) at a compass `angle` (degrees, north up,
-// clockwise): its x or y.
-inline int ring_at(float angle, float radius, float c, bool x) {
-    float a = (angle * PI) / 180.0f;
-    return x ? px((c + (radius * std::sin(a)))) : px((c - (radius * std::cos(a))));
-}
-
-// The compass for the wind now, on a dial `size` pixels across (DIAL as laid out, larger where the card grows).
-// The bearing is where the wind blows from, as Home Assistant gives it.
-inline void dial(Dial &d, float speed, bool known, std::string_view unit, float bearing, bool bearing_known, float gust, bool gust_known, int size) {
+// The compass for the wind now. The bearing is where the wind blows from, as Home Assistant gives it.
+inline void dial(Dial &d, float speed, bool known, std::string_view unit, float bearing, bool bearing_known, float gust, bool gust_known) {
     d.speed = (known ? std::to_string(text_logic::round_half(speed)) : std::string(NONE));
     d.unit = ((std::string_view(unit) != "") ? unit : WIND_UNIT);
     d.shown = bearing_known;
@@ -385,31 +365,7 @@ inline void dial(Dial &d, float speed, bool known, std::string_view unit, float 
     } else {
         d.below = "";
     }
-    if (!bearing_known) {
-        return;
-    }
-    float to = bearing + 180.0f;
-    float k = static_cast<float>(size) / static_cast<float>(DIAL);
-    float c = static_cast<float>(size) / 2.0f;
-    float ring = DIAL_RING * k;
-    float inner = DIAL_INNER * k;
-    d.dot_x = ring_at(bearing, ring, c, true);
-    d.dot_y = ring_at(bearing, ring, c, false);
-    d.tail[0] = d.dot_x;
-    d.tail[1] = d.dot_y;
-    d.tail[2] = ring_at(bearing, inner, c, true);
-    d.tail[3] = ring_at(bearing, inner, c, false);
-    d.shaft[0] = ring_at(to, inner, c, true);
-    d.shaft[1] = ring_at(to, inner, c, false);
-    d.shaft[2] = ring_at(to, ring, c, true);
-    d.shaft[3] = ring_at(to, ring, c, false);
-    float back = ring - (DIAL_HEAD * k);
-    d.head[0] = ring_at((to - 12.0f), back, c, true);
-    d.head[1] = ring_at((to - 12.0f), back, c, false);
-    d.head[2] = d.shaft[2];
-    d.head[3] = d.shaft[3];
-    d.head[4] = ring_at((to + 12.0f), back, c, true);
-    d.head[5] = ring_at((to + 12.0f), back, c, false);
+    d.rotation = (bearing_known ? logic_runtime::floormod(logic_runtime::floormod(text_logic::round_half((bearing * 10.0f)), 3600) + 3600, 3600) : 0);
 }
 
 // The curve's y at a minute of the day: highest at noon, lowest twelve hours away.
@@ -434,19 +390,13 @@ inline void sun(Sun &s, int sunrise, int sunset, int now, int w, int h) {
     float noon = static_cast<float>(sunrise + sunset) / 2.0f;
     float top = static_cast<float>(SUN_PAD);
     float span = h - (2.0f * SUN_PAD);
-    for (int i = 0; i < SUN_POINTS; i++) {
-        float m = static_cast<float>(i * DAY_MINUTES) / (SUN_POINTS - 1.0f);
-        s.curve[(2 * i)] = px(((i * (w - 1.0f)) / (SUN_POINTS - 1.0f)));
-        s.curve[((2 * i) + 1)] = arc_y(m, noon, top, span);
-    }
-    for (int j = 0; j < SUN_DAY_POINTS; j++) {
-        float m2 = sunrise + (static_cast<float>(j * (sunset - sunrise)) / (SUN_DAY_POINTS - 1.0f));
-        s.day[(2 * j)] = px(((m2 * (w - 1.0f)) / static_cast<float>(DAY_MINUTES)));
-        s.day[((2 * j) + 1)] = arc_y(m2, noon, top, span);
+    s.curve_x = px((((noon * w) / static_cast<float>(DAY_MINUTES)) - (static_cast<float>(w) / 2.0f)));
+    if (s.curve_x > 0) {
+        s.curve_x -= w;
     }
     s.horizon = arc_y(static_cast<float>(sunrise), noon, top, span);
     float t = (now >= 0) ? static_cast<float>(logic_runtime::floormod(now, DAY_MINUTES)) : noon;
-    s.dot_x = px(((t * (w - 1.0f)) / static_cast<float>(DAY_MINUTES)));
+    s.dot_x = px(((t * w) / static_cast<float>(DAY_MINUTES)));
     s.dot_y = arc_y(t, noon, top, span);
 }
 

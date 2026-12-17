@@ -905,19 +905,13 @@ def forecast_feed(f: O.Forecast, variant: int) -> None:
 def gauges(t: Trace) -> None:
     d: O.Dial = O.Dial()
     for i in range(0, 48):
-        O.dial(d, float(i) * 1.7, i % 5 != 0, 'km/h' if i % 3 != 0 else '', float(i) * 37.5, i % 7 != 0,
-               float(i) * 2.3, i % 4 == 0, O.DIAL + (i % 3) * 32)
+        O.dial(d, float(i) * 1.7, i % 5 != 0, 'km/h' if i % 3 != 0 else '', float(i) * 37.5 - 200.0, i % 7 != 0,
+               float(i) * 2.3, i % 4 == 0)
         put_bool(t, d.shown)
         put_str(t, d.speed)
         put_str(t, d.unit)
         put_str(t, d.below)
-        put_int(t, d.dot_x)
-        put_int(t, d.dot_y)
-        for k in range(4):
-            put_int(t, d.tail[k])
-            put_int(t, d.shaft[k])
-        for k in range(6):
-            put_int(t, d.head[k])
+        put_int(t, d.rotation)
     a: O.Sun = O.Sun()
     for i in range(0, 40):
         rise: int = -1 if i % 9 == 0 else 360 + i * 7
@@ -929,10 +923,7 @@ def gauges(t: Trace) -> None:
         put_int(t, a.horizon)
         put_int(t, a.dot_x)
         put_int(t, a.dot_y)
-        for k in range(2 * O.SUN_POINTS):
-            put_int(t, a.curve[k])
-        for k in range(2 * O.SUN_DAY_POINTS):
-            put_int(t, a.day[k])
+        put_int(t, a.curve_x)
 
 
 def forecast(t: Trace) -> None:

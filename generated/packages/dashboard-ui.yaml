@@ -262,6 +262,9 @@ image:
   - {platform: lz4_image, id: img_forecast_hero, file: "${images}/forecast_hero.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_purifier_art, file: "${images}/purifier_art.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_tv_art, file: "${images}/tv_art.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_sun_curve, file: "${images}/sun_curve.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_dial_face, file: "${images}/dial_face.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_wind_needle, file: "${images}/wind_needle.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_home_land_fs, file: "${images}/home_land_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_home_land_night_fs, file: "${images}/home_land_night_fs.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_moon_0_fs, file: "${images}/moon_0_fs.png", type: RGB565, transparency: alpha_channel}

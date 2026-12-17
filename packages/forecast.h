@@ -36,15 +36,12 @@ struct Widgets {
   lv_obj_t *summary, *rain, *rain_caption, *updated, *now_marker;
 };
 
-// The wind's compass and the sun's arc (forecast_logic.dial and sun). A line's points must outlive it: they are here.
+// The wind's compass and the sun's arc (forecast_logic.dial and sun).
 struct Wind {
-  lv_obj_t *speed, *unit, *below, *dot, *tail, *shaft, *head, *dial;
+  lv_obj_t *speed, *unit, *below, *needle;
 };
 struct Sun {
-  lv_obj_t *title, *time, *other, *band, *curve, *day, *horizon, *dot;
-};
-struct Points {
-  lv_point_precise_t tail[2], shaft[2], head[3], curve[forecast_logic::SUN_POINTS], day[forecast_logic::SUN_DAY_POINTS];
+  lv_obj_t *title, *time, *other, *band, *curve, *night, *horizon, *dot;
 };
 
 struct State {
@@ -55,7 +52,6 @@ struct State {
   Widgets w{};
   Wind wind{};
   Sun sun{};
-  Points points{};
   forecast_logic::Forecast f;
   forecast_logic::Dial dial;
   forecast_logic::Sun arc;
@@ -71,27 +67,19 @@ template<typename... Lists> int count(int most, const Lists &...lists) {
   return static_cast<int>(std::min({static_cast<size_t>(most), static_cast<size_t>(lists.size())...}));
 }
 
-template<size_t N> void set_line(lv_obj_t *line, lv_point_precise_t (&points)[N], const int *xy) {
-  for (size_t i = 0; i < N; i++) points[i] = {static_cast<lv_value_precise_t>(xy[2 * i]), static_cast<lv_value_precise_t>(xy[2 * i + 1])};
-  lv_line_set_points(line, points, N);
-}
-
 // The wind now (dashboard-sources.yaml's update_wind): the compass's needle and words.
 inline void apply_wind(float speed, const std::string &unit, float bearing, float gust) {
   if (!s.bound || s.wind.speed == nullptr) return;
   auto &d = s.dial;
-  lv_obj_update_layout(s.wind.dial);  // its size: 0 until LVGL has laid it out (at boot, the wind comes first)
-  forecast_logic::dial(d, speed, std::isfinite(speed), unit, bearing, std::isfinite(bearing), gust, std::isfinite(gust),
-                       lv_obj_get_width(s.wind.dial));
+  forecast_logic::dial(d, speed, std::isfinite(speed), unit, bearing, std::isfinite(bearing), gust, std::isfinite(gust));
   label_text(s.wind.speed, d.speed.c_str());
   label_text(s.wind.unit, d.unit.c_str());
   label_text(s.wind.below, d.below.c_str());
-  for (auto *w : {s.wind.dot, s.wind.tail, s.wind.shaft, s.wind.head}) lv_obj_set_hidden(w, !d.shown);
+  lv_obj_set_hidden(s.wind.needle, !d.shown);
   if (!d.shown) return;
-  lv_obj_set_pos(s.wind.dot, d.dot_x - lv_obj_get_width(s.wind.dot) / 2, d.dot_y - lv_obj_get_height(s.wind.dot) / 2);
-  set_line(s.wind.tail, s.points.tail, d.tail);
-  set_line(s.wind.shaft, s.points.shaft, d.shaft);
-  set_line(s.wind.head, s.points.head, d.head);
+  // turned about its middle, the dial's; LVGL filters a turned picture, so it keeps its smooth edges
+  lv_image_set_pivot(s.wind.needle, lv_obj_get_width(s.wind.needle) / 2, lv_obj_get_height(s.wind.needle) / 2);
+  lv_image_set_rotation(s.wind.needle, d.rotation);
 }
 
 // The sun's arc at a minute of the day (each minute, and as a forecast comes), from the forecast's sunrise and sunset.
@@ -103,10 +91,10 @@ inline void apply_sun(int now) {
   label_text(s.sun.title, a.title.c_str());
   label_text(s.sun.time, a.time.c_str());
   label_text(s.sun.other, a.other.c_str());
-  for (auto *w : {s.sun.curve, s.sun.day, s.sun.horizon, s.sun.dot}) lv_obj_set_hidden(w, !a.shown);
+  for (auto *w : {s.sun.curve, s.sun.night, s.sun.horizon, s.sun.dot}) lv_obj_set_hidden(w, !a.shown);
   if (!a.shown) return;
-  set_line(s.sun.curve, s.points.curve, a.curve);
-  set_line(s.sun.day, s.points.day, a.day);
+  lv_obj_set_x(s.sun.curve, a.curve_x);
+  lv_obj_set_y(s.sun.night, a.horizon);
   lv_obj_set_y(s.sun.horizon, a.horizon);
   lv_obj_set_pos(s.sun.dot, a.dot_x - lv_obj_get_width(s.sun.dot) / 2, a.dot_y - lv_obj_get_height(s.sun.dot) / 2);
 }
