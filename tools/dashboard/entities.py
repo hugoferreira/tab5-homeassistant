@@ -141,7 +141,8 @@ FORECAST_FIELDS = {
 # The rooms whose air quality the Air & Comfort pane charts over the last 24 hours (comfort_logic.history), in
 # house.yaml's order, and the panel_air action's fields: name -> (ESPHome type, the automation's Jinja value). Each
 # room's hourly means, oldest first, 0 with its known flag false for an hour Home Assistant has none.
-AIR_ROOMS = [r for r in HOUSE['rooms'] if 'quality' in r] if any(p['kind'] == 'air' for p in HOUSE['panes']) else []
+AIR_ROOMS = [r for r in HOUSE['rooms'] if 'quality' in r and r['quality'].get('chart', True)] \
+    if any(p['kind'] == 'air' for p in HOUSE['panes']) else []  # quality.chart: false shows the reading only
 AIR_FIELDS = {'first_hour': ('int', 'air_data.first'),
               **{name: spec for i in range(len(AIR_ROOMS)) for name, spec in (
                   (f'room{i}_values', ('float[]', f'air_data.means[{i}]')),  # not .values: a dict's method

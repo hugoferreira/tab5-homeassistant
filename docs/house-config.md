@@ -44,7 +44,7 @@ A `key` names an item in IDs, entity substitutions and panel commands: lower-cas
 | `lights.others` | On/off rows under "Other lights": `key`, `name`, `entity` | 0 to 2 |
 | `lights.media` | `name` and `entity` of the media player with the play button | |
 | `purifier` | `name` (Home tile), `caption` (Air & Comfort card), `entity` (a `fan.`) | Off, low, medium, high |
-| `rooms` | Air & Comfort cards: `key`, `name`, `icon`, `temperature`, `humidity`, optional `quality` | 1 to 4; `quality.key` is `pm` (PM2.5) or `co2` |
+| `rooms` | Air & Comfort cards: `key`, `name`, `icon`, `temperature`, `humidity`, optional `quality` | 1 to 4; `quality.key` is `pm` (PM2.5) or `co2`; `quality.chart: false` shows the reading without its 24-hour chart under the card |
 | `power` | `currency` and `plugs`. Today's energy and cost sensors are named in Home Assistant's `secrets.yaml` (below) | |
 | `power.plugs` | Rows: `key`, `name`, `icon`, `power` (its power sensor), optional `locked` | 1 to 5; at most one locked |
 | `alerts.presence` | `key`, `name`, `entity` (a `binary_sensor.`), optional `plan` | |

@@ -74,6 +74,9 @@ rooms:
     icon: bed_room
     temperature: sensor.xiaomi_lywsd03mmc_z_temperature_3
     humidity: sensor.xiaomi_lywsd03mmc_z_humidity_3
+    # the bedroom purifier's (Xiaomi Smart Air Purifier 4 Compact, through Xiaomi's cloud); its card shows the reading,
+    # without a 24-hour chart under it
+    quality: {key: pm, label: PM2.5, entity: sensor.xiaomi_smart_air_purifier_4_compact_pm2_5, chart: false}
 
 power:
   currency: £

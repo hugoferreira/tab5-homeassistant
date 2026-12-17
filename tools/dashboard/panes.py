@@ -498,11 +498,13 @@ def air(position):
         n, x, pitch = air_history_ids(entry), 24, (r.w - 48) // comfort_logic.HOURS
         x += (r.w - 48 - pitch * comfort_logic.HOURS) // 2
         bar_w, top, bar_h = pitch - 4, 62, 124
-        bars = [{'bar': dict(id=n['bars'][i], x=x + pitch * i, y=top, width=bar_w, height=bar_h, min_value=0,
-                             max_value=100, value=0, styles='b_bar', radius=3,
-                             indicator={'bg_color': fixed('teal_line'), 'radius': 3})} for i in range(comfort_logic.HOURS)]
-        ticks = [muted('--', x + pitch * comfort_logic.TICK_EVERY * k, top + bar_h + 8, 'f16', id=n['ticks'][k])
-                 for k in range(comfort_logic.TICKS)]
+        # Where the pane grows (ui.GROWS), the bars stretch into the taller card; the hours stay under them.
+        bars = [anchor({'bar': dict(id=n['bars'][i], x=x + pitch * i, y=top, width=bar_w, height=bar_h, min_value=0,
+                                    max_value=100, value=0, styles='b_bar', radius=3,
+                                    indicator={'bg_color': fixed('teal_line'), 'radius': 3})}, v='stretch')
+                for i in range(comfort_logic.HOURS)]
+        ticks = [anchor(muted('--', x + pitch * comfort_logic.TICK_EVERY * k, top + bar_h + 8, 'f16', id=n['ticks'][k]),
+                        v='bottom') for k in range(comfort_logic.TICKS)]
         # f22: the font with the subscript in "CO₂" (build.FONTS' extras)
         return card(r, [muted(f"{entry['quality']['label']} · 24 hours", 24, 20, 'f22'),
                         label(comfort_logic.NO_HISTORY, -24, 22, 'f20', id=n['peak'], align='TOP_RIGHT'),
@@ -511,12 +513,15 @@ def air(position):
     def purifier(r):
         buttons = row(Rect(24, 124, r.w - 48, 42), 2) + row(Rect(24, 178, r.w - 48, 42), 2)
         return fixed_card(r, 'teal_dark', [
-            label(HOUSE['purifier']['caption'], 24, 22, 'f20', 'teal_soft', width=r.w - 48, long_mode='DOT'),
+            anchor(art('purifier_art', Rect(0, 0, r.w, r.h)), v='stretch'),  # drawn taller where the pane grows
+            # the caption's first part ("Living Room Purifier"): the drawing takes the rest of the line
+            label(HOUSE['purifier']['caption'].split(' · ')[0], 24, 22, 'f20', 'teal_soft', width=r.w - 48 - 116,
+                  long_mode='DOT'),
             label('Waiting', 24, 52, 'f48', 'teal_text', id='air_fan_state'),
-            *[text_button(f'{c}_button', *b, c, t, font='f24', style='choice_teal',
-                          optimistic=check_only('', [f'{m}_button' for m, _ in modes], f'{c}_button',
-                                                set_text('air_fan_state', 'Off' if c == 'fan_off' else f'{t}…')))
-              for b, (c, t) in zip(buttons, modes)],
+            *[anchor(text_button(f'{c}_button', *b, c, t, font='f24', style='choice_teal',
+                                 optimistic=check_only('', [f'{m}_button' for m, _ in modes], f'{c}_button',
+                                                       set_text('air_fan_state', 'Off' if c == 'fan_off' else f'{t}…'))),
+                     v='bottom') for b, (c, t) in zip(buttons, modes)],
         ])
 
     specs = [(r['name'], f"img_mask_{r['icon']}", wid(r),
@@ -525,14 +530,15 @@ def air(position):
     gap = 22
     width, spare = divmod(rooms_row.w - gap * (len(specs) - 1), len(specs))
     rooms = zip(columns(rooms_row, *[width + (i < spare) for i in range(len(specs))], gap=gap), specs)
-    sensed = [r for r in HOUSE['rooms'] if 'quality' in r]
+    sensed = [r for r in HOUSE['rooms'] if 'quality' in r and r['quality'].get('chart', True)]  # entities.AIR_ROOMS
     count = len(sensed) + 1
     width, spare = divmod(lower.w - gap * (count - 1), count)
     cells = columns(lower, *[width + (i < spare) for i in range(count)], gap=gap)
+    # Where the pane grows (ui.GROWS): the rooms' cards keep their size at the top, the row under them stretches.
     return chrome(TITLES['air'], 'link_air', position, [
         *[room(r, *spec) for r, spec in rooms],
-        *[history(cell, entry) for cell, entry in zip(cells, sensed)],
-        purifier(cells[-1]),
+        *[anchor(history(cell, entry), v='stretch') for cell, entry in zip(cells, sensed)],
+        anchor(purifier(cells[-1]), v='stretch'),
     ])
 
 

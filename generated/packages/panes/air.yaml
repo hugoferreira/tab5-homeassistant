@@ -269,9 +269,32 @@
     - label:
         x: 28
         y: 206
-        text: No air-quality sensor
-        text_font: f20
+        text: PM2.5
+        text_font: f22
         styles: t_muted
+    - label:
+        x: 112
+        y: 204
+        text: --
+        text_font: f18m
+        styles:
+        - b_neutral
+        - t_muted
+        id: bedroom_pm_level
+        bg_opa: COVER
+        radius: 14
+        pad_left: 12
+        pad_right: 12
+        pad_top: 2
+        pad_bottom: 2
+    - label:
+        x: -28
+        y: 206
+        text: --
+        text_font: f22
+        styles: t_ink
+        id: bedroom_pm
+        align: TOP_RIGHT
 - obj:
     x: 48
     y: 374
@@ -1065,13 +1088,18 @@
     scrollable: false
     bg_color: '0x1F4F53'
     widgets:
+    - image:
+        x: 0
+        y: 0
+        src: img_purifier_art
+        id: art_purifier_art
     - label:
         x: 24
         y: 22
-        text: Living Room Purifier · Core 200S
+        text: Living Room Purifier
         text_font: f20
         text_color: '0xA9CFCD'
-        width: 332
+        width: 216
         long_mode: DOT
     - label:
         x: 24

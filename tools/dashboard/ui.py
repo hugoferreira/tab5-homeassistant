@@ -54,7 +54,7 @@ CONTENT = content(TAB5)  # where the panes are laid out
 
 
 # The panes that grow into a screen's middle, per screen; the others keep CONTENT_H, centred in it.
-GROWS = {TAB_M8: {'home', 'forecast', 'lights', 'power'}}
+GROWS = {TAB_M8: {'home', 'forecast', 'lights', 'power', 'air'}}
 
 
 def content_h(viewport, kind):

@@ -108,11 +108,13 @@ def _room(item, path):
     _entity(item['temperature'], f'{path}.temperature', 'sensor')
     _entity(item['humidity'], f'{path}.humidity', 'sensor')
     if 'quality' in item:
-        q = _fields(item['quality'], f'{path}.quality', ('key', 'label', 'entity'))
+        q = _fields(item['quality'], f'{path}.quality', ('key', 'label', 'entity'), ('chart',))
         if q['key'] not in QUALITY:
             _fail(f'{path}.quality.key', f'{q["key"]!r} is not one of {", ".join(QUALITY)}')
         _text(q['label'], f'{path}.quality.label')
         _entity(q['entity'], f'{path}.quality.entity', 'sensor')
+        if not isinstance(q.get('chart', True), bool):
+            _fail(f'{path}.quality.chart', 'expected true or false')
 
 
 def _plug(item, path):

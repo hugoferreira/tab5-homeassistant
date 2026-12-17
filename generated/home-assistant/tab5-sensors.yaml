@@ -38,6 +38,10 @@ template:
         unique_id: tab5_bedroom_humidity
         state: "{{ (states('sensor.xiaomi_lywsd03mmc_z_humidity_3') | float(0)) | round(0) | int }}"
         availability: "{{ has_value('sensor.xiaomi_lywsd03mmc_z_humidity_3') and states('sensor.xiaomi_lywsd03mmc_z_humidity_3') | is_number }}"
+      - name: Tab5 bedroom pm
+        unique_id: tab5_bedroom_pm
+        state: "{{ (states('sensor.xiaomi_smart_air_purifier_4_compact_pm2_5') | float(0)) | round(1) }}"
+        availability: "{{ has_value('sensor.xiaomi_smart_air_purifier_4_compact_pm2_5') and states('sensor.xiaomi_smart_air_purifier_4_compact_pm2_5') | is_number }}"
       - name: Tab5 watts tv
         unique_id: tab5_watts_tv
         state: "{{ (((states('sensor.power_plug_4_power') | float(0)) / 2) | round(0) * 2) | round(0) | int }}"

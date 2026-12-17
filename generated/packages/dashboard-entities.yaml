@@ -17,6 +17,7 @@ substitutions:
     office_co2: sensor.tab5_office_co2
     bedroom_temperature: sensor.tab5_bedroom_temperature
     bedroom_humidity: sensor.tab5_bedroom_humidity
+    bedroom_pm: sensor.tab5_bedroom_pm
     watts_tv: sensor.tab5_watts_tv
     watts_server: sensor.tab5_watts_server
     watts_hugo: sensor.tab5_watts_hugo
