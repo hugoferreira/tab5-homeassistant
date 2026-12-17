@@ -9,7 +9,7 @@ from pathlib import Path
 from textwrap import indent
 
 from . import tfl_feed
-from .entities import NODE, m8_entity
+from .entities import NODE, android_entities
 from .house import HOUSE
 from .ui import CONTENT, GAP, MARGIN, PILL_Y, box, card, columns, label, muted
 
@@ -29,22 +29,23 @@ PAGER_X, PAGER_Y, PAGER_H = 1238, 250, 44
 BAR_W, TWIN_BAR_W, BAR_RADIUS = 6, 4, 3  # a card's line mark: one rounded bar, or twin square ones
 DOT, DOT_ACTIVE = 10, 36                  # a pager dot, and the active card's, tall
 LABEL_W = 220                       # the box a centred or right-aligned map label is set in
-# The Android panel's Pane sensor, from its ESPHome device (house.yaml tab_m8; None without one). It is unavailable
-# while the device is disconnected.
-M8_PANE = m8_entity('pane')
+# The Android panels' Pane sensors, from their ESPHome devices (house.yaml android_panels). Each is unavailable while
+# its device is disconnected.
+ANDROID_PANES = android_entities('pane')
 REPORT_EVENT = 'tab5_tube_report'
 
 
-def m8_shows(pane):
-    return f"is_state('{M8_PANE}', '{pane}')" if M8_PANE else 'false'
+def android_shows(pane):
+    """Jinja: whether any Android panel shows `pane`."""
+    return ' or '.join(f"is_state('{e}', '{pane}')" for e in ANDROID_PANES) or 'false'
 
 
-def m8_pane_trigger(pane, extra=''):
-    """The automation's trigger on the Tab M8 showing `pane`, at a trigger list's indent; none without a Tab M8."""
+def android_pane_trigger(pane, extra=''):
+    """The automation's trigger on an Android panel showing `pane`, at a trigger list's indent; none without any."""
     return f'''
       - trigger: state
-        entity_id: {M8_PANE}
-        to: {pane}{extra}''' if M8_PANE else ''
+        entity_id: {json.dumps(ANDROID_PANES)}
+        to: {pane}{extra}''' if ANDROID_PANES else ''
 
 
 def areas():
@@ -289,7 +290,7 @@ def ha_package(notice):
     payload = '\n'.join(f'          {name}: "{{{{ snapshot.rows | map(attribute=\'{field}\') | list }}}}"'
                         for name, field in zip(tfl_feed.ACTION_FIELDS, tfl_feed.FIELDS))
     tab5_view = f"is_state('binary_sensor.{NODE}_tube_shown', 'on')"
-    viewer = f'{tab5_view} or {m8_shows("tube")}'
+    viewer = f'{tab5_view} or {android_shows("tube")}'
     when = TUBE.get('when')
     condition = f'''
       - condition: template
@@ -312,7 +313,7 @@ automation:
     triggers:
       - trigger: state
         entity_id: binary_sensor.{NODE}_tube_shown
-        to: "on"{m8_pane_trigger('tube')}
+        to: "on"{android_pane_trigger('tube')}
       - trigger: time_pattern
         seconds: "/30"
     conditions:

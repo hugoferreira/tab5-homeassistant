@@ -13,8 +13,8 @@ from textwrap import indent
 from . import journey_feed
 from .entities import NODE
 from .house import HOUSE, HouseError
-from .entities import m8_entity
-from .tube import m8_pane_trigger, m8_shows
+from .entities import android_entities
+from .tube import ANDROID_PANES, android_pane_trigger, android_shows
 from .ui import CONTENT, GAP, MARGIN, PILL_Y, box, card, label, muted
 
 JOURNEYS = HOUSE.get('journeys')
@@ -46,11 +46,11 @@ DRIVE_EVERY = max(5, ceil(120 * DRIVE_ASKS / WAZE_BUDGET)) if STRETCHES else 0
 # The drives' poll fires every DRIVE_TICK minutes (a divisor of 60) and goes ahead once DRIVE_EVERY - 1 have passed,
 # so that it keeps an even DRIVE_EVERY across the hour.
 DRIVE_TICK = max(d for d in (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30) if d <= max(1, DRIVE_EVERY // 3))
-# The Android panel's Journey Directions sensor, from its ESPHome device (house.yaml tab_m8; None without one): the
-# same form as the Tab5's.
-M8_DIRECTIONS = m8_entity('journey_directions')
-# A swipe past Journeys on the M8 should not start a lookup.
-M8_SETTLE_S = 2
+# The Android panels' Journey Directions sensors, from their ESPHome devices (house.yaml android_panels): the same
+# form as the Tab5's.
+ANDROID_DIRECTIONS = android_entities('journey_directions')
+# A swipe past Journeys on an Android panel should not start a lookup.
+ANDROID_SETTLE_S = 2
 REPORT_EVENT = 'tab5_journeys_report'
 if DRIVE_EVERY > 30:
     raise HouseError(f'house.yaml: journeys: {STRETCHES} stretches of road would leave Waze asked only every '
@@ -264,15 +264,15 @@ def _throttle(people, gate):
 
 
 def _viewer_gate(tab5_view, drives, every):
-    """Which panel's triggers count: the Tab5's own while it shows the pane, else the M8's. The M8's pane entries ask
+    """Which panel's triggers count: the Tab5's own while it shows the pane, else the Android panels'. Their entries ask
     TfL at most every `every` minutes; the drives' only resend the kept times or ask Waze when they are old."""
     if drives:
-        return f'''      # The Tab5's triggers while it shows the pane, the M8's otherwise. The drives' times are kept (DRIVE_SENSOR),
+        return f'''      # The Tab5's triggers while it shows the pane, the Android panels' otherwise. The drives' times are kept (DRIVE_SENSOR),
       # so an entry on either panel sends them at once; Waze is asked only when they are old.
       - condition: template
         value_template: >-
           {{{{ ({tab5_view} and trigger.id != 'viewer') or (not ({tab5_view}) and trigger.id != 'turned') }}}}'''
-    return f'''      # M8 pane entries and direction taps share the normal request interval.
+    return f'''      # Android panels' entries and direction taps share the normal request interval.
       # The Tab5 keeps its existing behaviour when both panels show this pane.
       - condition: template
         value_template: >-
@@ -287,7 +287,7 @@ def _automation(ident, alias, description, people, every, throttle, calls):
     node = f'binary_sensor.{NODE}_journeys_shown'
     asked = f'sensor.{NODE}_journey_directions'
     tab5_view = f"states('{node}') == 'on'"
-    viewer = f"{tab5_view} or {m8_shows('journeys')}"
+    viewer = f"{tab5_view} or {android_shows('journeys')}"
     drives = any('drive' in p for p in people)
     all_keys = [p['key'] for p in PEOPLE]
     keys = [p['key'] for p in people]
@@ -323,13 +323,15 @@ def _automation(ident, alias, description, people, every, throttle, calls):
       - condition: template
         value_template: "{{{{ states('{when}') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}}}"''' if when else ''
     noon = JOURNEYS['home_after_min']
-    m8_triggers = m8_pane_trigger('journeys', f'''
-        for: {{seconds: {M8_SETTLE_S}}}
+    android_triggers = android_pane_trigger('journeys', f'''
+        for: {{seconds: {ANDROID_SETTLE_S}}}
         id: viewer
       - trigger: state
-        entity_id: {M8_DIRECTIONS}
+        entity_id: {json.dumps(ANDROID_DIRECTIONS)}
         id: viewer''')
-    m8_choice = f"states('{M8_DIRECTIONS}')" if M8_DIRECTIONS else "''"
+    # Without the Tab5 on the pane, the directions of the first Android panel that shows it.
+    android_choice = ''.join(f"states('{d}') if is_state('{p}', 'journeys') else "
+                             for p, d in zip(ANDROID_PANES, ANDROID_DIRECTIONS)) + "''"
     return f'''  - id: {ident}
     alias: {alias}
     description: {description}
@@ -344,7 +346,7 @@ def _automation(ident, alias, description, people, every, throttle, calls):
         id: shown
       - trigger: state
         entity_id: {asked}
-        id: turned{m8_triggers}
+        id: turned{android_triggers}
       - trigger: time_pattern
         minutes: "/{every}"
         id: poll
@@ -359,7 +361,7 @@ def _automation(ident, alias, description, people, every, throttle, calls):
 {places}
           # The panel says which way each card faces; before it has, the time of day does.
           dirs: >-
-            {{%- set choice = states('{asked}') if {tab5_view} else {m8_choice} -%}}
+            {{%- set choice = states('{asked}') if {tab5_view} else {android_choice} -%}}
             {{%- set asked = choice.split(' ') -%}}
             {{%- set auto = 'W' if now().hour * 60 + now().minute < {noon} else 'H' -%}}
             {{%- set keys = {json.dumps(all_keys)} -%}}

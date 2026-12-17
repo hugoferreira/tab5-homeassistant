@@ -84,7 +84,7 @@ Pending changes that need all four together:
 - Today's energy and cost sensors are named in Home Assistant's `secrets.yaml` (`tab5_grid_energy`, `tab5_grid_cost`), no longer in `house.yaml`; `generated/home-assistant/tab5-sensors.yaml` reads them, keeping `sensor.tab5_grid_energy` and `sensor.tab5_grid_cost`. The Tab M8 binds those copies in place of the sources. Home Assistant (the secrets, then `make import-ha`) and the Tab M8's APK; the firmware is unchanged.
 - The `tab5_journeys_report` event carries `places`, the place each report names; the M8's journeys feed publishes it as each report sensor's `place` attribute, without the address.
 
-The Tube and Journeys packages name the Tab M8's Pane and Journey Directions sensors from `house.yaml` `tab_m8`. A change there (the device renamed or moved to another area in Home Assistant, so `entity_prefix` changes) needs steps 1, 3 and 4.
+The Tube and Journeys packages name each Android panel's Pane and Journey Directions sensors from `house.yaml` `android_panels`. A change there (a panel added, or a device renamed or moved to another area in Home Assistant, so its `entity_prefix` changes) needs steps 1, 3 and 4, step 4 for each panel (`panel/build.sh <key> install`).
 
 ## Conventions
 

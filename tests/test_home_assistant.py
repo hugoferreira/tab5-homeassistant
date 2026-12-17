@@ -236,12 +236,18 @@ def test_journey_directions_follow_the_panel_or_the_time(journey_automations, as
     now = Now()
     now.minute = now.minute_
     keys = [p['key'] for p in journeys.PEOPLE]
+    # Off the Tab5, the directions of the Android panel showing the pane (the last); the others' are not read.
+    androids = list(zip(journeys.ANDROID_PANES, journeys.ANDROID_DIRECTIONS))
     for native in (True, False):
         values = {f'binary_sensor.{journeys.NODE}_journeys_shown': 'on' if native else 'off',
-                  f'sensor.{journeys.NODE}_journey_directions': asked if native else 'unknown',
-                  journeys.M8_DIRECTIONS: 'unknown' if native else asked}
-        rendered = render(template.replace('states(', 'state_of('), state_of=values.get, now=lambda: now, zip=zip)
-        assert rendered == dict(zip(keys, expected))
+                  f'sensor.{journeys.NODE}_journey_directions': asked if native else 'unknown'}
+        for i, (pane, directions) in enumerate(androids):
+            shows = not native and i == len(androids) - 1
+            values[pane] = 'journeys' if shows else 'home'
+            values[directions] = asked if shows else ' '.join(['H'] * len(keys))
+        rendered = render(template.replace('states(', 'state_of('), state_of=values.get,
+                          is_state=lambda e, v: values.get(e) == v, now=lambda: now, zip=zip)
+        assert rendered == dict(zip(keys, expected if native or androids else ['W' if minute < 960 else 'H'] * 2))
 
 
 def test_drive_entries_on_either_panel_run_at_once(drive_automation):

@@ -458,7 +458,7 @@ def _journeys(journeys, tube):
 
 def check(house):
     _fields(house, 'top level', ('panes', 'weather', 'home', 'lights', 'purifier', 'rooms', 'power', 'alerts'),
-            ('tube', 'journeys', 'timezone', 'scene', 'tab_m8'))
+            ('tube', 'journeys', 'timezone', 'scene', 'android_panels'))
     if 'timezone' in house and not re.fullmatch(r'[A-Za-z_]+(/[A-Za-z0-9_+-]+)*', str(house['timezone'])):
         _fail('timezone', f'{house["timezone"]!r} is not a time zone name such as Europe/London')
     panes = house['panes']
@@ -530,19 +530,35 @@ def check(house):
     if 'journeys' in house:
         _journeys(house['journeys'], house.get('tube'))
     _scene(house)
-    if 'tab_m8' in house:
-        _tab_m8(house['tab_m8'])
+    if 'android_panels' in house:
+        _android_panels(house['android_panels'])
     return house
 
 
-def _tab_m8(m8):
-    _fields(m8, 'tab_m8', ('node', 'name', 'entity_prefix'))
-    if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', str(m8['node'])):
-        _fail('tab_m8.node', f'{m8["node"]!r} is not an ESPHome node name (lower case letters, digits and -)')
-    _text(m8['name'], 'tab_m8.name')
-    if not re.fullmatch(r'[a-z0-9_]+', str(m8['entity_prefix'])):
-        _fail('tab_m8.entity_prefix', f'{m8["entity_prefix"]!r} is not an entity id prefix (lower case letters, '
-              'digits and _)')
+def _android_panels(panels):
+    if not isinstance(panels, list) or not panels:
+        _fail('android_panels', 'a list of panels, or leave it out')
+    seen = {}
+    for i, panel in enumerate(panels):
+        where = f'android_panels[{i}]'
+        if not isinstance(panel, dict):
+            _fail(where, 'a mapping')
+        _fields(panel, where, ('key', 'node', 'name', 'entity_prefix', 'board', 'model'))
+        if not re.fullmatch(r'[a-z0-9]+', str(panel['key'])):
+            _fail(f'{where}.key', f'{panel["key"]!r} is not a key (lower case letters and digits)')
+        if not re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', str(panel['node'])):
+            _fail(f'{where}.node', f'{panel["node"]!r} is not an ESPHome node name (lower case letters, digits and -)')
+        _text(panel['name'], f'{where}.name')
+        if not re.fullmatch(r'[a-z0-9_]+', str(panel['entity_prefix'])):
+            _fail(f'{where}.entity_prefix', f'{panel["entity_prefix"]!r} is not an entity id prefix (lower case '
+                  'letters, digits and _)')
+        _text(panel['board'], f'{where}.board')
+        if not re.fullmatch(r'[^.\s][^.]*\.[^.]+', str(panel['model'])):
+            _fail(f'{where}.model', f'{panel["model"]!r} is not "maker.model", as ESPHome names a project')
+        for field in ('key', 'node', 'entity_prefix'):
+            if (field, panel[field]) in seen:
+                _fail(f'{where}.{field}', f'{panel[field]!r} is also {seen[field, panel[field]]}\'s')
+            seen[field, panel[field]] = where
 
 
 def load(path=PATH):
@@ -572,9 +588,19 @@ def banner(item, group):
 HOUSE = load()
 
 
-def tab_m8():
-    """The Tab M8's ESPHome device (tab_m8: node, name, entity_prefix), or None for a home without one."""
-    return HOUSE.get('tab_m8')
+def android_panels():
+    """The Android panels' ESPHome devices (android_panels: key, node, name, entity_prefix, board, model), in
+    house.yaml's order; none for a home without any."""
+    return HOUSE.get('android_panels', [])
+
+
+def android_panel(key):
+    """The Android panel `key`, for its build."""
+    found = [p for p in android_panels() if p['key'] == key]
+    if not found:
+        raise HouseError(f'house.yaml: android_panels: no panel {key!r} (there are '
+                         f"{', '.join(p['key'] for p in android_panels()) or 'none'})")
+    return found[0]
 
 
 def wake_presence():

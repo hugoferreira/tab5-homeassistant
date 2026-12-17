@@ -33,9 +33,11 @@ def test_both_homes_load(example):
     (lambda h: h['panes'].append({'kind': 'power', 'title': 'Again'}), 'panes'),
     (lambda h: h.__setitem__('timezone', 'London time'), 'timezone'),
     (lambda h: h['panes'].append({'kind': 'journeys', 'title': 'Journeys'}), 'panes'),
-    (lambda h: h['tab_m8'].__setitem__('node', 'Tab M8'), r'tab_m8\.node'),
-    (lambda h: h['tab_m8'].__setitem__('entity_prefix', 'living-room'), r'tab_m8\.entity_prefix'),
-    (lambda h: h['tab_m8'].pop('name'), 'tab_m8'),
+    (lambda h: h['android_panels'][0].__setitem__('node', 'Tab M8'), r'android_panels\[0\]\.node'),
+    (lambda h: h['android_panels'][0].__setitem__('entity_prefix', 'living-room'), r'android_panels\[0\]\.entity_prefix'),
+    (lambda h: h['android_panels'][0].pop('name'), r'android_panels\[0\]'),
+    (lambda h: h['android_panels'][0].__setitem__('model', 'Tab M8'), r'android_panels\[0\]\.model'),
+    (lambda h: h['android_panels'].append(dict(h['android_panels'][0])), r'android_panels\[\d\]\.key'),
 ])
 def test_broken_homes_name_the_problem(example, break_it, where):
     break_it(example)

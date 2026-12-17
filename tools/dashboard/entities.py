@@ -173,16 +173,16 @@ def _node():
 
 NODE = _node()
 
-# The Tab M8's ESPHome device (house.yaml tab_m8): the object ids PanelDevice gives the sensors Home Assistant's
-# Tube and Journeys automations read (the bundle carries them, export.py), and their entity ids, which Home Assistant
-# makes from the device's area and name (entity_prefix) and the object id.
-M8 = HOUSE.get('tab_m8')
-M8_OBJECT_IDS = dict(pane='pane', journey_directions='journey_directions')
+# The Android panels' ESPHome devices (house.yaml android_panels): the object ids PanelDevice gives the sensors Home
+# Assistant's Tube and Journeys automations read (the bundle carries them, export.py), and their entity ids, which
+# Home Assistant makes from each device's area and name (entity_prefix) and the object id.
+ANDROID_PANELS = HOUSE.get('android_panels', [])
+ANDROID_OBJECT_IDS = dict(pane='pane', journey_directions='journey_directions')
 
 
-def m8_entity(key, domain='sensor'):
-    """The Tab M8's entity for one of M8_OBJECT_IDS, or None for a home without a Tab M8."""
-    return f"{domain}.{M8['entity_prefix']}_{M8_OBJECT_IDS[key]}" if M8 else None
+def android_entities(key, domain='sensor'):
+    """Each Android panel's entity for one of ANDROID_OBJECT_IDS, in house.yaml's order; none without any."""
+    return [f"{domain}.{p['entity_prefix']}_{ANDROID_OBJECT_IDS[key]}" for p in ANDROID_PANELS]
 
 TEMPLATE = Path(__file__).with_name('automation.yaml')
 PLUG_LOOKUP = Path(__file__).with_name('plug_switches.jinja').read_text().rstrip().replace(

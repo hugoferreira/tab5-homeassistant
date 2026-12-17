@@ -691,9 +691,11 @@ STATUS_SWITCHES = {  # id: (label, explanation, the entity's switch on the firmw
                      L.SWITCH_IDS[L.SWITCH_SLEEP]),
     'status_motion': ('Brighten on camera motion', 'While idle and plugged in; nothing is recorded', None),
     'status_presence': ('Wake on presence', 'When someone comes into the room, screen off', None),
+    'status_android_saver': ("Android's screensaver", "Instead of the scene: the one Android is set to", None),
 }
 STATUS_EXTRAS = {TAB5: dict(switches=['status_rotation', 'status_sleep'], actions=[]),
-                 TAB_M8: dict(switches=['status_rotation', 'status_sleep', 'status_motion', 'status_presence'],
+                 TAB_M8: dict(switches=['status_rotation', 'status_sleep', 'status_motion', 'status_presence',
+                                        'status_android_saver'],
                               actions=[('status_android', 'Android settings'), ('status_calibration', 'Colour calibration'),
                                        ('status_screensaver', 'Show screensaver')])}
 

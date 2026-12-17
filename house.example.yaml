@@ -11,10 +11,13 @@ panes:
 weather: weather.home
 timezone: Europe/Lisbon
 
-tab_m8:  # the Tab M8 Android panel's ESPHome device; leave out without one
-  node: tab-m8
-  name: Tab M8
-  entity_prefix: lounge_tab_m8
+android_panels:  # the Android panels' ESPHome devices; leave out without any
+  - key: m8
+    node: tab-m8
+    name: Tab M8
+    entity_prefix: lounge_tab_m8
+    board: tb300fu
+    model: Lenovo.Tab M8
 
 home:
   room: lounge

@@ -62,22 +62,22 @@ automation:
         entity_id: sensor.m5stack_tab5_journey_directions
         id: turned
       - trigger: state
-        entity_id: sensor.living_room_tab_m8_pane
+        entity_id: ["sensor.living_room_tab_m8_pane", "sensor.living_room_portal_pane"]
         to: journeys
         for: {seconds: 2}
         id: viewer
       - trigger: state
-        entity_id: sensor.living_room_tab_m8_journey_directions
+        entity_id: ["sensor.living_room_tab_m8_journey_directions", "sensor.living_room_portal_journey_directions"]
         id: viewer
       - trigger: time_pattern
         minutes: "/2"
         id: poll
     conditions:
       - condition: template
-        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or is_state('sensor.living_room_tab_m8_pane', 'journeys') }}"
+        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or is_state('sensor.living_room_tab_m8_pane', 'journeys') or is_state('sensor.living_room_portal_pane', 'journeys') }}"
       - condition: template
         value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
-      # M8 pane entries and direction taps share the normal request interval.
+      # Android panels' entries and direction taps share the normal request interval.
       # The Tab5 keeps its existing behaviour when both panels show this pane.
       - condition: template
         value_template: >-
@@ -102,14 +102,14 @@ automation:
             mafalda: !secret tab5_journey_mafalda
           # The panel says which way each card faces; before it has, the time of day does.
           dirs: >-
-            {%- set choice = states('sensor.m5stack_tab5_journey_directions') if states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' else states('sensor.living_room_tab_m8_journey_directions') -%}
+            {%- set choice = states('sensor.m5stack_tab5_journey_directions') if states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' else states('sensor.living_room_tab_m8_journey_directions') if is_state('sensor.living_room_tab_m8_pane', 'journeys') else states('sensor.living_room_portal_journey_directions') if is_state('sensor.living_room_portal_pane', 'journeys') else '' -%}
             {%- set asked = choice.split(' ') -%}
             {%- set auto = 'W' if now().hour * 60 + now().minute < 960 else 'H' -%}
             {%- set keys = ["mafalda", "hugo"] -%}
             {{ dict(zip(keys, (asked if asked | count == keys | count and asked | reject('in', ['W', 'H']) | list | count == 0
                                  else [auto] * keys | count))) }}
       - condition: template
-        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or is_state('sensor.living_room_tab_m8_pane', 'journeys') }}"
+        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or is_state('sensor.living_room_tab_m8_pane', 'journeys') or is_state('sensor.living_room_portal_pane', 'journeys') }}"
       - condition: template
         value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
       - action: rest_command.tab5_tfl_journey
@@ -342,7 +342,7 @@ automation:
       - condition: template
         value_template: "{{ snapshot.valid }}"
       - condition: template
-        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or is_state('sensor.living_room_tab_m8_pane', 'journeys') }}"
+        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or is_state('sensor.living_room_tab_m8_pane', 'journeys') or is_state('sensor.living_room_portal_pane', 'journeys') }}"
       - condition: template
         value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
       - event: tab5_journeys_report
@@ -397,22 +397,22 @@ automation:
         entity_id: sensor.m5stack_tab5_journey_directions
         id: turned
       - trigger: state
-        entity_id: sensor.living_room_tab_m8_pane
+        entity_id: ["sensor.living_room_tab_m8_pane", "sensor.living_room_portal_pane"]
         to: journeys
         for: {seconds: 2}
         id: viewer
       - trigger: state
-        entity_id: sensor.living_room_tab_m8_journey_directions
+        entity_id: ["sensor.living_room_tab_m8_journey_directions", "sensor.living_room_portal_journey_directions"]
         id: viewer
       - trigger: time_pattern
         minutes: "/6"
         id: poll
     conditions:
       - condition: template
-        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or is_state('sensor.living_room_tab_m8_pane', 'journeys') }}"
+        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or is_state('sensor.living_room_tab_m8_pane', 'journeys') or is_state('sensor.living_room_portal_pane', 'journeys') }}"
       - condition: template
         value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
-      # The Tab5's triggers while it shows the pane, the M8's otherwise. The drives' times are kept (DRIVE_SENSOR),
+      # The Tab5's triggers while it shows the pane, the Android panels' otherwise. The drives' times are kept (DRIVE_SENSOR),
       # so an entry on either panel sends them at once; Waze is asked only when they are old.
       - condition: template
         value_template: >-
@@ -434,14 +434,14 @@ automation:
             hugo: !secret tab5_journey_hugo
           # The panel says which way each card faces; before it has, the time of day does.
           dirs: >-
-            {%- set choice = states('sensor.m5stack_tab5_journey_directions') if states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' else states('sensor.living_room_tab_m8_journey_directions') -%}
+            {%- set choice = states('sensor.m5stack_tab5_journey_directions') if states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' else states('sensor.living_room_tab_m8_journey_directions') if is_state('sensor.living_room_tab_m8_pane', 'journeys') else states('sensor.living_room_portal_journey_directions') if is_state('sensor.living_room_portal_pane', 'journeys') else '' -%}
             {%- set asked = choice.split(' ') -%}
             {%- set auto = 'W' if now().hour * 60 + now().minute < 960 else 'H' -%}
             {%- set keys = ["mafalda", "hugo"] -%}
             {{ dict(zip(keys, (asked if asked | count == keys | count and asked | reject('in', ['W', 'H']) | list | count == 0
                                  else [auto] * keys | count))) }}
       - condition: template
-        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or is_state('sensor.living_room_tab_m8_pane', 'journeys') }}"
+        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or is_state('sensor.living_room_tab_m8_pane', 'journeys') or is_state('sensor.living_room_portal_pane', 'journeys') }}"
       - condition: template
         value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
       - condition: template
@@ -944,7 +944,7 @@ automation:
       - condition: template
         value_template: "{{ snapshot.valid }}"
       - condition: template
-        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or is_state('sensor.living_room_tab_m8_pane', 'journeys') }}"
+        value_template: "{{ states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' or is_state('sensor.living_room_tab_m8_pane', 'journeys') or is_state('sensor.living_room_portal_pane', 'journeys') }}"
       - condition: template
         value_template: "{{ states('zone.home') not in ['off', 'not_home', '0', 'unavailable', 'unknown'] }}"
       - event: tab5_journeys_report

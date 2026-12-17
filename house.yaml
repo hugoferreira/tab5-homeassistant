@@ -19,13 +19,23 @@ panes:
 weather: weather.forecast_home
 timezone: Europe/London       # for the clock, the calendar's festivities and the sleep schedule
 
-# The Tab M8 Android panel (../tab m8): its ESPHome device's node name and name, and the prefix Home Assistant gives
-# its entity ids (from the device's area and name: the Living Room's "Tab M8"). Home Assistant's Tube and Journeys
-# automations read its Pane and Journey Directions sensors. Optional: without it they serve the Tab5 alone.
-tab_m8:
-  node: tab-m8
-  name: Tab M8
-  entity_prefix: living_room_tab_m8
+# The Android panels (../tab m8), each built for its own device (panel/build.sh <key>): its ESPHome device's node name
+# and name, the prefix Home Assistant gives its entity ids (from the device's area and name: the Living Room's
+# "Tab M8"), and the board and model it reports. Home Assistant's Tube and Journeys automations read each one's Pane
+# and Journey Directions sensors. Optional: without any they serve the Tab5 alone.
+android_panels:
+  - key: m8
+    node: tab-m8
+    name: Tab M8
+    entity_prefix: living_room_tab_m8
+    board: tb300fu
+    model: Lenovo.Tab M8
+  - key: portal
+    node: portal
+    name: Portal
+    entity_prefix: living_room_portal
+    board: omni
+    model: Meta.Portal
 
 home:
   room: living          # the temperature card; its tiles are lights.main and the purifier
