@@ -274,7 +274,7 @@ tube:
 # Assistant's secrets.yaml, `tab5_journey_<key>`, so that it stays out of this repository (docs/house-config.md#journeys).
 journeys:
   when: zone.home        # optional: poll only while this entity is on, home or above 0
-  home_after: '12:00'    # cards show the way home from this time of day, the way to work before it
+  home_after: '16:00'    # cards show the way home from this time of day, the way to work before it
   # Lines a route can take that tube.lines doesn't list (same keys and colours; a line in neither is grey).
   lines:
     - {key: district, name: District, colour: 0x007D32}
