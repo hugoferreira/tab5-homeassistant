@@ -4,11 +4,13 @@ import dataclasses
 import importlib
 import math
 import os
+from pathlib import Path
 import platform
 import re
-import struct
 import shutil
+import struct
 import subprocess
+import tempfile
 
 import pytest
 
@@ -50,18 +52,54 @@ def fits(value, where):
     assert transpile.INT_MIN <= value <= transpile.INT_MAX, f'{where}: {value} overflows a 32-bit int'
 
 
+_FIELDS = {}  # a struct class's field names, looked up once
+_SCALARS = (float, str, bool)
+
+
+def ints_fit(value, depth=0):
+    """check_ints' question, fast: does every int fit 32 bits? No paths are built, a struct's fields come from
+    _FIELDS, and an array of floats, text or flags (an Array is of one type) is not walked."""
+    t = type(value)
+    if t is int:
+        return transpile.INT_MIN <= value <= transpile.INT_MAX
+    if t in _SCALARS or depth > 4:
+        return True
+    if isinstance(value, list):
+        if not value or type(value[0]) in _SCALARS:
+            return True
+        for item in value:
+            if not ints_fit(item, depth + 1):
+                return False
+        return True
+    names = _FIELDS.get(t)
+    if names is None:
+        names = _FIELDS[t] = tuple(f.name for f in dataclasses.fields(t)) if dataclasses.is_dataclass(t) else ()
+    for name in names:
+        if not ints_fit(getattr(value, name), depth + 1):
+            return False
+    return True
+
+
 def check_ints(value, where, depth=0):
-    """Every int field of a struct, through its arrays and inner structs."""
+    """Every int field of a struct, through its arrays and inner structs: the fast check, then, only when an int
+    does not fit, the walk that names it."""
+    if ints_fit(value, depth):
+        return
+    name_overflow(value, where, depth)
+
+
+def name_overflow(value, where, depth=0):
+    """The walk that names the int that does not fit."""
     if isinstance(value, bool) or depth > 4:
         return
     if isinstance(value, int):
         fits(value, where)
     elif isinstance(value, list):
         for k, item in enumerate(value):
-            check_ints(item, f'{where}[{k}]', depth + 1)
+            name_overflow(item, f'{where}[{k}]', depth + 1)
     elif dataclasses.is_dataclass(value):
         for field in dataclasses.fields(value):
-            check_ints(getattr(value, field.name), f'{where}.{field.name}', depth + 1)
+            name_overflow(getattr(value, field.name), f'{where}.{field.name}', depth + 1)
 
 
 def as_array(value):
@@ -109,8 +147,18 @@ def check_runtime(monkeypatch):
                 monkeypatch.setattr(module, name, wrap(module, name, getattr(module, name)))
 
 
+_TRACE = []  # the Python trace, once per process: it is deterministic, and three comparisons read it
+
+
 def python_trace(monkeypatch):
     """The scenarios' trace in Python: (kind, value) per entry."""
+    if _TRACE:
+        return _TRACE[0]
+    _TRACE.append(scenarios_trace(monkeypatch))
+    return _TRACE[0]
+
+
+def scenarios_trace(monkeypatch):
     check_runtime(monkeypatch)
     rnd = Lcg()  # one sequence, drawn by every module in call order
     for module in EXTERN:
@@ -243,6 +291,23 @@ def agree(cpp, java, where):
 RUNS = {}  # each backend's trace, once its test has run: the Java test compares the C++ ones with its own
 
 
+_SOURCES = {}  # language -> its transpiled sources, written once per process (they do not change within a run)
+
+
+def sources(language, write):
+    """`write`'s files, written once into a folder of this process's, and then each test's copy of them."""
+    if language not in _SOURCES:
+        folder = Path(tempfile.mkdtemp(prefix=f'tab5-{language}-'))
+        write(folder)
+        _SOURCES[language] = folder
+    return _SOURCES[language]
+
+
+def copy_sources(language, write, where):
+    for path in sources(language, write).iterdir():
+        shutil.copy(path, where / path.name)
+
+
 def write_cpp(where):
     """The logic's headers, the scenarios' and a main that prints the trace, as the firmware gets them."""
     (where / f'{transpile.RUNTIME_CPP}.h').write_text(transpile.runtime_cpp('test'))
@@ -260,6 +325,10 @@ def write_cpp(where):
 # firmware's compiler, where installed, told to fuse wherever it can: the pragma must win there too.
 GCC = next((shutil.which(f'g++-{v}') for v in range(20, 10, -1) if shutil.which(f'g++-{v}')), None)
 COMPILERS = [('c++', []), ('g++', ['-ffp-contract=fast'])]
+# The other homes' runs (test_scenario_houses.py) are for the logic's branches that hang on a house: GCC, the
+# firmware's compiler, and Java show those, and this home's run has already compared the compilers.
+if os.environ.get('TAB5_FIRMWARE_COMPILER_ONLY') and GCC:
+    COMPILERS = [('g++', ['-ffp-contract=fast'])]
 
 
 @pytest.mark.parametrize('kind, flags', COMPILERS, ids=[c for c, _ in COMPILERS])
@@ -272,9 +341,12 @@ def test_cpp_matches_python(tmp_path, monkeypatch, kind, flags):
         compiler = shutil.which('c++') or shutil.which('clang++') or shutil.which('g++')
         if compiler is None:
             missing('no C++ compiler')
-    write_cpp(tmp_path)
-    subprocess.run([compiler, '-std=c++17', '-O2', '-Wall', '-Werror', *flags, '-o', tmp_path / 'trace',
-                    tmp_path / 'main.cpp'], check=True)
+    copy_sources('cpp', write_cpp, tmp_path)
+    # One compile gives both checks: the trace's binary, and its assembly (-save-temps) for the multiply-add check
+    probe = write_probe(tmp_path)
+    subprocess.run([compiler, '-std=c++17', '-O2', '-Wall', '-Werror', *FMA, *flags, '-save-temps=obj',
+                    '-o', tmp_path / 'trace', probe], check=True, cwd=tmp_path)
+    assert_unfused(next(tmp_path.glob('*.s')).read_text(), kind, flags)  # clang: probe.s; GCC: trace-probe.s
     got = read_trace(subprocess.check_output([tmp_path / 'trace'], text=True, encoding='utf-8'))
     compare(python_trace(monkeypatch), got, f'C++ ({kind})')
     RUNS[kind] = got
@@ -283,22 +355,19 @@ def test_cpp_matches_python(tmp_path, monkeypatch, kind, flags):
 FUSED = re.compile(r'\b(v?f[n]?m(add|sub)[a-z0-9.]*|fmla|fmls|vfmadd\w*|vfnmadd\w*|vfmsub\w*|vfnmsub\w*)\b')
 
 
-@pytest.mark.parametrize('kind, flags', COMPILERS + [('clang++', ['-ffp-contract=fast-honor-pragmas'])],
-                         ids=['c++', 'g++', 'clang++ honor-pragmas'])
-def test_the_logic_never_fuses_multiply_add(tmp_path, kind, flags):
-    """The headers' pragma, not a command-line flag, keeps a * b + c in two roundings: no fused instruction in the
-    logic's code, where the same expression outside the logic is fused. fast-honor-pragmas is Clang's alone, so that
-    case asks for clang++ by name: on Linux c++ is GCC, which refuses it."""
-    compiler = {'g++': GCC, 'clang++': shutil.which('clang++')}.get(kind) or \
-        (shutil.which('c++') or shutil.which('clang++') if kind == 'c++' else None)
-    if compiler is None:
-        pytest.skip(f'no {kind}')
-    write_cpp(tmp_path)
-    probe = tmp_path / 'probe.cpp'
+FMA = ['-mfma'] if platform.machine().lower() in ('x86_64', 'amd64') else []  # baseline x86-64 has no FMA
+
+
+def write_probe(where):
+    """The logic and one expression outside it that a compiler fuses: what the multiply-add check reads."""
+    probe = where / 'probe.cpp'
     probe.write_text('#include "main.cpp"\nfloat fused(float a, float b, float c) { return a * b + c; }\n')
-    fma = ['-mfma'] if platform.machine().lower() in ('x86_64', 'amd64') else []  # baseline x86-64 has no FMA
-    asm = subprocess.run([compiler, '-std=c++17', '-O2', *fma, *flags, '-S', '-o', '-', probe], check=True,
-                         capture_output=True, text=True).stdout
+    return probe
+
+
+def assert_unfused(asm, kind, flags):
+    """The headers' pragma, not a command-line flag, keeps a * b + c in two roundings: no fused instruction in the
+    logic's code, where the same expression outside the logic (the probe's `fused`) is fused."""
     functions, name = {}, None
     for line in asm.splitlines():
         label = re.match(r'^([A-Za-z_.$][\w.$]*):', line)
@@ -310,11 +379,25 @@ def test_the_logic_never_fuses_multiply_add(tmp_path, kind, flags):
     assert [f for f in functions if 'fused' not in f] == [], functions
 
 
+def test_the_logic_never_fuses_multiply_add_where_pragmas_are_honoured(tmp_path):
+    """Clang told to fuse wherever it can except where a pragma says not to (fast-honor-pragmas, Clang's alone, so
+    asked for by name: on Linux c++ is GCC, which refuses it). The other compilers' check runs with their trace
+    (test_cpp_matches_python), from the same compile."""
+    compiler = shutil.which('clang++')
+    if compiler is None:
+        pytest.skip('no clang++')
+    copy_sources('cpp', write_cpp, tmp_path)
+    flags = ['-ffp-contract=fast-honor-pragmas']
+    asm = subprocess.run([compiler, '-std=c++17', '-O2', *FMA, *flags, '-S', '-o', '-', write_probe(tmp_path)],
+                         check=True, capture_output=True, text=True).stdout
+    assert_unfused(asm, 'clang++', flags)
+
+
 def test_java_matches_python(tmp_path, monkeypatch):
     if shutil.which('javac') is None:
         missing('no JDK')
-    transpile.main([str(tmp_path)])
-    (tmp_path / 'ScenarioLogic.java').write_text(transpile.java(scenario_logic, 'test', None))
+    copy_sources('java', lambda folder: (transpile.main([str(folder)]), (folder / 'ScenarioLogic.java').write_text(
+        transpile.java(scenario_logic, 'test', None))), tmp_path)
     (tmp_path / 'Main.java').write_text(JAVA_MAIN % {
         'seed': SEED,
         'externs': '\n'.join(f'        {logic.class_name(m)}.rnd = next;' for m in EXTERN),

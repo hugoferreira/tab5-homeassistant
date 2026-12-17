@@ -12,9 +12,30 @@ ROOT = Path(__file__).resolve().parent.parent
 HOUSES = ['house.example.yaml', 'tests/scenario_house.yaml']  # no Tube or Journeys; scenario_house.yaml's comments
 
 
+STARTED = {}  # house -> its run, started once (conftest.py starts them when the tests are collected)
+
+
+def start():
+    """Every home's run, started together: each is its own process, and they share nothing."""
+    for house in HOUSES:
+        if house not in STARTED:
+            env = dict(os.environ, TAB5_HOUSE=str(ROOT / house), TAB5_FIRMWARE_COMPILER_ONLY='1')
+            STARTED[house] = subprocess.Popen(
+                [sys.executable, '-m', 'pytest', '-q', '-p', 'no:cacheprovider', 'tests/test_transpile.py',
+                 '-k', 'matches_python or exercise'], cwd=ROOT, env=env, stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE, text=True)
+    return STARTED
+
+
+@pytest.fixture(scope='module')
+def runs():
+    yield start()
+    for run in STARTED.values():
+        if run.poll() is None:
+            run.kill()
+
+
 @pytest.mark.parametrize('house', HOUSES)
-def test_the_scenarios_match_in_another_home(house):
-    env = dict(os.environ, TAB5_HOUSE=str(ROOT / house))
-    run = subprocess.run([sys.executable, '-m', 'pytest', '-q', '-p', 'no:cacheprovider', 'tests/test_transpile.py',
-                          '-k', 'matches_python or exercise'], cwd=ROOT, env=env, capture_output=True, text=True)
-    assert run.returncode == 0, run.stdout[-4000:] + run.stderr[-2000:]
+def test_the_scenarios_match_in_another_home(runs, house):
+    stdout, stderr = runs[house].communicate()
+    assert runs[house].returncode == 0, stdout[-4000:] + stderr[-2000:]
