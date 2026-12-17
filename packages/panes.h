@@ -11,6 +11,7 @@
 
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/number/number.h"
+#include "esphome/components/select/select.h"
 #include "esphome/components/switch/switch.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
@@ -97,6 +98,8 @@ struct Controls {
   struct Level { number::Number *setting; lv_obj_t *slider, *value; };
   std::array<Level, panel_logic::BRIGHTNESS_LEVELS> brightness{};  // panel_logic's levels, in its order
   std::vector<std::pair<switch_::Switch *, lv_obj_t *>> status_switches;  // (setting, the Status dialog's switch)
+  select::Select *photo_interval{nullptr};  // the photo screensaver's interval and its buttons, with house.yaml photos
+  std::vector<lv_obj_t *> photo_every;
 };
 
 // Widgets the hand-written YAML updates (dashboard-sources.yaml, dashboard-state.yaml); nullptr when the pane they
@@ -192,6 +195,10 @@ inline void show_status(std::string_view saver, std::string_view theme) {
     recolor(s.controls.themes[i].second, chosen ? theme_logic::WHITE : theme_logic::INK);
   }
   for (const auto &[setting, widget] : s.controls.status_switches) check(widget, setting->state);
+  if (s.controls.photo_interval != nullptr) {
+    const auto chosen = s.controls.photo_interval->active_index();
+    for (size_t i = 0; i < s.controls.photo_every.size(); i++) check(s.controls.photo_every[i], chosen && *chosen == i);
+  }
 }
 
 // The brightness setting for panel_logic's level `level`.

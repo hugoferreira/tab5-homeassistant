@@ -16,8 +16,10 @@ DASHBOARD = 'automations.yaml'
 TUBE = 'packages/tab5-tube.yaml'
 JOURNEYS = 'packages/tab5-journeys.yaml'
 SENSORS = 'packages/tab5-sensors.yaml'
-PACKAGES = (SENSORS, TUBE, JOURNEYS)
-FILES = (DASHBOARD, *PACKAGES)
+PHOTOS = 'packages/tab5-photos.yaml'
+PACKAGES = (SENSORS, TUBE, JOURNEYS, PHOTOS)
+PHOTO_SCRIPT = 'tab5_photos.py'  # run by the photos package's shell command (docs/adr/0001)
+FILES = (DASHBOARD, *PACKAGES, PHOTO_SCRIPT)
 SECRETS = 'secrets.yaml'
 DIRECTORY = Path('/config')
 

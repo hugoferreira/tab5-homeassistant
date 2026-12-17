@@ -108,6 +108,10 @@ Changes that got here, measured before and after:
 
 Tried and left out: rendering with two LVGL draw units on both cores (with LVGL's FreeRTOS layer). The draw threads took about 10 % of a core while the main loop fell only from ~14 % to ~12.5 %, and frames were no faster, because most of the loop's time is LVGL's own bookkeeping rather than drawing.
 
+### Photo screensaver
+
+With the **Photo screensaver** on ([ADR 1](adr/0001-show-photos-prepared-by-home-assistant.md)), Home Assistant sends each photo already fitted to 1280 × 720 as a baseline JPEG: 90–220 KB for the household's 12–24 MP photos. On 17 December 2026 an upload took 70–570 ms to arrive and the P4's JPEG decoder 12–15 ms to decode, in the receiving task, off the main loop. The scene is hidden behind the photo, so it stops animating: in 30 s of photos the display redrew fewer than 64 frames, against about 9 a second for the scene. The receiver's buffers (two 1.8 MB frames and a 1 MB upload) are allocated the first time a photo is wanted and kept; free PSRAM then read 13.5 MB, lowest 11.7 MB.
+
 ## Flash
 
 Stored uncompressed (two bytes a pixel, three with transparency), pictures dominated the firmware. The heroes of Forecast, Lights & TV and Power, the purifier and the TV art were therefore drawn on the panel from a short list of shapes ([`tools/dashboard/vector.py`](../tools/dashboard/vector.py)), which took the firmware from 79.1 % to 55.6 % of the 7.75 MiB app partition. LVGL draws a polygon as separate anti-aliased triangles, so the edges the triangles shared showed as hairlines. With every picture compressed (below) the reason was gone: the same shapes are now rendered to pictures by `images/render.py`, transparent in the rounded corners, and cost 31,870 bytes of flash and 2.7 MB of image cache for the five.

@@ -12,5 +12,10 @@ inline constexpr int JOURNEY_TRACK = 710;
 inline constexpr int FORECAST_HOURS = 12, FORECAST_DAYS = 6;  // the Forecast pane's columns and rows (panes.py)
 inline constexpr int FORECAST_TRACK = 302;  // the week's range bars: the track's width in pixels
 inline constexpr int FORECAST_PAGE = 1;  // the idle rotation's other pane; -1: none
+inline constexpr int PHOTO_W = 1280, PHOTO_H = 720;  // a prepared photo (photos.py)
+inline constexpr int PHOTO_PORT = 8766;
+inline constexpr int PHOTO_MAX_BYTES = 1048576;
+inline constexpr int PHOTO_CHOICES = 4;
+inline constexpr int PHOTO_EVERY_S[PHOTO_CHOICES] = {10, 30, 60, 300};  // the Photo interval's options, in order
 
 }  // namespace tab5_layout

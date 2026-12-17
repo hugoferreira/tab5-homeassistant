@@ -7,8 +7,11 @@ from unittest.mock import Mock, patch
 
 import yaml
 
-from tools.ha_import_remote import CONFIG, DASHBOARD, JOURNEYS, SENSORS, TUBE, digest, install, read_files
+from tools.ha_import_remote import (CONFIG, DASHBOARD, JOURNEYS, PHOTO_SCRIPT, PHOTOS, SENSORS, TUBE, digest, install,
+                                    read_files)
 from tools.import_home_assistant import includes_config, replace_dashboard, ssh_command
+
+UNUSED = {PHOTOS: None, PHOTO_SCRIPT: None}  # files these tests never install
 
 OLD = """- id: 'before'
   alias: Other
@@ -110,7 +113,7 @@ class ImportTransactionTest(unittest.TestCase):
 
     def test_successful_import_backs_up_and_reloads(self):
         self.run_import()
-        self.assertEqual(read_files(self.directory), {CONFIG: CORE, JOURNEYS: None, SENSORS: None, **self.payload['files']})
+        self.assertEqual(read_files(self.directory), {CONFIG: CORE, JOURNEYS: None, SENSORS: None, **UNUSED, **self.payload['files']})
         backup, = self.directory.glob('.tab5-import-backup-*')
         self.assertEqual((backup / DASHBOARD).read_text(), OLD)
         self.assertEqual((backup / 'tab5-tube.yaml').read_text(), self.original[TUBE])
@@ -122,14 +125,14 @@ class ImportTransactionTest(unittest.TestCase):
         self.check.side_effect = ValueError('config check failed')
         with self.assertRaisesRegex(ValueError, 'config check failed'):
             self.run_import()
-        self.assertEqual(read_files(self.directory), {**self.original, JOURNEYS: None, SENSORS: None})
+        self.assertEqual(read_files(self.directory), {**self.original, JOURNEYS: None, SENSORS: None, **UNUSED})
         self.reload.assert_not_called()
 
     def test_failed_reload_restores_both_files_and_reloads_the_backup(self):
         self.reload.side_effect = [OSError('reload failed'), None]
         with self.assertRaisesRegex(OSError, 'reload failed'):
             self.run_import()
-        self.assertEqual(read_files(self.directory), {**self.original, JOURNEYS: None, SENSORS: None})
+        self.assertEqual(read_files(self.directory), {**self.original, JOURNEYS: None, SENSORS: None, **UNUSED})
         self.assertEqual(self.reload.call_count, 2)
 
     def test_concurrent_edit_prevents_writes(self):
@@ -189,7 +192,7 @@ class ImportTransactionTest(unittest.TestCase):
         self.new_package()
         (self.directory / 'secrets.yaml').write_text('tab5_journey_ana:\n  place: Somewhere\n')
         self.run_import()
-        self.assertEqual(read_files(self.directory), self.payload['files'] | {TUBE: 'updated package\n', SENSORS: None})
+        self.assertEqual(read_files(self.directory), self.payload['files'] | {TUBE: 'updated package\n', SENSORS: None, **UNUSED})
         backup, = self.directory.glob('.tab5-import-backup-*')
         self.assertEqual((backup / CONFIG).read_text(), CORE)
 
@@ -198,7 +201,7 @@ class ImportTransactionTest(unittest.TestCase):
         (self.directory / 'secrets.yaml').write_text('other: 1\n')
         with self.assertRaisesRegex(ValueError, 'Add tab5_journey_ana'):
             self.run_import()
-        self.assertEqual(read_files(self.directory), {**self.original, JOURNEYS: None, SENSORS: None})
+        self.assertEqual(read_files(self.directory), {**self.original, JOURNEYS: None, SENSORS: None, **UNUSED})
         self.check.assert_not_called()
 
     def test_a_failed_check_removes_the_new_package_and_its_include(self):
@@ -207,7 +210,7 @@ class ImportTransactionTest(unittest.TestCase):
         self.check.side_effect = ValueError('config check failed')
         with self.assertRaisesRegex(ValueError, 'config check failed'):
             self.run_import()
-        self.assertEqual(read_files(self.directory), {**self.original, JOURNEYS: None, SENSORS: None})
+        self.assertEqual(read_files(self.directory), {**self.original, JOURNEYS: None, SENSORS: None, **UNUSED})
 
     def test_matching_files_are_reloaded_without_new_backups(self):
         self.payload['files'] = {name: self.original[name] for name in (DASHBOARD, TUBE)}

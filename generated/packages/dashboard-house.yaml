@@ -51,6 +51,14 @@ text_sensor:
     id: journey_directions
     name: Journey Directions
     icon: mdi:swap-horizontal
+  # The photo screensaver's request: the panel's address and a one-time code (packages/photos.h). Home
+  # Assistant's Tab5 Photos automation answers it with a photo (generated/home-assistant/tab5-photos.yaml).
+  - platform: template
+    id: photo_request
+    name: Photo request
+    icon: mdi:image-sync
+    entity_category: diagnostic
+    update_interval: never
 
 sensor:
   - platform: homeassistant
@@ -296,6 +304,34 @@ interval:
           tab5_journeys::tick(now.is_valid() ? now.hour * 60 + now.minute : -1, now.is_valid() ? now.day_of_year : -1);
       - script.execute: publish_journey_directions
 
+switch:
+  # Photos from Home Assistant's media in place of the scene, as on the Android panels (the Status dialog's switch).
+  - platform: template
+    id: photo_screensaver
+    name: Photo screensaver
+    icon: mdi:image-multiple
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - lambda: tab5_photos::set_wanted(x);
+      - script.execute: sync_status_controls
+
+select:
+  # How long each photo shows; house.yaml photos.every_s before any choice.
+  - platform: template
+    id: photo_interval
+    name: Photo interval
+    icon: mdi:timer-outline
+    entity_category: config
+    options: ["10 s", "30 s", "1 min", "5 min"]
+    initial_option: "30 s"
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: tab5_photos::set_every(tab5_layout::PHOTO_EVERY_S[i]);
+      - script.execute: sync_status_controls
+
 script:
   # Hands panes.h the widgets and sensors of each listed device, at boot (home-assistant.yaml).
   - id: bind_panes
@@ -405,7 +441,9 @@ script:
           tab5_panes::s.controls.savers = {id(saver_0), id(saver_1), id(saver_2), id(saver_3)};
           tab5_panes::s.controls.themes = {{id(theme_auto), id(theme_auto_icon)}, {id(theme_light), id(theme_light_icon)}, {id(theme_dark), id(theme_dark_icon)}};
           tab5_panes::s.controls.brightness = {{{id(backlight_active), id(backlight_active_slider), id(backlight_active_value)}, {id(backlight_idle), id(backlight_idle_slider), id(backlight_idle_value)}, {id(backlight_night_active), id(backlight_night_active_slider), id(backlight_night_active_value)}, {id(backlight_night), id(backlight_night_slider), id(backlight_night_value)}, {id(backlight_sleep), id(backlight_sleep_slider), id(backlight_sleep_value)}}};
-          tab5_panes::s.controls.status_switches = {{id(idle_rotation), id(status_rotation)}, {id(sleep_mode), id(status_sleep)}};
+          tab5_panes::s.controls.status_switches = {{id(idle_rotation), id(status_rotation)}, {id(sleep_mode), id(status_sleep)}, {id(photo_screensaver), id(status_photos)}};
+          tab5_panes::s.controls.photo_interval = id(photo_interval);
+          tab5_panes::s.controls.photo_every = {id(photo_every_0), id(photo_every_1), id(photo_every_2), id(photo_every_3)};
           tab5_forecast::s.hours[0] = {id(fc_h0_time), id(fc_h0_icon), id(fc_h0_temp), id(fc_h0_bar), id(fc_h0_rain)};
           tab5_forecast::s.hours[1] = {id(fc_h1_time), id(fc_h1_icon), id(fc_h1_temp), id(fc_h1_bar), id(fc_h1_rain)};
           tab5_forecast::s.hours[2] = {id(fc_h2_time), id(fc_h2_icon), id(fc_h2_temp), id(fc_h2_bar), id(fc_h2_rain)};
@@ -429,6 +467,11 @@ script:
           tab5_forecast::s.wind = {id(fc_wind_speed), id(fc_wind_unit), id(fc_wind_below), id(fc_wind_needle)};
           tab5_forecast::s.sun = {id(fc_sun_title), id(fc_sun_time), id(fc_sun_other), id(fc_sun_band), id(fc_sun_curve), id(fc_sun_night), id(fc_sun_horizon), id(fc_sun_dot)};
           tab5_forecast::s.bound = true;
+          tab5_photos::bind(id(screensaver), id(photo_request),
+                            lv_obj_get_style_text_font(id(today_forecast_fs), LV_PART_MAIN),
+                            [] { lv_indev_wait_release(lv_indev_active()); id(leave_screensaver)->execute(); });
+          tab5_photos::set_wanted(id(photo_screensaver).state);
+          if (auto i = id(photo_interval).active_index()) tab5_photos::set_every(tab5_layout::PHOTO_EVERY_S[*i]);
           tab5_panes::s.w = {id(watts_total), id(home_alert), id(home_alert_bar), id(alerts_count), id(plug_confirm),
                              id(plug_confirm_title), id(plug_confirm_body), id(plug_confirm_ok_label)};
           tab5_panes::s.bound = true;  // last: panes.h ignores calls until its lists are in

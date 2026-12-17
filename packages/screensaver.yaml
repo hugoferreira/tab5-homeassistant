@@ -1,6 +1,10 @@
 # The screensaver: Home's scene full screen (the FULL view in scene.h; its widgets are screensaver() in
 # tools/dashboard/panes.py). It shows after the Screensaver delay without a touch, or on a double tap on Home's hero,
-# over whichever pane was showing and with Home under it; a touch goes back to Home.
+# over whichever pane was showing and with Home under it; a touch goes back to Home. With the Photo screensaver switch
+# on (a home with house.yaml photos), Home Assistant's photos cover the scene once one has arrived (packages/photos.h).
+esphome:
+  includes: [packages/photos.h]
+
 script:
   - id: enter_screensaver
     mode: single
@@ -17,6 +21,7 @@ script:
           if (id(home_panel).get_current_page() != panel_logic::HOME_PAGE)
             id(home_panel).show_page(panel_logic::HOME_PAGE, LV_SCREEN_LOAD_ANIM_NONE, 0);
           tab5_scene::show_view(tab5_scene::FULL);
+          tab5_photos::update(true);
       - script.execute: update_scene
 
   - id: leave_screensaver
@@ -24,6 +29,7 @@ script:
       - lambda: |-
           if (tab5_scene::shown == tab5_scene::HERO) return;
           ESP_LOGI("screensaver", "Screensaver off");
+          tab5_photos::update(false);
           tab5_scene::show_view(tab5_scene::HERO);
       - script.execute: update_scene
 
@@ -46,3 +52,7 @@ interval:
                   tab5_dashboard::inactive_ms(id(home_panel).get_disp()));
           then:
             - script.execute: enter_screensaver
+  # The photo screensaver: shows a photo that has arrived and asks for the next in time; nothing without photos.
+  - interval: 250ms
+    then:
+      - lambda: tab5_photos::update(tab5_scene::shown == tab5_scene::FULL);

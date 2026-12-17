@@ -17,9 +17,9 @@
     widgets:
     - obj:
         x: 50
-        y: 72
+        y: 28
         width: 1180
-        height: 576
+        height: 664
         styles:
         - s_box
         - b_card
@@ -650,6 +650,112 @@
               bg_opa: 50%
             on_value:
             - lambda: if (x) id(sleep_mode).turn_on(); else id(sleep_mode).turn_off();
+        - label:
+            x: 608
+            y: 522
+            text: Photo screensaver
+            text_font: f22
+            styles: t_ink
+            id: status_photos_label
+        - label:
+            x: 608
+            y: 550
+            text: Photos from Home Assistant's media instead of the scene
+            text_font: f16
+            styles: t_muted
+            width: 446
+            long_mode: DOT
+            id: status_photos_note
+            height: 20
+        - switch:
+            styles: b_switch_off
+            indicator:
+              styles: b_switch_off
+              checked:
+                styles: b_accent
+            knob:
+              bg_color: '0xFFFEFA'
+              pad_all: -5
+            id: status_photos
+            x: 1080
+            y: 528
+            width: 64
+            height: 36
+            disabled:
+              bg_opa: 50%
+            on_value:
+            - lambda: if (x) id(photo_screensaver).turn_on(); else id(photo_screensaver).turn_off();
+        - label:
+            x: 36
+            y: 560
+            text: PHOTO EVERY
+            text_font: f16m
+            styles: t_muted
+            id: photo_every_label
+        - button:
+            id: photo_every_0
+            x: 36
+            y: 588
+            width: 125
+            height: 52
+            styles: *id001
+            pressed: *id002
+            checked: *id003
+            on_click:
+            - lambda: id(photo_interval).make_call().set_option("10 s").perform();
+            widgets:
+            - label:
+                align: CENTER
+                text: 10 s
+                text_font: f22
+        - button:
+            id: photo_every_1
+            x: 173
+            y: 588
+            width: 125
+            height: 52
+            styles: *id001
+            pressed: *id002
+            checked: *id003
+            on_click:
+            - lambda: id(photo_interval).make_call().set_option("30 s").perform();
+            widgets:
+            - label:
+                align: CENTER
+                text: 30 s
+                text_font: f22
+        - button:
+            id: photo_every_2
+            x: 310
+            y: 588
+            width: 125
+            height: 52
+            styles: *id001
+            pressed: *id002
+            checked: *id003
+            on_click:
+            - lambda: id(photo_interval).make_call().set_option("1 min").perform();
+            widgets:
+            - label:
+                align: CENTER
+                text: 1 min
+                text_font: f22
+        - button:
+            id: photo_every_3
+            x: 447
+            y: 588
+            width: 125
+            height: 52
+            styles: *id001
+            pressed: *id002
+            checked: *id003
+            on_click:
+            - lambda: id(photo_interval).make_call().set_option("5 min").perform();
+            widgets:
+            - label:
+                align: CENTER
+                text: 5 min
+                text_font: f22
 - obj:
     id: plug_confirm
     x: 0

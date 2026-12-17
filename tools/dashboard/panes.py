@@ -4,9 +4,9 @@ Names, counts and devices come from house.yaml (house.py); each pane function ta
 offsets from the card's corner, and cards come from splitting CONTENT with columns() and stack().
 """
 
-from . import festive, floorplan, golden, journeys as journeys_pane, sky, tube as tube_pane, ui, vector
+from . import festive, floorplan, golden, journeys as journeys_pane, photos, sky, tube as tube_pane, ui, vector
 from .entities import FAN_SPEEDS, LEVELS, TONES
-from .house import HOUSE, PHOTO_EVERY_S, HouseError, wid
+from .house import HOUSE, HouseError, wid
 from .theme import fixed
 from logic import comfort_logic, controls_logic, panel_logic as L
 from .ui import (CONTENT, CONTENT_H, H, W, TAB5, TAB_M8, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered, frames,
@@ -673,8 +673,8 @@ PANES = [(p['kind'], p['title'], BUILDERS[p['kind']]) for p in HOUSE['panes']]
 # The screensaver's delays and the themes, as their selects (dashboard-ui.yaml) and the Status dialog offer them:
 # panel_logic's, which both panels run.
 SCREENSAVER = list(L.SCREENSAVER_NAMES)
-# The Android panels' photo screensaver: how long each photo shows (house.PHOTO_EVERY_S), as Status offers it.
-PHOTO_EVERY = [(f'{s} s' if s < 60 else f'{s // 60} min', s) for s in PHOTO_EVERY_S]
+# The photo screensaver: how long each photo shows (house.PHOTO_EVERY_S), as Status offers it.
+PHOTO_EVERY = photos.CHOICES
 THEMES = list(zip(L.THEME_NAMES, L.THEME_ICONS))
 
 
@@ -693,9 +693,11 @@ STATUS_SWITCHES = {  # id: (label, explanation, the entity's switch on the firmw
                      L.SWITCH_IDS[L.SWITCH_SLEEP]),
     'status_motion': ('Brighten on camera motion', 'While idle and plugged in; nothing is recorded', None),
     'status_presence': ('Wake on presence', 'When someone comes into the room, screen off', None),
-    'status_photos': ('Photo screensaver', "Photos from Home Assistant's media instead of the scene", None),
+    'status_photos': ('Photo screensaver', "Photos from Home Assistant's media instead of the scene", photos.SWITCH),
 }
-STATUS_EXTRAS = {TAB5: dict(switches=['status_rotation', 'status_sleep'], actions=[]),
+# The Tab5 offers the photo screensaver for a home with house.yaml photos (docs/adr/0001); the Tab M8 hides it without.
+STATUS_EXTRAS = {TAB5: dict(switches=['status_rotation', 'status_sleep', *(['status_photos'] if photos.PHOTOS else [])],
+                            photo_every=bool(photos.PHOTOS), actions=[]),
                  TAB_M8: dict(switches=['status_rotation', 'status_sleep', 'status_motion', 'status_presence',
                                         'status_photos'],
                               photo_every=True,
@@ -723,7 +725,8 @@ def status_dialog(viewport=TAB5):
     """The Status dialog's tree for a panel (TAB5 or TAB_M8)."""
     extras, n = STATUS_EXTRAS[viewport], status_ids(viewport)
     # as tall as its longer column: the brightness rows on the left, the switches on the right
-    r = centered(1180, max(222 + 66 * L.BRIGHTNESS_LEVELS, 398 + 62 * len(extras['switches'])) + 24,
+    r = centered(1180, max(222 + 66 * L.BRIGHTNESS_LEVELS + (88 if extras.get('photo_every') else 0),
+                           398 + 62 * len(extras['switches'])) + 24,
                  height=viewport.height)
     inset, gap = 36, 12
     half = (r.w - 2 * inset - inset) // 2
@@ -776,6 +779,8 @@ def status_dialog(viewport=TAB5):
         ids = n['photo_every']
         return [muted('PHOTO EVERY', left, y, 'f16m', id=ids['label']),
                 *[{'button': dict(id=ids['buttons'][i], x=left + i * (w + gap), y=y + 28, width=w, height=52, **choice,
+                                  **({'on_click': [{'lambda': f'id({photos.SELECT}).make_call().set_option("{name}")'
+                                                              '.perform();'}]} if viewport == TAB5 else {}),
                                   widgets=[caption(name)])} for i, (name, _) in enumerate(PHOTO_EVERY)]]
 
     def toggle(i, id):

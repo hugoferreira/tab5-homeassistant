@@ -10,7 +10,7 @@ import yaml
 from yaml.nodes import MappingNode, ScalarNode, SequenceNode
 from yaml.tokens import BlockEntryToken
 
-from .ha_import_remote import CONFIG, DASHBOARD, PACKAGES, digest
+from .ha_import_remote import CONFIG, DASHBOARD, PACKAGES, PHOTO_SCRIPT, digest
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -157,8 +157,12 @@ def main():
             updates[name] = text
             ids += [automation['id'] for automation in package.get('automation', [])]
             domains |= set(package) & {'rest_command', 'template', 'input_text'}
+            if 'shell_command' in package and text != snapshot[name]:  # loads only at start: say so when it changes
+                domains.add('shell_command')
             rest_commands += list(package.get('rest_command', {}))
             needed += re.findall(r'!secret\s+([A-Za-z0-9_]+)', text)
+        if (source_dir / PHOTO_SCRIPT).exists():
+            updates[PHOTO_SCRIPT] = (source_dir / PHOTO_SCRIPT).read_bytes().decode()
         config = includes_config(snapshot[CONFIG], [name for name in PACKAGES if name in updates])
         if config != snapshot[CONFIG]:
             updates[CONFIG] = config

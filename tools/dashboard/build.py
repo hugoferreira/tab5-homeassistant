@@ -5,7 +5,7 @@ import json
 import yaml
 
 from . import (behaviour, calibration, calibration_charts, entities, festive, firmware, golden, journeys,
-               scene, sky, tube,
+               photos, scene, sky, tube,
                vector)
 import logic
 from logic import panel_logic as L, transpile
@@ -253,6 +253,7 @@ inline constexpr int JOURNEY_TRACK = {journeys.TRACK_W};
 inline constexpr int FORECAST_HOURS = {HOURS}, FORECAST_DAYS = {DAYS};  // the Forecast pane's columns and rows (panes.py)
 inline constexpr int FORECAST_TRACK = {TRACK};  // the week's range bars: the track's width in pixels
 inline constexpr int FORECAST_PAGE = {STEMS.index('forecast') if 'forecast' in STEMS else -1};  // the idle rotation's other pane; -1: none
+{photos.header_lines()}
 
 }}  // namespace tab5_layout
 '''
@@ -296,4 +297,5 @@ def files():
             'generated/home-assistant/tab5-dashboard.yaml': entities.automation_yaml(NOTICE),
             'generated/home-assistant/tab5-sensors.yaml': entities.sensors_package(NOTICE),
             **({'generated/home-assistant/tab5-tube.yaml': tube.ha_package(NOTICE)} if tube.TUBE else {}),
-            **({'generated/home-assistant/tab5-journeys.yaml': journeys.ha_package(NOTICE)} if journeys.JOURNEYS else {})}
+            **({'generated/home-assistant/tab5-journeys.yaml': journeys.ha_package(NOTICE)} if journeys.JOURNEYS else {}),
+            **photos.files(NOTICE)}

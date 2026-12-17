@@ -99,6 +99,7 @@ The screensaver is the same scene full screen, drawn by a second set of widgets 
 - **Starting.** A double tap on Home's hero (`hero_touch`, a see-through object over it), or, every 5 s, a check of LVGL's time since the last touch against the **Screensaver** select (Off, 5, 10 or 30 minutes; kept across restarts, also in the Status dialog). Starting closes the dialogs and puts Home under the screensaver, so leaving shows Home.
 - **Leaving.** A press anywhere on it; the rest of that touch is ignored, so it presses nothing underneath.
 - **Idle rotation.** The Home and Forecast rotation leaves the panes alone while the screensaver shows.
+- **Photos.** For a home with `photos` in `house.yaml`, the **Photo screensaver** switch (Status and Home Assistant) shows Home Assistant's photos over the scene instead, one every **Photo interval** (10 s, 30 s, 1 min or 5 min; `photos.every_s` before any choice). Home Assistant prepares each photo for the screen and posts it to the panel, which decodes it with the P4's JPEG decoder ([ADR 1](adr/0001-show-photos-prepared-by-home-assistant.md), [`packages/photos.h`](../packages/photos.h)). The photo fills the screen, whole and centred over a blurred copy of itself, with the date it was taken bottom right. The scene is hidden behind it, so it stops animating. Until the first photo arrives, or while Home Assistant does not answer, the scene shows; a touch leaves the screensaver as from the scene.
 
 ### Two stages
 

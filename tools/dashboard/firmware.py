@@ -3,7 +3,7 @@
 It holds the panel's command event, the Home Assistant sensors of the rooms, other lights, plugs and Doors &
 Alerts items, the panel_contacts action, and bind_panes, which hands panes.h its lists at boot.
 """
-from . import floorplan, journeys, panes, tube
+from . import floorplan, journeys, panes, photos, tube
 from .entities import AIR_FIELDS, AIR_ROOMS, COMMANDS, CONTACT_TIMES, FAN_SPEEDS, FORECAST_FIELDS, LEVELS, PLUG_FIELDS, TONES
 from .house import HOUSE, shows, wid
 from .panes import STATUS_SWITCHES, air_history_ids, alert_ids, forecast_ids, plug_ids, quality_ids, status_ids
@@ -36,6 +36,7 @@ def text_sensors():
     # Doors, windows and leaks feed Home's banner and the scene too: kept without the Doors & Alerts pane.
     out += [include('ha-contact', source=f"{i['key']}_source", entity=entity(i['key'])) for i in a['contacts'] + a['leaks']]
     out += [journeys.firmware()[1]] if journeys.JOURNEYS else []
+    out += [photos.firmware()[0]] if photos.PHOTOS else []
     return out
 
 
@@ -233,7 +234,9 @@ def controls_lines():
             # panel_logic's brightness levels, in its order: the setting, its slider and its value
             f'{c}.brightness = {{{{' + ', '.join(f'{{id(backlight_{k}), id({level["slider"]}), id({level["value"]})}}'
                                                   for k, level in zip(L.BRIGHTNESS_KEYS, status['levels'])) + '}};',
-            f'{c}.status_switches = {{{", ".join(f"{{id({STATUS_SWITCHES[w["switch"]][2]}), id({w["switch"]})}}" for w in status["switches"].values())}}};']
+            f'{c}.status_switches = {{{", ".join(f"{{id({STATUS_SWITCHES[w["switch"]][2]}), id({w["switch"]})}}" for w in status["switches"].values())}}};',
+            *([f'{c}.photo_interval = id({photos.SELECT});',
+               f'{c}.photo_every = {{{ids(status["photo_every"]["buttons"])}}};'] if 'photo_every' in status else [])]
 
 
 def forecast_lines():
@@ -301,6 +304,7 @@ def bind_lines():
     out += tube.bind_lines() if tube.TUBE else []
     out += journeys.bind_lines() if journeys.JOURNEYS else []
     out += controls_lines() + forecast_lines()
+    out += photos.firmware()[3] if photos.PHOTOS else []
     out += [f'tab5_panes::s.w = {{{on("power", "watts_total")}, id(home_alert), id(home_alert_bar), {on("alerts", "alerts_count")}, id(plug_confirm),',
             '                   id(plug_confirm_title), id(plug_confirm_body), id(plug_confirm_ok_label)};',
             'tab5_panes::s.bound = true;  // last: panes.h ignores calls until its lists are in']
@@ -311,6 +315,14 @@ def house_yaml(notice):
     events = ''.join(f'\n      - {c}' for c in commands())
     entries = ([tube.firmware()[2]] if tube.TUBE else []) + ([journeys.firmware()[4]] if journeys.JOURNEYS else [])
     intervals = (chr(10) + 'interval:' + chr(10) + chr(10).join(entries) + chr(10)) if entries else ''
+    photo = photos.firmware()
+    photo_settings = f'''
+switch:
+{photo[1]}
+
+select:
+{photo[2]}
+''' if photo else ''
     return f'''# {notice}
 # Source: house.yaml, through tools/dashboard/firmware.py.
 esphome:
@@ -332,7 +344,7 @@ binary_sensor:
 {chr(10).join(binary_sensors()) or '  []'}
 
 {contacts_action()}
-{intervals}
+{intervals}{photo_settings}
 script:
   # Hands panes.h the widgets and sensors of each listed device, at boot (home-assistant.yaml).
   - id: bind_panes
