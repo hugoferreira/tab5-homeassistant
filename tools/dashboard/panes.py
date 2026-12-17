@@ -512,8 +512,10 @@ def air(position):
 
     def purifier(r):
         buttons = row(Rect(24, 124, r.w - 48, 42), 2) + row(Rect(24, 178, r.w - 48, 42), 2)
+        drawn = vector.ARTS['purifier_art']  # its own size, against the card's right edge: a wider card (fewer charted
+        # rooms) shows more of its colour, the art's background, on the left
         return fixed_card(r, 'teal_dark', [
-            anchor(art('purifier_art', Rect(0, 0, r.w, r.h)), v='stretch'),  # drawn taller where the pane grows
+            anchor(art('purifier_art', Rect(r.w - drawn.w, 0, drawn.w, r.h)), v='stretch'),  # taller where it grows
             # the caption's first part ("Living Room Purifier"): the drawing takes the rest of the line
             label(HOUSE['purifier']['caption'].split(' · ')[0], 24, 22, 'f20', 'teal_soft', width=r.w - 48 - 116,
                   long_mode='DOT'),

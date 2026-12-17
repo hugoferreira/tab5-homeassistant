@@ -39,3 +39,13 @@ def runs():
 def test_the_scenarios_match_in_another_home(runs, house):
     stdout, stderr = runs[house].communicate()
     assert runs[house].returncode == 0, stdout[-4000:] + stderr[-2000:]
+
+
+@pytest.mark.parametrize('house', HOUSES)
+def test_the_panes_lay_out_in_another_home(house):
+    """Every pane laid out for another home (CI generates house.example.yaml's). --check writes nothing, and exits 1
+    there because the committed files are this home's: a layout error is a traceback."""
+    env = dict(os.environ, TAB5_HOUSE=str(ROOT / house))
+    run = subprocess.run([sys.executable, 'tools/lay_out_panes.py', '--check'], cwd=ROOT, env=env,
+                         capture_output=True, text=True)
+    assert 'Traceback' not in run.stderr, run.stderr[-3000:]
