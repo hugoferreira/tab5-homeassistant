@@ -3,7 +3,7 @@ from collections import namedtuple
 from dataclasses import dataclass
 
 from .theme import FIXED, fixed
-from .vector import ARTS
+from .vector import ARTS, sized
 
 W, H = 1280, 720
 MARGIN, GAP, RADIUS = 48, 24, 32   # content edge and header title x, gap between cards, card corner
@@ -54,7 +54,7 @@ CONTENT = content(TAB5)  # where the panes are laid out
 
 
 # The panes that grow into a screen's middle, per screen; the others keep CONTENT_H, centred in it.
-GROWS = {TAB_M8: {'home', 'forecast'}}
+GROWS = {TAB_M8: {'home', 'forecast', 'lights'}}
 
 
 def content_h(viewport, kind):
@@ -152,15 +152,20 @@ def fit(widgets, old, new, default=('left', 'top')):
             continue
         h, v, inner = node.pop('anchor', (None, None, ('left', 'top')))
         h, v = h or default[0], v or default[1]
-        size = (node.get('width', 0), node.get('height', 0))
+        art = node.pop('_art', None)  # a picture from vector.py: sized as drawn
+        size = (ARTS[art].w, ARTS[art].h) if art else (node.get('width', 0), node.get('height', 0))
+        lengths = []
         for axis, mode, pos_key, size_key in ((0, h, 'x', 'width'), (1, v, 'y', 'height')):
             pos, length = _shift(mode, node.get(pos_key, 0), size[axis], old[axis], new[axis])
+            lengths.append(length)
             if pos_key in node or pos != 0:
                 node[pos_key] = pos
             if size_key in node:
                 if mode == 'grow' and size[axis] and node.get('radius') == size[axis] // 2:
                     node['radius'] = length // 2  # a pill stays a pill
                 node[size_key] = length
+        if art:  # stretched or grown: drawn at that size (vector.sized), a picture keeps the size it is drawn
+            node['src'] = f'img_{sized(art, *lengths)}'
         for key in ('widgets', 'children'):
             if isinstance(node.get(key), list):
                 fit(node[key], size, (node.get('width', size[0]), node.get('height', size[1])), inner)
@@ -242,7 +247,7 @@ def art(name, r):
     """A hero drawn from shapes (vector.py) and rendered to a picture of the box's size by images/render.py."""
     art = ARTS[name]
     assert (art.w, art.h) == (r.w, r.h), f'{name} is drawn {art.w} x {art.h}, its box is {r.w} x {r.h}'
-    return image(f'img_{name}', r.x, r.y, id=f'art_{name}')
+    return image(f'img_{name}', r.x, r.y, id=f'art_{name}', _art=name)  # fit() draws it again where it grows
 
 
 def rule(x, y, w):

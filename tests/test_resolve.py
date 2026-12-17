@@ -3,12 +3,14 @@ import pytest
 from PIL import Image
 
 from conftest import ROOT
-from dashboard import build, panes, resolve, ui
+from dashboard import build, panes, resolve, ui, vector
 
 IMAGES = {'img_' + name: stem for name, stem, _ in build.IMAGES}
 
 
 def image_size(key):
+    if art := vector.variant(key):  # drawn for a screen where it grows
+        return art.w, art.h
     with Image.open(ROOT / 'images' / (IMAGES[key] + '.png')) as picture:
         return picture.size
 

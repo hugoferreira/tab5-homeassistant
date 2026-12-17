@@ -422,30 +422,36 @@ def lights(position):
             switch(btn, -28, sy + 14, 88, 48, f"{light['key']}_toggle", align='TOP_RIGHT', optimistic=turning(state, btn)),
             *([rule(28, sy + 84, shelves.w - 56)] if i < len(others) - 1 else []),
         ]
+    # Where the pane grows (ui.GROWS): the hero is drawn taller, the lamp at its top and its light to the bottom; the
+    # light's name, brightness, state and switch stay at the top, its choices at the bottom; the cards on the right
+    # grow with their share, their rows spreading, the TV's play button at its card's bottom.
+    bottom = lambda widgets: [anchor(w, v='bottom') for w in widgets]
     return chrome(TITLES['lights'], 'link_lights', position, [
-        art('lights_hero', left),
+        anchor(art('lights_hero', left), v='stretch'),
         amber(main['name'], 34, 'f26'),
         label('--', x - 2, y + 64, 'f96', 'amber_text', id='tv_brightness_value'),
         amber('Waiting', 176, 'f24', id='tv_group_state'),
         amber('--', 176, 'f24', id='tv_tone_value', hidden=True),
         switch('tv_group_toggle', x + 444, y + 168, 120, 64, f"{main['key']}_toggle", dark=True,
                optimistic=turning('tv_group_state', 'tv_group_toggle')),
-        amber('Brightness', 292),
-        *[text_button(f'light_level_{p}', *r, f"{main['key']}_{p}", f'{p}%', style='choice_dark',
-                      optimistic=check_only('light_level_', levels, p, set_text('tv_brightness_value', f'{p}%')))
-          for r, p in zip(row(Rect(x, y + 322, choices_w, 64), len(levels)), levels)],
-        amber('White tone', 402),
-        *[text_button(f'light_tone_{t}', *r, f"{main['key']}_{t}", t.title(), style='choice_dark',
-                      dot=f'tone_{t}', optimistic=check_only('light_tone_', tones, t))
-          for r, t in zip(row(Rect(x, y + 432, choices_w, 64), len(tones)), tones)],
-        card(shelves, [muted('Other lights', 28, 24, 'f24'), *shelf_rows]),
-        fixed_card(tv, 'navy', [
+        *bottom([
+            amber('Brightness', 292),
+            *[text_button(f'light_level_{p}', *r, f"{main['key']}_{p}", f'{p}%', style='choice_dark',
+                          optimistic=check_only('light_level_', levels, p, set_text('tv_brightness_value', f'{p}%')))
+              for r, p in zip(row(Rect(x, y + 322, choices_w, 64), len(levels)), levels)],
+            amber('White tone', 402),
+            *[text_button(f'light_tone_{t}', *r, f"{main['key']}_{t}", t.title(), style='choice_dark',
+                          dot=f'tone_{t}', optimistic=check_only('light_tone_', tones, t))
+              for r, t in zip(row(Rect(x, y + 432, choices_w, 64), len(tones)), tones)],
+        ]),
+        anchor(card(shelves, [muted('Other lights', 28, 24, 'f24'), *shelf_rows]), v='grow', inner=('left', 'scale')),
+        anchor(fixed_card(tv, 'navy', [
             art('tv_art', Rect(292, 28, 200, 140)),
             label(media['name'], 28, 26, 'f24', 'tv_soft'),
             label('Waiting', 28, 62, 'f36', 'tv_text', id='tv_media_state', width=256, long_mode='DOT'),
-            button('tv_play_button', 28, 146, 72, 72, 'tv_play_pause', [image('img_play', 3, 0, align='CENTER')],
-                   style='round_light'),
-        ]),
+            anchor(button('tv_play_button', 28, 146, 72, 72, 'tv_play_pause', [image('img_play', 3, 0, align='CENTER')],
+                          style='round_light'), v='bottom'),
+        ]), v='grow'),
     ])
 
 

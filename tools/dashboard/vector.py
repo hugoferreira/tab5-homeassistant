@@ -143,11 +143,13 @@ def scaled(shape, dx, dy, s):
 
 
 # ------------------------------------------------------------------ the art
-def lights():
+def lights(h=520):
+    """The lamp hangs from the top; its light reaches the bottom, however tall the hero is drawn."""
     dome = [(460, 96)] + cubic((460, 96), (460, 70), (480, 56), (505, 56)) + cubic((505, 56), (530, 56), (550, 70), (550, 96))
-    return Art('lights_hero', 640, 520, background=0x2B2219, shapes=[
-        Poly([(470, 96), (300, 520), (640, 520), (640, 150), (540, 96)], 0xF0C75E, 18),   # the light, wide and faint
-        Poly([(490, 96), (390, 520), (640, 520), (640, 470), (520, 96)], 0xF0C75E, 20),   # and its core
+    k = (h - 96) / (520 - 96)  # the light's slopes, kept: it widens in proportion as it falls further
+    return Art('lights_hero', 640, h, background=0x2B2219, shapes=[
+        Poly([(470, 96), (470 - 170 * k, h), (640, h), (640, 96 + 54 * k), (540, 96)], 0xF0C75E, 18),  # wide, faint
+        Poly([(490, 96), (490 - 100 * k, h), (640, h), (640, 96 + 374 * k), (520, 96)], 0xF0C75E, 20),  # its core
         Rect(502, 0, 6, 58, 0x6B5A44),                                                     # the flex
         Poly(dome, 0xE9A23B),                                                              # the shade
         Rect(485, 90, 40, 16, 0xFFF1C9, radius=8),                                         # the bulb
@@ -260,6 +262,27 @@ def wind_needle():
 
 
 ARTS = {a.name: a for a in (lights(), power(), forecast(), purifier(), tv(), sun_curve(), dial_face(), wind_needle())}
+# Art that can be drawn at another size, for a screen where its box grows (ui.fit): its shapes at (w, h).
+SIZED = {'lights_hero': lambda w, h: lights(h) if w == 640 else None}
+VARIANTS = {}  # name: Art, each size some screen asked for (sized); the Tab M8's export renders them
+
+
+def sized(name, w, h):
+    """The art `name` at w x h: its own name at its own size, else a variant's (`name_WxH`), drawn from its shapes."""
+    art = ARTS[name]
+    if (w, h) == (art.w, art.h):
+        return name
+    drawn = SIZED[name](w, h) if name in SIZED else None
+    if drawn is None:
+        raise ValueError(f'{name} is drawn {art.w} x {art.h} and cannot be drawn {w} x {h} (vector.SIZED)')
+    variant = f'{name}_{w}x{h}'  # images/render.py does not draw it: the screen's build does (variant)
+    VARIANTS[variant] = Art(variant, w, h, drawn.shapes, drawn.radius, drawn.corners, drawn.background, drawn.extra)
+    return variant
+
+
+def variant(key):
+    """The Art a picture key (`img_name_WxH`) names, if it is a variant sized() drew, else None."""
+    return VARIANTS.get(key[4:]) if key.startswith('img_') else None
 # The pane each is shown on: a home without that pane does not carry its picture.
 PANE_OF = dict(lights_hero='lights', power_hero='power', forecast_hero='forecast', purifier_art='air', tv_art='lights',
                sun_curve='forecast', dial_face='forecast', wind_needle='forecast')
