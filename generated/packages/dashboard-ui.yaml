@@ -39,6 +39,7 @@ image:
   - {platform: lz4_image, id: img_home_land_night, file: "${images}/home_land_night.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_thermo, file: "${images}/icon_thermo.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_play, file: "${images}/icon_play.png", type: RGB565, transparency: alpha_channel}
+  - {platform: lz4_image, id: img_temp_ring, file: "${images}/temp_ring.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_moon_0, file: "${images}/moon_0.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_moon_1, file: "${images}/moon_1.png", type: RGB565, transparency: alpha_channel}
   - {platform: lz4_image, id: img_moon_2, file: "${images}/moon_2.png", type: RGB565, transparency: alpha_channel}

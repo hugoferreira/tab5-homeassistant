@@ -3,7 +3,7 @@
 It holds the panel's command event, the Home Assistant sensors of the rooms, other lights, plugs and Doors &
 Alerts items, the panel_contacts action, and bind_panes, which hands panes.h its lists at boot.
 """
-from . import floorplan, journeys, tube
+from . import floorplan, journeys, panes, tube
 from .entities import COMMANDS, CONTACT_TIMES, FAN_SPEEDS, FORECAST_FIELDS, LEVELS, PLUG_FIELDS, TONES
 from .house import HOUSE, shows, wid
 from .panes import STATUS_SWITCHES, alert_ids, forecast_ids, plug_ids, quality_ids, status_ids
@@ -50,7 +50,7 @@ def home_room(room):
       - lambda: |-
           const auto text = text_logic::degrees(x, std::isfinite(x), true);  // shared with the Tab M8
           tab5_dashboard::set_text({{id(home_temperature), {on('air', f'{w}_temperature')}}}, text.c_str());
-          lv_arc_set_value(id(home_temp_arc), std::isfinite(x) ? std::clamp<int>(std::lround(x * 10), 150, 300) : 150);''',
+          lv_arc_set_value(id(home_temp_arc), comfort_logic::temperature_arc(x, std::isfinite(x)));  // shared with the Tab M8''',
             f'''  - platform: homeassistant
     id: {w}_humidity_source
     entity_id: {entity(f"{k}_humidity")}
@@ -249,6 +249,10 @@ def bind_lines():
     def ids(*names, kind='alerts'):
         return ', '.join(on(kind, n) for n in names)
     a, out = HOUSE['alerts'], []
+    # The room card's arc is drawn with its picture, blue to orange to red (images/render.py temp_ring): ESPHome's
+    # YAML has no arc image, so it is set here.
+    out.append(f'lv_obj_set_style_arc_image_src(id({panes.TEMP_ARC_ID}), id({panes.TEMP_RING})->get_lv_image_dsc(), '
+               'LV_PART_INDICATOR);')
     for p in HOUSE['power']['plugs'] if shows('power') else []:
         n = plug_ids(p)
         out.append(f"tab5_panes::s.plugs.push_back({{{C_STR(p['name'])}, id({n['value']}_source), "

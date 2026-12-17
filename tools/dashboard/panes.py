@@ -8,7 +8,7 @@ from . import festive, floorplan, golden, journeys as journeys_pane, sky, tube a
 from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, HouseError, wid
 from .theme import fixed
-from logic import controls_logic, panel_logic as L
+from logic import comfort_logic, controls_logic, panel_logic as L
 from .ui import (CONTENT, CONTENT_H, H, W, TAB5, TAB_M8, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered, frames,
                  anchor, check_only, chip, columns, dialog, fit, fixed_box, fixed_card, header, image, label, markers, muted,
                  row, rule, set_text, stack, switch, text_button, toggled, turning)
@@ -223,6 +223,13 @@ def screensaver(viewport=TAB5):
                children=children)
 
 
+# The room card's temperature arc: its box, width and ends (LVGL degrees, clockwise from 3 o'clock). images/render.py
+# draws its picture (temp_ring) to the same geometry.
+TEMP_ARC_SIZE, TEMP_ARC_WIDTH, TEMP_ARC_START, TEMP_ARC_END = 136, 16, 135, 45
+# The arc and the picture its indicator is drawn with: firmware.bind_lines sets it, the Tab M8's export binds the same.
+TEMP_ARC_ID, TEMP_RING = 'home_temp_arc', 'img_temp_ring'
+
+
 def home(position):
     room_name = next(r['name'] for r in HOUSE['rooms'] if r['key'] == HOUSE['home']['room'])
     main_light, purifier = HOUSE['lights']['main'], HOUSE['purifier']
@@ -248,10 +255,13 @@ def home(position):
             muted(room_name, 32, 26, 'f24'),
             label('--°', 30, 56, 'f64', id='home_temperature'),
             muted('', 32, 140, id='home_humidity'),
-            {'arc': dict(id='home_temp_arc', x=352, y=30, width=136, height=136, min_value=150, max_value=300,
-                         value=150, start_angle=135, end_angle=45, adjustable=False, clickable=False,  # 15–30 °C
-                         styles='a_track', arc_width=16, arc_rounded=True, pad_all=0, bg_opa='TRANSP',
-                         indicator={'arc_width': 16, 'arc_color': fixed('warm'), 'arc_rounded': True},
+            # The indicator is drawn with the temp_ring picture (bind_panes sets it: ESPHome's YAML has no arc image),
+            # blue to orange to red along it; comfort_logic.temperature_arc says how far round a reading reaches.
+            {'arc': dict(id=TEMP_ARC_ID, x=352, y=30, width=TEMP_ARC_SIZE, height=TEMP_ARC_SIZE, min_value=0,
+                         max_value=comfort_logic.TEMP_ARC, value=0, start_angle=TEMP_ARC_START, end_angle=TEMP_ARC_END,
+                         adjustable=False, clickable=False, styles='a_track', arc_width=TEMP_ARC_WIDTH, arc_rounded=True,
+                         pad_all=0, bg_opa='TRANSP',
+                         indicator={'arc_width': TEMP_ARC_WIDTH, 'arc_color': fixed('temp_ok'), 'arc_rounded': True},
                          knob={'bg_opa': 'TRANSP', 'pad_all': 0})},
             image('img_thermo', 405, 64),
         ])),

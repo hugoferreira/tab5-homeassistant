@@ -26,6 +26,13 @@ inline constexpr int CO2_GOOD = 800;
 inline constexpr int CO2_FAIR = 1000;
 inline constexpr int CO2_STUFFY = 1500;
 inline constexpr std::string_view NONE = "--";
+inline constexpr float TEMP_COLD = 20.0f;
+inline constexpr float TEMP_OK = 25.0f;
+inline constexpr float TEMP_HOT = 30.0f;
+inline constexpr float TEMP_LOW = 15.0f;
+inline constexpr int TEMP_ARC = 1000;
+inline constexpr int TEMP_COLD_AT = 333;
+inline constexpr int TEMP_OK_AT = 667;
 
 struct Air {
     int measure{0};
@@ -41,6 +48,8 @@ struct Air {
 inline int measure_of(std::string_view key);
 inline void level(Air &a, std::string_view word, int fill, int ink);
 inline void grade(Air &a);
+inline int arc_between(float x, float a, float b, int at_a, int at_b);
+inline int temperature_arc(float x, bool known);
 
 inline int measure_of(std::string_view key) {
     for (int i = 0; i < MEASURES; i++) {
@@ -82,6 +91,28 @@ inline void grade(Air &a) {
             level(a, ((x < static_cast<float>(CO2_STUFFY)) ? "Stuffy" : "Poor"), theme_logic::OPEN_CHIP, theme_logic::OPEN_INK);
         }
     }
+}
+
+inline int arc_between(float x, float a, float b, int at_a, int at_b) {
+    return at_a + static_cast<int>(std::floor((((x - a) / (b - a)) * (at_b - at_a)) + 0.5f));
+}
+
+// How far round the room card's arc a temperature reaches, 0 to TEMP_ARC: TEMP_LOW or less (or unknown) none,
+// cold TEMP_COLD_AT, ok TEMP_OK_AT, hot or more all of it; straight between.
+inline int temperature_arc(float x, bool known) {
+    if ((!known) || (x <= TEMP_LOW)) {
+        return 0;
+    }
+    if (x <= TEMP_COLD) {
+        return arc_between(x, TEMP_LOW, TEMP_COLD, 0, TEMP_COLD_AT);
+    }
+    if (x <= TEMP_OK) {
+        return arc_between(x, TEMP_COLD, TEMP_OK, TEMP_COLD_AT, TEMP_OK_AT);
+    }
+    if (x < TEMP_HOT) {
+        return arc_between(x, TEMP_OK, TEMP_HOT, TEMP_OK_AT, TEMP_ARC);
+    }
+    return TEMP_ARC;
 }
 
 }  // namespace comfort_logic

@@ -3043,9 +3043,9 @@
         y: 30
         width: 136
         height: 136
-        min_value: 150
-        max_value: 300
-        value: 150
+        min_value: 0
+        max_value: 1000
+        value: 0
         start_angle: 135
         end_angle: 45
         adjustable: false
@@ -3057,7 +3057,7 @@
         bg_opa: TRANSP
         indicator:
           arc_width: 16
-          arc_color: '0xD97A3A'
+          arc_color: '0xEA8A3E'
           arc_rounded: true
         knob:
           bg_opa: TRANSP

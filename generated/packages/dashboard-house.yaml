@@ -61,7 +61,7 @@ sensor:
       - lambda: |-
           const auto text = text_logic::degrees(x, std::isfinite(x), true);  // shared with the Tab M8
           tab5_dashboard::set_text({id(home_temperature), id(living_temperature)}, text.c_str());
-          lv_arc_set_value(id(home_temp_arc), std::isfinite(x) ? std::clamp<int>(std::lround(x * 10), 150, 300) : 150);
+          lv_arc_set_value(id(home_temp_arc), comfort_logic::temperature_arc(x, std::isfinite(x)));  // shared with the Tab M8
   - platform: homeassistant
     id: living_humidity_source
     entity_id: "${dashboard_entity.living_humidity}"
@@ -281,6 +281,7 @@ script:
   - id: bind_panes
     then:
       - lambda: |-
+          lv_obj_set_style_arc_image_src(id(home_temp_arc), id(img_temp_ring)->get_lv_image_dsc(), LV_PART_INDICATOR);
           tab5_panes::s.plugs.push_back({"TV", id(watts_tv_source), id(watts_tv_chip), id(watts_tv_icon), id(watts_tv_name), id(watts_tv_bar), id(watts_tv)});
           tab5_panes::s.plugs.push_back({"Server", id(watts_server_source), id(watts_server_chip), id(watts_server_icon), id(watts_server_name), id(watts_server_bar), id(watts_server)});
           tab5_panes::s.plugs.push_back({"Hugo’s desk", id(watts_hugo_source), id(watts_hugo_chip), id(watts_hugo_icon), id(watts_hugo_name), id(watts_hugo_bar), id(watts_hugo)});

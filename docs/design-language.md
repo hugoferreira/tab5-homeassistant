@@ -26,6 +26,7 @@ The palette lives in [`tools/dashboard/theme.py`](../tools/dashboard/theme.py): 
 | Charcoal and mustard | `#1C2B25` / `#D9A42E` | Grid card and device power bars |
 | Alert | `#F2E0CC` on `#683511` | Alert bar, wet or offline leak sensors, low battery |
 | Open | `#B4552D` | Open doors and windows on the floor plan |
+| Cold, ok and hot | `#7AA6DA` / `#EA8A3E` / `#D8433A` | The room card's temperature arc, blue to orange to red along it (`home.temperature` in house.yaml sets where) |
 
 Every state is also a word or a number. Text meets 4.5:1 on its own fill.
 

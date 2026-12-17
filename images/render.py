@@ -226,3 +226,67 @@ for name, land in LANDS.items():
 # The other panes' heroes, from their shapes (tools/dashboard/vector.py); transparent in the rounded corners.
 for name, art in vector.ARTS.items():
     save(name, vector.svg(art))
+
+
+# The room card's temperature arc (panes.TEMP_ARC_*): a ring LVGL draws the arc's indicator with, so it runs from
+# blue to orange to red along the arc. Blue up to comfort_logic's cold point, then to orange at ok and red at hot,
+# mixed in OKLab so the blend between them stays clear rather than greying. Transparent off the ring.
+from dashboard import panes, theme  # noqa: E402
+from logic import comfort_logic  # noqa: E402
+
+
+def _linear(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _srgb(c):
+    c = min(1.0, max(0.0, c))
+    return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def _oklab(hex_colour):
+    r, g, b = (_linear(int(hex_colour[i:i + 2], 16) / 255) for i in (1, 3, 5))
+    l, m, s = ((0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3),
+               (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3),
+               (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3))
+    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+
+
+def _from_oklab(lab):
+    L, a, b = lab
+    l, m, s = ((L + 0.3963377774 * a + 0.2158037573 * b) ** 3, (L - 0.1055613458 * a - 0.0638541728 * b) ** 3,
+               (L - 0.0894841775 * a - 1.2914855480 * b) ** 3)
+    rgb = (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+           -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+    return tuple(round(255 * _srgb(c)) for c in rgb)
+
+
+def temp_ring():
+    size, width = panes.TEMP_ARC_SIZE, panes.TEMP_ARC_WIDTH
+    start, sweep = panes.TEMP_ARC_START, (panes.TEMP_ARC_END - panes.TEMP_ARC_START) % 360
+    cold, ok, hot = (_oklab(theme.FIXED[f'temp_{n}']) for n in ('cold', 'ok', 'hot'))
+    at_cold, at_ok = comfort_logic.TEMP_COLD_AT / comfort_logic.TEMP_ARC, comfort_logic.TEMP_OK_AT / comfort_logic.TEMP_ARC
+
+    def colour(f):
+        if f <= at_cold:
+            return _from_oklab(cold)
+        a, b, t = (cold, ok, (f - at_cold) / (at_ok - at_cold)) if f <= at_ok else (ok, hot, (f - at_ok) / (1 - at_ok))
+        return _from_oklab(tuple(x + (y - x) * min(1.0, t) for x, y in zip(a, b)))
+
+    ring = Image.new('RGBA', (size, size))
+    px, c = ring.load(), (size - 1) / 2
+    for y in range(size):
+        for x in range(size):
+            r = math.hypot(x - c, y - c)
+            if not size / 2 - width - 2 <= r <= size / 2 + 1:
+                continue
+            f = ((math.degrees(math.atan2(y - c, x - c)) - start) % 360) / sweep
+            if f > 1:  # in the gap at the bottom: the nearer end's colour, for the rounded caps
+                f = 0.0 if f > (1 + 360 / sweep) / 2 else 1.0
+            px[x, y] = (*colour(f), 255)
+    ring.save(OUT / 'temp_ring.png')
+
+
+temp_ring()

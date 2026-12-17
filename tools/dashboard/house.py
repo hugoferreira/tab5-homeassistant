@@ -132,7 +132,20 @@ def _number(node, path):
 
 
 SCENE_DEFAULTS = {'bedtime': '22:00', 'wake': '07:00'}
+TEMPERATURE_DEFAULTS = {'cold': 20, 'ok': 25, 'hot': 30}  # °C: home.temperature, the room card's arc
 CLOCK = re.compile(r'([01][0-9]|2[0-3]):([0-5][0-9])\Z')
+
+
+def _temperature(home):
+    """The room card's temperatures, °C: cold, ok and hot, rising (comfort_logic places the arc's colours by them).
+    Fills in the defaults."""
+    t = home.setdefault('temperature', {})
+    _fields(t, 'home.temperature', (), tuple(TEMPERATURE_DEFAULTS))
+    for name, default in TEMPERATURE_DEFAULTS.items():
+        if not isinstance(t.setdefault(name, default), (int, float)) or isinstance(t[name], bool):
+            _fail(f'home.temperature.{name}', f'{t[name]!r} is not a number of °C')
+    if not t['cold'] < t['ok'] < t['hot']:
+        _fail('home.temperature', f'expected cold < ok < hot, got {t["cold"]}, {t["ok"]}, {t["hot"]}')
 
 
 def _scene(house):
@@ -477,9 +490,10 @@ def check(house):
     _entity(purifier['entity'], 'purifier.entity', 'fan')
 
     _items(house['rooms'], 'rooms', _room)
-    home = _fields(house['home'], 'home', ('room',), ('wake',))
+    home = _fields(house['home'], 'home', ('room',), ('wake', 'temperature'))
     if home['room'] not in [r['key'] for r in house['rooms']]:
         _fail('home.room', f'{home["room"]!r} is not a key in rooms')
+    _temperature(home)
 
     # Today's energy and cost sensors are named in Home Assistant's secrets.yaml (entities.SECRET_SOURCES): a
     # meter's entity ID holds its serial number and supply number.

@@ -300,6 +300,17 @@ def test_air_quality_grades():
     assert grade(C.CO2, 1200.0)[1] == 'Stuffy' and grade(C.CO2, 1500.0)[1] == 'Poor'
 
 
+def test_temperature_arc_follows_the_thresholds():
+    """house.yaml's defaults: cold 20, ok 25, hot 30 °C; the arc starts 5 °C below cold."""
+    arc = lambda t, known=True: C.temperature_arc(t, known)
+    assert (C.TEMP_COLD, C.TEMP_OK, C.TEMP_HOT, C.TEMP_LOW) == (20, 25, 30, 15)
+    assert arc(25.0, False) == 0 and arc(15.0) == 0 and arc(12.0) == 0
+    assert (arc(20.0), arc(25.0), arc(30.0), arc(33.0)) == (C.TEMP_COLD_AT, C.TEMP_OK_AT, C.TEMP_ARC, C.TEMP_ARC)
+    assert arc(17.5) == 167 and arc(22.5) == 500 and arc(27.5) == 834
+    values = [arc(15 + i / 10) for i in range(160)]
+    assert values == sorted(values)  # never back on itself
+
+
 # ------------------------------------------------------------------ the household's celebrations
 
 def test_celebrations_are_read_and_bad_entries_skipped():

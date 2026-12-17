@@ -973,6 +973,8 @@ def comfort(t: Trace) -> None:
             put_int(t, a.ink)
         put_int(t, C.measure_of(C.MEASURE_KEYS[m]))
     put_int(t, C.measure_of('radon'))
+    for i in range(-10, 220):  # the room card's arc, every tenth of a degree from 14 to 37 °C, and unknown
+        put_int(t, C.temperature_arc(14.0 + float(i) * 0.1, i >= 0))
 
 
 # ------------------------------------------------------------------ the household's celebrations

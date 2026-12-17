@@ -37,7 +37,7 @@ IMAGE_PLATFORM = 'lz4_image'
 KINDS = dict(alpha='type: RGB565, transparency: alpha_channel',
              mask='type: GRAYSCALE, transparency: alpha_channel')  # mask: LVGL A8, recoloured by the theme
 IMAGES = [(n, n, 'alpha') for n in ['home_land', 'home_land_night']] + \
-    [('thermo', 'icon_thermo', 'alpha'), ('play', 'icon_play', 'alpha')] + \
+    [('thermo', 'icon_thermo', 'alpha'), ('play', 'icon_play', 'alpha'), ('temp_ring', 'temp_ring', 'alpha')] + \
     [(f'moon_{i}', f'moon_{i}', 'alpha') for i in range(8)] + \
     [(f'wx_{w}', f'wx_{w}', 'alpha') for w in WX_ICONS] + \
     [(f'mask_{n}',) * 2 + ('mask',) for n in 'lamp fan fan_1 bulb drop person sofa_room desk_room bed_room dev_bolt dev_tv '

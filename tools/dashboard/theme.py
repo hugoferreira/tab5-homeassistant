@@ -36,7 +36,8 @@ FIXED = dict(gold='#F0C75E', amber='#E9A23B', amber_soft='#E9C99A', amber_text='
              teal_dark='#1F4F53', teal_line='#4D8A8C', teal_soft='#A9CFCD', teal_text='#F2FAF9',  # purifier
              teal_btn='#2E6E73', teal_disabled='#7FA7A8',
              ink_soft='#C9BE9E', cream='#FBF6E9', on_green='#B9CDBE', white='#FFFEFA', warm='#D97A3A',  # heroes
-             mustard='#D9A42E', sky_soft='#AFC4D8', sky_text='#F2F6FA', sky_chip='#2F5470', scrim='#1C2B25')
+             mustard='#D9A42E', sky_soft='#AFC4D8', sky_text='#F2F6FA', sky_chip='#2F5470', scrim='#1C2B25',
+             temp_cold='#7AA6DA', temp_ok='#EA8A3E', temp_hot='#D8433A')  # temp_*: the room card's arc (render.py temp_ring)
 
 
 def fixed(name):
