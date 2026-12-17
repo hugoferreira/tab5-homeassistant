@@ -17,8 +17,6 @@ substitutions:
     office_co2: sensor.tab5_office_co2
     bedroom_temperature: sensor.tab5_bedroom_temperature
     bedroom_humidity: sensor.tab5_bedroom_humidity
-    grid_energy: sensor.tab5_grid_energy
-    grid_cost: sensor.tab5_grid_cost
     watts_tv: sensor.tab5_watts_tv
     watts_server: sensor.tab5_watts_server
     watts_hugo: sensor.tab5_watts_hugo
@@ -33,3 +31,5 @@ substitutions:
     office_door_battery: sensor.office_door_battery
     bedroom_presence: binary_sensor.sonoff_snzb_06p
     living_presence: binary_sensor.sonoff_snzb_06p_occupancy
+    grid_energy: sensor.tab5_grid_energy
+    grid_cost: sensor.tab5_grid_cost

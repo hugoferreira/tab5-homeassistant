@@ -422,18 +422,25 @@ def test_rounded_sensors_copy_their_source(reading, shown):
     """Each rounded copy reads its source and keeps the places the panel shows; the panel subscribes to the copy."""
     from dashboard import entities
 
-    package = yaml.safe_load((ROOT / 'generated' / 'home-assistant' / 'tab5-sensors.yaml').read_text())
-    sensors = {s['unique_id']: s for s in package['template'][0]['sensor']}
+    class Loader(yaml.SafeLoader):  # `!secret name` as the name, as tools/import_home_assistant.py reads it
+        pass
+    Loader.add_constructor('!secret', lambda loader, node: loader.construct_scalar(node))
+    package = yaml.load((ROOT / 'generated' / 'home-assistant' / 'tab5-sensors.yaml').read_text(), Loader)
+    sensors = {s['unique_id']: dict(s, variables=block.get('variables', {}))
+               for block in package['template'] for s in block['sensor']}
     assert set(sensors) == {f'tab5_{k}' for k in entities.ROUNDED}
     e = env()
     e.filters['float'] = lambda value, default=0.0: float(value)
     e.filters['round'] = lambda value, places=0: int(round(value)) if places == 0 else round(value, places)
     e.filters['int'] = int
     for key, step in entities.ROUNDED.items():
-        source = entities.ENTITIES[key]
+        sensor = sensors[f'tab5_{key}']
+        # A secret source's entity ID reaches the template as a variable, its value the secret's name here.
+        source = entities.SECRET_SOURCES[key] if key in entities.SECRET_SOURCES else entities.ENTITIES[key]
+        assert key not in entities.SECRET_SOURCES or sensor['variables'][key] == source
         assert entities.PANEL_ENTITIES[key] == f'sensor.tab5_{key}'
-        state = e.from_string(sensors[f'tab5_{key}']['state']).render(
-            states=lambda entity: reading if entity == source else 'unknown')
+        state = e.from_string(sensor['state']).render(
+            **sensor['variables'], states=lambda entity: reading if entity == source else 'unknown')
         assert state == shown[step], key
 
 

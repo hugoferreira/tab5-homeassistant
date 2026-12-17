@@ -89,3 +89,15 @@ def test_no_places_in_the_repository():
              *(ROOT / 'packages').rglob('*.yaml')]
     found = [f'{f.relative_to(ROOT)}: {m[0]}' for f in files for m in point.finditer(f.read_text())]
     assert not found
+
+
+def test_no_meter_numbers_in_the_repository():
+    """An energy meter's entity ID holds its serial and supply numbers (MPAN, 13 digits); Home Assistant's
+    secrets.yaml names it (entities.SECRET_SOURCES). house.yaml and every generated file must hold none."""
+    import re
+    from conftest import ROOT
+    number = re.compile(r'\b[a-z_]+\.\w*?\d{10,}\w*')
+    files = [ROOT / 'house.yaml', ROOT / 'house.example.yaml', *(ROOT / 'generated').rglob('*.yaml'),
+             *(ROOT / 'packages').rglob('*.yaml')]
+    found = [f'{f.relative_to(ROOT)}: {m[0]}' for f in files for m in number.finditer(f.read_text())]
+    assert not found

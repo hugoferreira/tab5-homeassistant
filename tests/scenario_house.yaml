@@ -38,8 +38,6 @@ rooms:
 
 power:
   currency: €
-  energy: sensor.energy_today
-  cost: sensor.energy_cost_today
   plugs:
     - {key: kettle, name: Kettle, icon: dev_bolt, power: sensor.kettle_plug_power}
     - {key: router, name: Router, icon: dev_server, power: sensor.router_plug_power, locked: true}

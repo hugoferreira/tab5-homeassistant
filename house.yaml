@@ -77,8 +77,6 @@ rooms:
 
 power:
   currency: £
-  energy: sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_consumption
-  cost: sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_cost
   # Rows of the Power pane, top to bottom (1 to 5). Tapping a row's icon switches the plug that the power
   # sensor belongs to; a `locked` plug asks for a double tap and a confirmation (at most one).
   plugs:

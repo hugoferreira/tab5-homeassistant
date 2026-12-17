@@ -18,6 +18,13 @@
 
 The panel reads the rooms' temperature, humidity and air quality, the energy meter and the plugs' power through `sensor.tab5_<key>`, template sensors in `generated/home-assistant/tab5-sensors.yaml` that copy each `house.yaml` entity rounded (`ROUNDING` in `tools/dashboard/entities.py`): temperature and PM2.5 to 0.1, humidity to 1, energy and cost to 0.01, as the panel shows them; CO₂ to 25 ppm and plug power to 2 W, since those drift by a few units between readings and whole watts saved nothing. Home Assistant sends the panel a state only when it changes, and some of these sensors report every few seconds in hundredths: measured on 15 December 2026, the raw CO₂, server plug and energy sensors alone sent about 250 updates an hour. Install the package (`make import-ha`) before flashing a panel that reads it, or those values show `--`. The automation still reads the source entities.
 
+An energy meter's entity ID holds the meter's serial number and its supply number (MPAN), so today's energy and cost sensors are not in `house.yaml`: Home Assistant's `secrets.yaml` names them, and the package copies them to `sensor.tab5_grid_energy` and `sensor.tab5_grid_cost` (`entities.SECRET_SOURCES`). Since `!secret` stands only for a whole value, never part of a template, those two copies are trigger-based: they update when either source changes, when Home Assistant starts and when templates reload. `tests/test_house.py` fails if `house.yaml` or a generated file holds an entity ID with a run of ten or more digits.
+
+```yaml
+tab5_grid_energy: sensor.<meter>_current_accumulative_consumption
+tab5_grid_cost: sensor.<meter>_current_accumulative_cost
+```
+
 The logic for listed devices is generic. The Power rows and plug taps are [`power_logic.py`](../tools/logic/power_logic.py); presence, the Home banner and the Doors & Alerts chips and plan markers are [`alerts_logic.py`](../tools/logic/alerts_logic.py), both shared with the Tab M8 and reading the devices from this file. Air quality's readings and grades are [`comfort_logic.py`](../tools/logic/comfort_logic.py). [`packages/panes.h`](../packages/panes.h) applies all three. `bind_panes` hands it its widgets at boot; like the Home scene, it ignores calls until then.
 
 ## Keys
@@ -37,7 +44,7 @@ A `key` names an item in IDs, entity substitutions and panel commands: lower-cas
 | `lights.media` | `name` and `entity` of the media player with the play button | |
 | `purifier` | `name` (Home tile), `caption` (Air & Comfort card), `entity` (a `fan.`) | Off, low, medium, high |
 | `rooms` | Air & Comfort cards: `key`, `name`, `icon`, `temperature`, `humidity`, optional `quality` | 1 to 4; `quality.key` is `pm` (PM2.5) or `co2` |
-| `power` | `energy` and `cost` sensors for today, `currency`, and `plugs` | |
+| `power` | `currency` and `plugs`. Today's energy and cost sensors are named in Home Assistant's `secrets.yaml` (below) | |
 | `power.plugs` | Rows: `key`, `name`, `icon`, `power` (its power sensor), optional `locked` | 1 to 5; at most one locked |
 | `alerts.presence` | `key`, `name`, `entity` (a `binary_sensor.`), optional `plan` | |
 | `alerts.contacts` | Doors and windows: `key`, `name`, `entity`, optional `banner`, `plan` | |

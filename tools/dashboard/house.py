@@ -481,11 +481,11 @@ def check(house):
     if home['room'] not in [r['key'] for r in house['rooms']]:
         _fail('home.room', f'{home["room"]!r} is not a key in rooms')
 
-    power = _fields(house['power'], 'power', ('energy', 'cost', 'plugs'), ('currency',))
+    # Today's energy and cost sensors are named in Home Assistant's secrets.yaml (entities.SECRET_SOURCES): a
+    # meter's entity ID holds its serial number and supply number.
+    power = _fields(house['power'], 'power', ('plugs',), ('currency',))
     if 'currency' in power:
         _text(power['currency'], 'power.currency')
-    _entity(power['energy'], 'power.energy', 'sensor')
-    _entity(power['cost'], 'power.cost', 'sensor')
     _items(power['plugs'], 'power.plugs', _plug)
     if sum(p.get('locked', False) for p in power['plugs']) > 1:
         _fail('power.plugs', 'at most one plug can be locked')

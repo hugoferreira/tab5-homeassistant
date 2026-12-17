@@ -26,7 +26,6 @@ def _entities(h):
         out[f"{room['key']}_humidity"] = room['humidity']
         if 'quality' in room:
             out[f"{room['key']}_{room['quality']['key']}"] = room['quality']['entity']
-    out['grid_energy'], out['grid_cost'] = h['power']['energy'], h['power']['cost']
     for plug in h['power']['plugs']:
         out[f"watts_{plug['key']}"] = plug['power']
     for item in [*alerts['contacts'], *alerts['leaks'], *alerts['batteries']]:
@@ -37,6 +36,11 @@ def _entities(h):
 
 
 ENTITIES = _entities(HOUSE)
+
+# Sources whose entity ID stays out of this public repository: key -> the entry in Home Assistant's secrets.yaml
+# that names it. A meter's entity ID holds its serial number and supply number (MPAN). The panel reads only the
+# rounded copy, sensor.tab5_<key>.
+SECRET_SOURCES = {'grid_energy': 'tab5_grid_energy', 'grid_cost': 'tab5_grid_cost'}
 
 # Numeric sensors the panel reads through a rounded copy (generated/home-assistant/tab5-sensors.yaml): Home Assistant sends the
 # panel a state only when it changes, so a sensor that reports every few seconds in hundredths sends far less once
@@ -50,9 +54,10 @@ def _step(key):
     return next((step for part, step in ROUNDING.items() if key.endswith(part) or key.startswith(part)), None)
 
 
-ROUNDED = {key: _step(key) for key in ENTITIES if _step(key) is not None}
+ROUNDED = {key: _step(key) for key in [*ENTITIES, *SECRET_SOURCES] if _step(key) is not None}
 # What the firmware subscribes to: the rounded copies in place of their sources. The automation keeps the sources.
-PANEL_ENTITIES = {key: f'sensor.tab5_{key}' if key in ROUNDED else entity for key, entity in ENTITIES.items()}
+PANEL_ENTITIES = {key: f'sensor.tab5_{key}' if key in ROUNDED else entity for key, entity in ENTITIES.items()} | \
+    {key: f'sensor.tab5_{key}' for key in SECRET_SOURCES}
 # Contacts and presence whose last change the automation sends to the panel's panel_contacts action, which takes
 # one argument per key. Changing this list means changing that action too.
 CONTACT_TIMES = [c['key'] for c in HOUSE['alerts']['contacts']] + \
@@ -225,21 +230,41 @@ def automation_yaml(notice):
     return '\n'.join(out) + '\n'
 
 
+def _rounded_sensor(key, source):
+    """One rounded copy; `source` is a quoted entity ID or the name of a template variable that holds one."""
+    step = ROUNDED[key]
+    places = max(0, -math.floor(math.log10(step) + 1e-9))  # 0.01 -> 2, 0.1 -> 1, 2 -> 0
+    reading = f"states({source}) | float(0)"
+    if step != 10 ** -places:  # a coarser step than the places: to the nearest multiple
+        reading = f"(({reading}) / {step}) | round(0) * {step}"
+    value = f"({reading}) | round({places})" + (' | int' if places == 0 else '')
+    return [f'      - name: Tab5 {key.replace("_", " ")}',
+            f'        unique_id: tab5_{key}',
+            f'        state: "{{{{ {value} }}}}"',
+            f'        availability: "{{{{ has_value({source}) and states({source}) | is_number }}}}"']
+
+
 def sensors_package(notice):
-    """Template sensors, each a source in ENTITIES rounded to ROUNDED's step; the firmware reads these."""
+    """Template sensors, each a source rounded to ROUNDED's step; the firmware reads these. A source in
+    SECRET_SOURCES is named only in Home Assistant's secrets.yaml, and `!secret` stands for a whole value, never
+    part of a template: its copy is trigger-based, the entity ID a trigger's and a variable's whole value."""
     out = [f'# {notice}', '# Source: tools/dashboard/entities.py (ROUNDED).',
            '# Include this file as a Home Assistant package before flashing a panel that reads these sensors.',
            '# Each copies one sensor, rounded to what the panel shows, so that Home Assistant sends the panel only',
-           '# the changes it can show.', 'template:', '  - sensor:']
-    for key, step in ROUNDED.items():
-        source = ENTITIES[key]
-        places = max(0, -math.floor(math.log10(step) + 1e-9))  # 0.01 -> 2, 0.1 -> 1, 2 -> 0
-        reading = f"states('{source}') | float(0)"
-        if step != 10 ** -places:  # a coarser step than the places: to the nearest multiple
-            reading = f"(({reading}) / {step}) | round(0) * {step}"
-        value = f"({reading}) | round({places})" + (' | int' if places == 0 else '')
-        out += [f'      - name: Tab5 {key.replace("_", " ")}',
-                f'        unique_id: tab5_{key}',
-                f'        state: "{{{{ {value} }}}}"',
-                f'        availability: "{{{{ has_value(\'{source}\') and states(\'{source}\') | is_number }}}}"']
+           '# the changes it can show.']
+    secret = [key for key in ROUNDED if key in SECRET_SOURCES]
+    if secret:
+        out += ['# Needs, in Home Assistant\'s secrets.yaml, the entity ID of each of: ' +
+                ', '.join(SECRET_SOURCES[k] for k in secret) + '.']
+    out += ['template:', '  - sensor:']
+    for key in ROUNDED:
+        if key not in SECRET_SOURCES:
+            out += _rounded_sensor(key, f"'{ENTITIES[key]}'")
+    if secret:
+        out += ['  - triggers:', '      - trigger: homeassistant', '        event: start',
+                '      - trigger: event', '        event_type: event_template_reloaded']
+        out += [line for k in secret for line in
+                ('      - trigger: state', f'        entity_id: !secret {SECRET_SOURCES[k]}')]
+        out += ['    variables:'] + [f'      {k}: !secret {SECRET_SOURCES[k]}' for k in secret]
+        out += ['    sensor:'] + [line for k in secret for line in _rounded_sensor(k, k)]
     return '\n'.join(out) + '\n'

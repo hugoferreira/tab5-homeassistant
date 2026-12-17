@@ -3,6 +3,7 @@
 # Include this file as a Home Assistant package before flashing a panel that reads these sensors.
 # Each copies one sensor, rounded to what the panel shows, so that Home Assistant sends the panel only
 # the changes it can show.
+# Needs, in Home Assistant's secrets.yaml, the entity ID of each of: tab5_grid_energy, tab5_grid_cost.
 template:
   - sensor:
       - name: Tab5 living temperature
@@ -37,14 +38,6 @@ template:
         unique_id: tab5_bedroom_humidity
         state: "{{ (states('sensor.xiaomi_lywsd03mmc_z_humidity_3') | float(0)) | round(0) | int }}"
         availability: "{{ has_value('sensor.xiaomi_lywsd03mmc_z_humidity_3') and states('sensor.xiaomi_lywsd03mmc_z_humidity_3') | is_number }}"
-      - name: Tab5 grid energy
-        unique_id: tab5_grid_energy
-        state: "{{ (states('sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_consumption') | float(0)) | round(2) }}"
-        availability: "{{ has_value('sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_consumption') and states('sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_consumption') | is_number }}"
-      - name: Tab5 grid cost
-        unique_id: tab5_grid_cost
-        state: "{{ (states('sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_cost') | float(0)) | round(2) }}"
-        availability: "{{ has_value('sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_cost') and states('sensor.octopus_energy_electricity_22l3110636_1200000025470_current_accumulative_cost') | is_number }}"
       - name: Tab5 watts tv
         unique_id: tab5_watts_tv
         state: "{{ (((states('sensor.power_plug_4_power') | float(0)) / 2) | round(0) * 2) | round(0) | int }}"
@@ -65,3 +58,24 @@ template:
         unique_id: tab5_watts_printer
         state: "{{ (((states('sensor.power_plug_2_power') | float(0)) / 2) | round(0) * 2) | round(0) | int }}"
         availability: "{{ has_value('sensor.power_plug_2_power') and states('sensor.power_plug_2_power') | is_number }}"
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+      - trigger: state
+        entity_id: !secret tab5_grid_energy
+      - trigger: state
+        entity_id: !secret tab5_grid_cost
+    variables:
+      grid_energy: !secret tab5_grid_energy
+      grid_cost: !secret tab5_grid_cost
+    sensor:
+      - name: Tab5 grid energy
+        unique_id: tab5_grid_energy
+        state: "{{ (states(grid_energy) | float(0)) | round(2) }}"
+        availability: "{{ has_value(grid_energy) and states(grid_energy) | is_number }}"
+      - name: Tab5 grid cost
+        unique_id: tab5_grid_cost
+        state: "{{ (states(grid_cost) | float(0)) | round(2) }}"
+        availability: "{{ has_value(grid_cost) and states(grid_cost) | is_number }}"
