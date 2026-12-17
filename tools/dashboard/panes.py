@@ -6,7 +6,7 @@ offsets from the card's corner, and cards come from splitting CONTENT with colum
 
 from . import festive, floorplan, golden, journeys as journeys_pane, sky, tube as tube_pane, ui, vector
 from .entities import FAN_SPEEDS, LEVELS, TONES
-from .house import HOUSE, HouseError, wid
+from .house import HOUSE, PHOTO_EVERY_S, HouseError, wid
 from .theme import fixed
 from logic import comfort_logic, controls_logic, panel_logic as L
 from .ui import (CONTENT, CONTENT_H, H, W, TAB5, TAB_M8, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered, frames,
@@ -673,6 +673,8 @@ PANES = [(p['kind'], p['title'], BUILDERS[p['kind']]) for p in HOUSE['panes']]
 # The screensaver's delays and the themes, as their selects (dashboard-ui.yaml) and the Status dialog offer them:
 # panel_logic's, which both panels run.
 SCREENSAVER = list(L.SCREENSAVER_NAMES)
+# The Android panels' photo screensaver: how long each photo shows (house.PHOTO_EVERY_S), as Status offers it.
+PHOTO_EVERY = [(f'{s} s' if s < 60 else f'{s // 60} min', s) for s in PHOTO_EVERY_S]
 THEMES = list(zip(L.THEME_NAMES, L.THEME_ICONS))
 
 
@@ -696,6 +698,7 @@ STATUS_SWITCHES = {  # id: (label, explanation, the entity's switch on the firmw
 STATUS_EXTRAS = {TAB5: dict(switches=['status_rotation', 'status_sleep'], actions=[]),
                  TAB_M8: dict(switches=['status_rotation', 'status_sleep', 'status_motion', 'status_presence',
                                         'status_photos'],
+                              photo_every=True,
                               actions=[('status_android', 'Android settings'), ('status_calibration', 'Colour calibration'),
                                        ('status_screensaver', 'Show screensaver')])}
 
@@ -711,7 +714,9 @@ def status_ids(viewport=TAB5):
                 savers=[f'saver_{i}' for i in range(len(SCREENSAVER))],
                 switches={id.removeprefix('status_'): dict(switch=id, label=f'{id}_label', note=f'{id}_note')
                           for id in extras['switches']},
-                actions={id.removeprefix('status_'): id for id, _ in extras['actions']})
+                actions={id.removeprefix('status_'): id for id, _ in extras['actions']},
+                **(dict(photo_every=dict(label='photo_every_label', buttons=[f'photo_every_{i}' for i in range(len(PHOTO_EVERY))]))
+                   if extras.get('photo_every') else {}))
 
 
 def status_dialog(viewport=TAB5):
@@ -766,6 +771,13 @@ def status_dialog(viewport=TAB5):
                                on_click=[{'lambda': f'id(choose_screensaver)->execute("{option}");'}],
                                widgets=[caption(option)])}
 
+    def photo_every():  # under the brightness rows: the photo screensaver's interval (the Tab M8 binds it by id)
+        y, w = 222 + 66 * L.BRIGHTNESS_LEVELS + 8, (half - 3 * gap) // 4
+        ids = n['photo_every']
+        return [muted('PHOTO EVERY', left, y, 'f16m', id=ids['label']),
+                *[{'button': dict(id=ids['buttons'][i], x=left + i * (w + gap), y=y + 28, width=w, height=52, **choice,
+                                  widgets=[caption(name)])} for i, (name, _) in enumerate(PHOTO_EVERY)]]
+
     def toggle(i, id):
         name, note, entity = STATUS_SWITCHES[id]
         ids, y = n['switches'][id.removeprefix('status_')], 398 + 62 * i
@@ -795,6 +807,7 @@ def status_dialog(viewport=TAB5):
         muted('SCREENSAVER AFTER', right, 292, 'f16m'),
         *[saver(i, option) for i, option in enumerate(SCREENSAVER)],
         *[w for i, id in enumerate(extras['switches']) for w in toggle(i, id)],
+        *(photo_every() if extras.get('photo_every') else []),
     ])
 
 

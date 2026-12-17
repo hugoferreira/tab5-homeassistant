@@ -537,6 +537,10 @@ def check(house):
     return house
 
 
+# How long a photo shows, the choices each Android panel offers (Status, Home Assistant); photos.every_s is the default.
+PHOTO_EVERY_S = (10, 30, 60, 300)
+
+
 def _photos(photos):
     _fields(photos, 'photos', ('folder',), ('every_s',))
     folder = str(photos['folder'])
@@ -544,8 +548,8 @@ def _photos(photos):
         _fail('photos.folder', f'{folder!r} is not a folder of Home Assistant\'s media, its media_dirs key first, such '
               'as local/Photos')
     every = photos.get('every_s', 30)
-    if isinstance(every, bool) or not isinstance(every, int) or not 5 <= every <= 3600:
-        _fail('photos.every_s', f'{every!r} is not a number of seconds from 5 to 3600')
+    if isinstance(every, bool) or every not in PHOTO_EVERY_S:
+        _fail('photos.every_s', f'{every!r} is not one of the panels\' choices, {", ".join(map(str, PHOTO_EVERY_S))} s')
 
 
 def _android_panels(panels):
