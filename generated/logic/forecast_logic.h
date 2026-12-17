@@ -112,7 +112,6 @@ struct Forecast {
     std::string rain_note{""};
     std::string home_line{""};
     std::string rain_caption{""};
-    std::string daylight{""};
     std::string updated{""};
     int marker{0};
     bool marker_shown{false};
@@ -142,7 +141,6 @@ inline int state_index(std::string_view state);
 inline std::string condition(std::string_view state, bool online);
 inline int icon(std::string_view state, bool night);
 inline std::string degrees(float t);
-inline std::string wind(float speed, bool known, std::string_view unit, float bearing, bool bearing_known);
 inline std::string rain_text(float value, bool known, bool percent);
 inline int rain_bar(float value, bool known, bool percent);
 inline bool raining(float value, bool known, bool percent);
@@ -191,18 +189,6 @@ inline int icon(std::string_view state, bool night) {
 
 inline std::string degrees(float t) {
     return std::to_string(text_logic::round_half(t)).append("\u00B0");
-}
-
-// "12 km/h SW": the speed in the entity's unit, and where it blows from.
-inline std::string wind(float speed, bool known, std::string_view unit, float bearing, bool bearing_known) {
-    if (!known) {
-        return std::string(NONE);
-    }
-    std::string out = std::to_string(text_logic::round_half(speed)).append(" ").append((std::string_view(unit) != "") ? unit : WIND_UNIT);
-    if (bearing_known) {
-        out.append(" ").append(POINTS[logic_runtime::floormod(text_logic::round_half((bearing / 45.0f)), 8)]);
-    }
-    return out;
 }
 
 inline std::string rain_text(float value, bool known, bool percent) {
@@ -342,7 +328,6 @@ inline void update(Forecast &f) {
     if (std::string_view(f.rain_note) != "") {
         f.home_line = ((std::string_view(f.summary) == "") ? f.rain_note : std::string(f.summary).append(text_logic::SEPARATOR).append(f.rain_note));
     }
-    f.daylight = (((f.sunrise >= 0) && (f.sunset >= 0)) ? text_logic::clock(f.sunrise).append(" \u2013 ").append(text_logic::clock(f.sunset)) : std::string(NONE));
     f.updated = ((f.now >= 0) ? std::string(UPDATED).append(text_logic::clock(f.now)) : std::string(UPDATED_SOON));
 }
 

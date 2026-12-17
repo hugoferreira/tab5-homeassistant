@@ -38,7 +38,7 @@ The hero card shows the time, the outside temperature, the current condition and
 </tr>
 </table>
 
-The left card shows the current temperature and condition, today's high and low, and tiles for rain, wind, humidity and daylight. The top right card shows the next 12 hours with an icon, temperature and rain amount per hour. The bottom card shows the coming days with rain totals and a temperature range bar; today's bar marks the current temperature. **Updated** shows when Home Assistant last sent the forecast.
+The left card shows the current temperature and condition and today's high and low. Below them, a compass points from where the wind blows, with its speed in the middle and the gusts (or its direction) underneath, and the sun's height through the day is drawn as a curve, bright above the horizon, with a dot at the time now, the next sunrise or sunset above it and the other one below. Two one-line tiles give today's rain and the humidity. The top right card shows the next 12 hours with an icon, temperature and rain amount per hour. The bottom card shows the coming days with rain totals and a temperature range bar; today's bar marks the current temperature. **Updated** shows when Home Assistant last sent the forecast.
 
 ### 3. Lights & TV
 

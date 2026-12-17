@@ -865,7 +865,6 @@ def forecast_put(t: Trace, f: O.Forecast) -> None:
     put_str(t, f.rain_note)
     put_str(t, f.home_line)
     put_str(t, f.rain_caption)
-    put_str(t, f.daylight)
     put_str(t, f.updated)
     put_int(t, f.marker)
     put_bool(t, f.marker_shown)
@@ -935,8 +934,6 @@ def forecast(t: Trace) -> None:
         put_str(t, O.condition(STATES[i], i != 3))
         put_int(t, O.icon(STATES[i], False))
     put_str(t, O.condition('dust-storm', True))
-    for i in range(-2, 20):
-        put_str(t, O.wind(float(i) * 2.6, i != 0, 'mph' if i % 3 == 0 else '', float(i) * 23.0 - 10.0, i % 4 != 0))
     f: O.Forecast = O.Forecast()
     O.update(f)
     forecast_put(t, f)  # nothing heard

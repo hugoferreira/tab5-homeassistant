@@ -1,6 +1,6 @@
-"""The weather in words and the Forecast pane: a Home Assistant weather state's words and forecast icon, the wind, the
-twelve hours and the week with their rain and range bars, today's summary and next rain, and Home's
-forecast line. Written in the subset (subset.py): transpile.py emits it for the firmware (generated/logic/
+"""The weather in words and the Forecast pane: a Home Assistant weather state's words and forecast icon, the
+twelve hours and the week with their rain and range bars, today's summary and next rain, the wind's compass and the
+sun's arc, and Home's forecast line. Written in the subset (subset.py): transpile.py emits it for the firmware (generated/logic/
 forecast_logic.h, which packages/forecast.h applies) and for the Android panel.
 
 Each host reads the forecast it gets into a Forecast as it comes: Home Assistant's hourly and daily lists, each hour's
@@ -133,7 +133,6 @@ class Forecast:
     rain_note: str = ''      # Home's: "Rain at 15:00", "Rain now", "Dry"
     home_line: str = ''      # the summary and the note
     rain_caption: str = ''
-    daylight: str = ''       # "07:42 – 16:01"
     updated: str = ''
     marker: int = 0          # today's temperature on the week's track, the marker's centre
     marker_shown: bool = False
@@ -170,16 +169,6 @@ def icon(state: str, night: bool) -> int:
 
 def degrees(t: float) -> str:
     return str(text.round_half(t)) + '°'
-
-
-def wind(speed: float, known: bool, unit: str, bearing: float, bearing_known: bool) -> str:
-    """ "12 km/h SW": the speed in the entity's unit, and where it blows from."""
-    if not known:
-        return NONE
-    out: str = str(text.round_half(speed)) + ' ' + (unit if unit != '' else WIND_UNIT)
-    if bearing_known:
-        out = out + ' ' + POINTS[text.round_half(bearing / 45.0) % 8]
-    return out
 
 
 def rain_text(value: float, known: bool, percent: bool) -> str:
@@ -300,7 +289,6 @@ def update(f: Forecast) -> None:
     f.home_line = f.summary
     if f.rain_note != '':
         f.home_line = f.rain_note if f.summary == '' else f.summary + text.SEPARATOR + f.rain_note
-    f.daylight = text.clock(f.sunrise) + ' – ' + text.clock(f.sunset) if f.sunrise >= 0 and f.sunset >= 0 else NONE
     f.updated = UPDATED + text.clock(f.now) if f.now >= 0 else UPDATED_SOON
 
 

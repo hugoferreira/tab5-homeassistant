@@ -211,8 +211,13 @@ def test_the_weather_in_words():
     assert O.condition('partlycloudy', True) == 'Partly cloudy' and O.condition('windy-variant', True) == 'Windy'
     assert O.condition('unavailable', True) == 'Weather unavailable' and O.condition('sunny', False) == 'Weather offline'
     assert O.condition('dust_storm', True) == 'Dust storm'
-    assert O.wind(12.4, True, '', 225.0, True) == '12 km/h SW' and O.wind(3.0, True, 'mph', 0.0, False) == '3 mph'
-    assert O.wind(0.0, False, 'mph', 0.0, True) == '--' and O.wind(5.0, True, '', 350.0, True) == '5 km/h N'
+    d = O.Dial()
+    O.dial(d, 12.4, True, '', 225.0, True, 0.0, False)
+    assert (d.speed, d.unit, d.below) == ('12', 'km/h', 'From SW')
+    O.dial(d, 5.0, True, 'mph', 350.0, True, 0.0, False)
+    assert (d.unit, d.below) == ('mph', 'From N')
+    O.dial(d, 0.0, False, 'mph', 0.0, False, 0.0, False)
+    assert (d.speed, d.below, d.shown) == ('--', '', False)
 
 
 def icon(state, night=False):
@@ -243,7 +248,7 @@ def test_the_next_rain_and_the_hours():
     assert f.hour[0].rain == '10%' and f.hour[0].bar == 10 and f.hour[0].temp == '11°'
     assert f.rain_chip == '40% · 11:00' and f.rain_note == 'Rain at 11:00'
     assert f.hour[4].time == '--' and f.hour[4].temp == '--' and f.hour[4].rain == ''
-    assert f.rain_caption == 'Rain chance' and f.daylight == '07:00 – 18:00' and f.updated == 'Updated 09:20'
+    assert f.rain_caption == 'Rain chance' and f.updated == 'Updated 09:20'
     hours(f, 9 * 60, [0.25, 0.04, 0.3], percent=False)
     O.update(f)
     assert f.rain_chip == '0.3 mm · now' and f.rain_note == 'Rain now' and f.rain_caption == 'Rain, mm'
@@ -257,7 +262,7 @@ def test_the_next_rain_and_the_hours():
     f.sunrise = f.sunset = -1  # the sun unknown: night by the clock, 19:00 to 07:00
     hours(f, 18 * 60, [0, 0])
     O.update(f)
-    assert [O.ICON_NAMES[f.hour[i].icon] for i in range(2)] == ['sun', 'moon'] and f.daylight == '--'
+    assert [O.ICON_NAMES[f.hour[i].icon] for i in range(2)] == ['sun', 'moon']
 
 
 def test_the_week():
