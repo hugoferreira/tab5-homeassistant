@@ -49,14 +49,27 @@ def _screensaver(v):
 
 
 def places():
-    """Place name -> (x, y, right, y2, full, box); 'here' and 'spot' first, resolved by scene.h. `full`: the
-    screensaver's only."""
-    out = {name: (0, 0, 0, 0, False, False) for name in SPECIAL_PLACES}
+    """Place name -> (x, y, right, y2, full, box, scale); 'here' and 'spot' first, resolved by scene.h. `full`: the
+    screensaver's only. `scale`: how big he is there, 1 unless the place is further off (`scale: 0.85`)."""
+    out = {name: (0, 0, 0, 0, False, False, 1) for name in SPECIAL_PLACES}
     for name, v in SPEC['places'].items():
         x, y, extra = _xy(v)
         box = 'right' in extra
-        out[name] = (x, y, extra.get('right', 0), extra.get('y2', y), _screensaver(v), box)
+        out[name] = (x, y, extra.get('right', 0), extra.get('y2', y), _screensaver(v), box, extra.get('scale', 1))
     return out
+
+
+# His frame scales about the middle of his paws, so they stay on the ground: FRAME_W wide, FEET_Y down.
+FEET_Y = golden.FEET * golden.SCALE
+PIVOT_X = FRAME_W / 2
+
+
+def behind_house(x, y, scale=1):
+    """Whether the house hides any of him there: his paws above the foot of its wall (further off), his frame,
+    scaled, across it."""
+    left, right, foot = sky.HOUSE
+    x1 = x + PIVOT_X * (1 - scale)
+    return y + FEET_Y < foot and x1 < right and x1 + FRAME_W * scale > left
 
 
 def spots():
@@ -164,7 +177,7 @@ def _check_views(ps, acts, sts):
         if isinstance(v, dict) and 'full' in v.get('needs', []):
             problems.append(f'{where}: `needs: [full]` is `view: screensaver`')
     hero_x = sky.HERO_W - FRAME_W  # the rightmost frame's left edge in the hero
-    for name, (x, _, right, _, full, box) in ps.items():
+    for name, (x, _, right, _, full, box, _) in ps.items():
         far = sky.HERO_W - right if box else x  # a box's rightmost point in the hero
         if name not in SPECIAL_PLACES and not full and far > hero_x:
             problems.append(f'place {name}: x {far} puts his frame past the hero; tag it `view: screensaver`')
@@ -179,6 +192,27 @@ def _check_views(ps, acts, sts):
                 problems.append(f'{where}: goes to {arg}, the screensaver\'s only; tag it `view: screensaver`')
     problems += [f'state {n}: rests at {st["at"]}, the screensaver\'s only' for n, st in sts.items()
                  if st['at'] in ps and ps[st['at']][4]]
+    return problems
+
+
+def _check_house(ps, acts, sts):
+    """He only passes behind the house, never stays there out of sight (and no hat to hide); sizes are a fraction."""
+    problems = [f'place {n}: scale {p[6]} is not in (0, 1]' for n, p in ps.items() if not 0 < p[6] <= 1]
+    hidden = {n for n, (x, y, _, _, _, box, scale) in ps.items() if n not in SPECIAL_PLACES and not box
+              and behind_house(x, y, scale)}
+    problems += [f'spot {i}: behind the house' for i, (x, y, _) in enumerate(spots()) if behind_house(x, y)]
+    problems += [f'state {n}: rests at {st["at"]}, behind the house' for n, st in sts.items() if st['at'] in hidden]
+    scripts = [(f'activity {n}', s) for n, (s, _, _) in acts.items()] + \
+        [(f'state {n}', st[k]) for n, st in sts.items() for k in ('arrive', 'do')]
+    for where, script in scripts:
+        last = None
+        for op, _, arg, _, _ in script:
+            if op == 'hold' and last in hidden:
+                problems.append(f'{where}: holds a pose at {last}, behind the house')
+            if op not in ('hold', 'visit', 'leave'):
+                last = arg
+        if last in hidden:
+            problems.append(f'{where}: ends at {last}, behind the house')
     return problems
 
 
@@ -203,6 +237,7 @@ def check():
                 problems.append(f'{where}: face {face!r}')
             if op == 'leap' and golden.POSES[pose][1] != 1 and pose not in golden.STEPPED:
                 problems.append(f'{where}: leap in {pose}, which is neither one frame nor stepped')
+    problems += _check_house(ps, acts, sts)
     for n, st in sts.items():
         if st['when'] not in SENSES:
             problems.append(f'state {n}: no sense {st["when"]!r}')
@@ -328,12 +363,13 @@ def doc():
     body += ['', '## Views', '',
              'The scene runs in the Home hero and, wider, as the screensaver. Places, spots and activities are common '
              'to both unless tagged `view: screensaver`. A screensaver spot is the door\'s while the hero shows; a '
-             'screensaver activity is not picked there.', '',
-             '| Place | At | View |', '| --- | --- | --- |']
-    for name, (x, y, right, y2, full, box) in places().items():
+             'screensaver activity is not picked there. A place further off makes him smaller (its size); he shrinks '
+             'and grows on the way. Where the house stands between him and us, it hides him.', '',
+             '| Place | At | View | Size |', '| --- | --- | --- | --- |']
+    for name, (x, y, right, y2, full, box, scale) in places().items():
         if name not in SPECIAL_PLACES:
             at = f'x {x} to width − {right}, y {y}–{y2}' if box else f'{x}, {y}'
-            body.append(f'| {name.replace("_", " ")} | {at} | {"screensaver" if full else "common"} |')
+            body.append(f'| {name.replace("_", " ")} | {at} | {"screensaver" if full else "common"} | {scale:.0%} |')
     body += ['', '| Night spot | At | View |', '| --- | --- | --- |']
     for i, (x, y, full) in enumerate(spots()):
         body.append(f'| {i} | {x}, {y} | {"screensaver" if full else "common"} |')

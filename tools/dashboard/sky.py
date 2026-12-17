@@ -102,6 +102,9 @@ STARS = _stars(70, HERO_W)
 
 # Snow on the roof (the house is drawn at 3x from (90, 222)): the ridge line's centre and the chimney's cap.
 RIDGE = [(72, 372), (210, 252), (348, 372)]
+# The house's wall: left, right and its foot on the ground, hero units. images/render.py draws the house from it at 3x;
+# Yoshi is hidden behind it when he goes round the back (yoshi_logic.hidden_from).
+HOUSE = (90, 330, 474)
 CHIMNEY_CAP = (255, 268, 45, 12)
 ROOF_SNOW = (44, 228, 328, 172)  # mask origin and size
 

@@ -10,7 +10,7 @@ timers count down and no clock wraps.
 """
 import math
 
-from dashboard import behaviour, festive, golden
+from dashboard import behaviour, festive, golden, sky
 from dashboard.house import HOUSE
 from .subset import Array, array, make, rnd, struct
 
@@ -106,6 +106,15 @@ PLACE_RIGHT: Array[int, PLACES] = [v[2] for v in _places.values()]
 PLACE_Y2: Array[int, PLACES] = [v[3] for v in _places.values()]
 PLACE_FULL: Array[bool, PLACES] = [v[4] for v in _places.values()]  # full screen only: the door's in the hero
 PLACE_BOX: Array[bool, PLACES] = [v[5] for v in _places.values()]  # anywhere from (x, y) to (width - right, y2)
+PLACE_SCALE: Array[int, PLACES] = [round(v[6] * 100) for v in _places.values()]  # how big he is there, percent
+# His frame, hero units: it scales about the middle of his paws (PIVOT_X, FEET_Y), so they stay on the ground. The
+# house's wall hides what of him is across it once his paws are above its foot (behind_house, visible_from).
+FRAME_W: int = behaviour.FRAME_W
+PIVOT_X: float = float(behaviour.PIVOT_X)
+FEET_Y: float = float(behaviour.FEET_Y)
+HOUSE_LEFT: int = sky.HOUSE[0]
+HOUSE_RIGHT: int = sky.HOUSE[1]
+HOUSE_FOOT: int = sky.HOUSE[2]
 
 SPOTS: int = len(_spots)
 SPOT_X: Array[int, SPOTS] = [s[0] for s in _spots]
@@ -220,6 +229,7 @@ class Leg:
     steps: int = 0
     face: int = 0
     visitor: int = 0
+    scale: float = 1.0
 
 
 @struct
@@ -292,8 +302,10 @@ class Yoshi:
     idle_scheduled: bool = False
     shuffle_ms: int = 0
     pending: int = -1          # debug: an activity to start once on screen; -2 a new night spot
-    px: float = 0.0            # place(): where it resolved to
+    px: float = 0.0            # place(): where it resolved to, and how big he is there
     py: float = 0.0
+    ps: float = 1.0
+    scale: float = 1.0         # how big he is: smaller further off (PLACE_SCALE), about his paws
     flutter: Flutter = make(Flutter)
     squirrel: Critter = make(Critter)
     bird: Critter = make(Critter)
@@ -316,11 +328,14 @@ def spot_of(y: Yoshi) -> int:
 
 
 def place(y: Yoshi, id: int) -> None:
-    """A place into (px, py): here, tonight's spot, a fixed place, or somewhere at random in a box."""
+    """A place into (px, py) and his size there (ps): here, tonight's spot, a fixed place, or somewhere at random in
+    a box."""
     if id == PLACE_HERE:
         y.px = y.x
         y.py = y.y
+        y.ps = y.scale
         return
+    y.ps = 1.0
     if id == PLACE_SPOT:
         s: int = spot_of(y)
         y.px = float(SPOT_X[s])
@@ -329,6 +344,7 @@ def place(y: Yoshi, id: int) -> None:
     p: int = id
     if PLACE_FULL[id] and not y.full:
         p = PLACE_DOOR
+    y.ps = PLACE_SCALE[p] / 100.0
     if not PLACE_BOX[p]:
         y.px = float(PLACE_X[p])
         y.py = float(PLACE_Y[p])
@@ -545,6 +561,7 @@ def finish_trip(y: Yoshi) -> None:
             if y.legs[i].op <= OP_LEAP:
                 y.x = y.legs[i].x
                 y.y = y.legs[i].y
+                y.scale = y.legs[i].scale
                 break
             i -= 1
     cancel_trip(y, True)
@@ -565,10 +582,12 @@ def play(y: Yoshi, first: int, count: int, looping: bool, activity: int) -> None
         leg.visitor = STEP_ARG[s]
         leg.x = 0.0
         leg.y = 0.0
+        leg.scale = 1.0
         if STEP_OP[s] <= OP_LEAP:
             place(y, STEP_ARG[s])
             leg.x = y.px
             leg.y = y.py
+            leg.scale = y.ps
         y.count += 1
     y.loop = looping
     y.activity = activity
@@ -635,9 +654,13 @@ def step_trip(y: Yoshi) -> None:
             speed = max(1.0, d2 / max(1, (leg.steps if leg.steps != 0 else 3) - y.steps))
         if abs(dx) > 0.5:
             y.facing = 1 if dx > 0 else -1
+        # his size on the way: the same share of what is left as of the distance
+        y.scale += (leg.scale - y.scale) * (min(1.0, speed / d2) if d2 > 0 else 1.0)
         there: bool = approach(y, y.x, y.y, leg.x, leg.y, speed)
         y.x = y.px
         y.y = y.py
+        if there:
+            y.scale = leg.scale
         set_pose(y, pose_of(y, leg.pose))
         if y.pose >= 0 and POSE_STEPPED[y.pose]:
             y.frame += 1
@@ -825,6 +848,7 @@ def refresh(y: Yoshi) -> None:
                     leg.steps = 0
                     leg.face = 0
                     leg.visitor = 0
+                    leg.scale = y.ps
                     y.count = 1
                     y.at = 0
                     y.steps = 0
@@ -832,6 +856,7 @@ def refresh(y: Yoshi) -> None:
                 return
             y.x = y.px
             y.y = y.py
+            y.scale = y.ps
     if not y.acted and STATE_ACT_COUNT[s] > 0:
         y.acted = True
         if y.animating:
@@ -942,6 +967,34 @@ def bird_x(y: Yoshi) -> float:
 
 def bird_y(y: Yoshi) -> float:
     return y.bird.y - float(BIRD_W) / 2.0
+
+
+def draw_x(y: Yoshi) -> float:
+    """The left of his frame as drawn, scaled about his paws; FRAME_W * y.scale wide."""
+    return y.x + PIVOT_X * (1.0 - y.scale)
+
+
+def behind_house(y: Yoshi) -> bool:
+    """Whether the house hides any of him: his paws above the foot of its wall, his frame across it."""
+    x1: float = draw_x(y)
+    return y.y + FEET_Y < HOUSE_FOOT and x1 < HOUSE_RIGHT and x1 + FRAME_W * y.scale > HOUSE_LEFT
+
+
+def visible_from(y: Yoshi) -> float:
+    """The part of his frame the hosts draw, from here to visible_to (hero units); none when it is not after this. The
+    wall is wider than he is, so what shows is to one side of it."""
+    x1: float = draw_x(y)
+    if not behind_house(y):
+        return x1
+    return x1 if x1 < HOUSE_LEFT else float(HOUSE_RIGHT)
+
+
+def visible_to(y: Yoshi) -> float:
+    x1: float = draw_x(y)
+    x2: float = x1 + FRAME_W * y.scale
+    if not behind_house(y):
+        return x2
+    return float(HOUSE_LEFT) if x1 < HOUSE_LEFT else max(x2, float(HOUSE_RIGHT))
 
 
 def hat(fest: int, pose: int) -> int:

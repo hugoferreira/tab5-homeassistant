@@ -34,6 +34,11 @@ stateDiagram-v2
         state "play: 3" as act_play
         state "pine: 3" as act_pine
         state "pond: 2 (screensaver only)" as act_pond
+        state "splash: 2 (by day, screensaver only)" as act_splash
+        state "reflection: 2 (by day, screensaver only)" as act_reflection
+        state "dizzy: 1 (screensaver only)" as act_dizzy
+        state "laps_right: 1 (screensaver only)" as act_laps_right
+        state "laps_left: 1 (screensaver only)" as act_laps_left
         state "watch: 2 (by day, dry)" as act_watch
         state "chase: 2 (by day, dry)" as act_chase
         state "zoomies: 2" as act_zoomies
@@ -77,22 +82,34 @@ On a wet day he wears the first coat whose weather holds. A pose with a twin in 
 
 ## Views
 
-The scene runs in the Home hero and, wider, as the screensaver. Places, spots and activities are common to both unless tagged `view: screensaver`. A screensaver spot is the door's while the hero shows; a screensaver activity is not picked there.
+The scene runs in the Home hero and, wider, as the screensaver. Places, spots and activities are common to both unless tagged `view: screensaver`. A screensaver spot is the door's while the hero shows; a screensaver activity is not picked there. A place further off makes him smaller (its size); he shrinks and grows on the way. Where the house stands between him and us, it hides him.
 
-| Place | At | View |
-| --- | --- | --- |
-| door | 232, 415 | common |
-| pine | 397, 380 | common |
-| pond | 555, 415 | screensaver |
-| run from | 110, 415 | common |
-| run to | 500, 415 | common |
-| lawn | 60, 418 | common |
-| lawn near | 170, 415 | common |
-| toy bow | 138, 415 | common |
-| toy pin | 93, 415 | common |
-| bird near | 165, 415 | common |
-| bird | 70, 415 | common |
-| anywhere | x 20 to width − 150, y 405–425 | common |
+| Place | At | View | Size |
+| --- | --- | --- | --- |
+| door | 232, 415 | common | 100% |
+| pine | 397, 380 | common | 100% |
+| pond | 555, 415 | screensaver | 100% |
+| pond back | 505, 415 | screensaver | 100% |
+| pond behind | 560, 382 | screensaver | 100% |
+| pond far | 790, 390 | screensaver | 100% |
+| pond in | 650, 412 | screensaver | 100% |
+| run from | 110, 415 | common | 100% |
+| run to | 500, 415 | common | 100% |
+| lawn | 60, 418 | common | 100% |
+| lawn near | 170, 415 | common | 100% |
+| toy bow | 138, 415 | common | 100% |
+| toy pin | 93, 415 | common | 100% |
+| bird near | 165, 415 | common | 100% |
+| bird | 70, 415 | common | 100% |
+| house right | 300, 415 | screensaver | 100% |
+| house right back | 300, 372 | screensaver | 85% |
+| house off | -140, 415 | screensaver | 100% |
+| house off back | -140, 372 | screensaver | 85% |
+| spin | 470, 420 | common | 100% |
+| stagger a | 510, 409 | common | 100% |
+| stagger b | 432, 426 | common | 100% |
+| stagger c | 496, 414 | common | 100% |
+| anywhere | x 20 to width − 150, y 405–425 | common | 100% |
 
 | Night spot | At | View |
 | --- | --- | --- |
@@ -112,6 +129,11 @@ The scene runs in the Home hero and, wider, as the screensaver. Places, spots an
 | play_tongue | common | 1 | - | run to run from; run to run to; run to run from; run to run to; run to run from; run to run to; run to door |
 | pine | common | 3 | - | walk to pine; sniff_pine for 25 steps; peeing for 22 steps, facing left; walk to door |
 | pond | screensaver | 2 | - | walk to pond; sniff_pond for 32 steps; shaking for 9 steps; walk to door |
+| splash | screensaver | 2 | by day | walk to pond behind; walk to pond far; stretch for 12 steps, facing left; leap to pond in (pounce); pinning for 4 steps; shaking for 20 steps; zoom to anywhere (×5); zoom to lawn; rolling for 24 steps; shaking for 9 steps; walk to door |
+| reflection | screensaver | 2 | by day | walk to pond; sniff_pond for 20 steps; leap to pond back (pounce); alert for 8 steps, facing left; barking for 24 steps; walk to pond; sniff_pond for 14 steps; leap to pond back (pounce); barking for 16 steps; scratching for 9 steps, facing left; walk to door |
+| dizzy | screensaver | 1 | - | walk to spin; chasing_tail for 40 steps, facing random; walk to stagger a; walk to stagger b; walk to stagger c; bellyup for 36 steps; shaking for 9 steps, facing left; walk to door |
+| laps_right | screensaver | 1 | - | run to house right; walk to house right back (running_away); run to house off back; run to house off; run to house right; walk to house right back (running_away); run to house off back; run to house off; run to house right; walk to house right back (running_away); run to house off back; run to house off; run to door; happy for 12 steps, facing left |
+| laps_left | screensaver | 1 | - | run to house off; run to house off back; run to house right back; walk to house right (running_front); run to house off; run to house off back; run to house right back; walk to house right (running_front); run to house off; run to house off back; run to house right back; walk to house right (running_front); run to door; happy for 12 steps, facing left |
 | watch | common | 2 | by day, dry | visit the butterflies; watching for 110 steps; leave the butterflies |
 | chase | common | 2 | by day, dry | visit the butterflies chased; run to run from; run to run to; run to run from; run to run to; run to run from; run to run to; run to door; leave the butterflies chased |
 | zoomies | common | 2 | - | zoom to anywhere (×6); zoom to door; happy for 12 steps, facing left |

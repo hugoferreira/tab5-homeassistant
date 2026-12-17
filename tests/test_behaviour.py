@@ -6,7 +6,8 @@ import re
 import pytest
 
 from conftest import ROOT
-from dashboard import behaviour, golden
+from logic import yoshi_logic as Y
+from dashboard import behaviour, golden, sky
 
 LOGIC = (ROOT / 'tools' / 'logic' / 'yoshi_logic.py').read_text()
 
@@ -30,6 +31,14 @@ def test_spec_checks():
      'place anywhere: x 540 puts his frame past the hero'),
     (lambda s: s['activities']['pond'].update(view='hero'), "activity pond: no view 'hero'"),
     (lambda s: s['activities']['pond'].update(needs=['full']), '`needs: [full]` is `view: screensaver`'),
+    # The house: he passes behind it, never stops there out of sight; a size is a fraction.
+    (lambda s: s['activities']['laps_right']['steps'][0]['steps'].insert(2, {'hold': 'happy', 'steps': 3}),
+     'activity laps_right: holds a pose at house_right_back, behind the house'),
+    (lambda s: s['activities']['laps_left']['steps'].append({'walk': 'house_right_back'}),
+     'activity laps_left: ends at house_right_back, behind the house'),
+    (lambda s: s['states']['sitting'].update(at='house_right_back'), 'state sitting: rests at house_right_back, behind the house'),
+    (lambda s: s['spots'].append([200, 360]), 'spot 6: behind the house'),
+    (lambda s: s['places']['house_right_back'].update(scale=1.2), 'place house_right_back: scale 1.2 is not in (0, 1]'),
     # Coats: golden's, with a weather set_sky knows.
     (lambda s: s['coats'].update(scarf={'weather': ['snow']}), 'coat scarf: not one of golden.COATS'),
     (lambda s: s['coats']['rain'].update(weather=['hail']), "coat rain: no weather 'hail'"),
@@ -66,9 +75,29 @@ def test_only_twins_end_in_back():  # yoshi_logic's POSE_TWIN: name + BACK is th
 def test_screensaver_tags_reach_the_logic():
     """`view: screensaver` sets the 'full' need and place and spot flags yoshi_logic reads; the rest are common."""
     views = behaviour.views()
-    assert views['pond'] == 'screensaver' and views['pine'] == 'common'
-    assert {n for n, p in behaviour.places().items() if p[4]} == {'pond'}
+    assert views['pine'] == 'common'
+    assert all(views[n] == 'screensaver' for n in ('pond', 'splash', 'reflection', 'dizzy', 'laps_right', 'laps_left'))
+    assert {n for n, p in behaviour.places().items() if p[4]} == {
+        'pond', 'pond_back', 'pond_behind', 'pond_far', 'pond_in', 'house_right', 'house_right_back', 'house_off',
+        'house_off_back'}
     assert [s[2] for s in behaviour.spots()] == [False] * 4 + [True] * 2
+
+
+def test_house_hides_only_what_is_across_it():
+    """behind_house and the visible span: nothing in front of the wall, the side clear of it behind, none in its middle."""
+    y = Y.Yoshi()
+    at = lambda x, yy, scale=1.0: (setattr(y, 'x', x), setattr(y, 'y', yy), setattr(y, 'scale', scale))
+    left, right, _ = sky.HOUSE
+    at(300, 415)  # in front of it: all of him
+    assert not Y.behind_house(y) and (Y.visible_from(y), Y.visible_to(y)) == (300, 300 + Y.FRAME_W)
+    at(300, 372, 0.85)  # behind, past its right edge: the part right of the wall
+    assert Y.behind_house(y) and Y.visible_from(y) == right and Y.visible_to(y) == pytest.approx(300 + 64 * 0.15 + 128 * 0.85)
+    at(0, 372, 0.85)  # behind, past its left edge: the part left of it
+    assert (Y.visible_from(y), Y.visible_to(y)) == (pytest.approx(64 * 0.15), left)
+    at(150, 372, 0.85)  # in the middle: none
+    assert Y.visible_from(y) >= Y.visible_to(y)
+    at(397, 380)  # the pine, clear of the wall though further off: all of him
+    assert not Y.behind_house(y)
 
 
 def test_every_activity_documented():

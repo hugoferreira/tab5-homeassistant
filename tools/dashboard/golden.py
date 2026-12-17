@@ -51,6 +51,7 @@ def shift(points, dx, dy=0):
 # Standing: the front leg nearly straight, the wrist a little back; the hind leg's hock angled back. Paws on the
 # ground line (y = 56). The far legs are the near ones moved along the body, in the shade.
 FORE = [(17, 37), (17.8, 49.5), (16.5, 53.4)]
+FEET = 53.4  # where his paws meet the ground, in the frame's own units (top 0, 60 high)
 HIND = [(50, 37), (54, 47.5), (51, 53.4)]
 
 
@@ -558,6 +559,58 @@ def pinning(f=0):  # landed on the toy: front paws pinning it, chest down, rump 
             c(13, 39, 9.5), e(4, 43, 6.5, 4.6), e(18, 40, 4.2, 7.5, SHADE, rot=-10),
             c(-1.6, 42, 2.1, INK), c(9.5, 36.5, 1.4, INK), p('M2 46.5 Q4.5 48.3 7 46.5', INK, 1.2)]
 
+# ------------------------------------------------------------------ round the house: galloping towards us and away
+PAD = '#C29A5B'  # a paw's sole, seen from behind
+# Running away, a gallop's four beats: (bob, tilt in degrees, near hind paw lifted, far one lifted, ears flung): a
+# paw planted on the left, all four in the air, planted on the right, landing.
+BEATS = [(0, -5, 0, 9, 10), (-4, 0, 7, 7, -25), (0, 5, 9, 0, 10), (1.5, 0, 0, 0, 25)]
+
+
+def running_front(f):  # towards us, as a retriever runs at you: head low in its ruff, drop ears, a front paw curled up
+    bob, tilt = [0, -3, 0, 1][f], [-3, 0, 3, 0][f]
+    near, far = [(0, 1), (1, 1), (1, 0), (0, 0)][f]  # the front paws: planted, or curled up
+    flap = [6, -16, 6, 14][f]  # the ears' tips: lifted off the cheeks in the air, down on landing
+    hind_up = [(1, 0), (1, 1), (0, 1), (0, 0)][f]
+
+    def front(x, lifted, side):
+        if not lifted:  # planted, reaching a little out
+            return leg([(x, 39), (x + side * 0.6, 47), (x + side * 0.9, 54)], COAT, 6.5, (4, 2.6))
+        # lifted: the forearm forward and up towards us, the paw hanging from the curled wrist
+        return [*leg([(x, 39), (x + side * 0.4, 44)], COAT, 7, (0, 0)), e(x + side * 0.4, 46.5, 4, 3.2)]
+
+    hind = lambda x, up: leg([(x, 44), (x, 50 - 2 * up), (x, 54 - 4 * up)], SHADE, 5.5, (3.4, 2))
+    return group(f'translate(0 {bob}) rotate({tilt} 30 54)',
+                 e(30, 30, 13, 8, SHADE),  # the back, behind the shoulders
+                 *hind(26.5, hind_up[0]), *hind(33.5, hind_up[1]),  # close together, behind the chest
+                 e(21.5, 33, 5, 7, SHADE), e(38.5, 33, 5, 7, SHADE),  # the shoulders
+                 e(30, 35, 10, 10.5), e(30, 34, 6, 8, BELLY),  # the chest and its pale ruff
+                 *front(25.5, near, -1), *front(34.5, far, 1),
+                 *rot(-flap, 22, 15, e(21, 23, 4.4, 8.5, SHADE, rot=10)),  # drop ears, hinged at the top of the head
+                 *rot(flap, 38, 15, e(39, 23, 4.4, 8.5, SHADE, rot=-10)),
+                 c(30, 20, 9.5), e(30, 26.5, 5.8, 4.6, BELLY),  # the head, the muzzle
+                 e(30, 30.5, 3.4, 2.4, INK), e(30, 31.6, 2.2, 1.9, TONGUE),  # mouth open, the tongue
+                 e(30, 25, 2.3, 1.8, INK),  # the nose
+                 c(26, 18.5, 1.5, INK), c(34, 18.5, 1.5, INK), c(25.6, 18, 0.45, WHITE), c(33.6, 18, 0.45, WHITE))
+
+
+def running_away(f):  # galloping away: the rump, the hind legs kicking back in turn, soles up, the tail wagging
+    bob, tilt, near, far, ear = BEATS[f]
+    fore = 3 if f == 1 else 0
+
+    def hind(x, lift, out):
+        sole = (x + out * 0.5, 54 - lift)
+        return [*leg([(x, 41), (x + out, 48 - lift * 0.5), sole], COAT, 7, (4.2, 2.4)),
+                *([e(sole[0], sole[1] - 0.6, 3, 1.8, PAD)] if lift else [])]
+
+    return group(f'translate(0 {bob}) rotate({tilt} 30 54)',
+                 e(21, 22 - ear * 0.08, 4.3, 7.5, SHADE, rot=20 - ear), e(39, 22 - ear * 0.08, 4.3, 7.5, SHADE, rot=ear - 20),
+                 c(30, 22, 8.5), e(30, 30, 11.5, 8.5, SHADE),  # the back of the head over the shoulders
+                 *leg([(23, 34), (21, 44), (21.5, 53.4 - fore)], SHADE, 5.5, (3.4, 2)),  # the front legs, beyond
+                 *leg([(37, 34), (39, 44), (38.5, 53.4 - fore)], SHADE, 5.5, (3.4, 2)),
+                 e(30, 37, 12.5, 11), *hind(24.5, near, -1.5), *hind(35.5, far, 1.5),  # the rump
+                 *rot([-14, 0, 14, 0][f], 31, 30, p('M31 30 C35 24 41 21 43 14', w=6)))  # the tail, up to one side
+
+
 # pose: (draw, frames, playback order, ms per step). Stylised, so slow: about half a second a step. Yoshi faces left;
 # a pose he also plays facing right has a mirrored twin named with BACK (see FACING).
 POSES = {
@@ -578,6 +631,9 @@ POSES = {
     'running_kong': (lambda f: running(f, 'kong'), 4, [0, 1, 2, 3], 160),
     'running_tongue': (lambda f: running(f, 'tongue'), 4, [0, 1, 2, 3], 160),
     'walking': (walking, 4, [0, 1, 2, 3], 160),
+    # Round the house (yoshi.yaml `laps`): towards us down the side of the house, and away up the other side.
+    'running_front': (running_front, 4, [0, 1, 2, 3], 160),
+    'running_away': (running_away, 4, [0, 1, 2, 3], 160),
     # Outings: at the pine's foot (he faces it, on his right, then turns his back to it) and at the pond's edge.
     'sniff_pine': (lambda f: mirror(sniffing(f, 'ground')), 2, [0, 1], 500),
     'peeing': (peeing, 3, [0, 1, 2, 1, 2, 1, 2], 450),
@@ -617,7 +673,8 @@ def svg(pose, frame, k=1):
 HAT = {'awake': (19, 4.5, 12), 'asleep': (12, 35, -8), 'alert': (17, 3.5, -8), 'lying': (14, 16.8, 10),
        'happy': (13, 6.2, 10), 'sniffing': (9, 32.5, -30), 'stretch': (10, 31, -14), 'bellyup': None,
        'sprawl': (5, 38.5, -50), 'circling': None, 'running': None, 'running_ball': None, 'running_kong': None,
-       'running_tongue': None, 'walking': None, 'sniff_pine': (51, 32.5, 30), 'peeing': (13, 7.2, 10),
+       'running_tongue': None, 'walking': None, 'running_front': None, 'running_away': None,
+       'sniff_pine': (51, 32.5, 30), 'peeing': (13, 7.2, 10),
        'sniff_pond': (51, 32.5, 30), 'watching': (20, 3.5, 0), 'rolling': None, 'scratching': (21, 4.5, 26),
        'shaking': None, 'stretch_leg': (10, 8, -6), 'chasing_tail': None, 'barking': None, 'pounce': None,
        'pinning': (13, 29.5, -14)}

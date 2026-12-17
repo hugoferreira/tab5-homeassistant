@@ -153,7 +153,35 @@ inline void place_at(lv_obj_t *obj, float x, float y) {
   const Layout &g = view().g;
   lv_obj_set_pos(obj, lv_obj_get_x(w.sky) + g.px(x), lv_obj_get_y(w.sky) + g.px(y));
 }
-inline void place_yoshi() { place_at(view().w.yoshi, yoshi.x, yoshi.y); }
+// Yoshi where the logic has him, smaller further off (scaled about his paws), and only the part of him the house
+// leaves in sight: the widget is narrowed to that part and the picture shifted back within it, which LVGL crops to the
+// widget (its scale is below 1, so the scaled picture stays inside too). The picture sits at the widget's top left:
+// LVGL centres it by default, which would move it by half of what the narrowing takes away.
+inline void place_yoshi() {
+  const View &v = view();
+  lv_obj_t *obj = v.w.yoshi;
+  const Layout &g = v.g;
+  lv_image_set_inner_align(obj, LV_IMAGE_ALIGN_TOP_LEFT);  // returns at once when it already is
+  const int32_t ox = lv_obj_get_x(v.w.sky), x = ox + g.px(yoshi.x), y = lv_obj_get_y(v.w.sky) + g.px(yoshi.y);
+  const int32_t scale = std::lround(LV_SCALE_NONE * yoshi.scale);
+  if (static_cast<int32_t>(lv_image_get_scale(obj)) != scale) {
+    lv_image_set_pivot(obj, g.px(yoshi_logic::PIVOT_X), g.px(yoshi_logic::FEET_Y));
+    lv_image_set_scale(obj, scale);
+  }
+  if (!yoshi_logic::behind_house(yoshi)) {
+    lv_obj_set_pos(obj, x, y);
+    lv_obj_set_width(obj, LV_SIZE_CONTENT);
+    lv_image_set_offset_x(obj, 0);
+    show(obj, true);
+    return;
+  }
+  const int32_t from = ox + g.px(yoshi_logic::visible_from(yoshi)), to = ox + g.px(yoshi_logic::visible_to(yoshi));
+  show(obj, from < to);
+  if (from >= to) return;
+  lv_obj_set_pos(obj, from, y);
+  lv_obj_set_width(obj, to - from);
+  lv_image_set_offset_x(obj, x - from);
+}
 
 inline void show_frame(int k) {  // a stepped pose's frame: k counts in the pose's playback order
   const int p = static_cast<int>(s.pose - POSES);

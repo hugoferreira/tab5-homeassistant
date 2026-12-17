@@ -14,7 +14,7 @@ from logic import tube_logic as T
 from logic import yoshi_logic as Y
 from logic.subset import Array, array, struct
 
-TRACE: int = 600000
+TRACE: int = 700000
 TEXTS: int = 120000
 # What a trace entry is: each language prints a float with enough digits to compare within a tolerance, an int
 # exactly, and a str as it is.
@@ -130,6 +130,9 @@ def festive(t: Trace) -> None:
 def yoshi_put(t: Trace, y: Y.Yoshi) -> None:
     put(t, y.x)
     put(t, y.y)
+    put(t, y.scale)
+    put(t, Y.visible_from(y))
+    put(t, Y.visible_to(y))
     put_int(t, y.pose)
     put_int(t, y.frame)
     put_int(t, y.state)
@@ -1031,6 +1034,9 @@ def visitors(t: Trace) -> None:
                 Y.sense(y, True, False, False, False, True)
             Y.step(y)
             if i % 9 == 0:
+                put(t, y.scale)
+                put(t, Y.visible_from(y))
+                put(t, Y.visible_to(y))
                 put_int(t, Y.toy(y))
                 if y.toy >= 0:
                     put(t, Y.toy_x(y))

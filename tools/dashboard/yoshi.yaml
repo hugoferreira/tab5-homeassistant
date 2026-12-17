@@ -11,11 +11,17 @@
 # whole frame inside the hero, and a common activity or state goes only to common places (behaviour.check).
 
 # Where he goes. [x, y]; or {at: [x, y], view: screensaver} for a place past the hero's edge. `anywhere` is a box he can be sent to at
-# random: x from `x` to the scene's width minus `right`, y from `y` to `y2`.
+# random: x from `x` to the scene's width minus `right`, y from `y` to `y2`. `scale`: how big he is there, for a place
+# further off (1 by default); he shrinks or grows on the way. Where the house (sky.HOUSE) stands between him and us it
+# hides him: he may pass behind it, never stop there (behaviour.check).
 places:
   door: [232, 415]            # by the door of the house: where he rests by day
   pine: [397, 380]            # at the foot of the near pine (sky.MID_PINES[0]): facing it, his nose at the trunk
   pond: {at: [555, 415], view: screensaver}   # at the pond's left edge (sky.POND), nose over the water
+  pond_back: {at: [505, 415], view: screensaver}   # a startled leap back from the pond's edge
+  pond_behind: {at: [560, 382], view: screensaver}  # on the way round the back of the pond, his feet clear of it
+  pond_far: {at: [790, 390], view: screensaver}     # past the pond's right edge, facing it: the run-up to a dive
+  pond_in: {at: [650, 412], view: screensaver}      # standing in the pond, his paws in the water
   run_from: [110, 415]        # the ends of a play run, clear of the pond full screen (festive.RUN)
   run_to: [500, 415]
   lawn: [60, 418]             # on the lawn left of the path: where he rolls
@@ -24,6 +30,15 @@ places:
   toy_pin: [93, 415]          # landed, his front paws on it
   bird_near: [165, 415]       # stalking: as near as the bird lets him
   bird: [70, 415]             # where it was
+  house_right: {at: [300, 415], view: screensaver}       # round the house: its right front corner, on the path's line
+  house_right_back: {at: [300, 372], view: screensaver, scale: 0.85}   # behind its front, further off, smaller
+  # Left of the house is too narrow (90 units) for him to turn there: he goes round past the scene's left edge.
+  house_off: {at: [-140, 415], view: screensaver}
+  house_off_back: {at: [-140, 372], view: screensaver, scale: 0.85}
+  spin: [470, 420]            # on the grass under the decorated pines: a long tail chase
+  stagger_a: [510, 409]       # the zigzag he staggers after it
+  stagger_b: [432, 426]
+  stagger_c: [496, 414]
   anywhere: {at: [20, 405], right: 150, y2: 425}
 
 # Where he sleeps: one at random each night and each time he circles to another (golden.NIGHT_SPOTS: the pose).
@@ -88,6 +103,75 @@ activities:
     weight: 2
     view: screensaver
     steps: [{walk: pond}, {hold: sniff_pond, steps: 32}, {hold: shaking, steps: 9}, {walk: door}]
+  splash:                     # round the back of the pond, a play bow, a dive in, then wet-dog zoomies and a roll
+    weight: 2
+    needs: [day]
+    view: screensaver
+    steps:
+      - {walk: pond_behind}
+      - {walk: pond_far}
+      - {hold: stretch, steps: 12, face: left}
+      - {leap: pond_in, pose: pounce, steps: 4}
+      - {hold: pinning, steps: 4}
+      - {hold: shaking, steps: 20}
+      - repeat: 5
+        steps: [{zoom: anywhere}]
+      - {zoom: lawn}
+      - {hold: rolling, steps: 24}
+      - {hold: shaking, steps: 9}
+      - {walk: door}
+  reflection:                 # spooked by the dog in the water, twice; barks at it, then scratches as if nothing happened
+    weight: 2
+    needs: [day]
+    view: screensaver
+    steps:
+      - {walk: pond}
+      - {hold: sniff_pond, steps: 20}
+      - {leap: pond_back, pose: pounce, steps: 3}
+      - {hold: alert, steps: 8, face: left}
+      - {hold: barking, steps: 24}
+      - {walk: pond}
+      - {hold: sniff_pond, steps: 14}
+      - {leap: pond_back, pose: pounce, steps: 3}
+      - {hold: barking, steps: 16}
+      - {hold: scratching, steps: 9, face: left}
+      - {walk: door}
+  dizzy:                      # chases his tail until he staggers, flops belly up, and shakes it off
+    weight: 1
+    view: screensaver
+    steps:
+      - {walk: spin}
+      - {hold: chasing_tail, steps: 40, face: random}
+      - {walk: stagger_a}
+      - {walk: stagger_b}
+      - {walk: stagger_c}
+      - {hold: bellyup, steps: 36}
+      - {hold: shaking, steps: 9, face: left}
+      - {walk: door}
+  laps_right:                 # round and round the house: away up its right side, behind it, back in from the left
+    weight: 1
+    view: screensaver
+    steps:
+      - repeat: 3
+        steps:
+          - {run: house_right}
+          - {walk: house_right_back, pose: running_away}    # a walk's pace: running into the distance covers less ground
+          - {run: house_off_back}                           # behind the house, across the gap and off the left edge
+          - {run: house_off}
+      - {run: door}
+      - {hold: happy, steps: 12, face: left}
+  laps_left:                  # the other way round
+    weight: 1
+    view: screensaver
+    steps:
+      - repeat: 3
+        steps:
+          - {run: house_off}                                # along the front and off the left edge
+          - {run: house_off_back}
+          - {run: house_right_back}                         # back in behind the house, out on its right
+          - {walk: house_right, pose: running_front}
+      - {run: door}
+      - {hold: happy, steps: 12, face: left}
   watch:
     weight: 2
     needs: [day, dry]

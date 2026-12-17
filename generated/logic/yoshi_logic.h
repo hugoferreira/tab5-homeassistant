@@ -42,9 +42,9 @@ inline constexpr int S_WOKE = 4;
 inline constexpr int S_IN_BED = 5;
 inline constexpr int S_ANNIVERSARY = 6;
 inline constexpr int S_HOME = 7;
-inline constexpr int POSE_COUNT = 44;
-inline constexpr int POSE_TWIN[44] = {-1, 33, -1, -1, -1, -1, -1, 36, 37, 38, 39, 40, 41, 42, 43, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 34, 35, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
-inline constexpr bool POSE_STEPPED[44] = {false, false, false, false, false, false, false, false, false, false, true, true, true, true, true, false, false, false, true, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, true};
+inline constexpr int POSE_COUNT = 46;
+inline constexpr int POSE_TWIN[46] = {-1, 35, -1, -1, -1, -1, -1, 38, 39, 40, 41, 42, 43, 44, 45, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 36, 37, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
+inline constexpr bool POSE_STEPPED[46] = {false, false, false, false, false, false, false, false, false, false, true, true, true, true, true, true, true, false, false, false, true, false, false, false, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, true};
 inline constexpr int POSE_WALKING = 14;
 inline constexpr int POSE_ASLEEP = 1;
 inline constexpr int COATS = 2;
@@ -55,18 +55,25 @@ inline constexpr int WEATHER_STORM = 4;
 inline constexpr int WEATHER_FOG = 8;
 inline constexpr int COAT_WEATHER[2] = {2, 5};
 inline constexpr bool COAT_OUTINGS[2] = {false, false};
-inline constexpr int POSE_COAT[2][44] = {{28, 32, -1, 30, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, {27, 31, -1, 29, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}};
+inline constexpr int POSE_COAT[2][46] = {{30, 34, -1, 32, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}, {29, 33, -1, 31, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}};
 inline constexpr std::string_view COAT_NAMES[2] = {"snow", "rain"};
-inline constexpr int PLACES = 14;
+inline constexpr int PLACES = 26;
 inline constexpr int PLACE_HERE = 0;
 inline constexpr int PLACE_SPOT = 1;
 inline constexpr int PLACE_DOOR = 2;
-inline constexpr int PLACE_X[14] = {0, 0, 232, 397, 555, 110, 500, 60, 170, 138, 93, 165, 70, 20};
-inline constexpr int PLACE_Y[14] = {0, 0, 415, 380, 415, 415, 415, 418, 415, 415, 415, 415, 415, 405};
-inline constexpr int PLACE_RIGHT[14] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 150};
-inline constexpr int PLACE_Y2[14] = {0, 0, 415, 380, 415, 415, 415, 418, 415, 415, 415, 415, 415, 425};
-inline constexpr bool PLACE_FULL[14] = {false, false, false, false, true, false, false, false, false, false, false, false, false, false};
-inline constexpr bool PLACE_BOX[14] = {false, false, false, false, false, false, false, false, false, false, false, false, false, true};
+inline constexpr int PLACE_X[26] = {0, 0, 232, 397, 555, 505, 560, 790, 650, 110, 500, 60, 170, 138, 93, 165, 70, 300, 300, -140, -140, 470, 510, 432, 496, 20};
+inline constexpr int PLACE_Y[26] = {0, 0, 415, 380, 415, 415, 382, 390, 412, 415, 415, 418, 415, 415, 415, 415, 415, 415, 372, 415, 372, 420, 409, 426, 414, 405};
+inline constexpr int PLACE_RIGHT[26] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 150};
+inline constexpr int PLACE_Y2[26] = {0, 0, 415, 380, 415, 415, 382, 390, 412, 415, 415, 418, 415, 415, 415, 415, 415, 415, 372, 415, 372, 420, 409, 426, 414, 425};
+inline constexpr bool PLACE_FULL[26] = {false, false, false, false, true, true, true, true, true, false, false, false, false, false, false, false, false, true, true, true, true, false, false, false, false, false};
+inline constexpr bool PLACE_BOX[26] = {false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true};
+inline constexpr int PLACE_SCALE[26] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 85, 100, 85, 100, 100, 100, 100, 100};
+inline constexpr int FRAME_W = 128;
+inline constexpr float PIVOT_X = 64.0f;
+inline constexpr float FEET_Y = 85.44f;
+inline constexpr int HOUSE_LEFT = 90;
+inline constexpr int HOUSE_RIGHT = 330;
+inline constexpr int HOUSE_FOOT = 474;
 inline constexpr int SPOTS = 6;
 inline constexpr int SPOT_X[6] = {232, 40, 372, 452, 530, 785};
 inline constexpr int SPOT_Y[6] = {415, 418, 414, 398, 420, 420};
@@ -85,28 +92,28 @@ inline constexpr int V_Y[6] = {0, 0, 440, 490, 492, 494};
 inline constexpr int V_UP_X[6] = {0, 0, 513, 0, 0, 0};
 inline constexpr int V_UP_Y[6] = {0, 0, 352, 0, 0, 0};
 inline constexpr int V_FLEES_AT[6] = {0, 0, 150, 60, 0, 0};
-inline constexpr int STEPS = 106;
-inline constexpr int STEP_OP[106] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 4, 4, 0, 0, 4, 4, 0, 5, 4, 6, 5, 1, 1, 1, 1, 1, 1, 1, 6, 2, 2, 2, 2, 2, 2, 2, 4, 0, 4, 4, 0, 4, 4, 4, 4, 4, 0, 4, 4, 0, 5, 4, 1, 4, 6, 4, 0, 5, 4, 0, 4, 1, 6, 4, 0, 5, 0, 4, 3, 4, 6, 1, 1, 1, 1, 1, 5, 0, 4, 3, 4, 6, 1, 1, 1, 1, 1, 4, 4, 4, 0, 4, 1, 1};
-inline constexpr int STEP_POSE[106] = {11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14, 15, 16, 14, 14, 17, 21, 14, -1, 18, -1, -1, 13, 13, 13, 13, 13, 13, 13, -1, 13, 13, 13, 13, 13, 13, 13, 4, 14, 19, 21, 14, 20, -2, 20, 6, 22, 14, 23, 4, 14, -1, 2, 13, 24, -1, 15, 14, -1, 2, 14, 6, 13, -1, 4, 14, -1, 14, 6, 25, 26, -1, 11, 11, 11, 11, 11, -1, 14, 6, 25, 26, -1, 12, 12, 12, 12, 12, 21, 6, 22, 14, 9, 10, 10};
-inline constexpr int STEP_ARG[106] = {5, 6, 5, 6, 5, 6, 2, 5, 6, 5, 6, 5, 6, 2, 5, 6, 5, 6, 5, 6, 2, 3, 0, 0, 2, 4, 0, 0, 2, 0, 0, 0, 1, 5, 6, 5, 6, 5, 6, 2, 1, 13, 13, 13, 13, 13, 13, 2, 0, 7, 0, 0, 2, 0, 0, 0, 0, 0, 8, 0, 0, 2, 2, 0, 3, 0, 2, 0, 2, 3, 0, 11, 0, 12, 3, 0, 2, 4, 9, 0, 10, 0, 4, 6, 5, 6, 5, 2, 5, 9, 0, 10, 0, 5, 6, 5, 6, 5, 2, 0, 0, 0, 1, 0, 5, 6};
-inline constexpr int STEP_N[106] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 22, 0, 0, 32, 9, 0, 0, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 30, 9, 0, 12, 8, 9, 16, 12, 0, 24, 8, 0, 0, 14, 0, 30, 0, 12, 0, 0, 18, 0, 6, 0, 0, 10, 0, 0, 0, 14, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 6, 0, 0, 0, 0, 0, 0, 12, 22, 12, 0, 37, 0, 0};
-inline constexpr int STEP_FACE[106] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, -1, 0, 0, 2, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 3, 0, 0};
-inline constexpr int MAX_SCRIPT = 11;
-inline constexpr int ACTIVITIES = 17;
-inline constexpr int ACT_FIRST[17] = {0, 7, 14, 21, 25, 29, 32, 41, 49, 53, 56, 58, 62, 69, 77, 88, 99};
-inline constexpr int ACT_COUNT[17] = {7, 7, 7, 4, 4, 3, 9, 8, 4, 3, 2, 4, 7, 8, 11, 11, 1};
-inline constexpr int ACT_WEIGHT[17] = {10, 10, 10, 30, 20, 20, 20, 20, 20, 30, 20, 10, 20, 20, 15, 15, 0};
-inline constexpr int ACT_NEEDS[17] = {0, 0, 0, 0, 4, 3, 3, 0, 2, 0, 0, 0, 1, 1, 2, 2, 0};
-inline constexpr int EVENT_RAIN_STOPPED = 16;
+inline constexpr int STEPS = 168;
+inline constexpr int STEP_OP[168] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 4, 4, 0, 0, 4, 4, 0, 0, 0, 4, 3, 4, 4, 2, 2, 2, 2, 2, 2, 4, 4, 0, 0, 4, 3, 4, 4, 0, 4, 3, 4, 4, 0, 0, 4, 0, 0, 0, 4, 4, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 4, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 4, 5, 4, 6, 5, 1, 1, 1, 1, 1, 1, 1, 6, 2, 2, 2, 2, 2, 2, 2, 4, 0, 4, 4, 0, 4, 4, 4, 4, 4, 0, 4, 4, 0, 5, 4, 1, 4, 6, 4, 0, 5, 4, 0, 4, 1, 6, 4, 0, 5, 0, 4, 3, 4, 6, 1, 1, 1, 1, 1, 5, 0, 4, 3, 4, 6, 1, 1, 1, 1, 1, 4, 4, 4, 0, 4, 1, 1};
+inline constexpr int STEP_POSE[168] = {11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14, 17, 18, 14, 14, 19, 23, 14, 14, 14, 6, 27, 28, 23, 13, 13, 13, 13, 13, 13, 21, 23, 14, 14, 19, 27, 2, 26, 14, 19, 27, 26, 22, 14, 14, 25, 14, 14, 14, 7, 23, 14, 13, 16, 13, 13, 13, 16, 13, 13, 13, 16, 13, 13, 13, 4, 13, 13, 13, 15, 13, 13, 13, 15, 13, 13, 13, 15, 13, 4, -1, 20, -1, -1, 13, 13, 13, 13, 13, 13, 13, -1, 13, 13, 13, 13, 13, 13, 13, 4, 14, 21, 23, 14, 22, -2, 22, 6, 24, 14, 25, 4, 14, -1, 2, 13, 26, -1, 17, 14, -1, 2, 14, 6, 13, -1, 4, 14, -1, 14, 6, 27, 28, -1, 11, 11, 11, 11, 11, -1, 14, 6, 27, 28, -1, 12, 12, 12, 12, 12, 23, 6, 24, 14, 9, 10, 10};
+inline constexpr int STEP_ARG[168] = {9, 10, 9, 10, 9, 10, 2, 9, 10, 9, 10, 9, 10, 2, 9, 10, 9, 10, 9, 10, 2, 3, 0, 0, 2, 4, 0, 0, 2, 6, 7, 0, 8, 0, 0, 25, 25, 25, 25, 25, 11, 0, 0, 2, 4, 0, 5, 0, 0, 4, 0, 5, 0, 0, 2, 21, 0, 22, 23, 24, 0, 0, 2, 17, 18, 20, 19, 17, 18, 20, 19, 17, 18, 20, 19, 2, 0, 19, 20, 18, 17, 19, 20, 18, 17, 19, 20, 18, 17, 2, 0, 0, 0, 0, 1, 9, 10, 9, 10, 9, 10, 2, 1, 25, 25, 25, 25, 25, 25, 2, 0, 11, 0, 0, 2, 0, 0, 0, 0, 0, 12, 0, 0, 2, 2, 0, 3, 0, 2, 0, 2, 3, 0, 15, 0, 16, 3, 0, 2, 4, 13, 0, 14, 0, 4, 10, 9, 10, 9, 2, 5, 13, 0, 14, 0, 5, 10, 9, 10, 9, 2, 0, 0, 0, 1, 0, 9, 10};
+inline constexpr int STEP_N[168] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 22, 0, 0, 32, 9, 0, 0, 0, 12, 4, 4, 20, 0, 0, 0, 0, 0, 0, 24, 9, 0, 0, 20, 3, 8, 24, 0, 14, 3, 16, 9, 0, 0, 40, 0, 0, 0, 36, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 0, 30, 9, 0, 12, 8, 9, 16, 12, 0, 24, 8, 0, 0, 14, 0, 30, 0, 12, 0, 0, 18, 0, 6, 0, 0, 10, 0, 0, 0, 14, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 6, 0, 0, 0, 0, 0, 0, 12, 22, 12, 0, 37, 0, 0};
+inline constexpr int STEP_FACE[168] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 2, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, -1, 0, 0, 2, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 3, 0, 0};
+inline constexpr int MAX_SCRIPT = 15;
+inline constexpr int ACTIVITIES = 22;
+inline constexpr int ACT_FIRST[22] = {0, 7, 14, 21, 25, 29, 44, 55, 63, 77, 91, 94, 103, 111, 115, 118, 120, 124, 131, 139, 150, 161};
+inline constexpr int ACT_COUNT[22] = {7, 7, 7, 4, 4, 15, 11, 8, 14, 14, 3, 9, 8, 4, 3, 2, 4, 7, 8, 11, 11, 1};
+inline constexpr int ACT_WEIGHT[22] = {10, 10, 10, 30, 20, 20, 20, 10, 10, 10, 20, 20, 20, 20, 30, 20, 10, 20, 20, 15, 15, 0};
+inline constexpr int ACT_NEEDS[22] = {0, 0, 0, 0, 4, 5, 5, 4, 4, 4, 3, 3, 0, 2, 0, 0, 0, 1, 1, 2, 2, 0};
+inline constexpr int EVENT_RAIN_STOPPED = 21;
 inline constexpr int STATES = 8;
 inline constexpr int STATE_WHEN[8] = {1, 2, 3, 4, 5, 6, 7, 0};
 inline constexpr int STATE_FOR_MS[8] = {0, 0, 30000, 6000, 0, 0, 0, 0};
-inline constexpr int STATE_AT[8] = {2, 2, 2, 0, 1, 5, 2, 2};
-inline constexpr int STATE_POSE[8] = {5, 2, 4, 22, -3, 10, 3, 0};
+inline constexpr int STATE_AT[8] = {2, 2, 2, 0, 1, 9, 2, 2};
+inline constexpr int STATE_POSE[8] = {5, 2, 4, 24, -3, 10, 3, 0};
 inline constexpr int STATE_GO[8] = {1, 1, 1, 0, 2, 0, 0, 0};
-inline constexpr int STATE_ARRIVE_FIRST[8] = {100, 100, 100, 100, 102, 104, 106, 106};
+inline constexpr int STATE_ARRIVE_FIRST[8] = {162, 162, 162, 162, 164, 166, 168, 168};
 inline constexpr int STATE_ARRIVE_COUNT[8] = {0, 0, 0, 0, 2, 0, 0, 0};
-inline constexpr int STATE_ACT_FIRST[8] = {100, 100, 100, 100, 104, 104, 106, 106};
+inline constexpr int STATE_ACT_FIRST[8] = {162, 162, 162, 162, 166, 166, 168, 168};
 inline constexpr int STATE_ACT_COUNT[8] = {0, 0, 0, 2, 0, 2, 0, 0};
 inline constexpr bool STATE_LOOP[8] = {false, false, false, false, false, true, false, false};
 inline constexpr bool STATE_IDLE[8] = {false, false, false, false, false, false, true, true};
@@ -132,12 +139,12 @@ inline constexpr int HATS = 2;
 inline constexpr std::string_view HAT_NAMES[2] = {"party", "witch"};
 inline constexpr int FESTIVITIES = 10;
 inline constexpr int FEST_HAT[10] = {-1, 0, 0, -1, -1, 1, -1, -1, 0, -1};
-inline constexpr bool POSE_HAT[44] = {true, true, true, true, true, true, true, false, true, false, false, false, false, false, false, true, true, true, true, false, true, false, true, false, false, false, true, true, true, true, true, true, true, true, true, true, false, true, false, false, false, false, false, false};
-inline constexpr int POSE_HAT_X[44] = {46, 35, 43, 38, 37, 30, 32, 0, 24, 0, 0, 0, 0, 0, 0, 98, 37, 98, 48, 0, 50, 0, 32, 0, 0, 0, 37, 46, 46, 38, 38, 35, 35, 93, 93, 93, 0, 104, 0, 0, 0, 0, 0, 0};
-inline constexpr int POSE_HAT_Y[44] = {7, 56, 6, 27, 10, 52, 50, 0, 62, 0, 0, 0, 0, 0, 0, 52, 12, 52, 6, 0, 7, 0, 13, 0, 0, 0, 47, 7, 7, 27, 27, 56, 56, 56, 56, 56, 0, 62, 0, 0, 0, 0, 0, 0};
-inline constexpr int POSE_HAT_DEG[44] = {12, -8, -8, 10, 10, -30, -14, 0, -50, 0, 0, 0, 0, 0, 0, 30, 10, 30, 0, 0, 26, 0, -6, 0, 0, 0, -14, 12, 12, 10, 10, -8, -8, 8, 8, 8, 0, 50, 0, 0, 0, 0, 0, 0};
+inline constexpr bool POSE_HAT[46] = {true, true, true, true, true, true, true, false, true, false, false, false, false, false, false, false, false, true, true, true, true, false, true, false, true, false, false, false, true, true, true, true, true, true, true, true, true, true, false, true, false, false, false, false, false, false};
+inline constexpr int POSE_HAT_X[46] = {46, 35, 43, 38, 37, 30, 32, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 98, 37, 98, 48, 0, 50, 0, 32, 0, 0, 0, 37, 46, 46, 38, 38, 35, 35, 93, 93, 93, 0, 104, 0, 0, 0, 0, 0, 0};
+inline constexpr int POSE_HAT_Y[46] = {7, 56, 6, 27, 10, 52, 50, 0, 62, 0, 0, 0, 0, 0, 0, 0, 0, 52, 12, 52, 6, 0, 7, 0, 13, 0, 0, 0, 47, 7, 7, 27, 27, 56, 56, 56, 56, 56, 0, 62, 0, 0, 0, 0, 0, 0};
+inline constexpr int POSE_HAT_DEG[46] = {12, -8, -8, 10, 10, -30, -14, 0, -50, 0, 0, 0, 0, 0, 0, 0, 0, 30, 10, 30, 0, 0, 26, 0, -6, 0, 0, 0, -14, 12, 12, 10, 10, -8, -8, 8, 8, 8, 0, 50, 0, 0, 0, 0, 0, 0};
 inline constexpr int HAT_LIFT = 3;
-inline constexpr std::string_view ACTIVITY_NAMES[17] = {"play_ball", "play_kong", "play_tongue", "pine", "pond", "watch", "chase", "zoomies", "roll", "scratch", "stretch", "tail", "squirrel", "bird", "pounce_ball", "pounce_kong", "shake"};
+inline constexpr std::string_view ACTIVITY_NAMES[22] = {"play_ball", "play_kong", "play_tongue", "pine", "pond", "splash", "reflection", "dizzy", "laps_right", "laps_left", "watch", "chase", "zoomies", "roll", "scratch", "stretch", "tail", "squirrel", "bird", "pounce_ball", "pounce_kong", "shake"};
 inline constexpr std::string_view STATE_NAMES[8] = {"leak", "guarding", "greeting", "waking", "asleep", "anniversary", "lying", "sitting"};
 inline constexpr int SENSE_MS = 5000;
 inline constexpr int ELAPSE_MAX_MS = 3600000;
@@ -158,6 +165,7 @@ struct Leg {
     int steps{0};
     int face{0};
     int visitor{0};
+    float scale{1.0f};
 };
 
 struct Flutter {
@@ -191,7 +199,7 @@ struct Yoshi {
     bool arrived{false};
     bool acted{false};
     int activity{-1};
-    Leg legs[11]{};
+    Leg legs[15]{};
     int count{0};
     int at{0};
     int steps{0};
@@ -223,6 +231,8 @@ struct Yoshi {
     int pending{-1};
     float px{0.0f};
     float py{0.0f};
+    float ps{1.0f};
+    float scale{1.0f};
     Flutter flutter{};
     Critter squirrel{};
     Critter bird{};
@@ -277,6 +287,10 @@ inline float squirrel_x(const Yoshi &y);
 inline float squirrel_y(const Yoshi &y);
 inline float bird_x(const Yoshi &y);
 inline float bird_y(const Yoshi &y);
+inline float draw_x(const Yoshi &y);
+inline bool behind_house(const Yoshi &y);
+inline float visible_from(const Yoshi &y);
+inline float visible_to(const Yoshi &y);
 inline int hat(int fest, int pose);
 inline int hat_deg(int pose);
 inline float hat_x(const Yoshi &y, int pose);
@@ -299,13 +313,16 @@ inline int spot_of(const Yoshi &y) {
     return y.spot;
 }
 
-// A place into (px, py): here, tonight's spot, a fixed place, or somewhere at random in a box.
+// A place into (px, py) and his size there (ps): here, tonight's spot, a fixed place, or somewhere at random in
+// a box.
 inline void place(Yoshi &y, int id) {
     if (id == PLACE_HERE) {
         y.px = y.x;
         y.py = y.y;
+        y.ps = y.scale;
         return;
     }
+    y.ps = 1.0f;
     if (id == PLACE_SPOT) {
         int s = spot_of(y);
         y.px = static_cast<float>(SPOT_X[s]);
@@ -316,6 +333,7 @@ inline void place(Yoshi &y, int id) {
     if (PLACE_FULL[id] && (!y.full)) {
         p = PLACE_DOOR;
     }
+    y.ps = (static_cast<float>(PLACE_SCALE[p]) / 100.0f);
     if (!PLACE_BOX[p]) {
         y.px = static_cast<float>(PLACE_X[p]);
         y.py = static_cast<float>(PLACE_Y[p]);
@@ -563,6 +581,7 @@ inline void finish_trip(Yoshi &y) {
             if (y.legs[i].op <= OP_LEAP) {
                 y.x = y.legs[i].x;
                 y.y = y.legs[i].y;
+                y.scale = y.legs[i].scale;
                 break;
             }
             i -= 1;
@@ -586,10 +605,12 @@ inline void play(Yoshi &y, int first, int count, bool looping, int activity) {
         leg.visitor = STEP_ARG[s];
         leg.x = 0.0f;
         leg.y = 0.0f;
+        leg.scale = 1.0f;
         if (STEP_OP[s] <= OP_LEAP) {
             place(y, STEP_ARG[s]);
             leg.x = y.px;
             leg.y = y.py;
+            leg.scale = y.ps;
         }
         y.count += 1;
     }
@@ -669,9 +690,13 @@ inline void step_trip(Yoshi &y) {
         if (std::abs(dx) > 0.5f) {
             y.facing = ((dx > 0) ? 1 : (-1));
         }
+        y.scale += ((leg.scale - y.scale) * ((d2 > 0) ? std::min(1.0f, speed / d2) : 1.0f));
         bool there = approach(y, y.x, y.y, leg.x, leg.y, speed);
         y.x = y.px;
         y.y = y.py;
+        if (there) {
+            y.scale = leg.scale;
+        }
         set_pose(y, pose_of(y, leg.pose));
         if ((y.pose >= 0) && POSE_STEPPED[y.pose]) {
             y.frame += 1;
@@ -888,6 +913,7 @@ inline void refresh(Yoshi &y) {
                     leg.steps = 0;
                     leg.face = 0;
                     leg.visitor = 0;
+                    leg.scale = y.ps;
                     y.count = 1;
                     y.at = 0;
                     y.steps = 0;
@@ -897,6 +923,7 @@ inline void refresh(Yoshi &y) {
             }
             y.x = y.px;
             y.y = y.py;
+            y.scale = y.ps;
         }
     }
     if ((!y.acted) && (STATE_ACT_COUNT[s] > 0)) {
@@ -1019,6 +1046,36 @@ inline float bird_x(const Yoshi &y) {
 
 inline float bird_y(const Yoshi &y) {
     return y.bird.y - (static_cast<float>(BIRD_W) / 2.0f);
+}
+
+// The left of his frame as drawn, scaled about his paws; FRAME_W * y.scale wide.
+inline float draw_x(const Yoshi &y) {
+    return y.x + (PIVOT_X * (1.0f - y.scale));
+}
+
+// Whether the house hides any of him: his paws above the foot of its wall, his frame across it.
+inline bool behind_house(const Yoshi &y) {
+    float x1 = draw_x(y);
+    return ((y.y + FEET_Y) < HOUSE_FOOT) && (x1 < HOUSE_RIGHT) && ((x1 + (FRAME_W * y.scale)) > HOUSE_LEFT);
+}
+
+// The part of his frame the hosts draw, from here to visible_to (hero units); none when it is not after this. The
+// wall is wider than he is, so what shows is to one side of it.
+inline float visible_from(const Yoshi &y) {
+    float x1 = draw_x(y);
+    if (!behind_house(y)) {
+        return x1;
+    }
+    return (x1 < HOUSE_LEFT) ? x1 : static_cast<float>(HOUSE_RIGHT);
+}
+
+inline float visible_to(const Yoshi &y) {
+    float x1 = draw_x(y);
+    float x2 = x1 + (FRAME_W * y.scale);
+    if (!behind_house(y)) {
+        return x2;
+    }
+    return (x1 < HOUSE_LEFT) ? static_cast<float>(HOUSE_LEFT) : std::max(x2, static_cast<float>(HOUSE_RIGHT));
 }
 
 // The hat a festivity puts on him in a pose, in HAT_NAMES, or -1: none that day, or no room for one.

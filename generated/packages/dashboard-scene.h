@@ -38,20 +38,22 @@ inline constexpr int ANNIVERSARY_TICKS = 2;  // ticks of 80 ms a step of petals 
 struct Pose { const char *name; uint8_t frames; uint16_t ms; uint8_t order[13]; bool stepped; int16_t twin; };
 inline constexpr Pose POSES[] = {
     {"awake", 2, 500, {0, 1}, false, -1},
-    {"asleep", 4, 700, {0, 1, 2, 1}, false, 33},
+    {"asleep", 4, 700, {0, 1, 2, 1}, false, 35},
     {"alert", 2, 450, {0, 1}, false, -1},
     {"lying", 4, 500, {0, 1, 2, 2}, false, -1},
     {"happy", 4, 400, {0, 1, 0, 2}, false, -1},
     {"sniffing", 2, 500, {0, 1}, false, -1},
     {"stretch", 4, 500, {0, 1, 2, 1}, false, -1},
-    {"bellyup", 4, 600, {0, 1, 0, 2}, false, 36},
-    {"sprawl", 4, 500, {0, 1, 0, 2}, false, 37},
-    {"circling", 13, 450, {0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6}, false, 38},
-    {"running", 4, 160, {0, 1, 2, 3}, true, 39},
-    {"running_ball", 4, 160, {0, 1, 2, 3}, true, 40},
-    {"running_kong", 4, 160, {0, 1, 2, 3}, true, 41},
-    {"running_tongue", 4, 160, {0, 1, 2, 3}, true, 42},
-    {"walking", 4, 160, {0, 1, 2, 3}, true, 43},
+    {"bellyup", 4, 600, {0, 1, 0, 2}, false, 38},
+    {"sprawl", 4, 500, {0, 1, 0, 2}, false, 39},
+    {"circling", 13, 450, {0, 1, 2, 3, 4, 5, 2, 3, 4, 5, 2, 3, 6}, false, 40},
+    {"running", 4, 160, {0, 1, 2, 3}, true, 41},
+    {"running_ball", 4, 160, {0, 1, 2, 3}, true, 42},
+    {"running_kong", 4, 160, {0, 1, 2, 3}, true, 43},
+    {"running_tongue", 4, 160, {0, 1, 2, 3}, true, 44},
+    {"walking", 4, 160, {0, 1, 2, 3}, true, 45},
+    {"running_front", 4, 160, {0, 1, 2, 3}, true, -1},
+    {"running_away", 4, 160, {0, 1, 2, 3}, true, -1},
     {"sniff_pine", 2, 500, {0, 1}, false, -1},
     {"peeing", 7, 450, {0, 1, 2, 1, 2, 1, 2}, false, -1},
     {"sniff_pond", 2, 500, {0, 1}, false, -1},
@@ -68,8 +70,8 @@ inline constexpr Pose POSES[] = {
     {"awake_snow", 2, 500, {0, 1}, false, -1},
     {"lying_rain", 4, 500, {0, 1, 2, 2}, false, -1},
     {"lying_snow", 4, 500, {0, 1, 2, 2}, false, -1},
-    {"asleep_rain", 4, 700, {0, 1, 2, 1}, false, 34},
-    {"asleep_snow", 4, 700, {0, 1, 2, 1}, false, 35},
+    {"asleep_rain", 4, 700, {0, 1, 2, 1}, false, 36},
+    {"asleep_snow", 4, 700, {0, 1, 2, 1}, false, 37},
     {"asleep_back", 4, 700, {0, 1, 2, 1}, false, -1},
     {"asleep_rain_back", 4, 700, {0, 1, 2, 1}, false, -1},
     {"asleep_snow_back", 4, 700, {0, 1, 2, 1}, false, -1},
@@ -82,14 +84,14 @@ inline constexpr Pose POSES[] = {
     {"running_tongue_back", 4, 160, {0, 1, 2, 3}, true, -1},
     {"walking_back", 4, 160, {0, 1, 2, 3}, true, -1}
 };
-inline constexpr int POSE_COUNT = 44, MAX_FRAMES = 13;
+inline constexpr int POSE_COUNT = 46, MAX_FRAMES = 13;
 inline constexpr uint8_t NIGHT_DARKEN = 38;
 inline constexpr int YOSHI_X = 232, YOSHI_Y = 415;  // by the door, hero units
 inline constexpr float WALK_STEP = 5.6f, ZOOM = 1.5f;  // ZOOM: times RUN_STEP
 inline constexpr int BUTTERFLIES = 3;
 // ---- Yoshi's behaviour: yoshi_logic.h runs the machine (tools/logic/yoshi_logic.py, from yoshi.yaml); these are its names
-inline constexpr const char *ACTIVITY_NAMES[] = {"play_ball", "play_kong", "play_tongue", "pine", "pond", "watch", "chase", "zoomies", "roll", "scratch", "stretch", "tail", "squirrel", "bird", "pounce_ball", "pounce_kong", "shake"};
-inline constexpr int ACTIVITY_COUNT = 17;
+inline constexpr const char *ACTIVITY_NAMES[] = {"play_ball", "play_kong", "play_tongue", "pine", "pond", "splash", "reflection", "dizzy", "laps_right", "laps_left", "watch", "chase", "zoomies", "roll", "scratch", "stretch", "tail", "squirrel", "bird", "pounce_ball", "pounce_kong", "shake"};
+inline constexpr int ACTIVITY_COUNT = 22;
 inline constexpr const char *STATE_NAMES[] = {"leak", "guarding", "greeting", "waking", "asleep", "anniversary", "lying", "sitting"};
 inline constexpr int STATE_COUNT = 8;
 

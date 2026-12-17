@@ -56,9 +56,10 @@ def pines(far, mid, st=sky.CARD):
 
 
 def house(wall, ink, door, road_opacity):
-    """The house at 3x (Yoshi at 1.6x sits by its door), its ground line at y = 474."""
-    return (f'<path d="M144 520 L180 474 L240 474 L276 520 Z" fill="{ink}" opacity="{road_opacity}"/>'
-            f'<g transform="translate(90 222) scale(3)"><path d="M0 46 L40 14 L80 46 V84 H0 Z" fill="{wall}"/>'
+    """The house at 3x (Yoshi at 1.6x sits by its door), its wall sky.HOUSE: 80 × 84 units of its own."""
+    left, _, foot = sky.HOUSE
+    return (f'<path d="M144 520 L180 {foot} L240 {foot} L276 520 Z" fill="{ink}" opacity="{road_opacity}"/>'
+            f'<g transform="translate({left} {foot - 84 * 3}) scale(3)"><path d="M0 46 L40 14 L80 46 V84 H0 Z" fill="{wall}"/>'
             f'<path d="M-6 50 L40 10 L86 50" stroke="{ink}" stroke-width="7" fill="none" stroke-linejoin="round"/>'
             f'<rect x="58" y="22" width="9" height="16" fill="{wall}"/><rect x="56" y="18" width="13" height="5" rx="1" fill="{ink}"/>'
             f'<rect x="30" y="56" width="20" height="28" rx="3" fill="{door}"/><circle cx="45" cy="71" r="1.6" fill="#F0C75E"/>'
