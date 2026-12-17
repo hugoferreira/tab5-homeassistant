@@ -124,3 +124,18 @@ def test_dotted_labels_have_a_height():
     for path in (ROOT / 'generated' / 'packages' / 'panes').glob('*.yaml'):
         walk(yaml.load(path.read_text(), Loader=Loader))
     assert not loose
+
+
+def test_a_baseline_row_lowers_each_smaller_label_by_half_its_pad():
+    """BASELINE: a smaller label's box grows by its top pad and is centred, so its text drops by half the pad, whether
+    its height follows its text or is fixed (a DOT label's one line)."""
+    from dashboard import ui
+    for extra in ({}, {'long_mode': 'DOT'}):
+        big, small = ui.label('Name', 0, 0, 'f26m'), ui.label('to work', 0, 0, 'f18', **extra)
+        row = ui.box(0, 0, 400, 44, layout=dict(type='FLEX', flex_flow='ROW', flex_align_cross='BASELINE'),
+                     children=[big, small])
+        ui.fit([row], (400, 44), (400, 44))
+        n = small['label']
+        assert n['pad_top'] == 6 and row['obj']['layout']['flex_align_cross'] == 'CENTER'
+        if 'height' in n:
+            assert n['height'] - n['pad_top'] == ui.line_height('f18')

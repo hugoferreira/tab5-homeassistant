@@ -114,7 +114,7 @@
             id: jr_c0_subtitle
             flex_grow: 1
             long_mode: DOT
-            height: 23
+            height: 29
             pad_top: 6
     - obj:
         x: 944
@@ -667,7 +667,7 @@
             id: jr_c1_subtitle
             flex_grow: 1
             long_mode: DOT
-            height: 23
+            height: 29
             pad_top: 6
     - obj:
         x: 944

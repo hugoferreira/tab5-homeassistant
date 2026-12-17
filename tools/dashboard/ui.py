@@ -258,6 +258,8 @@ def on_baseline(layout, children):
         pad = round(2 * (largest - font_size(n['text_font'])) * (ASCENT - LINE / 2))
         if pad:
             n['pad_top'] = n.get('pad_top', 0) + pad
+            if 'height' in n:  # a fixed height (a DOT label's line) grows with it, or the text moves the whole pad
+                n['height'] += pad
 
 
 def level_with(label_y, label_font, chip_font, pad_y):
