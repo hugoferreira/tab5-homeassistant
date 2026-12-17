@@ -1101,6 +1101,7 @@
         text_color: '0xA9CFCD'
         width: 216
         long_mode: DOT
+        height: 25
     - label:
         x: 24
         y: 52

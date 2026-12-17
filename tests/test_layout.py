@@ -86,3 +86,41 @@ def test_anchors_keep_their_edges_on_a_larger_screen():
     assert (nodes[3]['x'], nodes[3]['y']) == (5, 5)
     assert 'anchor' not in repr(out) and 'anchor' not in repr(same)
     assert [w['obj']['y'] for w in same] == [20, 20, 0, 5]
+
+
+def test_line_heights_match_the_fonts():
+    """ui.line_height is ESPHome's line height for each font: FreeType's, rounded up (where the fonts are cached)."""
+    import pytest
+    from dashboard import build, ui
+    freetype = pytest.importorskip('freetype')
+    for key, size, weight, _ in build.FONTS:
+        path = ROOT / '.esphome' / 'font' / f'Outfit@{weight}@False@v1.ttf'
+        if not path.exists():
+            pytest.skip('fonts not downloaded yet (esphome config)')
+        face = freetype.Face(str(path))
+        face.set_pixel_sizes(size, 0)
+        assert ui.line_height(key) == (face.size.height + 63) // 64, key
+
+
+def test_dotted_labels_have_a_height():
+    """A label LVGL should shorten with dots needs a fixed size; one whose height follows its text wraps instead."""
+    import yaml
+    loose = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            label = node.get('label')
+            if isinstance(label, dict) and label.get('long_mode') == 'DOT' and 'height' not in label:
+                loose.append(label.get('id', label.get('text')))
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    class Loader(yaml.SafeLoader):  # ESPHome's tags (!lambda, !include) as plain values
+        pass
+    Loader.add_multi_constructor('!', lambda loader, tag, node: None)
+    for path in (ROOT / 'generated' / 'packages' / 'panes').glob('*.yaml'):
+        walk(yaml.load(path.read_text(), Loader=Loader))
+    assert not loose

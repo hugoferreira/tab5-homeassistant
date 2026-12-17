@@ -157,6 +157,9 @@ When the crash happens too early to reach the log, a diagnostic build that delay
 - `lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN)` is deprecated: use `lv_obj_is_hidden`.
 - Mixing an enumerator and an integer in `?:` warns: cast the enumerator, as in `static_cast<lv_opa_t>(LV_OPA_COVER)`.
 - `lv_anim_start` applies the first value at once, so `lv_animimg_start` draws a source immediately: give it valid sources first.
+- A label with `long_mode: DOT` shortens its text with dots only at a fixed size: one whose height follows its text wraps instead. `ui.label` gives such a label one line of its font (`ui.line_height`, from `ui.LINE`, checked against the fonts by `tests/test_layout.py`).
+- An image widget centres its picture by default (`LV_IMAGE_ALIGN_CENTER`): a widget narrower than its picture, as Yoshi's behind the house, needs `lv_image_set_inner_align(obj, LV_IMAGE_ALIGN_TOP_LEFT)` for an offset to place it.
+- An arc's indicator can be drawn with a picture (`arc_image_src`), centred on the arc; ESPHome's YAML has no key for it, so `bind_panes` sets the room card's.
 - Compressed images are decoded on the draw path into the image cache. If the cache were smaller than the pictures in use, every redraw would decompress again; `lz4_image` sizes it to hold them all.
 
 ### The board

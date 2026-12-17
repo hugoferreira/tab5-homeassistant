@@ -114,6 +114,7 @@
             id: jr_c0_subtitle
             flex_grow: 1
             long_mode: DOT
+            height: 23
             pad_top: 6
     - obj:
         x: 944
@@ -198,6 +199,7 @@
             id: jr_c0_r0_name
             width: 236
             long_mode: DOT
+            height: 25
         - obj:
             x: 14
             y: 42
@@ -274,6 +276,7 @@
                 id: jr_c0_r0_caption
                 width: 710
                 long_mode: DOT
+                height: 20
         - obj:
             x: 1008
             y: 2
@@ -337,6 +340,7 @@
             id: jr_c0_r1_name
             width: 236
             long_mode: DOT
+            height: 25
         - obj:
             x: 14
             y: 42
@@ -413,6 +417,7 @@
                 id: jr_c0_r1_caption
                 width: 710
                 long_mode: DOT
+                height: 20
         - obj:
             x: 1008
             y: 2
@@ -476,6 +481,7 @@
             id: jr_c0_r2_name
             width: 236
             long_mode: DOT
+            height: 25
         - obj:
             x: 14
             y: 42
@@ -552,6 +558,7 @@
                 id: jr_c0_r2_caption
                 width: 710
                 long_mode: DOT
+                height: 20
         - obj:
             x: 1008
             y: 2
@@ -660,6 +667,7 @@
             id: jr_c1_subtitle
             flex_grow: 1
             long_mode: DOT
+            height: 23
             pad_top: 6
     - obj:
         x: 944
@@ -744,6 +752,7 @@
             id: jr_c1_r0_name
             width: 236
             long_mode: DOT
+            height: 25
         - obj:
             x: 14
             y: 42
@@ -820,6 +829,7 @@
                 id: jr_c1_r0_caption
                 width: 710
                 long_mode: DOT
+                height: 20
         - obj:
             x: 1008
             y: 2

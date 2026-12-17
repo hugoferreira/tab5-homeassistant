@@ -13,6 +13,7 @@
     id: fc_updated
     width: 400
     long_mode: DOT
+    height: 28
 - label:
     id: link_forecast
     align: TOP_RIGHT
@@ -74,6 +75,7 @@
     id: fc_condition
     width: 390
     long_mode: DOT
+    height: 33
 - label:
     x: 84
     y: 265
@@ -83,6 +85,7 @@
     id: fc_summary
     width: 390
     long_mode: DOT
+    height: 28
 - obj:
     x: 84
     y: 326

@@ -542,6 +542,7 @@
         id: tv_media_state
         width: 256
         long_mode: DOT
+        height: 45
     - button:
         id: tv_play_button
         x: 28

@@ -91,6 +91,7 @@
                 id: wifi_value
                 width: 216
                 long_mode: DOT
+                height: 30
         - obj:
             x: 316
             y: 96
@@ -118,6 +119,7 @@
                 id: battery_value
                 width: 216
                 long_mode: DOT
+                height: 30
         - obj:
             x: 596
             y: 96
@@ -145,6 +147,7 @@
                 id: power_value
                 width: 216
                 long_mode: DOT
+                height: 30
         - obj:
             x: 876
             y: 96
@@ -172,6 +175,7 @@
                 id: ha_value
                 width: 216
                 long_mode: DOT
+                height: 30
         - label:
             x: 36
             y: 192
@@ -592,6 +596,7 @@
             width: 446
             long_mode: DOT
             id: status_rotation_note
+            height: 20
         - switch:
             styles: b_switch_off
             indicator:
@@ -626,6 +631,7 @@
             width: 446
             long_mode: DOT
             id: status_sleep_note
+            height: 20
         - switch:
             styles: b_switch_off
             indicator:
@@ -4303,6 +4309,7 @@
         width: 568
         long_mode: DOT
         text_opa: 75%
+        height: 45
     - label:
         x: 202
         y: 263
@@ -4313,6 +4320,7 @@
         width: 568
         long_mode: DOT
         text_opa: 75%
+        height: 38
 - obj:
     x: 0
     y: 0

@@ -89,6 +89,7 @@ inline void make_segments(const lv_font_t *text_font, const lv_font_t *caption_f
         lv_obj_set_style_text_font(sv.caption, caption_font, LV_PART_MAIN);
         lv_obj_set_style_text_align(sv.caption, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
         lv_label_set_long_mode(sv.caption, LV_LABEL_LONG_DOT);
+        lv_obj_set_height(sv.caption, lv_font_get_line_height(caption_font));  // one line: dots, not a wrap
         lv_obj_set_hidden(sv.caption, true);
       }
     }
@@ -160,7 +161,12 @@ inline void draw_bar(RowView &row, const logic::RowView &d) {
     lv_obj_set_size(sv.block, e.w, e.h);
     tab5_dashboard::style_radius(sv.block, e.radius, LV_PART_MAIN);
     tab5_dashboard::style_bg_color(sv.block, lv_color_hex(shade(e.fill, static_cast<uint32_t>(e.rgb))), LV_PART_MAIN);
-    tab5_dashboard::label_text(sv.text, e.text.c_str());
+    // The line name with its minutes if it fits the block, else the minutes alone (journeys_logic's brief).
+    lv_point_t size;
+    lv_text_get_size(&size, e.text.c_str(), lv_obj_get_style_text_font(sv.text, LV_PART_MAIN), 0, 0, LV_COORD_MAX,
+                     LV_TEXT_FLAG_NONE);
+    const bool fits = size.x <= e.w - 2 * logic::BLOCK_PAD;
+    tab5_dashboard::label_text(sv.text, (fits ? e.text : e.brief).c_str());
     if (!e.caption.empty()) {
       lv_obj_set_pos(sv.caption, e.x, 0);
       lv_obj_set_width(sv.caption, e.w);

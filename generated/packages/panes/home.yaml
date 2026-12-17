@@ -13,6 +13,7 @@
     id: clock_date
     width: 420
     long_mode: DOT
+    height: 28
 - button:
     id: status_button
     align: TOP_RIGHT
@@ -2982,6 +2983,7 @@
     width: 410
     long_mode: DOT
     text_opa: 75%
+    height: 33
 - label:
     x: 194
     y: 280
@@ -2992,6 +2994,7 @@
     width: 410
     long_mode: DOT
     text_opa: 75%
+    height: 28
 - obj:
     x: 48
     y: 90
@@ -3119,6 +3122,7 @@
         id: home_lights_state
         width: 200
         long_mode: DOT
+        height: 28
 - button:
     id: home_fan_button
     x: 984
@@ -3191,6 +3195,7 @@
         id: home_fan_state
         width: 200
         long_mode: DOT
+        height: 28
 - obj:
     x: 712
     y: 560
@@ -3223,6 +3228,7 @@
         align: LEFT_MID
         width: 446
         long_mode: DOT
+        height: 25
 - obj:
     align: BOTTOM_MID
     y: -47

@@ -310,6 +310,19 @@ def test_journeys_card_names_the_place_without_its_address():
         assert j.cards[0].subtitle == words + 'Funding Circle'
 
 
+def test_a_rides_block_has_its_minutes_for_when_the_name_does_not_fit():
+    """journeys_logic.bar: a wide block's text is the line's name and minutes, `brief` the minutes alone (the hosts
+    measure which fits); a narrow block's are the same."""
+    row, o = J.RowView(), J.Option()
+    o.n = 2
+    for i, (kind, mins, label) in enumerate(((J.RIDE, 20, 'hammersmith-city'), (J.RIDE, 40, 'central'))):
+        o.segs[i].kind, o.segs[i].mins, o.segs[i].label = kind, mins, label
+    J.bar(row, o, 2.0)
+    narrow, wide = row.segs[0], row.segs[1]
+    assert wide.w >= J.NAMED_W and wide.brief == '40' and wide.text.endswith(' 40') and wide.text != '40'
+    assert J.NUMBER_W <= narrow.w < J.NAMED_W and narrow.text == narrow.brief == '20'
+
+
 def test_temperature_arc_follows_the_thresholds():
     """house.yaml's defaults: cold 20, ok 25, hot 30 °C; the arc starts 5 °C below cold."""
     arc = lambda t, known=True: C.temperature_arc(t, known)

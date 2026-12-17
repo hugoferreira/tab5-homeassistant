@@ -55,6 +55,8 @@ LEAST_W: int = 10                  # a segment's narrowest ...
 LEAST_ROAD_W: int = 42             # ... and a stretch of road's, to hold its name
 NAMED_W: int = 70                  # wide enough for a ride's line name beside its minutes
 NUMBER_W: int = 34                 # for the minutes alone
+BLOCK_PAD: int = 4                 # a block's text keeps this far from its ends (a line name's length is measured
+                                   # by the hosts, in their font: the logic only knows the block's width)
 CAPTION_W: int = 30                # for a stretch of road's name under it
 # A stretch of road's traffic: its time now over its usual time, in percent; and its colour and word.
 SLOW_PERCENT: int = 115
@@ -120,7 +122,8 @@ class SegView:
     radius: int = 0
     fill: int = 0        # a theme_logic colour; OWN: `rgb`
     rgb: int = 0
-    text: str = ''
+    text: str = ''       # a ride's line name and minutes; the hosts show it if it fits within the block, less
+    brief: str = ''      # BLOCK_PAD at each end, and `brief` (the minutes alone, or '') if it does not
     caption: str = ''    # '' for none
     caption_ink: int = 0
 
@@ -355,6 +358,7 @@ def bar(row: RowView, o: Option, scale: float) -> None:
         v.caption = ''
         v.caption_ink = theme.MUTED
         v.text = ''
+        v.brief = ''
         if not v.shown:
             continue
         s: Seg = o.segs[i]
@@ -369,11 +373,13 @@ def bar(row: RowView, o: Option, scale: float) -> None:
             name: str = LINE_NAMES[line] if line >= 0 else s.label
             v.fill = theme.OWN
             v.rgb = LINE_COLOURS[line] if line >= 0 else OTHER_LINE
-            v.text = name + ' ' + str(s.mins) if v.w >= NAMED_W else str(s.mins) if v.w >= NUMBER_W else ''
+            v.brief = str(s.mins) if v.w >= NUMBER_W else ''
+            v.text = name + ' ' + str(s.mins) if v.w >= NAMED_W else v.brief
         elif s.kind == ROAD:
             v.fill = theme.OWN
             v.rgb = TRAFFIC_RGB[traffic(s)]
             v.text = str(s.mins) if v.w >= NUMBER_W else ''
+            v.brief = v.text
             v.caption = s.label if v.w >= CAPTION_W else ''
         x += v.w + SEG_GAP
 

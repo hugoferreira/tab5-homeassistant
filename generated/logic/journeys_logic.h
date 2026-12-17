@@ -48,6 +48,7 @@ inline constexpr int LEAST_W = 10;
 inline constexpr int LEAST_ROAD_W = 42;
 inline constexpr int NAMED_W = 70;
 inline constexpr int NUMBER_W = 34;
+inline constexpr int BLOCK_PAD = 4;
 inline constexpr int CAPTION_W = 30;
 inline constexpr int SLOW_PERCENT = 115;
 inline constexpr int QUEUE_PERCENT = 150;
@@ -104,6 +105,7 @@ struct SegView {
     int fill{0};
     int rgb{0};
     std::string text{""};
+    std::string brief{""};
     std::string caption{""};
     int caption_ink{0};
 };
@@ -380,6 +382,7 @@ inline void bar(RowView &row, const Option &o, float scale) {
         v.caption = "";
         v.caption_ink = theme_logic::MUTED;
         v.text = "";
+        v.brief = "";
         if (!v.shown) {
             continue;
         }
@@ -395,11 +398,13 @@ inline void bar(RowView &row, const Option &o, float scale) {
             std::string name = (line >= 0) ? std::string(LINE_NAMES[line]) : s.label;
             v.fill = theme_logic::OWN;
             v.rgb = ((line >= 0) ? LINE_COLOURS[line] : OTHER_LINE);
-            v.text = ((v.w >= NAMED_W) ? std::string(name).append(" ").append(std::to_string(s.mins)) : ((v.w >= NUMBER_W) ? std::to_string(s.mins) : ""));
+            v.brief = ((v.w >= NUMBER_W) ? std::to_string(s.mins) : "");
+            v.text = ((v.w >= NAMED_W) ? std::string(name).append(" ").append(std::to_string(s.mins)) : v.brief);
         } else if (s.kind == ROAD) {
             v.fill = theme_logic::OWN;
             v.rgb = TRAFFIC_RGB[traffic(s)];
             v.text = ((v.w >= NUMBER_W) ? std::to_string(s.mins) : "");
+            v.brief = v.text;
             v.caption = ((v.w >= CAPTION_W) ? s.label : "");
         }
         x += (v.w + SEG_GAP);

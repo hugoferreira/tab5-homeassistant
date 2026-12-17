@@ -218,7 +218,11 @@ def _styles(*names):
 
 # ------------------------------------------------------------------ primitives
 def label(text, x=0, y=0, font='f22', role='t_ink', **kw):
-    """`role`: a themed style (or list of styles), a fixed colour name or a hex literal."""
+    """`role`: a themed style (or list of styles), a fixed colour name or a hex literal. A label that ends in dots
+    (long_mode DOT) is one line high unless given a height: LVGL shortens text only in a label of fixed size, and
+    one whose height follows its text wraps instead."""
+    if kw.get('long_mode') == 'DOT' and 'height' not in kw:
+        kw['height'] = line_height(font)
     colour = None if isinstance(role, list) else fixed(role) if role in FIXED else role if role[:2] == '0x' else None
     return {'label': dict(x=x, y=y, text=text, text_font=font,
                           **({'text_color': colour} if colour else {'styles': role} if role else {}), **kw)}
@@ -234,6 +238,12 @@ ASCENT, LINE, CAP = 1.0, 1.26, 0.694
 
 def font_size(font):
     return int(re.sub(r'\D', '', font))
+
+
+def line_height(font):
+    """A font's line height in pixels as ESPHome gives it to LVGL (FreeType's, rounded up): LINE em, rounded.
+    tests/test_layout.py checks it against the font files where they are cached."""
+    return round(LINE * font_size(font))
 
 
 def on_baseline(layout, children):
