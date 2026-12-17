@@ -104,7 +104,7 @@ automation:
           dirs: >-
             {%- set choice = states('sensor.m5stack_tab5_journey_directions') if states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' else states('sensor.living_room_tab_m8_journey_directions') -%}
             {%- set asked = choice.split(' ') -%}
-            {%- set auto = 'W' if now().hour * 60 + now().minute < 720 else 'H' -%}
+            {%- set auto = 'W' if now().hour * 60 + now().minute < 960 else 'H' -%}
             {%- set keys = ["mafalda", "hugo"] -%}
             {{ dict(zip(keys, (asked if asked | count == keys | count and asked | reject('in', ['W', 'H']) | list | count == 0
                                  else [auto] * keys | count))) }}
@@ -131,6 +131,7 @@ automation:
           road_pattern: "^[ABM][0-9]+"
           fine_service: [10, 18, 19]
           words: {"via": "via ", "by_road": "by road", "walk_to": " min walk to ", "walk_from": " min walk from ", "change_at": "change at ", "leaves_from": "from "}
+          traffic_percent: [115, 150]
           people: "{{ [{'key': 'mafalda', 'drive': []}] }}"
           snapshot_time: "{{ as_timestamp(now()) }}"
           snapshot: >-
@@ -180,16 +181,15 @@ automation:
               {%- set direction = dirs[person.key] -%}
               {%- if person.drive -%}
                 {%- set names = person.drive if direction == 'W' else person.drive | reverse | list -%}
-                {%- set d = namespace(ok=true, segs=[], roads=[]) -%}
+                {%- set d = namespace(ok=true, segs=[], roads=[], nows=[], usuals=[]) -%}
                 {%- for name in names -%}
                   {%- set now_mins = fastest(replies.get(person.key ~ '_' ~ loop.index0 ~ '_now')) | float(none) -%}
                   {%- set usual_mins = fastest(replies.get(person.key ~ '_' ~ loop.index0 ~ '_usual')) | float(none) -%}
                   {%- if now_mins is none -%}
                     {%- set d.ok = false -%}
                   {%- else -%}
-                    {%- set usual_mins = now_mins if usual_mins is none else usual_mins -%}
-                    {%- set d.segs = d.segs + [dict(kind='road', mins=[1, (now_mins + 0.5) | int] | max, label=name,
-                                                    usual=[1, (usual_mins + 0.5) | int] | max)] -%}
+                    {%- set d.nows = d.nows + [now_mins] -%}
+                    {%- set d.usuals = d.usuals + [now_mins if usual_mins is none else usual_mins] -%}
                   {%- endif -%}
                   {%- set road = name | regex_findall(road_pattern) -%}
                   {%- if road and road[0] not in d.roads -%}
@@ -197,6 +197,32 @@ automation:
                   {%- endif -%}
                 {%- endfor -%}
                 {%- if d.ok -%}
+                  {#- Scaled to the whole drive's time, rounded as they add up (journey_feed.drive). -#}
+                  {%- set whole = fastest(replies.get(person.key ~ '_whole_now')) | float(none) -%}
+                  {%- set total = d.nows | sum -%}
+                  {%- set scale = whole / total if whole is not none and total > 0 else 1 -%}
+                  {%- set c = namespace(added=0, done=0) -%}
+                  {%- for name in names -%}
+                    {%- set now_mins = d.nows[loop.index0] -%}
+                    {%- set usual_mins = d.usuals[loop.index0] -%}
+                    {%- set c.added = c.added + now_mins * scale -%}
+                    {%- set upto = (c.added + 0.5) | int -%}
+                    {%- set mins = [1, upto - c.done] | max -%}
+                    {#- Its usual minutes: Waze's ratio, kept in the panels' test in whole minutes (journey_feed.usual_for). -#}
+                    {%- set want = [1, (mins * usual_mins / now_mins + 0.5) | int] | max -%}
+                    {%- set slow = (mins * 100 + traffic_percent[0] - 1) // traffic_percent[0] -%}
+                    {%- set queue = (mins * 100 + traffic_percent[1] - 1) // traffic_percent[1] -%}
+                    {%- if now_mins * 100 > usual_mins * traffic_percent[1] -%}
+                      {%- set lo, hi = 1, queue - 1 -%}
+                    {%- elif now_mins * 100 > usual_mins * traffic_percent[0] -%}
+                      {%- set lo, hi = queue, slow - 1 -%}
+                    {%- else -%}
+                      {%- set lo, hi = slow, want -%}
+                    {%- endif -%}
+                    {%- set d.segs = d.segs + [dict(kind='road', mins=mins, label=name,
+                                                    usual=[lo, [want, hi] | min] | max if lo <= hi else want)] -%}
+                    {%- set c.done = upto -%}
+                  {%- endfor -%}
                   {%- set out.options = out.options + [dict(person=person.key, dir=direction,
                         name=words.via ~ listed(d.roads) if d.roads else words.by_road, note='', alert=0, caption='', segs=d.segs | count)] -%}
                   {%- set out.segments = out.segments + d.segs -%}
@@ -410,7 +436,7 @@ automation:
           dirs: >-
             {%- set choice = states('sensor.m5stack_tab5_journey_directions') if states('binary_sensor.m5stack_tab5_journeys_shown') == 'on' else states('sensor.living_room_tab_m8_journey_directions') -%}
             {%- set asked = choice.split(' ') -%}
-            {%- set auto = 'W' if now().hour * 60 + now().minute < 720 else 'H' -%}
+            {%- set auto = 'W' if now().hour * 60 + now().minute < 960 else 'H' -%}
             {%- set keys = ["mafalda", "hugo"] -%}
             {{ dict(zip(keys, (asked if asked | count == keys | count and asked | reject('in', ['W', 'H']) | list | count == 0
                                  else [auto] * keys | count))) }}
@@ -639,19 +665,30 @@ automation:
             continue_on_error: true
             data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: true}
             response_variable: hugo_5_now
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_from}
+            data: {value: "{%- set p = ((['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) if dirs.hugo == 'W' else (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) | reverse | list)[0] -%}{{ p if p is string else p | join(',') }}"}
+          - action: input_text.set_value
+            target: {entity_id: input_text.tab5_journeys_to}
+            data: {value: "{%- set p = ((['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) if dirs.hugo == 'W' else (['zone.home'] + (places.hugo.drive[:-1] | map(attribute='at') | list) + [places.hugo.at]) | reverse | list)[-1] -%}{{ p if p is string else p | join(',') }}"}
+          - action: waze_travel_time.get_travel_times
+            continue_on_error: true
+            data: {origin: input_text.tab5_journeys_from, destination: input_text.tab5_journeys_to, region: eu, realtime: true}
+            response_variable: hugo_whole_now
           - variables:
-              # Each stretch's quickest route, in minutes, or none (journey_feed.fastest).
+              # Each stretch's quickest route, then the whole drive's, in minutes, or none (journey_feed.fastest).
               hugo_now_mins: >-
                 {%- set out = namespace(list=[]) -%}
-                {%- for reply in [hugo_0_now | default({}), hugo_1_now | default({}), hugo_2_now | default({}), hugo_3_now | default({}), hugo_4_now | default({}), hugo_5_now | default({})] -%}
+                {%- for reply in [hugo_0_now | default({}), hugo_1_now | default({}), hugo_2_now | default({}), hugo_3_now | default({}), hugo_4_now | default({}), hugo_5_now | default({}), hugo_whole_now | default({})] -%}
                   {%- set times = (reply.routes | map(attribute='duration') | select('number') | reject('boolean') | list) if reply is mapping and reply.get('routes') is list else [] -%}
                   {%- set out.list = out.list + [times | min if times else none] -%}
                 {%- endfor -%}
                 {{ out.list }}
-          # Kept only if every stretch answered: a failed request leaves the times to age.
+          # Kept only if every stretch answered: a failed request leaves the times to age. Without the whole
+          # drive's, the stretches are shown as they are.
           - if:
               - condition: template
-                value_template: "{{ hugo_now_mins | select('number') | list | count == 6 }}"
+                value_template: "{{ hugo_now_mins[:6] | select('number') | list | count == 6 }}"
             then:
               - variables:
                   drive_stamp: "{{ as_timestamp(now()) }}"
@@ -678,6 +715,7 @@ automation:
           hugo_3_now: "{{ {'routes': [{'duration': (hugo_now_kept[3:4] | select('number') | list)[0]}]} if (hugo_now_kept[3:4] | select('number') | list) else {} }}"
           hugo_4_now: "{{ {'routes': [{'duration': (hugo_now_kept[4:5] | select('number') | list)[0]}]} if (hugo_now_kept[4:5] | select('number') | list) else {} }}"
           hugo_5_now: "{{ {'routes': [{'duration': (hugo_now_kept[5:6] | select('number') | list)[0]}]} if (hugo_now_kept[5:6] | select('number') | list) else {} }}"
+          hugo_whole_now: "{{ {'routes': [{'duration': (hugo_now_kept[6:7] | select('number') | list)[0]}]} if (hugo_now_kept[6:7] | select('number') | list) else {} }}"
       - variables:
           usual_kept: "{{ state_attr('sensor.tab5_journeys_usual_times', 'times') or {} }}"
       # The kept usual times, in the shape of Waze replies for the conversion.
@@ -689,16 +727,17 @@ automation:
           hugo_4_usual: "{{ {'routes': [{'duration': (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[4:5] | select('number') | list)[0]}]} if (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[4:5] | select('number') | list) else {} }}"
           hugo_5_usual: "{{ {'routes': [{'duration': (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[5:6] | select('number') | list)[0]}]} if (((usual_kept.get('hugo') or {}).get(dirs.hugo) or [])[5:6] | select('number') | list) else {} }}"
       - variables:
-          feed_plan: {"hugo_0_now": {"kind": "drive", "person": "hugo", "stretch": 0, "when": "now"}, "hugo_0_usual": {"kind": "drive", "person": "hugo", "stretch": 0, "when": "usual"}, "hugo_1_now": {"kind": "drive", "person": "hugo", "stretch": 1, "when": "now"}, "hugo_1_usual": {"kind": "drive", "person": "hugo", "stretch": 1, "when": "usual"}, "hugo_2_now": {"kind": "drive", "person": "hugo", "stretch": 2, "when": "now"}, "hugo_2_usual": {"kind": "drive", "person": "hugo", "stretch": 2, "when": "usual"}, "hugo_3_now": {"kind": "drive", "person": "hugo", "stretch": 3, "when": "now"}, "hugo_3_usual": {"kind": "drive", "person": "hugo", "stretch": 3, "when": "usual"}, "hugo_4_now": {"kind": "drive", "person": "hugo", "stretch": 4, "when": "now"}, "hugo_4_usual": {"kind": "drive", "person": "hugo", "stretch": 4, "when": "usual"}, "hugo_5_now": {"kind": "drive", "person": "hugo", "stretch": 5, "when": "now"}, "hugo_5_usual": {"kind": "drive", "person": "hugo", "stretch": 5, "when": "usual"}}
+          feed_plan: {"hugo_0_now": {"kind": "drive", "person": "hugo", "stretch": 0, "when": "now"}, "hugo_0_usual": {"kind": "drive", "person": "hugo", "stretch": 0, "when": "usual"}, "hugo_1_now": {"kind": "drive", "person": "hugo", "stretch": 1, "when": "now"}, "hugo_1_usual": {"kind": "drive", "person": "hugo", "stretch": 1, "when": "usual"}, "hugo_2_now": {"kind": "drive", "person": "hugo", "stretch": 2, "when": "now"}, "hugo_2_usual": {"kind": "drive", "person": "hugo", "stretch": 2, "when": "usual"}, "hugo_3_now": {"kind": "drive", "person": "hugo", "stretch": 3, "when": "now"}, "hugo_3_usual": {"kind": "drive", "person": "hugo", "stretch": 3, "when": "usual"}, "hugo_4_now": {"kind": "drive", "person": "hugo", "stretch": 4, "when": "now"}, "hugo_4_usual": {"kind": "drive", "person": "hugo", "stretch": 4, "when": "usual"}, "hugo_5_now": {"kind": "drive", "person": "hugo", "stretch": 5, "when": "now"}, "hugo_5_usual": {"kind": "drive", "person": "hugo", "stretch": 5, "when": "usual"}, "hugo_whole_now": {"kind": "drive", "person": "hugo", "stretch": null, "when": "now"}}
           line_names: {"central": "Central", "jubilee": "Jubilee", "elizabeth": "Elizabeth", "dlr": "DLR", "district": "District"}
           dest_suffix: " (Underground|DLR|Rail) Station$"
           road_pattern: "^[ABM][0-9]+"
           fine_service: [10, 18, 19]
           words: {"via": "via ", "by_road": "by road", "walk_to": " min walk to ", "walk_from": " min walk from ", "change_at": "change at ", "leaves_from": "from "}
+          traffic_percent: [115, 150]
           people: "{{ [{'key': 'hugo', 'drive': places.hugo.drive | map(attribute='name') | list}] }}"
           snapshot_time: "{{ as_timestamp(now()) }}"
           snapshot: >-
-            {%- set replies = {'hugo_0_now': hugo_0_now | default({}), 'hugo_0_usual': hugo_0_usual | default({}), 'hugo_1_now': hugo_1_now | default({}), 'hugo_1_usual': hugo_1_usual | default({}), 'hugo_2_now': hugo_2_now | default({}), 'hugo_2_usual': hugo_2_usual | default({}), 'hugo_3_now': hugo_3_now | default({}), 'hugo_3_usual': hugo_3_usual | default({}), 'hugo_4_now': hugo_4_now | default({}), 'hugo_4_usual': hugo_4_usual | default({}), 'hugo_5_now': hugo_5_now | default({}), 'hugo_5_usual': hugo_5_usual | default({})} -%}
+            {%- set replies = {'hugo_0_now': hugo_0_now | default({}), 'hugo_0_usual': hugo_0_usual | default({}), 'hugo_1_now': hugo_1_now | default({}), 'hugo_1_usual': hugo_1_usual | default({}), 'hugo_2_now': hugo_2_now | default({}), 'hugo_2_usual': hugo_2_usual | default({}), 'hugo_3_now': hugo_3_now | default({}), 'hugo_3_usual': hugo_3_usual | default({}), 'hugo_4_now': hugo_4_now | default({}), 'hugo_4_usual': hugo_4_usual | default({}), 'hugo_5_now': hugo_5_now | default({}), 'hugo_5_usual': hugo_5_usual | default({}), 'hugo_whole_now': hugo_whole_now | default({})} -%}
             {# Keep this conversion in parity with journey_feed.snapshot. #}
             {%- macro stamp(value) -%}
               {%- set dt = as_datetime(value, none) if value is string else none -%}
@@ -744,16 +783,15 @@ automation:
               {%- set direction = dirs[person.key] -%}
               {%- if person.drive -%}
                 {%- set names = person.drive if direction == 'W' else person.drive | reverse | list -%}
-                {%- set d = namespace(ok=true, segs=[], roads=[]) -%}
+                {%- set d = namespace(ok=true, segs=[], roads=[], nows=[], usuals=[]) -%}
                 {%- for name in names -%}
                   {%- set now_mins = fastest(replies.get(person.key ~ '_' ~ loop.index0 ~ '_now')) | float(none) -%}
                   {%- set usual_mins = fastest(replies.get(person.key ~ '_' ~ loop.index0 ~ '_usual')) | float(none) -%}
                   {%- if now_mins is none -%}
                     {%- set d.ok = false -%}
                   {%- else -%}
-                    {%- set usual_mins = now_mins if usual_mins is none else usual_mins -%}
-                    {%- set d.segs = d.segs + [dict(kind='road', mins=[1, (now_mins + 0.5) | int] | max, label=name,
-                                                    usual=[1, (usual_mins + 0.5) | int] | max)] -%}
+                    {%- set d.nows = d.nows + [now_mins] -%}
+                    {%- set d.usuals = d.usuals + [now_mins if usual_mins is none else usual_mins] -%}
                   {%- endif -%}
                   {%- set road = name | regex_findall(road_pattern) -%}
                   {%- if road and road[0] not in d.roads -%}
@@ -761,6 +799,32 @@ automation:
                   {%- endif -%}
                 {%- endfor -%}
                 {%- if d.ok -%}
+                  {#- Scaled to the whole drive's time, rounded as they add up (journey_feed.drive). -#}
+                  {%- set whole = fastest(replies.get(person.key ~ '_whole_now')) | float(none) -%}
+                  {%- set total = d.nows | sum -%}
+                  {%- set scale = whole / total if whole is not none and total > 0 else 1 -%}
+                  {%- set c = namespace(added=0, done=0) -%}
+                  {%- for name in names -%}
+                    {%- set now_mins = d.nows[loop.index0] -%}
+                    {%- set usual_mins = d.usuals[loop.index0] -%}
+                    {%- set c.added = c.added + now_mins * scale -%}
+                    {%- set upto = (c.added + 0.5) | int -%}
+                    {%- set mins = [1, upto - c.done] | max -%}
+                    {#- Its usual minutes: Waze's ratio, kept in the panels' test in whole minutes (journey_feed.usual_for). -#}
+                    {%- set want = [1, (mins * usual_mins / now_mins + 0.5) | int] | max -%}
+                    {%- set slow = (mins * 100 + traffic_percent[0] - 1) // traffic_percent[0] -%}
+                    {%- set queue = (mins * 100 + traffic_percent[1] - 1) // traffic_percent[1] -%}
+                    {%- if now_mins * 100 > usual_mins * traffic_percent[1] -%}
+                      {%- set lo, hi = 1, queue - 1 -%}
+                    {%- elif now_mins * 100 > usual_mins * traffic_percent[0] -%}
+                      {%- set lo, hi = queue, slow - 1 -%}
+                    {%- else -%}
+                      {%- set lo, hi = slow, want -%}
+                    {%- endif -%}
+                    {%- set d.segs = d.segs + [dict(kind='road', mins=mins, label=name,
+                                                    usual=[lo, [want, hi] | min] | max if lo <= hi else want)] -%}
+                    {%- set c.done = upto -%}
+                  {%- endfor -%}
                   {%- set out.options = out.options + [dict(person=person.key, dir=direction,
                         name=words.via ~ listed(d.roads) if d.roads else words.by_road, note='', alert=0, caption='', segs=d.segs | count)] -%}
                   {%- set out.segments = out.segments + d.segs -%}

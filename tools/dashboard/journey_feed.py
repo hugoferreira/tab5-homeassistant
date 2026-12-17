@@ -38,7 +38,8 @@ ACTION_FIELDS.update(zip(SEGMENT_FIELDS, ('seg_kinds', 'seg_mins', 'seg_labels',
 def sources(journeys, keys=None):
     """Each request a snapshot reads, by the name of its reply: `<person>_trips` for TfL's fastest trips and
     `<person>_via_<n>` for those through each of the person's `via` stops, `<person>_<stretch>_now`
-    and `<person>_<stretch>_usual` for Waze, stretches counted in the direction of travel. `keys`: only these people."""
+    and `<person>_<stretch>_usual` for Waze, stretches counted in the direction of travel, and `<person>_whole_now`
+    for the whole drive. `keys`: only these people."""
     plan = {}
     for person in journeys['people']:
         if keys is not None and person['key'] not in keys:
@@ -52,6 +53,8 @@ def sources(journeys, keys=None):
         for j in range(person['drive']['stretches'] if 'drive' in person else 0):
             for when in ('now', 'usual'):
                 plan[f'{key}_{j}_{when}'] = dict(kind='drive', person=key, stretch=j, when=when)
+        if 'drive' in person:
+            plan[f'{key}_whole_now'] = dict(kind='drive', person=key, stretch=None, when='now')
     return plan
 
 
@@ -218,16 +221,45 @@ def fastest(reply):
     return min(times) if times else None
 
 
+def usual_for(mins, now, usual):
+    """A block's usual minutes beside its `mins` now (rounded, maybe scaled): Waze's ratio of `now` to `usual`, nudged
+    so that the panels' test in whole minutes (journeys_logic.traffic) gives the colour Waze's own times give. A short
+    stretch scaled down can otherwise turn 1.06 into 5 over 4, slow."""
+    from logic.journeys_logic import QUEUE_PERCENT, SLOW_PERCENT
+    up = lambda a, b: (a + b - 1) // b  # a over b, rounded up
+    want = max(1, int(mins * usual / now + 0.5))
+    if now * 100 > usual * QUEUE_PERCENT:
+        lo, hi = 1, up(mins * 100, QUEUE_PERCENT) - 1
+    elif now * 100 > usual * SLOW_PERCENT:
+        lo, hi = up(mins * 100, QUEUE_PERCENT), up(mins * 100, SLOW_PERCENT) - 1
+    else:
+        lo, hi = up(mins * 100, SLOW_PERCENT), want
+    return max(lo, min(want, hi)) if lo <= hi else want
+
+
 def drive(person, replies, names):
-    """One row: a block per stretch, now and as usual; None unless every stretch has a time now."""
-    segs = []
-    for j, name in enumerate(names):
+    """One row: a block per stretch, now and as usual; None unless every stretch has a time now. Waze's times for the
+    stretches add up to more than its time for the whole drive (each request starts and ends at a point, where the
+    drive does not stop), so when the whole drive has a time, every stretch's times now and as usual are scaled by
+    the whole over the stretches' sum: the blocks add up to the whole, and each keeps its traffic. Minutes are
+    rounded as they add up, so that the rounding does not add up too."""
+    nows, usuals = [], []
+    for j in range(len(names)):
         now = fastest(replies.get(f"{person['key']}_{j}_now"))
         if now is None:
             return None
         usual = fastest(replies.get(f"{person['key']}_{j}_usual"))
-        segs.append(dict(kind='road', mins=max(1, int(now + 0.5)), label=name,
-                         usual=max(1, int((now if usual is None else usual) + 0.5))))
+        nows.append(now)
+        usuals.append(now if usual is None else usual)
+    whole, total = fastest(replies.get(f"{person['key']}_whole_now")), sum(nows)
+    scale = whole / total if whole is not None and total > 0 else 1
+    segs, added, done = [], 0, 0
+    for name, now, usual in zip(names, nows, usuals):
+        added += now * scale
+        upto = int(added + 0.5)
+        mins = max(1, upto - done)
+        segs.append(dict(kind='road', mins=mins, label=name, usual=usual_for(mins, now, usual)))
+        done = upto
     roads = []
     for name in names:
         road = re.match(ROAD, name)

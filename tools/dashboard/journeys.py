@@ -34,13 +34,15 @@ DIRECTIONS = (('W', 'To work'), ('H', 'Home'))
 
 # How often Home Assistant asks, in minutes, while the pane shows. TfL's Journey Planner can be asked every 2 minutes.
 # Waze can't: Home Assistant's Waze integration assumes about 100 route requests per 2 hours per public address
-# (ROUTING_REQUEST_QUOTA), shared with its own sensors. A drive asks once per stretch, so the drives get WAZE_BUDGET
-# requests per 2 hours for the times now; the usual times are kept for USUAL_HOURS.
+# (ROUTING_REQUEST_QUOTA), shared with its own sensors. A drive asks once per stretch and once for the whole drive
+# (journey_feed.drive), so the drives get WAZE_BUDGET requests per 2 hours for the times now; the usual times are
+# kept for USUAL_HOURS.
 TRANSIT_EVERY = 2
-WAZE_BUDGET = 40
+WAZE_BUDGET = 48
 USUAL_HOURS = 3
 STRETCHES = sum(p['drive']['stretches'] for p in PEOPLE if 'drive' in p)
-DRIVE_EVERY = max(5, ceil(120 * STRETCHES / WAZE_BUDGET)) if STRETCHES else 0
+DRIVE_ASKS = sum(p['drive']['stretches'] + 1 for p in PEOPLE if 'drive' in p)  # each poll's requests
+DRIVE_EVERY = max(5, ceil(120 * DRIVE_ASKS / WAZE_BUDGET)) if STRETCHES else 0
 # The drives' poll fires every DRIVE_TICK minutes (a divisor of 60) and goes ahead once DRIVE_EVERY - 1 have passed,
 # so that it keeps an even DRIVE_EVERY across the hour.
 DRIVE_TICK = max(d for d in (1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30) if d <= max(1, DRIVE_EVERY // 3))
@@ -290,12 +292,14 @@ def _automation(ident, alias, description, people, every, throttle, calls):
     all_keys = [p['key'] for p in PEOPLE]
     keys = [p['key'] for p in people]
     places = '\n'.join(f'            {k}: !secret tab5_journey_{k}' for k in keys)
+    from logic import journeys_logic  # it imports this module
     plan = journey_feed.sources(JOURNEYS, keys)
     replies = ', '.join(f"'{key}': {key} | default({{}})" for key in plan)
     bindings = dict(feed_plan=plan,
                     line_names={line['key']: line['name'] for line in JOURNEYS['all_lines']},
                     dest_suffix=journey_feed.DEST_SUFFIX, road_pattern=journey_feed.ROAD,
-                    fine_service=list(journey_feed.FINE_SERVICE), words=journey_feed.WORDS)
+                    fine_service=list(journey_feed.FINE_SERVICE), words=journey_feed.WORDS,
+                    traffic_percent=[journeys_logic.SLOW_PERCENT, journeys_logic.QUEUE_PERCENT])
     variables = '\n'.join(f'          {key}: {json.dumps(value, ensure_ascii=False)}' for key, value in bindings.items())
     # Each person and their drive's stretch names, from their secret.
     people_names = ', '.join(f"{{'key': '{p['key']}', 'drive': "
@@ -491,7 +495,8 @@ def _drive_calls(people):
         asks = []
         for j in range(n):
             asks += _waze(f'{way}[{j}]', f'{way}[{j + 1}]', 'true', f'{k}_{j}_now', pad)
-        replies = ', '.join(f'{k}_{j}_now | default({{}})' for j in range(n))
+        asks += _waze(f'{way}[0]', f'{way}[-1]', 'true', f'{k}_whole_now', pad)  # the whole drive, last
+        replies = ', '.join([f'{k}_{j}_now | default({{}})' for j in range(n)] + [f'{k}_whole_now | default({{}})'])
         calls += [
             f'      # {p["name"]}: Waze only when the kept times for the way the card faces are old.',
             '      - if:',
@@ -500,7 +505,7 @@ def _drive_calls(people):
             '        then:',
             *asks,
             f'{pad}- variables:',
-            f'{pad}    # Each stretch\'s quickest route, in minutes, or none (journey_feed.fastest).',
+            f'{pad}    # Each stretch\'s quickest route, then the whole drive\'s, in minutes, or none (journey_feed.fastest).',
             f'{pad}    {k}_now_mins: >-',
             f'{pad}      {{%- set out = namespace(list=[]) -%}}',
             f'{pad}      {{%- for reply in [{replies}] -%}}',
@@ -508,10 +513,11 @@ def _drive_calls(people):
             f'{pad}        {{%- set out.list = out.list + [times | min if times else none] -%}}',
             f'{pad}      {{%- endfor -%}}',
             f'{pad}      {{{{ out.list }}}}',
-            f'{pad}# Kept only if every stretch answered: a failed request leaves the times to age.',
+            f'{pad}# Kept only if every stretch answered: a failed request leaves the times to age. Without the whole',
+            f'{pad}# drive\'s, the stretches are shown as they are.',
             f'{pad}- if:',
             f'{pad}    - condition: template',
-            f"{pad}      value_template: \"{{{{ {k}_now_mins | select('number') | list | count == {n} }}}}\"",
+            f"{pad}      value_template: \"{{{{ {k}_now_mins[:{n}] | select('number') | list | count == {n} }}}}\"",
             f'{pad}  then:',
             f'{pad}    - variables:',
             f'{pad}        drive_stamp: "{{{{ as_timestamp(now()) }}}}"',
@@ -538,9 +544,10 @@ def _drive_calls(people):
     calls.append('      - variables:')
     for p in people:
         k = p['key']
-        for j in range(p['drive']['stretches']):
+        for j, name in [(j, f'{k}_{j}_now') for j in range(p['drive']['stretches'])] + \
+                [(p['drive']['stretches'], f'{k}_whole_now')]:
             got = f"({k}_now_kept[{j}:{j + 1}] | select('number') | list)"
-            calls.append(f"          {k}_{j}_now: \"{{{{ {{'routes': [{{'duration': {got}[0]}}]}} if {got} else {{}} }}}}\"")
+            calls.append(f"          {name}: \"{{{{ {{'routes': [{{'duration': {got}[0]}}]}} if {got} else {{}} }}}}\"")
     calls += ['      - variables:',
               f"          usual_kept: \"{{{{ state_attr('{USUAL_SENSOR}', 'times') or {{}} }}}}\"",
               '      # The kept usual times, in the shape of Waze replies for the conversion.',

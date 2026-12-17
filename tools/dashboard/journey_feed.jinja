@@ -43,16 +43,15 @@
   {%- set direction = dirs[person.key] -%}
   {%- if person.drive -%}
     {%- set names = person.drive if direction == 'W' else person.drive | reverse | list -%}
-    {%- set d = namespace(ok=true, segs=[], roads=[]) -%}
+    {%- set d = namespace(ok=true, segs=[], roads=[], nows=[], usuals=[]) -%}
     {%- for name in names -%}
       {%- set now_mins = fastest(replies.get(person.key ~ '_' ~ loop.index0 ~ '_now')) | float(none) -%}
       {%- set usual_mins = fastest(replies.get(person.key ~ '_' ~ loop.index0 ~ '_usual')) | float(none) -%}
       {%- if now_mins is none -%}
         {%- set d.ok = false -%}
       {%- else -%}
-        {%- set usual_mins = now_mins if usual_mins is none else usual_mins -%}
-        {%- set d.segs = d.segs + [dict(kind='road', mins=[1, (now_mins + 0.5) | int] | max, label=name,
-                                        usual=[1, (usual_mins + 0.5) | int] | max)] -%}
+        {%- set d.nows = d.nows + [now_mins] -%}
+        {%- set d.usuals = d.usuals + [now_mins if usual_mins is none else usual_mins] -%}
       {%- endif -%}
       {%- set road = name | regex_findall(road_pattern) -%}
       {%- if road and road[0] not in d.roads -%}
@@ -60,6 +59,32 @@
       {%- endif -%}
     {%- endfor -%}
     {%- if d.ok -%}
+      {#- Scaled to the whole drive's time, rounded as they add up (journey_feed.drive). -#}
+      {%- set whole = fastest(replies.get(person.key ~ '_whole_now')) | float(none) -%}
+      {%- set total = d.nows | sum -%}
+      {%- set scale = whole / total if whole is not none and total > 0 else 1 -%}
+      {%- set c = namespace(added=0, done=0) -%}
+      {%- for name in names -%}
+        {%- set now_mins = d.nows[loop.index0] -%}
+        {%- set usual_mins = d.usuals[loop.index0] -%}
+        {%- set c.added = c.added + now_mins * scale -%}
+        {%- set upto = (c.added + 0.5) | int -%}
+        {%- set mins = [1, upto - c.done] | max -%}
+        {#- Its usual minutes: Waze's ratio, kept in the panels' test in whole minutes (journey_feed.usual_for). -#}
+        {%- set want = [1, (mins * usual_mins / now_mins + 0.5) | int] | max -%}
+        {%- set slow = (mins * 100 + traffic_percent[0] - 1) // traffic_percent[0] -%}
+        {%- set queue = (mins * 100 + traffic_percent[1] - 1) // traffic_percent[1] -%}
+        {%- if now_mins * 100 > usual_mins * traffic_percent[1] -%}
+          {%- set lo, hi = 1, queue - 1 -%}
+        {%- elif now_mins * 100 > usual_mins * traffic_percent[0] -%}
+          {%- set lo, hi = queue, slow - 1 -%}
+        {%- else -%}
+          {%- set lo, hi = slow, want -%}
+        {%- endif -%}
+        {%- set d.segs = d.segs + [dict(kind='road', mins=mins, label=name,
+                                        usual=[lo, [want, hi] | min] | max if lo <= hi else want)] -%}
+        {%- set c.done = upto -%}
+      {%- endfor -%}
       {%- set out.options = out.options + [dict(person=person.key, dir=direction,
             name=words.via ~ listed(d.roads) if d.roads else words.by_road, note='', alert=0, caption='', segs=d.segs | count)] -%}
       {%- set out.segments = out.segments + d.segs -%}

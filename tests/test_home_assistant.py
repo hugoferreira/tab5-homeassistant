@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 from conftest import ROOT
+from logic import journeys_logic
 from dashboard import entities, journey_feed, journeys, tfl_feed, tube
 
 
@@ -161,14 +162,19 @@ def journey_env():
     return e
 
 
-@pytest.mark.parametrize('direction, drop, rows', [('W', (), 4), ('H', (), 4), ('W', ('mafalda_trips', 'hugo_3_now'), 2),
-                                                   ('H', ('hugo_0_usual', 'mafalda_via_0'), 4)])
-def test_journeys_snapshot_matches_the_python_feed(journey_automations, direction, drop, rows):
+@pytest.mark.parametrize('direction, drop, rows, whole', [
+    ('W', (), 4, None), ('H', (), 4, None), ('W', ('mafalda_trips', 'hugo_3_now'), 2, 64.2),
+    ('H', ('hugo_0_usual', 'mafalda_via_0'), 4, None), ('W', (), 4, 64.2), ('H', ('hugo_0_usual',), 4, 151.7)])
+def test_journeys_snapshot_matches_the_python_feed(journey_automations, direction, drop, rows, whole):
     """Each automation's template, rendered with stand-ins for Home Assistant's time functions, gives the arrays
-    journey_feed.snapshot gives its people for the same replies, with some of them missing."""
+    journey_feed.snapshot gives its people for the same replies, with some of them missing, and with or without the
+    whole drive's time."""
     capture = json.loads((ROOT / 'tests' / 'fixtures' / 'journeys.json').read_text())
     now = datetime.fromisoformat(capture['now'])
     replies = {k: v for k, v in capture['replies'].items() if k not in drop}
+    if whole is not None:
+        replies.update({f"{p['key']}_whole_now": {'routes': [{'duration': whole}]} for p in journeys.PEOPLE
+                        if 'drive' in p})
     directions = {p['key']: direction for p in journeys.PEOPLE}
     options = 0
     for automation in journey_automations:
@@ -217,7 +223,8 @@ def test_journeys_alert_only_on_trouble_and_the_worst(journey_automations, statu
 
 
 @pytest.mark.parametrize('asked, minute, expected', [
-    ('W H', 600, ['W', 'H']), ('H H', 600, ['H', 'H']), ('unknown', 600, ['W', 'W']), ('W', 900, ['H', 'H']),
+    ('W H', 600, ['W', 'H']), ('H H', 600, ['H', 'H']), ('unknown', 600, ['W', 'W']),
+    ('W', journeys.JOURNEYS['home_after_min'] + 60, ['H', 'H']),  # an hour after home_after
     ('W X', 600, ['W', 'W']),
 ])
 def test_journey_directions_follow_the_panel_or_the_time(journey_automations, asked, minute, expected):
@@ -276,7 +283,8 @@ def drive_context(kept, direction, trigger='shown'):
     now = datetime(2026, 12, 15, 8, 0)
     person = next(p for p in journeys.PEOPLE if 'drive' in p)
     k, n = person['key'], person['drive']['stretches']
-    times = {who: {d: {'at': now.timestamp() - ago * 60, 'mins': [10 + j for j in range(n)]} for d, ago in ways.items()}
+    times = {who: {d: {'at': now.timestamp() - ago * 60, 'mins': [10 + j for j in range(n + 1)]}  # the whole drive last
+                   for d, ago in ways.items()}
              for who, ways in kept.items()}
     attrs = {(journeys.DRIVE_SENSOR, 'times'): times}
     return k, n, dict(trigger=dict(id=trigger), dirs={k: direction}, now=lambda: now,
@@ -308,19 +316,21 @@ def test_drive_times_are_kept_whole_and_read_back_while_fresh(drive_automation):
     k, n, context = drive_context({}, 'H')
     gathered = next(a for a in ask if 'variables' in a and f'{k}_now_mins' in a['variables'])
     replies = {f'{k}_{j}_now': {'routes': [{'duration': 10.4 + j}, {'duration': 9.0 + j}]} for j in range(n)}
+    replies[f'{k}_whole_now'] = {'routes': [{'duration': 40.0}]}
     mins = ast.literal_eval(journey_env().from_string(gathered['variables'][f'{k}_now_mins']).render(**replies).strip())
-    assert mins == [9.0 + j for j in range(n)]
+    assert mins == [9.0 + j for j in range(n)] + [40.0]  # the stretches, then the whole drive
     keep = next(a for a in ask if 'if' in a)
-    assert env().from_string(keep['if'][0]['value_template']).render(**{f'{k}_now_mins': mins}).strip() == 'True'
-    assert env().from_string(keep['if'][0]['value_template']).render(
-        **{f'{k}_now_mins': [None] + mins[1:]}).strip() == 'False'
+    kept = lambda m: env().from_string(keep['if'][0]['value_template']).render(**{f'{k}_now_mins': m}).strip()
+    assert kept(mins) == 'True'
+    assert kept(mins[:-1] + [None]) == 'True'  # without the whole drive's time, the stretches are kept as they are
+    assert kept([None] + mins[1:]) == 'False'
     # A new answer for one way keeps the other way's.
     event = next(a for a in keep['then'] if 'event' in a)
     assert event['event'] == journeys.DRIVE_EVENT
     _, _, context = drive_context({k: {'W': 5}}, 'H')
     merged = ast.literal_eval(env().from_string(event['event_data']['times']).render(
         **context, drive_stamp=123.0, **{f'{k}_now_mins': mins}).strip())
-    assert merged[k]['H'] == {'at': 123.0, 'mins': mins} and merged[k]['W']['mins'] == [10 + j for j in range(n)]
+    assert merged[k]['H'] == {'at': 123.0, 'mins': mins} and merged[k]['W']['mins'] == [10 + j for j in range(n + 1)]
     # Read back as Waze replies while younger than DRIVE_EVERY - 1 minutes; older ones read as no reply.
     kept_at = next(i for i, a in enumerate(actions) if 'variables' in a and f'{k}_now_kept' in a['variables'])
     for ago, expected in ((5, 10), (30, None)):
@@ -330,6 +340,13 @@ def test_drive_times_are_kept_whole_and_read_back_while_fresh(drive_automation):
         reply = ast.literal_eval(env().from_string(actions[kept_at + 1]['variables'][f'{k}_0_now']).render(
             **{f'{k}_now_kept': got}).strip())
         assert reply == ({'routes': [{'duration': expected}]} if expected else {})
+        whole = ast.literal_eval(env().from_string(actions[kept_at + 1]['variables'][f'{k}_whole_now']).render(
+            **{f'{k}_now_kept': got}).strip())
+        assert whole == ({'routes': [{'duration': 10 + n}]} if expected else {})
+    # Times kept before the whole drive was asked for: the stretches alone, so no whole drive.
+    old = ast.literal_eval(env().from_string(actions[kept_at + 1]['variables'][f'{k}_whole_now']).render(
+        **{f'{k}_now_kept': [10 + j for j in range(n)]}).strip())
+    assert old == {}
 
 
 def test_usual_times_are_kept_whole_and_read_back(drive_automation):
@@ -563,3 +580,30 @@ def test_the_air_quality_history_is_sent_hour_by_hour_and_comfort_logic_draws_it
         h.value[i], h.known[i] = sent['room0_values'][i], sent['room0_known'][i]
     C.history(h)
     assert h.bar[23] == 100 and h.bar[5] == 0 and h.tick[0] == '06'
+
+
+# Waze's answers on 17 December 2026: the stretches add up to 103.7 minutes, the whole drive 60.7; the A406 at 1.06
+# of its usual time rounded, scaled, to 5 over 4, and showed slow.
+SEEN = ([9.3, 15.4, 7.5, 28.6, 27.5, 15.3], [8.5, 12.2, 7.1, 28.4, 27.9, 14.4])
+
+
+@pytest.mark.parametrize('whole, seen', [(64.2, None), (151.7, None), (None, None), (60.7, SEEN), (None, SEEN)])
+def test_a_drive_adds_up_to_the_whole_drive_and_keeps_its_traffic(whole, seen):
+    """Waze's stretches add up to more than its whole drive: scaled to the whole, the blocks add up to it (rounded as
+    they add up), and each block's time now over its usual time stays as Waze gave it."""
+    person = next(p for p in journeys.PEOPLE if 'drive' in p)
+    k, n = person['key'], person['drive']['stretches']
+    nows, usuals = seen or ([8.4, 13.65, 7.2, 28.6, 27.7, 15.1], [8.5, 12.2, 7.1, 28.35, 27.9, 14.45])
+    nows, usuals = nows[:n] + [10.0] * max(0, n - 6), usuals[:n] + [10.0] * max(0, n - 6)
+    replies = {f'{k}_{j}_now': {'routes': [{'duration': m}]} for j, m in enumerate(nows)}
+    replies.update({f'{k}_{j}_usual': {'routes': [{'duration': m}]} for j, m in enumerate(usuals)})
+    if whole is not None:
+        replies[f'{k}_whole_now'] = {'routes': [{'duration': whole}]}
+    segs = journey_feed.drive(person, replies, [f'S{j}' for j in range(n)])['segments']
+    assert sum(s['mins'] for s in segs) == round(whole if whole is not None else sum(nows))
+    scale = whole / sum(nows) if whole is not None else 1
+    for s, now, usual in zip(segs, nows, usuals):
+        assert abs(s['mins'] - now * scale) < 1
+        # The panels' colour, in whole minutes, is the colour of Waze's own times.
+        expected = journeys_logic.traffic(journeys_logic.Seg(mins=round(now * 100), usual=round(usual * 100)))
+        assert journeys_logic.traffic(journeys_logic.Seg(mins=s['mins'], usual=s['usual'])) == expected, s
