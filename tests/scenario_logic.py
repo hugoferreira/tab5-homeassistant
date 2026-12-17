@@ -14,7 +14,7 @@ from logic import tube_logic as T
 from logic import yoshi_logic as Y
 from logic.subset import Array, array, struct
 
-TRACE: int = 700000
+TRACE: int = 720000
 TEXTS: int = 120000
 # What a trace entry is: each language prints a float with enough digits to compare within a tolerance, an int
 # exactly, and a str as it is.
@@ -960,6 +960,19 @@ def forecast(t: Trace) -> None:
 
 
 def comfort(t: Trace) -> None:
+    for step in range(6):
+        h: C.History = C.History()
+        h.measure = C.PM if step % 2 == 0 else C.CO2
+        h.first = (step * 7) % 24
+        for i in range(C.HOURS):
+            h.value[i] = float((i * 13 + step * 5) % 17) * (1.3 if h.measure == C.PM else 97.0)
+            h.known[i] = (i + step) % 5 != 0 and step != 4
+        C.history(h)
+        put_str(t, h.peak)
+        for i in range(C.HOURS):
+            put_int(t, h.bar[i])
+        for k in range(C.TICKS):
+            put_str(t, h.tick[k])
     a: C.Air = C.Air()
     for m in range(C.MEASURES):
         a.measure = m

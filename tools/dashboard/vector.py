@@ -1,4 +1,4 @@
-"""The heroes of the other panes (Lights & TV, Power, Forecast, the purifier, the TV), each a short list of shapes.
+"""The heroes of the other panes (Lights & TV, Power, Forecast, the TV), each a short list of shapes.
 
 Each art piece is a list of shapes (rounded rectangles and circles, polygons, lines) that svg() turns into an
 SVG; images/render.py rasterises it into a picture with transparent rounded corners, stored LZ4-compressed like
@@ -187,16 +187,6 @@ def forecast():
     return Art('forecast_hero', 460, 520, background=0x24435C, shapes=[scaled(s, -23, -16, 1) for s in symbol])
 
 
-def purifier(height=196):
-    return Art('purifier_art', 300, height, corners='left', background=0x1F4F53, shapes=[
-        circle(110, 98, 151, border=0x2E6E73, border_w=2), circle(110, 98, 111, border=0x2E6E73, border_w=2),
-        circle(110, 98, 70, 0x2A6266),
-        Rect(78, 48, 64, 100, 0xF2FAF9, radius=20),
-        *[Rect(90, y, 40, 6, 0x9CC5C3, radius=3) for y in (62, 74, 86)],
-        circle(110, 124, 8, 0x1F4F53),
-    ])
-
-
 def tv():
     hill = ([(6, 90)] + cubic((6, 90), (50, 60), (90, 100), (130, 74), 10) + cubic((130, 74), (160, 56), (180, 70), (194, 64), 8)
             + [(194, 104)] + quad((194, 104), (194, 114), (184, 114)) + [(16, 114)] + quad((16, 114), (6, 114), (6, 104)))
@@ -261,7 +251,7 @@ def wind_needle():
     ])
 
 
-ARTS = {a.name: a for a in (lights(), power(), forecast(), purifier(), tv(), sun_curve(), dial_face(), wind_needle())}
+ARTS = {a.name: a for a in (lights(), power(), forecast(), tv(), sun_curve(), dial_face(), wind_needle())}
 # Art that can be drawn at another size, for a screen where its box grows (ui.fit): its shapes at (w, h).
 SIZED = {'lights_hero': lambda w, h: lights(h) if w == 640 else None}
 VARIANTS = {}  # name: Art, each size some screen asked for (sized); the Tab M8's export renders them
@@ -284,7 +274,7 @@ def variant(key):
     """The Art a picture key (`img_name_WxH`) names, if it is a variant sized() drew, else None."""
     return VARIANTS.get(key[4:]) if key.startswith('img_') else None
 # The pane each is shown on: a home without that pane does not carry its picture.
-PANE_OF = dict(lights_hero='lights', power_hero='power', forecast_hero='forecast', purifier_art='air', tv_art='lights',
+PANE_OF = dict(lights_hero='lights', power_hero='power', forecast_hero='forecast', tv_art='lights',
                sun_curve='forecast', dial_face='forecast', wind_needle='forecast')
 
 

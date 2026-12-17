@@ -4,9 +4,9 @@ It holds the panel's command event, the Home Assistant sensors of the rooms, oth
 Alerts items, the panel_contacts action, and bind_panes, which hands panes.h its lists at boot.
 """
 from . import floorplan, journeys, panes, tube
-from .entities import COMMANDS, CONTACT_TIMES, FAN_SPEEDS, FORECAST_FIELDS, LEVELS, PLUG_FIELDS, TONES
+from .entities import AIR_FIELDS, AIR_ROOMS, COMMANDS, CONTACT_TIMES, FAN_SPEEDS, FORECAST_FIELDS, LEVELS, PLUG_FIELDS, TONES
 from .house import HOUSE, shows, wid
-from .panes import STATUS_SWITCHES, alert_ids, forecast_ids, plug_ids, quality_ids, status_ids
+from .panes import STATUS_SWITCHES, air_history_ids, alert_ids, forecast_ids, plug_ids, quality_ids, status_ids
 from .ui import TAB5
 from logic import comfort_logic, forecast_logic, panel_logic as L
 
@@ -119,7 +119,7 @@ def contacts_action():
         - script.execute: refresh_alerts
         - logger.log: "Received contact and presence change times"''' + (chr(10) + tube.firmware()[1] if tube.TUBE else '') \
         + (chr(10) + journeys.firmware()[2] if journeys.JOURNEYS else '') + chr(10) + forecast_action() \
-        + chr(10) + plugs_action()
+        + chr(10) + plugs_action() + (chr(10) + air_action() if AIR_ROOMS else '')
 
 
 def action_variables(fields):
@@ -150,6 +150,20 @@ def forecast_action():
         - lambda: |-{body}
         - globals.set: {{id: forecast_received, value: 'true'}}
         - logger.log: "Received the forecast"'''
+
+
+def air_action():
+    """panel_air: each charted room's air quality over the last 24 hours (entities.AIR_FIELDS), into panes.h."""
+    lines = [f'tab5_panes::apply_air_history({i}, room{i}_values, room{i}_known, first_hour);'
+             for i in range(len(AIR_ROOMS))]
+    body = ''.join(f'\n            {line}' for line in lines)
+    return f'''    # Sent by the Tab5 Dashboard automation: Home Assistant's hourly means of each charted room's air quality over
+    # the last 24 hours; comfort_logic.history draws them under the room's card (panes.h).
+    - action: panel_air
+      variables:{action_variables(AIR_FIELDS)}
+      then:
+        - lambda: |-{body}
+        - logger.log: "Received the air quality's history"'''
 
 
 def plugs_action():
@@ -276,6 +290,11 @@ def bind_lines():
             q, n = room['quality']['key'], quality_ids(room)
             out.append(f"tab5_panes::s.quality.push_back({{id({n['reading']}_source), {comfort_logic.measure_of(q)}, "
                        f"id({n['reading']}), id({n['level']})}});  // comfort_logic's measure {q}")
+    for room in AIR_ROOMS:  # their histories, in panel_air's order
+        n = air_history_ids(room)
+        out.append(f"tab5_panes::s.histories.push_back({{{comfort_logic.measure_of(room['quality']['key'])}, "
+                   f"id({n['peak']}), {{{', '.join(f'id({b})' for b in n['bars'])}}}, "
+                   f"{{{', '.join(f'id({k})' for k in n['ticks'])}}}}});")
     out += [f"tab5_panes::s.switches.push_back(id({wid(o)}_button));" for o in HOUSE['lights']['others']
             if shows('lights')]
     out += [f'tab5_panes::s.links.push_back(id(link_{p["kind"]}));' for p in HOUSE['panes']]

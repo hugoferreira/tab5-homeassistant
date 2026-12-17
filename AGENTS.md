@@ -74,6 +74,8 @@ The firmware's API actions (`panel_forecast`, `panel_contacts`, `panel_plugs`, `
 
 Pending changes that need all four together:
 
+- `panel_air` (new) takes each charted room's hourly air-quality means over the last 24 hours (`first_hour`, `room<i>_values`, `room<i>_known`, `entities.AIR_FIELDS`), which the Dashboard automation reads from `recorder.get_statistics` with the forecast. Until `make import-ha`, the histograms under Air & Comfort's cards say "No history yet" on the Tab5; the Tab M8 asks Home Assistant itself.
+
 - `panel_forecast` takes Home Assistant's forecasts as they are (`hour_minutes`, `hour_conditions`, `hour_percent`, `day_offsets`, `day_weekdays`, `day_conditions`, `day_percent`, `sunrise`, `sunset`, with the temperatures and rain) in place of the words and icons the automation worked out; `forecast_logic` words them on the panel. A reading the provider leaves out comes as 0 with its flag false in `hour_temps_known`, `hour_rain_known`, `day_known` (low and high) and `day_rain_known`, where it was 0 before (`entities.FORECAST_FIELDS`).
 - The Tab5 Dashboard automation runs the light, purifier and media player commands from one table (`entities.COMMANDS`): a toggle now runs only while its entity is `on` or `off`, as on the Tab M8. Home Assistant only (`make import-ha`); the Tab M8's APK reads the same table.
 - A plug's relay is found strictly on both panels (`entities.PLUG_STRICT`): without a switch named after the power sensor, only a device's single switch, never the shortest-named of several. The Tab5 automation took the shortest before. Home Assistant only (`make import-ha`, and the M8's feed package, which already looked strictly).

@@ -62,7 +62,7 @@ The TV lights card switches the group and sets the brightness (25–100 %) and w
 </tr>
 </table>
 
-One card per room shows the temperature and humidity, with PM2.5 for the living room and CO₂ for the office. The chips grade the air quality: PM2.5 uses the EPA 2024 bands (Clean up to 9 µg/m³, Moderate up to 35.4, then Poor) and CO₂ uses Good below 800 ppm, Fair below 1000, Stuffy below 1500, then Poor. The purifier card sets the fan to Off, Low, Medium or High.
+One card per room shows the temperature and humidity, with PM2.5 for the living room and CO₂ for the office. The chips grade the air quality: PM2.5 uses the EPA 2024 bands (Clean up to 9 µg/m³, Moderate up to 35.4, then Poor) and CO₂ uses Good below 800 ppm, Fair below 1000, Stuffy below 1500, then Poor. Under each room with a sensor, its air over the last 24 hours: a bar for each hour's mean, scaled to the day's peak but never below the clean or fair limit, so a clean day stays low, and the peak graded as the card's reading. Home Assistant's long-term statistics give the hourly means; the Tab5 Dashboard automation sends them with the forecast (`panel_air`), and the Tab M8 asks for them itself. The purifier card, in the last column, sets the fan to Off, Low, Medium or High.
 
 ### 5. Power
 

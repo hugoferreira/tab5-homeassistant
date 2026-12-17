@@ -38,7 +38,7 @@
     x: 48
     y: 90
     width: 380
-    height: 300
+    height: 260
     styles:
     - s_box
     - b_card
@@ -49,13 +49,13 @@
     widgets:
     - label:
         x: 28
-        y: 24
+        y: 22
         text: Living Room
         text_font: f24
         styles: t_muted
     - image:
         x: -22
-        y: 22
+        y: 20
         src: img_mask_sofa_room
         styles:
         - i_teal
@@ -63,20 +63,20 @@
         align: TOP_RIGHT
     - label:
         x: 26
-        y: 100
+        y: 52
         text: --°
         text_font: f64
         styles: t_ink
         id: living_temperature
     - label:
         x: 28
-        y: 196
+        y: 150
         text: Humidity
         text_font: f22
         styles: t_muted
     - label:
         x: -28
-        y: 196
+        y: 150
         text: --
         text_font: f22
         styles: t_ink
@@ -84,7 +84,7 @@
         align: TOP_RIGHT
     - obj:
         x: 28
-        y: 236
+        y: 188
         width: 324
         height: 1
         styles:
@@ -94,13 +94,13 @@
         scrollable: false
     - label:
         x: 28
-        y: 254
+        y: 206
         text: PM2.5
         text_font: f22
         styles: t_muted
     - label:
         x: 112
-        y: 252
+        y: 204
         text: --
         text_font: f18m
         styles:
@@ -115,7 +115,7 @@
         pad_bottom: 2
     - label:
         x: -28
-        y: 254
+        y: 206
         text: --
         text_font: f22
         styles: t_ink
@@ -125,7 +125,7 @@
     x: 450
     y: 90
     width: 380
-    height: 300
+    height: 260
     styles:
     - s_box
     - b_card
@@ -136,13 +136,13 @@
     widgets:
     - label:
         x: 28
-        y: 24
+        y: 22
         text: Office
         text_font: f24
         styles: t_muted
     - image:
         x: -22
-        y: 22
+        y: 20
         src: img_mask_desk_room
         styles:
         - i_teal
@@ -150,20 +150,20 @@
         align: TOP_RIGHT
     - label:
         x: 26
-        y: 100
+        y: 52
         text: --°
         text_font: f64
         styles: t_ink
         id: office_temperature
     - label:
         x: 28
-        y: 196
+        y: 150
         text: Humidity
         text_font: f22
         styles: t_muted
     - label:
         x: -28
-        y: 196
+        y: 150
         text: --
         text_font: f22
         styles: t_ink
@@ -171,7 +171,7 @@
         align: TOP_RIGHT
     - obj:
         x: 28
-        y: 236
+        y: 188
         width: 324
         height: 1
         styles:
@@ -181,13 +181,13 @@
         scrollable: false
     - label:
         x: 28
-        y: 254
+        y: 206
         text: CO₂
         text_font: f22
         styles: t_muted
     - label:
         x: 84
-        y: 252
+        y: 204
         text: --
         text_font: f18m
         styles:
@@ -202,7 +202,7 @@
         pad_bottom: 2
     - label:
         x: -28
-        y: 254
+        y: 206
         text: --
         text_font: f22
         styles: t_ink
@@ -212,7 +212,7 @@
     x: 852
     y: 90
     width: 380
-    height: 300
+    height: 260
     styles:
     - s_box
     - b_card
@@ -223,13 +223,13 @@
     widgets:
     - label:
         x: 28
-        y: 24
+        y: 22
         text: Bedroom
         text_font: f24
         styles: t_muted
     - image:
         x: -22
-        y: 22
+        y: 20
         src: img_mask_bed_room
         styles:
         - i_teal
@@ -237,20 +237,20 @@
         align: TOP_RIGHT
     - label:
         x: 26
-        y: 100
+        y: 52
         text: --°
         text_font: f64
         styles: t_ink
         id: bedroom_temperature
     - label:
         x: 28
-        y: 196
+        y: 150
         text: Humidity
         text_font: f22
         styles: t_muted
     - label:
         x: -28
-        y: 196
+        y: 150
         text: --
         text_font: f22
         styles: t_ink
@@ -258,7 +258,7 @@
         align: TOP_RIGHT
     - obj:
         x: 28
-        y: 236
+        y: 188
         width: 324
         height: 1
         styles:
@@ -268,45 +268,824 @@
         scrollable: false
     - label:
         x: 28
-        y: 254
+        y: 206
         text: No air-quality sensor
         text_font: f20
         styles: t_muted
 - obj:
     x: 48
-    y: 414
-    width: 1184
-    height: 196
+    y: 374
+    width: 380
+    height: 236
+    styles:
+    - s_box
+    - b_card
+    radius: 32
+    clickable: false
+    scrollable: false
+    border_width: 1
+    widgets:
+    - label:
+        x: 24
+        y: 20
+        text: PM2.5 · 24 hours
+        text_font: f22
+        styles: t_muted
+    - label:
+        x: -24
+        y: 22
+        text: No history yet
+        text_font: f20
+        styles: t_ink
+        id: living_pm_history_peak
+        align: TOP_RIGHT
+    - bar:
+        id: living_pm_history_0
+        x: 34
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_1
+        x: 47
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_2
+        x: 60
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_3
+        x: 73
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_4
+        x: 86
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_5
+        x: 99
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_6
+        x: 112
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_7
+        x: 125
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_8
+        x: 138
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_9
+        x: 151
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_10
+        x: 164
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_11
+        x: 177
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_12
+        x: 190
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_13
+        x: 203
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_14
+        x: 216
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_15
+        x: 229
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_16
+        x: 242
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_17
+        x: 255
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_18
+        x: 268
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_19
+        x: 281
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_20
+        x: 294
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_21
+        x: 307
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_22
+        x: 320
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: living_pm_history_23
+        x: 333
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - label:
+        x: 34
+        y: 194
+        text: --
+        text_font: f16
+        styles: t_muted
+        id: living_pm_history_tick_0
+    - label:
+        x: 112
+        y: 194
+        text: --
+        text_font: f16
+        styles: t_muted
+        id: living_pm_history_tick_1
+    - label:
+        x: 190
+        y: 194
+        text: --
+        text_font: f16
+        styles: t_muted
+        id: living_pm_history_tick_2
+    - label:
+        x: 268
+        y: 194
+        text: --
+        text_font: f16
+        styles: t_muted
+        id: living_pm_history_tick_3
+- obj:
+    x: 450
+    y: 374
+    width: 380
+    height: 236
+    styles:
+    - s_box
+    - b_card
+    radius: 32
+    clickable: false
+    scrollable: false
+    border_width: 1
+    widgets:
+    - label:
+        x: 24
+        y: 20
+        text: CO₂ · 24 hours
+        text_font: f22
+        styles: t_muted
+    - label:
+        x: -24
+        y: 22
+        text: No history yet
+        text_font: f20
+        styles: t_ink
+        id: office_co2_history_peak
+        align: TOP_RIGHT
+    - bar:
+        id: office_co2_history_0
+        x: 34
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_1
+        x: 47
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_2
+        x: 60
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_3
+        x: 73
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_4
+        x: 86
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_5
+        x: 99
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_6
+        x: 112
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_7
+        x: 125
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_8
+        x: 138
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_9
+        x: 151
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_10
+        x: 164
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_11
+        x: 177
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_12
+        x: 190
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_13
+        x: 203
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_14
+        x: 216
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_15
+        x: 229
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_16
+        x: 242
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_17
+        x: 255
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_18
+        x: 268
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_19
+        x: 281
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_20
+        x: 294
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_21
+        x: 307
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_22
+        x: 320
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - bar:
+        id: office_co2_history_23
+        x: 333
+        y: 62
+        width: 9
+        height: 124
+        min_value: 0
+        max_value: 100
+        value: 0
+        styles: b_bar
+        radius: 3
+        indicator:
+          bg_color: '0x4D8A8C'
+          radius: 3
+    - label:
+        x: 34
+        y: 194
+        text: --
+        text_font: f16
+        styles: t_muted
+        id: office_co2_history_tick_0
+    - label:
+        x: 112
+        y: 194
+        text: --
+        text_font: f16
+        styles: t_muted
+        id: office_co2_history_tick_1
+    - label:
+        x: 190
+        y: 194
+        text: --
+        text_font: f16
+        styles: t_muted
+        id: office_co2_history_tick_2
+    - label:
+        x: 268
+        y: 194
+        text: --
+        text_font: f16
+        styles: t_muted
+        id: office_co2_history_tick_3
+- obj:
+    x: 852
+    y: 374
+    width: 380
+    height: 236
     styles: s_box
     radius: 32
     clickable: false
     scrollable: false
     bg_color: '0x1F4F53'
     widgets:
-    - image:
-        x: 0
-        y: 0
-        src: img_purifier_art
-        id: art_purifier_art
     - label:
-        x: 270
-        y: 48
+        x: 24
+        y: 22
         text: Living Room Purifier · Core 200S
         text_font: f20
         text_color: '0xA9CFCD'
+        width: 332
+        long_mode: DOT
     - label:
-        x: 270
-        y: 80
+        x: 24
+        y: 52
         text: Waiting
         text_font: f48
         text_color: '0xF2FAF9'
         id: air_fan_state
     - button:
         id: fan_off_button
-        x: 592
-        y: 58
-        width: 131
-        height: 80
+        x: 24
+        y: 124
+        width: 160
+        height: 42
         pad_all: 0
         styles: look_choice_teal
         pressed: &id001
@@ -337,10 +1116,10 @@
             text_font: f24
     - button:
         id: fan_low_button
-        x: 735
-        y: 58
-        width: 131
-        height: 80
+        x: 196
+        y: 124
+        width: 160
+        height: 42
         pad_all: 0
         styles: look_choice_teal
         pressed: *id001
@@ -368,10 +1147,10 @@
             text_font: f24
     - button:
         id: fan_medium_button
-        x: 878
-        y: 58
-        width: 131
-        height: 80
+        x: 24
+        y: 178
+        width: 160
+        height: 42
         pad_all: 0
         styles: look_choice_teal
         pressed: *id001
@@ -399,10 +1178,10 @@
             text_font: f24
     - button:
         id: fan_high_button
-        x: 1021
-        y: 58
-        width: 131
-        height: 80
+        x: 196
+        y: 178
+        width: 160
+        height: 42
         pad_all: 0
         styles: look_choice_teal
         pressed: *id001

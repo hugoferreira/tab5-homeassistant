@@ -73,6 +73,13 @@ struct Quality {  // an air-quality reading on an Air & Comfort card
   lv_obj_t *reading, *chip;
 };
 
+struct AirHistory {  // a room's air quality over the last 24 hours, under its card (panel_air)
+  int measure;  // comfort_logic's
+  lv_obj_t *peak;
+  std::array<lv_obj_t *, comfort_logic::HOURS> bars;
+  std::array<lv_obj_t *, comfort_logic::TICKS> ticks;
+};
+
 // The main light, the purifier and the media player have one place each on the panes; the Status dialog's choices.
 // Lists in the order of their steps and options (dashboard-panes.h).
 struct Controls {
@@ -115,6 +122,7 @@ struct State {
   std::vector<Leak> leaks;
   std::vector<Battery> batteries;
   std::vector<Quality> quality;
+  std::vector<AirHistory> histories;
   std::vector<lv_obj_t *> switches;  // the other lights' switches, disabled while Home Assistant is away
   std::vector<lv_obj_t *> links;     // each pane's connection pill
   Controls controls;
@@ -388,6 +396,24 @@ inline void update_levels() {
     tab5_dashboard::label_text(q.chip, air.word.c_str());
     paint(q.chip, air.fill, air.ink);
   }
+}
+
+// A room's hourly means over the last 24 hours (panel_air), oldest first: comfort_logic.history draws them.
+template<typename Values, typename Known> void apply_air_history(size_t room, const Values &values,
+                                                                  const Known &known, int first) {
+  if (!s.bound || room >= s.histories.size()) return;
+  const auto &w = s.histories[room];
+  comfort_logic::History h;
+  h.measure = w.measure;
+  h.first = first;
+  for (int i = 0; i < comfort_logic::HOURS; i++) {
+    h.known[i] = i < static_cast<int>(known.size()) && known[i] && i < static_cast<int>(values.size());
+    h.value[i] = h.known[i] ? values[i] : 0.0f;
+  }
+  comfort_logic::history(h);
+  for (int i = 0; i < comfort_logic::HOURS; i++) lv_bar_set_value(w.bars[i], h.bar[i], LV_ANIM_OFF);
+  for (int k = 0; k < comfort_logic::TICKS; k++) tab5_dashboard::label_text(w.ticks[k], h.tick[k].c_str());
+  tab5_dashboard::label_text(w.peak, h.peak.c_str());
 }
 
 // ------------------------------------------------------------------ for Yoshi (scene.yaml)

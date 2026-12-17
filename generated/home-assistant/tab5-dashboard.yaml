@@ -234,6 +234,57 @@ actions:
                   day_percent: "{{ day_data.percent }}"
                   sunrise: "{{ sunrise_min | int }}"
                   sunset: "{{ sunset_min | int }}"
+              # The air quality of the last 24 hours (comfort_logic.history): Home Assistant's hourly means of each
+              # room's sensor, oldest first, the last the hour before this one; an hour without one is sent as 0 and
+              # unknown (entities.AIR_FIELDS).
+              - if: "{{ 2 > 0 }}"
+                then:
+                  - action: recorder.get_statistics
+                    data:
+                      statistic_ids:
+                        - sensor.ikea_of_sweden_vindstyrka_pm2_5
+                        - sensor.alpstuga_air_quality_monitor_carbon_dioxide
+                      start_time: >-
+                        {{ (now().replace(minute=0, second=0, microsecond=0) - timedelta(hours=24)).isoformat() }}
+                      end_time: "{{ now().replace(minute=0, second=0, microsecond=0).isoformat() }}"
+                      period: hour
+                      types:
+                        - mean
+                    response_variable: air_stats
+                    continue_on_error: true
+                  - variables:
+                      air_data: >-
+                        {% set start = now().replace(minute=0, second=0, microsecond=0) - timedelta(hours=24) %}
+                        {% set stats = (air_stats | default({})).get('statistics', {}) %}
+                        {% set out = namespace(values=[], known=[]) %}
+                        {% for entity in ["sensor.ikea_of_sweden_vindstyrka_pm2_5", "sensor.alpstuga_air_quality_monitor_carbon_dioxide"] %}
+                          {% set rows = stats.get(entity, []) %}
+                          {% set hours = namespace(values=[], known=[]) %}
+                          {% for i in range(24) %}
+                            {% set at = start + timedelta(hours=i) %}
+                            {% set found = namespace(value=0.0, known=false) %}
+                            {% for row in rows %}
+                              {% set t = as_datetime(row.start) if row.start is string else row.start %}
+                              {% if row.mean is number and ((t - at).total_seconds() | abs) < 60 %}
+                                {% set found.value = row.mean %}
+                                {% set found.known = true %}
+                              {% endif %}
+                            {% endfor %}
+                            {% set hours.values = hours.values + [found.value | float(0)] %}
+                            {% set hours.known = hours.known + [found.known] %}
+                          {% endfor %}
+                          {% set out.values = out.values + [hours.values] %}
+                          {% set out.known = out.known + [hours.known] %}
+                        {% endfor %}
+                        {{ {'first': as_local(start).hour, 'means': out.values, 'known': out.known} }}
+                  - action: esphome.m5stack_tab5_panel_air
+                    continue_on_error: true
+                    data:
+                      first_hour: "{{ air_data.first }}"
+                      room0_values: "{{ air_data.means[0] }}"
+                      room0_known: "{{ air_data.known[0] }}"
+                      room1_values: "{{ air_data.means[1] }}"
+                      room1_known: "{{ air_data.known[1] }}"
       # The Tab M8 runs the same table (export.py), with the same states.
       - conditions: "{{ command in device_commands }}"
         sequence:

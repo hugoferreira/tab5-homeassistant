@@ -480,3 +480,23 @@ def test_the_last_24_hours_of_energy():
     empty = W.History()
     W.history(empty)
     assert (empty.total, empty.title) == ('--', 'No energy history')
+
+
+def test_a_rooms_air_over_the_last_24_hours():
+    from logic import comfort_logic as C
+    h = C.History()
+    h.measure, h.first = C.PM, 7
+    for i in range(C.HOURS):
+        h.value[i], h.known[i] = (2.0 if i < 20 else 18.0), i != 3
+    C.history(h)
+    assert h.bar[0] == 11 and h.bar[20] == 100 and h.bar[3] == 0  # scaled to the peak, 18
+    assert h.peak == 'Peak 18.0 µg/m³' and h.tick == ['07', '13', '19', '01']
+    clean = C.History()
+    clean.measure = C.CO2
+    for i in range(C.HOURS):
+        clean.value[i], clean.known[i] = 500.0, True
+    C.history(clean)
+    assert clean.bar[0] == 50 and clean.peak == 'Peak 500 ppm'  # a good day stays half the fair limit
+    empty = C.History()
+    C.history(empty)
+    assert empty.peak == 'No history yet' and empty.bar == [0] * 24

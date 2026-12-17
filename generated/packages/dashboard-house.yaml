@@ -262,6 +262,20 @@ api:
             ESP_LOGI("plugs", "Plug switches: %s", list.c_str());
             tab5_panes::set_plug_states(switches, states);
         - script.execute: update_power
+    # Sent by the Tab5 Dashboard automation: Home Assistant's hourly means of each charted room's air quality over
+    # the last 24 hours; comfort_logic.history draws them under the room's card (panes.h).
+    - action: panel_air
+      variables:
+        first_hour: int
+        room0_values: float[]
+        room0_known: bool[]
+        room1_values: float[]
+        room1_known: bool[]
+      then:
+        - lambda: |-
+            tab5_panes::apply_air_history(0, room0_values, room0_known, first_hour);
+            tab5_panes::apply_air_history(1, room1_values, room1_known, first_hour);
+        - logger.log: "Received the air quality's history"
 
 interval:
   # Minutes count down and trains move on between updates (tube_logic.TICK_MS).
@@ -298,6 +312,8 @@ script:
           tab5_panes::s.batteries.push_back({id(office_door_battery_source), id(office_door_battery)});
           tab5_panes::s.quality.push_back({id(living_pm_source), 0, id(living_pm), id(living_pm_level)});  // comfort_logic's measure pm
           tab5_panes::s.quality.push_back({id(office_co2_source), 1, id(office_co2), id(office_co2_level)});  // comfort_logic's measure co2
+          tab5_panes::s.histories.push_back({0, id(living_pm_history_peak), {id(living_pm_history_0), id(living_pm_history_1), id(living_pm_history_2), id(living_pm_history_3), id(living_pm_history_4), id(living_pm_history_5), id(living_pm_history_6), id(living_pm_history_7), id(living_pm_history_8), id(living_pm_history_9), id(living_pm_history_10), id(living_pm_history_11), id(living_pm_history_12), id(living_pm_history_13), id(living_pm_history_14), id(living_pm_history_15), id(living_pm_history_16), id(living_pm_history_17), id(living_pm_history_18), id(living_pm_history_19), id(living_pm_history_20), id(living_pm_history_21), id(living_pm_history_22), id(living_pm_history_23)}, {id(living_pm_history_tick_0), id(living_pm_history_tick_1), id(living_pm_history_tick_2), id(living_pm_history_tick_3)}});
+          tab5_panes::s.histories.push_back({1, id(office_co2_history_peak), {id(office_co2_history_0), id(office_co2_history_1), id(office_co2_history_2), id(office_co2_history_3), id(office_co2_history_4), id(office_co2_history_5), id(office_co2_history_6), id(office_co2_history_7), id(office_co2_history_8), id(office_co2_history_9), id(office_co2_history_10), id(office_co2_history_11), id(office_co2_history_12), id(office_co2_history_13), id(office_co2_history_14), id(office_co2_history_15), id(office_co2_history_16), id(office_co2_history_17), id(office_co2_history_18), id(office_co2_history_19), id(office_co2_history_20), id(office_co2_history_21), id(office_co2_history_22), id(office_co2_history_23)}, {id(office_co2_history_tick_0), id(office_co2_history_tick_1), id(office_co2_history_tick_2), id(office_co2_history_tick_3)}});
           tab5_panes::s.switches.push_back(id(tv_shelf_button));
           tab5_panes::s.switches.push_back(id(office_shelf_button));
           tab5_panes::s.links.push_back(id(link_home));

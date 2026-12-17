@@ -7,7 +7,7 @@ import math
 from dashboard import house
 from . import text_logic as text
 from . import theme_logic as theme
-from .subset import Array, struct
+from .subset import Array, array, struct
 
 MEASURES: int = len(house.QUALITY)
 MEASURE_KEYS: Array[str, MEASURES] = list(house.QUALITY)
@@ -99,3 +99,54 @@ def temperature_arc(x: float, known: bool) -> int:
     if x < TEMP_HOT:
         return arc_between(x, TEMP_OK, TEMP_HOT, TEMP_OK_AT, TEMP_ARC)
     return TEMP_ARC
+
+
+# ------------------------------------------------------------------ the last 24 hours
+# A room's air quality each of the last 24 hours, under its card: Home Assistant's hourly means, oldest first. The bars
+# are scaled to the busiest hour, but never to less than the measure's clean or good limit, so a clean day stays low.
+HOURS: int = 24
+TICK_EVERY: int = 6       # an hour's label under every sixth bar
+TICKS: int = HOURS // TICK_EVERY
+PEAK: str = 'Peak '
+NO_HISTORY: str = 'No history yet'
+
+
+@struct
+class History:
+    measure: int = 0
+    value: Array[float, 24] = array(24, float)   # each hour's mean, oldest first
+    known: Array[bool, 24] = array(24, bool)     # Home Assistant has that hour
+    first: int = 0                               # the oldest hour's hour of the day, 0 to 23
+    bar: Array[int, 24] = array(24, int)         # percent of the scale
+    tick: Array[str, 4] = array(4, str)          # under bars 0, 6, 12 and 18: their hour, "06"
+    peak: str = NO_HISTORY                       # "Peak 14.2 µg/m³", graded as the card's reading
+
+
+def scale_floor(measure: int) -> float:
+    """The least a history's bars are scaled to: the clean PM2.5 limit, or fair CO2."""
+    return PM_CLEAN if measure == PM else float(CO2_FAIR)
+
+
+def history(h: History) -> None:
+    """Each hour's bar, the hours' labels and the peak, from value and known (filled by the host)."""
+    peak: float = 0.0
+    heard: bool = False
+    for i in range(HOURS):
+        if h.known[i]:
+            heard = True
+            peak = max(peak, h.value[i])
+    top: float = max(peak, scale_floor(h.measure))
+    for i in range(HOURS):
+        x: float = h.value[i]
+        h.bar[i] = min(100, text.round_half(x * 100.0 / top)) if h.known[i] and x > 0.0 else 0
+    for k in range(TICKS):
+        h.tick[k] = text.two((h.first + k * TICK_EVERY) % 24)
+    if heard:
+        a: Air = Air()
+        a.measure = h.measure
+        a.value = peak
+        a.known = True
+        grade(a)
+        h.peak = PEAK + a.reading
+    else:
+        h.peak = NO_HISTORY

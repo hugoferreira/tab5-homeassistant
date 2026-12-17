@@ -33,6 +33,11 @@ inline constexpr float TEMP_LOW = 15.0f;
 inline constexpr int TEMP_ARC = 1000;
 inline constexpr int TEMP_COLD_AT = 333;
 inline constexpr int TEMP_OK_AT = 667;
+inline constexpr int HOURS = 24;
+inline constexpr int TICK_EVERY = 6;
+inline constexpr int TICKS = 4;
+inline constexpr std::string_view PEAK = "Peak ";
+inline constexpr std::string_view NO_HISTORY = "No history yet";
 
 struct Air {
     int measure{0};
@@ -44,12 +49,24 @@ struct Air {
     int ink{3};
 };
 
+struct History {
+    int measure{0};
+    float value[24]{};
+    bool known[24]{};
+    int first{0};
+    int bar[24]{};
+    std::string tick[4]{};
+    std::string peak{"No history yet"};
+};
+
 // Each function, declared first: they call each other in any order.
 inline int measure_of(std::string_view key);
 inline void level(Air &a, std::string_view word, int fill, int ink);
 inline void grade(Air &a);
 inline int arc_between(float x, float a, float b, int at_a, int at_b);
 inline int temperature_arc(float x, bool known);
+inline float scale_floor(int measure);
+inline void history(History &h);
 
 inline int measure_of(std::string_view key) {
     for (int i = 0; i < MEASURES; i++) {
@@ -113,6 +130,41 @@ inline int temperature_arc(float x, bool known) {
         return arc_between(x, TEMP_OK, TEMP_HOT, TEMP_OK_AT, TEMP_ARC);
     }
     return TEMP_ARC;
+}
+
+// The least a history's bars are scaled to: the clean PM2.5 limit, or fair CO2.
+inline float scale_floor(int measure) {
+    return (measure == PM) ? PM_CLEAN : static_cast<float>(CO2_FAIR);
+}
+
+// Each hour's bar, the hours' labels and the peak, from value and known (filled by the host).
+inline void history(History &h) {
+    float peak = 0.0f;
+    bool heard = false;
+    for (int i = 0; i < HOURS; i++) {
+        if (h.known[i]) {
+            heard = true;
+            peak = std::max(peak, h.value[i]);
+        }
+    }
+    float top = std::max(peak, scale_floor(h.measure));
+    for (int i = 0; i < HOURS; i++) {
+        float x = h.value[i];
+        h.bar[i] = ((h.known[i] && (x > 0.0f)) ? std::min(100, text_logic::round_half(((x * 100.0f) / top))) : 0);
+    }
+    for (int k = 0; k < TICKS; k++) {
+        h.tick[k] = text_logic::two(logic_runtime::floormod(h.first + (k * TICK_EVERY), 24));
+    }
+    if (heard) {
+        Air a = Air{};
+        a.measure = h.measure;
+        a.value = peak;
+        a.known = true;
+        grade(a);
+        h.peak = std::string(PEAK).append(a.reading);
+    } else {
+        h.peak = NO_HISTORY;
+    }
 }
 
 }  // namespace comfort_logic

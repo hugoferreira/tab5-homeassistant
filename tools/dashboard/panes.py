@@ -465,39 +465,74 @@ def lights(position):
     ])
 
 
+def air_history_ids(room):
+    """A room's air quality over the last 24 hours, under its card (comfort_logic.history): its peak, bars and hours'
+    labels; None for a room without a sensor. One source for the layout, panes.h's binding and the Tab M8."""
+    if 'quality' not in room:
+        return None
+    w = f"{wid(room)}_{room['quality']['key']}_history"
+    return dict(peak=f'{w}_peak', bars=[f'{w}_{i}' for i in range(comfort_logic.HOURS)],
+                ticks=[f'{w}_tick_{k}' for k in range(comfort_logic.TICKS)])
+
+
 def air(position):
-    rooms_row, purifier = stack(CONTENT, 300, 196)
+    # Two rows: the rooms' cards, and under them a history for each room with an air-quality sensor and, last, the
+    # purifier: three columns for a home with two such rooms and a third.
+    rooms_row, lower = stack(CONTENT, 260, 236)
     modes = [('fan_off', 'Off'), *[(f'fan_{k}', k.capitalize()) for k in FAN_SPEEDS]]
 
     def room(r, name, art, prefix, metric_name='', metric=None):
-        quality = [muted(metric_name, 28, 254),  # the grade chip follows the caption (about 14 px a character)
-                   chip('--', 28 + 14 * (len(metric_name) + 1), 252, 'f18m', ['b_neutral', 't_muted'], (12, 2), 14,
+        quality = [muted(metric_name, 28, 206),  # the grade chip follows the caption (about 14 px a character)
+                   chip('--', 28 + 14 * (len(metric_name) + 1), 204, 'f18m', ['b_neutral', 't_muted'], (12, 2), 14,
                         id=metric['level']),
-                   label('--', -28, 254, id=metric['reading'], align='TOP_RIGHT')] if metric else \
-            [muted('No air-quality sensor', 28, 254, 'f20')]
-        return card(r, [muted(name, 28, 24, 'f24'),
-                        image(art, -22, 22, 'i_teal', align='TOP_RIGHT'),
-                        label('--°', 26, 100, 'f64', id=f'{prefix}_temperature'),
-                        muted('Humidity', 28, 196),
-                        label('--', -28, 196, id=f'{prefix}_humidity', align='TOP_RIGHT'),
-                        rule(28, 236, r.w - 56), *quality])
+                   label('--', -28, 206, id=metric['reading'], align='TOP_RIGHT')] if metric else \
+            [muted('No air-quality sensor', 28, 206, 'f20')]
+        return card(r, [muted(name, 28, 22, 'f24'),
+                        image(art, -22, 20, 'i_teal', align='TOP_RIGHT'),
+                        label('--°', 26, 52, 'f64', id=f'{prefix}_temperature'),
+                        muted('Humidity', 28, 150),
+                        label('--', -28, 150, id=f'{prefix}_humidity', align='TOP_RIGHT'),
+                        rule(28, 188, r.w - 56), *quality])
+
+    def history(r, entry):
+        n, x, pitch = air_history_ids(entry), 24, (r.w - 48) // comfort_logic.HOURS
+        x += (r.w - 48 - pitch * comfort_logic.HOURS) // 2
+        bar_w, top, bar_h = pitch - 4, 62, 124
+        bars = [{'bar': dict(id=n['bars'][i], x=x + pitch * i, y=top, width=bar_w, height=bar_h, min_value=0,
+                             max_value=100, value=0, styles='b_bar', radius=3,
+                             indicator={'bg_color': fixed('teal_line'), 'radius': 3})} for i in range(comfort_logic.HOURS)]
+        ticks = [muted('--', x + pitch * comfort_logic.TICK_EVERY * k, top + bar_h + 8, 'f16', id=n['ticks'][k])
+                 for k in range(comfort_logic.TICKS)]
+        # f22: the font with the subscript in "CO₂" (build.FONTS' extras)
+        return card(r, [muted(f"{entry['quality']['label']} · 24 hours", 24, 20, 'f22'),
+                        label(comfort_logic.NO_HISTORY, -24, 22, 'f20', id=n['peak'], align='TOP_RIGHT'),
+                        *bars, *ticks])
+
+    def purifier(r):
+        buttons = row(Rect(24, 124, r.w - 48, 42), 2) + row(Rect(24, 178, r.w - 48, 42), 2)
+        return fixed_card(r, 'teal_dark', [
+            label(HOUSE['purifier']['caption'], 24, 22, 'f20', 'teal_soft', width=r.w - 48, long_mode='DOT'),
+            label('Waiting', 24, 52, 'f48', 'teal_text', id='air_fan_state'),
+            *[text_button(f'{c}_button', *b, c, t, font='f24', style='choice_teal',
+                          optimistic=check_only('', [f'{m}_button' for m, _ in modes], f'{c}_button',
+                                                set_text('air_fan_state', 'Off' if c == 'fan_off' else f'{t}…')))
+              for b, (c, t) in zip(buttons, modes)],
+        ])
+
     specs = [(r['name'], f"img_mask_{r['icon']}", wid(r),
               *((r['quality']['label'], quality_ids(r)) if 'quality' in r else ()))
              for r in HOUSE['rooms']]
     gap = 22
     width, spare = divmod(rooms_row.w - gap * (len(specs) - 1), len(specs))
     rooms = zip(columns(rooms_row, *[width + (i < spare) for i in range(len(specs))], gap=gap), specs)
+    sensed = [r for r in HOUSE['rooms'] if 'quality' in r]
+    count = len(sensed) + 1
+    width, spare = divmod(lower.w - gap * (count - 1), count)
+    cells = columns(lower, *[width + (i < spare) for i in range(count)], gap=gap)
     return chrome(TITLES['air'], 'link_air', position, [
         *[room(r, *spec) for r, spec in rooms],
-        fixed_card(purifier, 'teal_dark', [
-            art('purifier_art', Rect(0, 0, 300, purifier.h)),
-            label(HOUSE['purifier']['caption'], 270, 48, 'f20', 'teal_soft'),
-            label('Waiting', 270, 80, 'f48', 'teal_text', id='air_fan_state'),
-            *[text_button(f'{c}_button', *r, c, t, font='f24', style='choice_teal',
-                          optimistic=check_only('', [f'{m}_button' for m, _ in modes], f'{c}_button',
-                                                set_text('air_fan_state', 'Off' if c == 'fan_off' else f'{t}…')))
-              for r, (c, t) in zip(row(Rect(592, 58, purifier.w - 592 - 32, 80), len(modes)), modes)],
-        ]),
+        *[history(cell, entry) for cell, entry in zip(cells, sensed)],
+        purifier(cells[-1]),
     ])
 
 

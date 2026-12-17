@@ -138,6 +138,14 @@ FORECAST_FIELDS = {
     'sunrise': ('int', 'sunrise_min | int', 'sunrise'),
     'sunset': ('int', 'sunset_min | int', 'sunset'),
 }
+# The rooms whose air quality the Air & Comfort pane charts over the last 24 hours (comfort_logic.history), in
+# house.yaml's order, and the panel_air action's fields: name -> (ESPHome type, the automation's Jinja value). Each
+# room's hourly means, oldest first, 0 with its known flag false for an hour Home Assistant has none.
+AIR_ROOMS = [r for r in HOUSE['rooms'] if 'quality' in r] if any(p['kind'] == 'air' for p in HOUSE['panes']) else []
+AIR_FIELDS = {'first_hour': ('int', 'air_data.first'),
+              **{name: spec for i in range(len(AIR_ROOMS)) for name, spec in (
+                  (f'room{i}_values', ('float[]', f'air_data.means[{i}]')),  # not .values: a dict's method
+                  (f'room{i}_known', ('bool[]', f'air_data.known[{i}]')))}}
 # The panel_plugs action's fields: name -> (ESPHome type, the automation's Jinja value). Each a list in PLUGS' order:
 # the relay found for the plug ('' none) and its state ('missing' without a relay).
 PLUG_FIELDS = {
@@ -206,7 +214,11 @@ def values():
             'plug_sensors': {k: ENTITIES[s] for k, s in PLUGS.items()},
             'plug_lookup': PLUG_LOOKUP,
             'plug_keys': json.dumps(keys),
-            'plug_pattern': '|'.join(keys)}
+            'plug_pattern': '|'.join(keys),
+            'air_count': len(AIR_ROOMS), 'air_hours': 24,
+            'air_entities': [ENTITIES[f"{r['key']}_{r['quality']['key']}"] for r in AIR_ROOMS] or ['none'],
+            'air_entity_list': json.dumps([ENTITIES[f"{r['key']}_{r['quality']['key']}"] for r in AIR_ROOMS]),
+            'air_data': {name: f'"{{{{ {value} }}}}"' for name, (_, value) in AIR_FIELDS.items()}}
 
 
 def automation_yaml(notice):

@@ -523,3 +523,43 @@ def test_device_commands_come_from_one_table():
     from dashboard import firmware
     assert set(firmware.commands()) == {'refresh_info', *entities.COMMANDS,
                                         *[f'plug_{k}_{s}' for k in entities.PLUGS for s in ('on', 'off')]}
+
+
+def test_the_air_quality_history_is_sent_hour_by_hour_and_comfort_logic_draws_it():
+    """The automation's lists from recorder.get_statistics' response (its rows' starts as datetimes), one hour per
+    entry, oldest first, an hour without a mean unknown; read into comfort_logic.history as panes.h reads them."""
+    from datetime import timedelta
+    from logic import comfort_logic as C
+    if not entities.AIR_ROOMS:
+        pytest.skip('this home charts no air quality')
+    automation = yaml.safe_load((ROOT / 'generated' / 'home-assistant' / 'tab5-dashboard.yaml').read_text())
+    refresh = next(c for c in automation['actions'][1]['choose'] if 'refresh_info' in c['conditions'])
+    steps = next(s for s in refresh['sequence'] if 'then' in s)['then']
+    air = next(s for s in steps if 'if' in s and 'air' in str(s['then']))['then']
+    query = next(s for s in air if s.get('action') == 'recorder.get_statistics')
+    variables = next(s['variables'] for s in air if 'variables' in s)
+    data = next(s['data'] for s in air if s.get('action', '').endswith('_panel_air'))
+    ids = query['data']['statistic_ids']
+    london = ZoneInfo('Europe/London')
+    now = datetime(2026, 12, 17, 6, 40, tzinfo=london)
+    start = now.replace(minute=0) - timedelta(hours=24)
+    rows = [dict(start=(start + timedelta(hours=i)).astimezone(ZoneInfo('UTC')), mean=2.0 + i)
+            for i in range(24) if i != 5]  # no mean for the sixth hour
+    rows.append(dict(start=start - timedelta(hours=1), mean=99.0))  # outside the 24 hours: left out
+    e = env()
+    e.filters['float'] = lambda value, default=0.0: float(value) if isinstance(value, (int, float)) else default
+    context = dict(now=lambda: now, timedelta=timedelta, as_datetime=datetime.fromisoformat,
+                   as_local=lambda dt: dt.astimezone(london),
+                   air_stats={'statistics': {ids[0]: rows}})  # the second room has no statistics
+    air_data = ast.literal_eval(e.from_string(variables['air_data']).render(**context).strip())
+    sent = {k: ast.literal_eval(e.from_string(v).render(air_data=air_data).strip()) for k, v in data.items()}
+    assert set(sent) == set(entities.AIR_FIELDS)
+    assert sent['first_hour'] == 6 and len(sent['room0_values']) == 24
+    assert sent['room0_known'] == [i != 5 for i in range(24)] and sent['room0_values'][23] == 25.0
+    assert sent['room1_known'] == [False] * 24
+    h = C.History()
+    h.measure, h.first = C.measure_of(entities.AIR_ROOMS[0]['quality']['key']), sent['first_hour']
+    for i in range(C.HOURS):
+        h.value[i], h.known[i] = sent['room0_values'][i], sent['room0_known'][i]
+    C.history(h)
+    assert h.bar[23] == 100 and h.bar[5] == 0 and h.tick[0] == '06'
