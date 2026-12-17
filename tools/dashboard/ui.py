@@ -1,4 +1,5 @@
 """The screen grid and the widget builders (each returns one widget's ESPHome LVGL YAML as a dict)."""
+import re
 from collections import namedtuple
 from dataclasses import dataclass
 
@@ -169,6 +170,8 @@ def fit(widgets, old, new, default=('left', 'top')):
         node = next(iter(widget.values()))
         if not isinstance(node, dict):
             continue
+        if isinstance(node.get('layout'), dict):
+            on_baseline(node['layout'], node.get('widgets') or [])
         h, v, inner = node.pop('anchor', (None, None, ('left', 'top')))
         h, v = h or default[0], v or default[1]
         art = node.pop('_art', None)  # a picture from vector.py: sized as drawn
@@ -223,6 +226,35 @@ def label(text, x=0, y=0, font='f22', role='t_ink', **kw):
 
 def muted(text, x=0, y=0, font='f22', **kw):
     return label(text, x, y, font, 't_muted', **kw)
+
+
+# Outfit's vertical metrics, per em: the baseline under the line box's top, a line box's height, the capitals' height
+ASCENT, LINE, CAP = 1.0, 1.26, 0.694
+
+
+def font_size(font):
+    return int(re.sub(r'\D', '', font))
+
+
+def on_baseline(layout, children):
+    """A flex row whose cross alignment is BASELINE (LVGL has none): centred, its smaller labels padded at the top so
+    every label's baseline is the largest's. Centring a box 2d taller lowers its text by d."""
+    if layout.get('flex_align_cross') != 'BASELINE':
+        return
+    layout['flex_align_cross'] = 'CENTER'
+    labels = [c['label'] for c in children if 'label' in c and 'text_font' in c['label']]
+    largest = max(font_size(n['text_font']) for n in labels)
+    for n in labels:
+        pad = round(2 * (largest - font_size(n['text_font'])) * (ASCENT - LINE / 2))
+        if pad:
+            n['pad_top'] = n.get('pad_top', 0) + pad
+
+
+def level_with(label_y, label_font, chip_font, pad_y):
+    """The y of a chip whose capitals are level with those of a label at label_y beside it: the middles of their
+    capitals on one line, whatever their sizes."""
+    middle = lambda font: font_size(font) * (ASCENT - CAP / 2)
+    return round(label_y + middle(label_font) - middle(chip_font) - pad_y)
 
 
 def chip(text, x, y, font, styles, pad, radius, **kw):

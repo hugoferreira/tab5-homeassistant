@@ -483,7 +483,7 @@ def air(position):
 
     def room(r, name, art, prefix, metric_name='', metric=None):
         quality = [muted(metric_name, 28, 206),  # the grade chip follows the caption (about 14 px a character)
-                   chip('--', 28 + 14 * (len(metric_name) + 1), 204, 'f18m', ['b_neutral', 't_muted'], (12, 2), 14,
+                   chip('--', 28 + 14 * (len(metric_name) + 1), ui.level_with(206, 'f22', 'f18m', 2), 'f18m', ['b_neutral', 't_muted'], (12, 2), 14,
                         id=metric['level']),
                    label('--', -28, 206, id=metric['reading'], align='TOP_RIGHT')] if metric else \
             [muted('No air-quality sensor', 28, 206, 'f20')]
@@ -643,7 +643,7 @@ def alerts(position):
                           align_to={'id': f'{state}_name', 'align': 'OUT_RIGHT_BOTTOM', 'x': 8, 'y': -3})
             del small['label']['x'], small['label']['y']  # placed by align_to
             rows += [label(name, 24, y + 9, id=f'{state}_name'), small,
-                     chip('--', -24, y + 8, 'f18m', ['b_neutral', 't_muted'], (12, 3), 15, id=state, align='TOP_RIGHT'),
+                     chip('--', -24, ui.level_with(y + 9, 'f22', 'f18m', 3), 'f18m', ['b_neutral', 't_muted'], (12, 3), 15, id=state, align='TOP_RIGHT'),
                      *([rule(24, y + 41, listing.w - 48)] if i < len(entries) - 1 else [])]
             y += 42
     if y > listing.h:

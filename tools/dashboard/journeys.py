@@ -132,11 +132,11 @@ def person_card(c, person, y):
                               widgets=[label(text, 0, 0, 'f16m', id=n['dir_labels'][k], align='CENTER')])}
               for k, (_, text) in enumerate(DIRECTIONS)]
     head = box(INSET, PAD_TOP, switch_x - INSET - 16, HEAD_H, styles='s_plain', layout=dict(
-        type='FLEX', flex_flow='ROW', flex_align_main='START', flex_align_cross='CENTER', flex_align_track='CENTER',
-        pad_column=14), children=[
+        type='FLEX', flex_flow='ROW', flex_align_main='START', flex_align_cross='BASELINE', flex_align_track='CENTER',
+        pad_column=14), children=[  # the name and the subtitle on one baseline (ui.on_baseline); the avatar centred
         box(0, 0, 40, 40, 'b_sage', 20, [label(person['name'][:1].upper(), 0, 0, 'f20m', 't_accent', align='CENTER')]),
         label(person['name'], 0, 0, 'f26m'),
-        muted('', 0, 2, 'f18', id=n['subtitle'], flex_grow=1, long_mode='DOT'),
+        muted('', 0, 0, 'f18', id=n['subtitle'], flex_grow=1, long_mode='DOT'),
     ])
     return card((CONTENT.x, y, w, card_height(person)), [
         head,

@@ -107,13 +107,14 @@
             styles: t_ink
         - label:
             x: 0
-            y: 2
+            y: 0
             text: ''
             text_font: f18
             styles: t_muted
             id: jr_c0_subtitle
             flex_grow: 1
             long_mode: DOT
+            pad_top: 6
     - obj:
         x: 944
         y: 20
@@ -652,13 +653,14 @@
             styles: t_ink
         - label:
             x: 0
-            y: 2
+            y: 0
             text: ''
             text_font: f18
             styles: t_muted
             id: jr_c1_subtitle
             flex_grow: 1
             long_mode: DOT
+            pad_top: 6
     - obj:
         x: 944
         y: 20

@@ -100,7 +100,7 @@
         styles: t_muted
     - label:
         x: 112
-        y: 204
+        y: 207
         text: --
         text_font: f18m
         styles:
@@ -187,7 +187,7 @@
         styles: t_muted
     - label:
         x: 84
-        y: 204
+        y: 207
         text: --
         text_font: f18m
         styles:
@@ -274,7 +274,7 @@
         styles: t_muted
     - label:
         x: 112
-        y: 204
+        y: 207
         text: --
         text_font: f18m
         styles:
