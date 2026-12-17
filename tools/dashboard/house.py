@@ -458,7 +458,7 @@ def _journeys(journeys, tube):
 
 def check(house):
     _fields(house, 'top level', ('panes', 'weather', 'home', 'lights', 'purifier', 'rooms', 'power', 'alerts'),
-            ('tube', 'journeys', 'timezone', 'scene', 'android_panels'))
+            ('tube', 'journeys', 'timezone', 'scene', 'android_panels', 'photos'))
     if 'timezone' in house and not re.fullmatch(r'[A-Za-z_]+(/[A-Za-z0-9_+-]+)*', str(house['timezone'])):
         _fail('timezone', f'{house["timezone"]!r} is not a time zone name such as Europe/London')
     panes = house['panes']
@@ -532,7 +532,20 @@ def check(house):
     _scene(house)
     if 'android_panels' in house:
         _android_panels(house['android_panels'])
+    if 'photos' in house:
+        _photos(house['photos'])
     return house
+
+
+def _photos(photos):
+    _fields(photos, 'photos', ('folder',), ('every_s',))
+    folder = str(photos['folder'])
+    if not folder or folder.startswith('/') or '..' in folder.split('/') or folder.endswith('/'):
+        _fail('photos.folder', f'{folder!r} is not a folder of Home Assistant\'s media, its media_dirs key first, such '
+              'as local/Photos')
+    every = photos.get('every_s', 30)
+    if isinstance(every, bool) or not isinstance(every, int) or not 5 <= every <= 3600:
+        _fail('photos.every_s', f'{every!r} is not a number of seconds from 5 to 3600')
 
 
 def _android_panels(panels):

@@ -37,6 +37,13 @@ android_panels:
     board: omni
     model: Meta.Portal
 
+# The Android panels' photo screensaver (Status: Photo screensaver; ADR 10 of the Tab M8 repository): a folder of
+# Home Assistant's media, its media_dirs key first (`nas`: /media, where the NAS's share is mounted), and how long each
+# photo shows.
+photos:
+  folder: nas/Album/Album
+  every_s: 30
+
 home:
   room: living          # the temperature card; its tiles are lights.main and the purifier
   wake: [living, bedroom]  # alerts.presence keys: someone coming in wakes the Tab M8's screen

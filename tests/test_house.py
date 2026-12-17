@@ -37,6 +37,8 @@ def test_both_homes_load(example):
     (lambda h: h['android_panels'][0].__setitem__('entity_prefix', 'living-room'), r'android_panels\[0\]\.entity_prefix'),
     (lambda h: h['android_panels'][0].pop('name'), r'android_panels\[0\]'),
     (lambda h: h['android_panels'][0].__setitem__('model', 'Tab M8'), r'android_panels\[0\]\.model'),
+    (lambda h: h['photos'].__setitem__('folder', '/media/x'), r'photos\.folder'),
+    (lambda h: h['photos'].__setitem__('every_s', 2), r'photos\.every_s'),
     (lambda h: h['android_panels'].append(dict(h['android_panels'][0])), r'android_panels\[\d\]\.key'),
 ])
 def test_broken_homes_name_the_problem(example, break_it, where):
