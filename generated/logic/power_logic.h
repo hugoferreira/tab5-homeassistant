@@ -35,6 +35,12 @@ inline constexpr std::string_view QUESTION = "?";
 inline constexpr std::string_view THE_PLUG = "The ";
 inline constexpr std::string_view LOCKED_BODY = " plug is locked. Turning it off cuts power to everything plugged into it.";
 inline constexpr std::string_view OFF_BODY = " plug is off. Turning it on powers everything plugged into it.";
+inline constexpr int HOURS = 24;
+inline constexpr int TICK_EVERY = 6;
+inline constexpr int TICKS = 4;
+inline constexpr std::string_view KWH = " kWh";
+inline constexpr std::string_view HISTORY_TITLE = "Last 24 hours";
+inline constexpr std::string_view NO_HISTORY = "No energy history";
 
 struct Plug {
     bool known{false};
@@ -57,11 +63,22 @@ struct Power {
     int ok_ink{0};
 };
 
+struct History {
+    float kwh[24]{};
+    bool known[24]{};
+    int first{0};
+    int bar[24]{};
+    std::string tick[4]{};
+    std::string total{"--"};
+    std::string title{"Last 24 hours"};
+};
+
 // Each function, declared first: they call each other in any order.
 inline void update(Power &pw);
 inline bool locked(const Power &pw, int i);
 inline int tap(Power &pw, int i, bool double_tap);
 inline std::string toggle(Power &pw, int i);
+inline void history(History &hs);
 
 inline void update(Power &pw) {
     float total = 0.0f;
@@ -146,6 +163,28 @@ inline std::string toggle(Power &pw, int i) {
     p.state = (on ? "on" : "off");
     update(pw);
     return std::string("plug_").append(PLUG_KEYS[i]).append(on ? "_on" : "_off");
+}
+
+// Each hour's bar, the hours' labels and the total, from kwh and known (filled by the host).
+inline void history(History &hs) {
+    float total = 0.0f;
+    float peak = 0.0f;
+    bool heard = false;
+    for (int i = 0; i < HOURS; i++) {
+        if (hs.known[i] && (hs.kwh[i] > 0.0f)) {
+            total += hs.kwh[i];
+            peak = std::max(peak, hs.kwh[i]);
+        }
+        heard = (heard || hs.known[i]);
+    }
+    for (int i = 0; i < HOURS; i++) {
+        hs.bar[i] = ((hs.known[i] && (peak > 0.0f) && (hs.kwh[i] > 0.0f)) ? text_logic::round_half(((hs.kwh[i] * 100.0f) / peak)) : 0);
+    }
+    for (int k = 0; k < TICKS; k++) {
+        hs.tick[k] = text_logic::two(logic_runtime::floormod(hs.first + (k * TICK_EVERY), 24));
+    }
+    hs.total = (heard ? text_logic::tenths(total).append(KWH) : std::string(UNKNOWN));
+    hs.title = (heard ? HISTORY_TITLE : NO_HISTORY);
 }
 
 }  // namespace power_logic

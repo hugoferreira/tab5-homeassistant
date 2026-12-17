@@ -454,3 +454,18 @@ def test_the_winds_compass_and_the_suns_arc():
     assert s.title == 'Sunrise' and s.dot_y > s.horizon
     O.sun(s, -1, 950, 600, 188, 34)
     assert not s.shown and s.time == '--'
+
+
+def test_the_last_24_hours_of_energy():
+    hs = W.History()
+    for i in range(W.HOURS):
+        hs.kwh[i], hs.known[i] = 0.1 * i, i != 5
+    hs.first = 14
+    W.history(hs)
+    assert hs.bar[23] == 100 and hs.bar[0] == 0 and hs.bar[5] == 0 and hs.bar[10] == 43
+    assert hs.tick == ['14', '20', '02', '08'] and hs.title == 'Last 24 hours'
+    assert hs.total == '27.1 kWh'  # every hour but the unknown one
+    W.history(W.History())
+    empty = W.History()
+    W.history(empty)
+    assert (empty.total, empty.title) == ('--', 'No energy history')

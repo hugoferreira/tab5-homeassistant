@@ -4,12 +4,12 @@ Names, counts and devices come from house.yaml (house.py); each pane function ta
 offsets from the card's corner, and cards come from splitting CONTENT with columns() and stack().
 """
 
-from . import festive, floorplan, golden, journeys as journeys_pane, sky, tube as tube_pane, vector
+from . import festive, floorplan, golden, journeys as journeys_pane, sky, tube as tube_pane, ui, vector
 from .entities import FAN_SPEEDS, LEVELS, TONES
 from .house import HOUSE, HouseError, wid
 from .theme import fixed
 from logic import controls_logic, panel_logic as L
-from .ui import (CONTENT, H, W, TAB5, TAB_M8, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered, frames,
+from .ui import (CONTENT, CONTENT_H, H, W, TAB5, TAB_M8, art, MARGIN, GAP, PILL_H, PILL_Y, SUBTITLE_Y, LOOKS, Rect, box, button, caption, card, centered, frames,
                  anchor, check_only, chip, columns, dialog, fit, fixed_box, fixed_card, header, image, label, markers, muted,
                  row, rule, set_text, stack, switch, text_button, toggled, turning)
 
@@ -491,6 +491,32 @@ def air(position):
     ])
 
 
+def power_history_ids():
+    """The last 24 hours' strip under the Power pane: one source for its layout and the Tab M8."""
+    from logic import power_logic as W  # it imports this module
+    return dict(title='power_history_title', total='power_history_total',
+                bars=[f'power_hour_{i}' for i in range(W.HOURS)], ticks=[f'power_tick_{k}' for k in range(W.TICKS)])
+
+
+def power_history():
+    """The energy taken from the grid each of the last 24 hours (power_logic.history), a bar an hour, oldest first, in
+    the room the Power pane gains where it grows (ui.where_grown)."""
+    from logic import power_logic as W
+    n, h = power_history_ids(), ui.grown_room('power')
+    x0, pitch, bar_w, bar_h = 220, 39, 27, h - 49  # the bars after the words; their hours below them
+    bars = [{'bar': dict(id=n['bars'][i], x=x0 + pitch * i, y=16, width=bar_w, height=bar_h, min_value=0,
+                         max_value=100, value=0, styles='b_bar', radius=6,
+                         indicator={'bg_color': fixed('mustard'), 'radius': 6})} for i in range(W.HOURS)]
+    ticks = [muted('--', x0 + pitch * W.TICK_EVERY * k, 16 + bar_h + 4, 'f16', id=n['ticks'][k])
+             for k in range(W.TICKS)]
+    strip = card(Rect(CONTENT.x, CONTENT.y + CONTENT_H - h, CONTENT.w, h), [
+        muted(W.HISTORY_TITLE, 24, 18, 'f20', id=n['title']),
+        label('--', 24, 48, 'f26m', id=n['total']),
+        *bars, *ticks,
+    ])
+    return ui.where_grown(strip)
+
+
 def plug_ids(plug):
     """A Power row's widgets: its watts (value), chip, icon, name and bar. One source for the layout, panes.h's binding
     and the Tab M8."""
@@ -530,12 +556,14 @@ def power(position):
                    [image('img_mask_lock', 0, 0, 'i_muted', align='CENTER')], border_width=2)] if locked else []),
         ]
     return chrome(TITLES['power'], 'link_power', position, [
+        *([power_history()] if 'power' in ui.GROWS.get(TAB_M8, ()) else []),  # where the pane grows: fit_page
         art('power_hero', left),
         soft('Grid today', 34, 'f24'),
-        label('--', x - 2, y + 126, 'f96', 'cream', id='grid_energy'),
-        soft('kWh used', 236, 'f26'),
-        label('--', x - 2, y + 282, 'f64', 'gold', id='grid_cost'),
-        soft('so far today', 360, 'f22'),
+        # the figures 40 px below their heading, as the cost is below "kWh used" (their line boxes add 30 px above)
+        label('--', x - 2, y + 74, 'f96', 'cream', id='grid_energy'),
+        soft('kWh used', 184, 'f26'),
+        label('--', x - 2, y + 230, 'f64', 'gold', id='grid_cost'),
+        soft('so far today', 308, 'f22'),
         card(right, [muted('Live device power', 32, 32, 'f24'),
                      label('--', -32, 18, 'f48', id='watts_total', align='TOP_RIGHT'), *rows]),
     ])

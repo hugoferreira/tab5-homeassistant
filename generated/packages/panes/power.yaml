@@ -47,27 +47,27 @@
     text_color: '0xC9BE9E'
 - label:
     x: 82
-    y: 216
+    y: 164
     text: --
     text_font: f96
     text_color: '0xFBF6E9'
     id: grid_energy
 - label:
     x: 84
-    y: 326
+    y: 274
     text: kWh used
     text_font: f26
     text_color: '0xC9BE9E'
 - label:
     x: 82
-    y: 372
+    y: 320
     text: --
     text_font: f64
     text_color: '0xF0C75E'
     id: grid_cost
 - label:
     x: 84
-    y: 450
+    y: 398
     text: so far today
     text_font: f22
     text_color: '0xC9BE9E'

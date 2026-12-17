@@ -135,3 +135,44 @@ def toggle(pw: Power, i: int) -> str:
     p.state = 'on' if on else 'off'
     update(pw)
     return 'plug_' + PLUG_KEYS[i] + ('_on' if on else '_off')
+
+
+# ------------------------------------------------------------------ the last 24 hours
+# The energy the home took from the grid each hour, as Home Assistant's Energy dashboard counts it (the hourly change
+# of its grid meters, energy/get_prefs): the 24 hours before this one, oldest first, under the Power pane where a screen
+# has room for them.
+HOURS: int = 24
+TICK_EVERY: int = 6       # an hour's label under every sixth bar
+TICKS: int = HOURS // TICK_EVERY
+KWH: str = ' kWh'
+HISTORY_TITLE: str = 'Last 24 hours'
+NO_HISTORY: str = 'No energy history'
+
+
+@struct
+class History:
+    kwh: Array[float, 24] = array(24, float)   # each hour's energy, oldest first
+    known: Array[bool, 24] = array(24, bool)   # Home Assistant has that hour
+    first: int = 0                             # the oldest hour's hour of the day, 0 to 23
+    bar: Array[int, 24] = array(24, int)       # percent of the busiest hour
+    tick: Array[str, 4] = array(4, str)        # under bars 0, 6, 12 and 18: their hour, "06"
+    total: str = UNKNOWN                       # "8.4 kWh"
+    title: str = HISTORY_TITLE
+
+
+def history(hs: History) -> None:
+    """Each hour's bar, the hours' labels and the total, from kwh and known (filled by the host)."""
+    total: float = 0.0
+    peak: float = 0.0
+    heard: bool = False
+    for i in range(HOURS):
+        if hs.known[i] and hs.kwh[i] > 0.0:
+            total += hs.kwh[i]
+            peak = max(peak, hs.kwh[i])
+        heard = heard or hs.known[i]
+    for i in range(HOURS):
+        hs.bar[i] = text.round_half(hs.kwh[i] * 100.0 / peak) if hs.known[i] and peak > 0.0 and hs.kwh[i] > 0.0 else 0
+    for k in range(TICKS):
+        hs.tick[k] = text.two((hs.first + k * TICK_EVERY) % 24)
+    hs.total = text.tenths(total) + KWH if heard else UNKNOWN
+    hs.title = HISTORY_TITLE if heard else NO_HISTORY

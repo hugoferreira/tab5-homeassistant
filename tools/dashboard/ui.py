@@ -54,7 +54,7 @@ CONTENT = content(TAB5)  # where the panes are laid out
 
 
 # The panes that grow into a screen's middle, per screen; the others keep CONTENT_H, centred in it.
-GROWS = {TAB_M8: {'home', 'forecast', 'lights'}}
+GROWS = {TAB_M8: {'home', 'forecast', 'lights', 'power'}}
 
 
 def content_h(viewport, kind):
@@ -79,6 +79,10 @@ def fit_page(widgets, viewport, kind=None):
             (body if node.get('y', 0) >= HEADER_H else header).append(widget)
     fit(header, (W, HEADER_H), (W, HEADER_H))
     height = content_h(viewport, kind)
+    # widgets for the room a pane gains (where_grown): left out where it has none
+    left_out = {id(w) for w in body if next(iter(w.values())).pop('_grown', False) and height == CONTENT_H}
+    body = [w for w in body if id(w) not in left_out]
+    widgets[:] = [w for w in widgets if id(w) not in left_out]
     top = middle(viewport).y if height != CONTENT_H else content(viewport).y
     for widget in body:  # into the content box's coordinates, fitted, and out at this screen's
         node = next(iter(widget.values()))
@@ -88,6 +92,21 @@ def fit_page(widgets, viewport, kind=None):
         node = next(iter(widget.values()))
         node['y'] += top
     return widgets
+
+
+def where_grown(widget):
+    """`widget`, for the room a pane gains where it grows (GROWS): laid out at CONTENT's bottom, as tall as that room
+    less a GAP (grown_room), and anchored to the bottom, so the rest keeps its place above it. A screen where the pane
+    does not grow leaves it out (fit_page)."""
+    node = next(iter(widget.values()))
+    node['_grown'] = True
+    node['anchor'] = (None, 'bottom', ('left', 'top'))
+    return widget
+
+
+def grown_room(kind, viewport=TAB_M8):
+    """The height a pane gains on `viewport` below its CONTENT_H, less the GAP above what goes there."""
+    return content_h(viewport, kind) - CONTENT_H - GAP
 
 
 def columns(area, *widths, gap=GAP):

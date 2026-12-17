@@ -815,6 +815,19 @@ def power_put(t: Trace, pw: W.Power) -> None:
 
 
 def power(t: Trace) -> None:
+    hs: W.History = W.History()
+    for step in range(6):
+        for i in range(W.HOURS):
+            hs.kwh[i] = float((i * 37 + step * 11) % 23) * 0.07 - (0.05 if i == step else 0.0)
+            hs.known[i] = (i + step) % 7 != 0 and step != 3
+        hs.first = (step * 5) % 24
+        W.history(hs)
+        put_str(t, hs.total)
+        put_str(t, hs.title)
+        for i in range(W.HOURS):
+            put_int(t, hs.bar[i])
+        for k in range(W.TICKS):
+            put_str(t, hs.tick[k])
     pw: W.Power = W.Power()
     W.update(pw)
     power_put(t, pw)  # nothing heard yet
